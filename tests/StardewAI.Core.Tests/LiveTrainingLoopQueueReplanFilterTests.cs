@@ -1263,6 +1263,58 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "native_money_payment", "money", true)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "5000", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/24", "23", "2500", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "24", "2500", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "item_donation", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "native_money_payment", "inventory", false)]
+    [InlineData("pay_community_center_vault_bundle", "Vault/23", "23", "2500", "", "", true)]
+    [InlineData("pay_community_center_vault_bundle", "Vault/23", "23", "5000", "", "", false)]
+    public void VaultPaymentRebindsOnlyTheSelectedBundleAndAmount(
+        string kind, string bundleKey, string bundleId, string amount,
+        string routeKind, string sourceId, bool expected)
+    {
+        const string optionId = "community_center.donate_bundle_items";
+        var fromFarmHouse = QueueItem(
+            "queue.vault.farmhouse", "executor.traverse_connector", "5", "10", string.Empty);
+        var routeParameters = fromFarmHouse["normalized_command"]!["parameters"]!.AsArray();
+        routeParameters.Add(Parameter("continuation.option_id", optionId));
+        routeParameters.Add(Parameter("continuation.bundle_data_key", "Vault/23"));
+        routeParameters.Add(Parameter("continuation.bundle_id", "23"));
+        routeParameters.Add(Parameter("continuation.required_money", "2500"));
+        routeParameters.Add(Parameter("continuation.route_kind", "native_money_payment"));
+        routeParameters.Add(Parameter("continuation.source_id", "money"));
+        var continuation = QueueReplanFilter.ReadObjectiveContinuation(fromFarmHouse);
+        Assert.NotNull(continuation);
+
+        var isConnector = kind == "route_connector_tile";
+        var parameters = isConnector
+            ? new JsonArray(
+                Parameter("continuation.bundle_data_key", bundleKey),
+                Parameter("continuation.bundle_id", bundleId),
+                Parameter("continuation.required_money", amount),
+                Parameter("continuation.route_kind", routeKind),
+                Parameter("continuation.source_id", sourceId))
+            : new JsonArray(
+                Parameter("bundle_data_key", bundleKey),
+                Parameter("bundle_id", bundleId),
+                Parameter("price", amount));
+        var candidate = new JsonObject
+        {
+            ["option_id"] = optionId,
+            ["kind"] = kind,
+            ["location_id"] = isConnector ? "Farm" : "CommunityCenter",
+            ["parameters"] = parameters
+        };
+
+        var selected = QueueReplanFilter.FilterRankedCandidates(new JsonArray(candidate), continuation);
+
+        Assert.Equal(expected ? 1 : 0, selected.Count);
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(fromFarmHouse, continuation, "applied"));
+    }
+
     [Fact]
     public void PrairieKingRouteKeepsObjectiveLeaseUntilExactTerminalActionApplies()
     {
