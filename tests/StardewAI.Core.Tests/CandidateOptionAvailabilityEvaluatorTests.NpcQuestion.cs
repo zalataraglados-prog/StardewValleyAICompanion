@@ -13,6 +13,7 @@ public sealed class NativeNpcQuestionRecoveryTests
     [Theory]
     [InlineData("", "positive")]
     [InlineData("alex_native_structure", "summer_Wed_01_01")]
+    [InlineData("alex_page_break", "Wed_01_01")]
     [InlineData("alex_stale_carpenter", "summer_Wed_01_01")]
     [InlineData("alex_stale_blacksmith", "summer_Wed_01_01")]
     [InlineData("alex_stale_sleep", "summer_Wed_01_01")]
@@ -135,6 +136,12 @@ public sealed class NativeNpcQuestionRecoveryTests
     [InlineData("Thanks!$h#$e#Keep talking.", true)]
     [InlineData("$e#Only text.$neutral", true)]
     [InlineData("Only text.$s#$e", true)]
+    [InlineData("Native reply.#$b#Next page.$h", true)]
+    [InlineData("Native reply.#$b#Next page.#$e#Last page.", true)]
+    [InlineData("Text# $b#Next page.", false)]
+    [InlineData("Text#$b parameter#Next page.", false)]
+    [InlineData("Text#$bNext page.", false)]
+    [InlineData("Text#$b#$t topic 4", false)]
     [InlineData("$e", true)]
     [InlineData("No.$a^Another answer.$a#$e#Go away.$a", true)]
     [InlineData("No.$a#$eAnother page", false)]
@@ -200,7 +207,16 @@ public sealed class NativeNpcQuestionRecoveryTests
                 new() { Key = "positive", SeenId = "qid", FriendshipChange = 20, Reply = "Thank you!$h" }
             ]
         };
-        if (mutation.StartsWith("alex_", StringComparison.Ordinal))
+        if (mutation == "alex_page_break")
+        {
+            evidence.Responses =
+            [
+                new() { Key = "Wed_01_02", SeenId = "6", FriendshipChange = 0, Reply = "One reply." },
+                new() { Key = "Wed_01_01", SeenId = "5", FriendshipChange = 15, Reply = "Another reply.#$b#Second page." },
+                new() { Key = "Wed_01_03", SeenId = "5", FriendshipChange = 0, Reply = "Last reply." }
+            ];
+        }
+        else if (mutation.StartsWith("alex_", StringComparison.Ordinal))
         {
             // Native 43rd-frame response identities/effects and reply control-token
             // structure. Display prose is synthetic; no original frame is rewritten.

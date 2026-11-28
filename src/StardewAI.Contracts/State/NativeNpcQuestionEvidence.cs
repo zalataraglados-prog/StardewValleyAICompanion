@@ -47,15 +47,14 @@ public sealed class NativeNpcQuestionEvidence
             .Replace("-", string.Empty).ToLowerInvariant();
     }
 
-    // Response parsing can run commands. Only plain text, native portrait emotions
-    // and exact standalone $e display segments are admitted here. The native parser
-    // splits on '#' and consumes $e without adding an action callback; prefixes or
-    // arguments are not covered. Original reply text still binds the identity hash.
+    // Response parsing can run commands. The native parser splits on '#': exact
+    // standalone $e and $b only affect display (including the page-break marker).
+    // Prefixes and arguments are not covered. The original reply binds the identity.
     public static bool IsDisplayOnlyReply(string text)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Contains('%') || text.Contains('[') || text.Contains(']')) return false;
         var displayOnlyText = string.Join("#", text.Split('#').Select(
-            segment => string.Equals(segment, "$e", StringComparison.Ordinal) ? string.Empty : segment));
+            segment => segment is "$e" or "$b" ? string.Empty : segment));
         var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n)(?=$|[^A-Za-z0-9_])", string.Empty);
         return !stripped.Contains('$');
     }
