@@ -26,13 +26,13 @@ public sealed class NativeNpcQuestionEvidence
                 !IsDisplayOnlyReply(row.Reply)))
             return null;
 
-        // Native chooseResponse applies the first matching key, even when a
-        // later menu row advertises a larger friendship change.
+        // Native chooseResponse uses the first matching key's friendship
+        // change and seen ID. Later rows for that key are never reached.
         var byKey = Responses.GroupBy(row => row.Key, StringComparer.Ordinal).ToArray();
         if (byKey.Any(group =>
         {
             var first = group.First();
-            return group.Skip(1).Any(row => row.SeenId != first.SeenId || row.Reply != first.Reply);
+            return group.Skip(1).Any(row => row.Reply != first.Reply);
         })) return null;
 
         return byKey.Select(group => group.First()).OrderByDescending(row => row.FriendshipChange)
