@@ -326,17 +326,15 @@ public static partial class QueueReplanFilter
                 return false;
             }
 
-            return ReadString(candidate, "kind") switch
+            if (!string.Equals(ReadString(candidate, "kind"), "route_connector_tile", StringComparison.Ordinal))
             {
-                "route_connector_tile" =>
-                    ReadCandidateParameter(candidate, "continuation.route_kind") == "native_money_payment" &&
-                    ReadCandidateParameter(candidate, "continuation.source_id") == "money" &&
-                    ReadCandidateParameter(candidate, "continuation.required_money") ==
-                        ReadString(continuation, "price"),
-                "pay_community_center_vault_bundle" =>
-                    CandidateParameterMatchesContinuation(candidate, continuation, "price"),
-                _ => false
-            };
+                return CandidateParameterMatchesContinuation(candidate, continuation, "price");
+            }
+
+            return ReadCandidateParameter(candidate, "continuation.route_kind") == "native_money_payment" &&
+                ReadCandidateParameter(candidate, "continuation.source_id") == "money" &&
+                ReadCandidateParameter(candidate, "continuation.required_money") ==
+                    ReadString(continuation, "price");
         }
 
         if (string.Equals(ReadString(continuation, "kind"), "field_office_survey", StringComparison.Ordinal))
