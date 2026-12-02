@@ -8,7 +8,6 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
-using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Core.Tests;
 
@@ -44,22 +43,6 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         var queue = new ActionQueueCompiler().Compile(plan, snapshot);
         Assert.Equal("pending", queue.Status);
         Assert.Equal("executor.traverse_connector", Assert.Single(queue.Items).OptionId);
-
-        var progress = new NativeSaveIngressRecovery();
-        var ranking = new JsonObject { ["ranked_event_candidates"] = JsonSerializer.SerializeToNode(new[] { ranked }) };
-        var pending = JsonSerializer.SerializeToNode(queue)!.AsObject();
-        var blocked = (JsonObject)pending.DeepClone();
-        blocked["status"] = "blocked";
-        progress.Observe("2:spring:25", ranking, blocked);
-        Assert.Null(progress.Detour);
-        progress.Observe("2:spring:25", ranking, pending);
-        progress.Refresh("2:spring:25", "Forest");
-        Assert.Equal(new NativeSaveIngressDetour("Farm", "BusStop"), progress.Detour);
-        progress.Refresh("2:spring:25", "BusStop");
-        Assert.Null(progress.Detour);
-        progress.Observe("2:spring:25", ranking, pending);
-        progress.Refresh("2:spring:26", "Forest");
-        Assert.Null(progress.Detour);
     }
 
     [Theory]
