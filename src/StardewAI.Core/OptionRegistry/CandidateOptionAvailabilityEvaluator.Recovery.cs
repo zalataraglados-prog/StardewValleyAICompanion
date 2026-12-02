@@ -159,7 +159,8 @@ namespace StardewAI.Core.OptionRegistry
                 {
                     recoveryRouteAction = RecoveryRouteActionCandidate(
                         snapshot,
-                        homeLocation);
+                        homeLocation,
+                        nativeSaveBoundaryRequired ? requestParameters : null);
                     sleepImmediatelyBlocks.AddRange(
                         recoveryRouteAction?.BlockReasons ??
                         RecoveryRouteBlockReasons(
@@ -484,18 +485,32 @@ namespace StardewAI.Core.OptionRegistry
 
         private EventCandidate? RecoveryRouteActionCandidate(
             SnapshotEnvelope snapshot,
-            string homeLocation)
+            string homeLocation,
+            SmallModelActionParameter[]? nativeSaveParameters = null)
         {
             var currentLocation = ReadStateFieldString(
                 snapshot,
                 "player",
                 "location_id");
-            return FindResolvedRoutePlan(
-                    snapshot,
-                    currentLocation,
-                    homeLocation,
-                    RouteConnectorCandidates(snapshot, int.MaxValue))
-                ?.FirstActionCandidate;
+            var connectors = RouteConnectorCandidates(snapshot, int.MaxValue);
+            if (nativeSaveParameters is not null)
+            {
+                var origin = ReadParameter(nativeSaveParameters, Infrastructure.NativeSaveIngressDetour.OriginParameter);
+                var waypoint = ReadParameter(nativeSaveParameters, Infrastructure.NativeSaveIngressDetour.WaypointParameter);
+                if (!string.IsNullOrWhiteSpace(origin) && !string.IsNullOrWhiteSpace(waypoint) &&
+                    !string.Equals(currentLocation, waypoint, StringComparison.OrdinalIgnoreCase))
+                {
+                    var detour = new Infrastructure.NativeSaveIngressDetour(origin, waypoint);
+                    return BindIngressDetourHop(FindIngressDetourHop(snapshot, currentLocation, connectors, detour), detour)
+                        ?? new EventCandidate { BlockReasons = new[] { "native_save_ingress_waypoint_unreachable" } };
+                }
+            }
+
+            var direct = FindResolvedRoutePlan(snapshot, currentLocation, homeLocation, connectors);
+            var first = direct?.FirstActionCandidate;
+            if (nativeSaveParameters is not null && direct is { Path.Length: 1 } && first is { Available: false })
+                return FindAlternateHomeIngress(snapshot, currentLocation, first, connectors) ?? first;
+            return first;
         }
 
         private string[] RecoveryRouteBlockReasons(

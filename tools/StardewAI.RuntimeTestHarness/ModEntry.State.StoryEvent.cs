@@ -37,6 +37,7 @@ public sealed partial class ModEntry
         public int MenuActions { get; set; }
         public bool ProgressObserved { get; set; }
         public bool BoundResponseConsumed { get; set; }
+        public PendingExecution? PlayerControlMove { get; set; }
         public string LastMenuType { get; set; } = string.Empty;
         public string LastQuestionKey { get; set; } = string.Empty;
     }

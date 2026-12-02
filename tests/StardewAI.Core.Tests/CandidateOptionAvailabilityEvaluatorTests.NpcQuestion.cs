@@ -13,10 +13,16 @@ public sealed class NativeNpcQuestionRecoveryTests
     [Theory]
     [InlineData("", "positive")]
     [InlineData("alex_native_structure", "summer_Wed_01_01")]
+    [InlineData("alex_page_break", "Wed_01_01")]
     [InlineData("alex_stale_carpenter", "summer_Wed_01_01")]
     [InlineData("alex_stale_blacksmith", "summer_Wed_01_01")]
     [InlineData("alex_stale_sleep", "summer_Wed_01_01")]
     [InlineData("alex_stale_tent_sleep", "summer_Wed_01_01")]
+    [InlineData("haley_same_key", "summer_Sat_12")]
+    [InlineData("haley_shadowed_friendship", "summer_Sat_12")]
+    [InlineData("haley_distinct_seen", "summer_Sat_12")]
+    [InlineData("sam_distinct_seen", "Wed_20")]
+    [InlineData("abigail_numeric_portrait", "Sun_18")]
     public void NativeNpcQuestionCompilesThroughMandatoryRecoveryInsteadOfClosingIt(string mutation, string expectedResponseKey)
     {
         var snapshot = NpcQuestionSnapshot(mutation);
@@ -50,10 +56,40 @@ public sealed class NativeNpcQuestionRecoveryTests
     [InlineData("character_unknown")]
     [InlineData("sleep_prompt")]
     [InlineData("tent_sleep_prompt")]
+    [InlineData("haley_conflicting_reply")]
+    [InlineData("haley_extra_action")]
     public void NativeNpcQuestionDoesNotWidenOtherDialogueContracts(string mutation)
     {
         var snapshot = NpcQuestionSnapshot(mutation);
         Assert.Null(NativeNpcQuestionRecovery.Candidate(snapshot));
+    }
+
+    [Fact]
+    public void NpcQuestionRanksOnlyFriendshipChangesReachableByNativeResponseKey()
+    {
+        var evidence = NativeNpcQuestionRecovery.Read(NpcQuestionSnapshot("haley_shadowed_friendship"))!;
+        Assert.Equal(20, evidence.Responses[3].FriendshipChange);
+        Assert.Equal(10, evidence.BestAnswer()!.FriendshipChange);
+        var identity = evidence.Identity();
+        evidence.Responses[2].FriendshipChange = 15;
+        Assert.NotEqual(identity, evidence.Identity());
+        Assert.Equal("summer_Sat_13", evidence.BestAnswer()!.Key);
+    }
+
+    [Fact]
+    public void NpcQuestionUsesTheFirstMatchingKeyForTheObservedSeenMarker()
+    {
+        var evidence = Assert.IsType<NativeNpcQuestionEvidence>(
+            NativeNpcQuestionRecovery.Read(NpcQuestionSnapshot("sam_distinct_seen")));
+        var selected = Assert.IsType<NativeNpcQuestionAnswer>(evidence.BestAnswer());
+        Assert.Equal("Wed_20", selected.Key);
+        Assert.Equal("20", selected.SeenId);
+        Assert.Equal(30, selected.FriendshipChange);
+
+        var identity = evidence.Identity();
+        (evidence.Responses[0], evidence.Responses[2]) = (evidence.Responses[2], evidence.Responses[0]);
+        Assert.NotEqual(identity, evidence.Identity());
+        Assert.Equal("8821", evidence.BestAnswer()!.SeenId);
     }
 
     [Fact]
@@ -115,9 +151,19 @@ public sealed class NativeNpcQuestionRecoveryTests
 
     [Theory]
     [InlineData("Yes!$h", true)]
+    [InlineData("Plain text.$8", true)]
+    [InlineData("Plain text.$12#$b#Next page.", true)]
+    [InlineData("Text.$8suffix", false)]
+    [InlineData("Text.$8#$t topic 4", false)]
     [InlineData("Thanks!$h#$e#Keep talking.", true)]
     [InlineData("$e#Only text.$neutral", true)]
     [InlineData("Only text.$s#$e", true)]
+    [InlineData("Native reply.#$b#Next page.$h", true)]
+    [InlineData("Native reply.#$b#Next page.#$e#Last page.", true)]
+    [InlineData("Text# $b#Next page.", false)]
+    [InlineData("Text#$b parameter#Next page.", false)]
+    [InlineData("Text#$bNext page.", false)]
+    [InlineData("Text#$b#$t topic 4", false)]
     [InlineData("$e", true)]
     [InlineData("No.$a^Another answer.$a#$e#Go away.$a", true)]
     [InlineData("No.$a#$eAnother page", false)]
@@ -183,7 +229,16 @@ public sealed class NativeNpcQuestionRecoveryTests
                 new() { Key = "positive", SeenId = "qid", FriendshipChange = 20, Reply = "Thank you!$h" }
             ]
         };
-        if (mutation.StartsWith("alex_", StringComparison.Ordinal))
+        if (mutation == "alex_page_break")
+        {
+            evidence.Responses =
+            [
+                new() { Key = "Wed_01_02", SeenId = "6", FriendshipChange = 0, Reply = "One reply." },
+                new() { Key = "Wed_01_01", SeenId = "5", FriendshipChange = 15, Reply = "Another reply.#$b#Second page." },
+                new() { Key = "Wed_01_03", SeenId = "5", FriendshipChange = 0, Reply = "Last reply." }
+            ];
+        }
+        else if (mutation.StartsWith("alex_", StringComparison.Ordinal))
         {
             // Native 43rd-frame response identities/effects and reply control-token
             // structure. Display prose is synthetic; no original frame is rewritten.
@@ -192,6 +247,52 @@ public sealed class NativeNpcQuestionRecoveryTests
                 new() { Key = "summer_Wed_01_01", SeenId = "52", FriendshipChange = 30, Reply = "Thanks!$h#$e#Keep talking." },
                 new() { Key = "summer_Wed_01_02", SeenId = "52", FriendshipChange = 0, Reply = "Maybe.$u" },
                 new() { Key = "summer_Wed_01_03", SeenId = "53", FriendshipChange = -50, Reply = "No.$a^Another answer.$a#$e#Go away.$a" }
+            ];
+        }
+        if (mutation.StartsWith("haley_", StringComparison.Ordinal))
+        {
+            // Retained native key order, seen IDs and friendship effects.
+            evidence.Speaker = "Haley";
+            active["dialogue_speaker_name"] = "Haley";
+            active["dialogue_response_count"] = 4;
+            evidence.Responses =
+            [
+                new() { Key = "summer_Sat_12", SeenId = "42", FriendshipChange = 10, Reply = "Sounds like a lot of work." },
+                new() { Key = "summer_Sat_12", SeenId = "42", FriendshipChange = 10, Reply = "Sounds like a lot of work." },
+                new() { Key = "summer_Sat_13", SeenId = "43", FriendshipChange = -10, Reply = "Don't do that!$a" },
+                new() { Key = "summer_Sat_12", SeenId = "42", FriendshipChange = 10, Reply = "Sounds like a lot of work." }
+            ];
+            if (mutation == "haley_distinct_seen") evidence.Responses[3].SeenId = "44";
+            if (mutation == "haley_shadowed_friendship") evidence.Responses[3].FriendshipChange = 20;
+            if (mutation == "haley_conflicting_reply") evidence.Responses[3].Reply = "A different reply.";
+            if (mutation == "haley_extra_action") evidence.Responses[3].Reply = "$action AddMoney 100";
+        }
+        if (mutation == "sam_distinct_seen")
+        {
+            evidence.Speaker = "Sam";
+            active["dialogue_speaker_name"] = "Sam";
+            active["dialogue_response_count"] = 4;
+            const string reply = "That's a good idea. Thanks!$h";
+            evidence.Responses =
+            [
+                new() { Key = "Wed_20", SeenId = "20", FriendshipChange = 30, Reply = reply },
+                new() { Key = "Wed_20", SeenId = "8820", FriendshipChange = 30, Reply = reply },
+                new() { Key = "Wed_20", SeenId = "8821", FriendshipChange = 30, Reply = reply },
+                new() { Key = "Wed_19", SeenId = "19", FriendshipChange = -50, Reply = "Don't ask me again.$a" }
+            ];
+        }
+        if (mutation == "abigail_numeric_portrait")
+        {
+            evidence.Speaker = "Abigail";
+            active["dialogue_speaker_name"] = "Abigail";
+            active["dialogue_response_count"] = 5;
+            evidence.Responses =
+            [
+                new() { Key = "Sun_17", SeenId = "17", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_18", SeenId = "18", FriendshipChange = 40, Reply = "That is interesting!$h" },
+                new() { Key = "Sun_17", SeenId = "17", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_17", SeenId = "18", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_nothing", SeenId = "17", FriendshipChange = 30, Reply = "Not worth being upset about.$8" }
             ];
         }
         if (mutation == "event") active["event_up"] = true;

@@ -23,10 +23,19 @@ public sealed class NativeNpcQuestionEvidence
             Responses is null || Responses.Length < 2 || Responses.Length > 16 ||
             Responses.Any(row => row is null || string.IsNullOrWhiteSpace(row.Key) ||
                 string.IsNullOrWhiteSpace(row.SeenId) || row.SeenId == "-1" ||
-                !IsDisplayOnlyReply(row.Reply)) ||
-            Responses.Select(row => row.Key).Distinct(StringComparer.Ordinal).Count() != Responses.Length)
+                !IsDisplayOnlyReply(row.Reply)))
             return null;
-        return Responses.OrderByDescending(row => row.FriendshipChange)
+
+        // Native chooseResponse uses the first matching key's friendship
+        // change and seen ID. Later rows for that key are never reached.
+        var byKey = Responses.GroupBy(row => row.Key, StringComparer.Ordinal).ToArray();
+        if (byKey.Any(group =>
+        {
+            var first = group.First();
+            return group.Skip(1).Any(row => row.Reply != first.Reply);
+        })) return null;
+
+        return byKey.Select(group => group.First()).OrderByDescending(row => row.FriendshipChange)
             .ThenBy(row => row.Key, StringComparer.Ordinal).First();
     }
 
@@ -38,16 +47,15 @@ public sealed class NativeNpcQuestionEvidence
             .Replace("-", string.Empty).ToLowerInvariant();
     }
 
-    // Response parsing can run commands. Only plain text, native portrait emotions
-    // and exact standalone $e display segments are admitted here. The native parser
-    // splits on '#' and consumes $e without adding an action callback; prefixes or
-    // arguments are not covered. Original reply text still binds the identity hash.
+    // Response parsing can run commands. The native parser splits on '#': exact
+    // standalone $e and $b only affect display (including the page-break marker).
+    // Prefixes and arguments are not covered. The original reply binds the identity.
     public static bool IsDisplayOnlyReply(string text)
     {
         if (string.IsNullOrWhiteSpace(text) || text.Contains('%') || text.Contains('[') || text.Contains(']')) return false;
         var displayOnlyText = string.Join("#", text.Split('#').Select(
-            segment => string.Equals(segment, "$e", StringComparison.Ordinal) ? string.Empty : segment));
-        var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n)(?=$|[^A-Za-z0-9_])", string.Empty);
+            segment => segment is "$e" or "$b" ? string.Empty : segment));
+        var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n|[0-9]+)(?=$|[^A-Za-z0-9_])", string.Empty);
         return !stripped.Contains('$');
     }
 }

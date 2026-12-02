@@ -6,6 +6,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
@@ -23,12 +24,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (!projection.HasValue || projection.Value.ValueKind != JsonValueKind.Object)
             return Array.Empty<EventCandidate>();
         var row = projection.Value;
+        var playerControlBoundary = NativeHaleyBraceletControl.Boundary(row);
         if (ReadString(row, "projection_status") != "complete_locked_base_1.6.15" ||
             ReadString(row, "native_contract") != StoryEventNativeContract ||
             ReadBool(row, "active") != true || ReadBool(row, "event_up") != true ||
             ReadBool(row, "is_festival") == true || ReadBool(row, "skipped") == true ||
             !string.IsNullOrWhiteSpace(ReadString(row, "active_minigame_type")) ||
-            ReadBool(row, "player_control_sequence") == true)
+            (ReadBool(row, "player_control_sequence") == true && playerControlBoundary is null))
             return Array.Empty<EventCandidate>();
 
         var eventId = ReadString(row, "event_id");
@@ -37,7 +39,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             !string.IsNullOrWhiteSpace(boundEventId) && !string.Equals(boundEventId, eventId, StringComparison.Ordinal))
             return Array.Empty<EventCandidate>();
 
-        var common = StoryEventParameters(row);
+        var common = StoryEventParameters(row, playerControlBoundary);
         if (ReadString(row, "boundary_kind") != "dialogue_decision")
         {
             return new[]
@@ -53,7 +55,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         if (!row.TryGetProperty("dialogue_responses", out var responses) || responses.ValueKind != JsonValueKind.Array)
             return Array.Empty<EventCandidate>();
-        if (string.IsNullOrWhiteSpace(ReadString(row, "dialogue_question_key")))
+        if (!StoryEventQuestionKey.TryRead(row, out var questionKey))
             return Array.Empty<EventCandidate>();
         var boundResponse = ReadParameter(boundParameters, "continuation.story_event_response_key");
         return responses.EnumerateArray()
@@ -68,7 +70,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 var responseKey = ReadString(response, "response_key");
                 var parameters = common.Concat(new[]
                 {
-                    Parameter("story_event_question_key", ReadString(row, "dialogue_question_key")),
+                    Parameter("story_event_question_key", questionKey),
                     Parameter("story_event_response_index", responseIndex.ToString(CultureInfo.InvariantCulture)),
                     Parameter("story_event_response_key", responseKey),
                     Parameter("story_event_response_text", ReadString(response, "response_text")),
@@ -111,7 +113,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private static SmallModelActionParameter[] StoryEventParameters(JsonElement row) =>
+    private static SmallModelActionParameter[] StoryEventParameters(JsonElement row, string? playerControlBoundary) =>
         new[]
         {
             Parameter("continuation.option_id", "story.advance_event"),
@@ -121,7 +123,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Parameter("story_event_location_id", ReadString(row, "location_id")),
             Parameter("story_event_command_index", ReadInt(row, "current_command_index", -1).ToString(CultureInfo.InvariantCulture)),
             Parameter("story_event_command_raw", ReadString(row, "current_command_raw")),
-            Parameter("story_event_boundary_kind", ReadString(row, "boundary_kind")),
+            Parameter("story_event_boundary_kind", playerControlBoundary ?? ReadString(row, "boundary_kind")),
             Parameter("story_event_native_contract", ReadString(row, "native_contract")),
             Parameter("story_event_max_runtime_ticks", "14400")
         };

@@ -5,6 +5,43 @@ namespace StardewAI.Core.Tests;
 
 public sealed class LiveTrainingLoopQueueReplanFilterTests
 {
+    [Theory]
+    [InlineData(18, "social:talk:Caroline", true, true)]
+    [InlineData(31, "social:talk:Caroline", true, false)]
+    [InlineData(18, "social:talk:Pierre", true, false)]
+    [InlineData(18, "social:talk:Caroline", false, false)]
+    public void LocalSocialApproachRebindsOnlyTheSameTalkWhenItsNativePositionChanges(
+        int liveX, string nextCandidate, bool instanceLoaded, bool rebind)
+    {
+        JsonObject Parameter(string name, string value) => new() { ["name"] = name, ["value"] = value };
+        var approach = new JsonObject { ["option_id"] = "executor.move_to_tile" };
+        var talk = new JsonObject
+        {
+            ["option_id"] = "executor.social_interact",
+            ["normalized_command"] = new JsonObject
+            {
+                ["parameters"] = new JsonArray(
+                    Parameter("npc_name", "Caroline"),
+                    Parameter("target_location", "SeedShop"),
+                    Parameter("social_action_kind", "talk"),
+                    Parameter("npc_tile_x", "31"), Parameter("npc_tile_y", "12"))
+            }
+        };
+        QueueReplanFilter.StampSelectedQueueIdentity(approach, "social:talk:Caroline", 0);
+        QueueReplanFilter.StampSelectedQueueIdentity(talk, nextCandidate, 0);
+        var snapshot = JsonNode.Parse($$"""
+            { "state": { "player": { "location_id": { "value": "SeedShop" } },
+              "npcs": { "social_interaction": { "value": [
+                { "name": "Caroline", "location_id": "SeedShop", "tile_x": {{liveX}}, "tile_y": 12,
+                  "current_instance_loaded": {{(instanceLoaded ? "true" : "false")}} }
+              ] } } } }
+            """)!.AsObject();
+
+        var result = QueueReplanFilter.NeedsMovedNpcApproachRebind(approach, talk, snapshot);
+
+        Assert.Equal(rebind, result);
+    }
+
     [Fact]
     public void ResolvedGoalCompilesOnlyExactBoundCandidates()
     {
@@ -1073,6 +1110,25 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
     }
 
     [Fact]
+    public void AppliedPurchaseCleanupRetainsProvenanceWithoutStartingAnotherPurchase()
+    {
+        var close = QueueItem("queue.purchase.close", "executor.close_menu", "0", "0", string.Empty);
+        var parameters = close["normalized_command"]!["parameters"]!.AsArray();
+        parameters.Add(Parameter("continuation.option_id", "economy.buy_supplies"));
+        parameters.Add(Parameter("continuation.shop_id", "FishShop"));
+        parameters.Add(Parameter("continuation.qualified_item_id", "(O)219"));
+        parameters.Add(Parameter("continuation.quantity", "1"));
+
+        Assert.Equal("economy_purchase", QueueReplanFilter.ReadObjectiveContinuation(close)!["kind"]!.GetValue<string>());
+        var restarted = QueueReplanFilter.ReadContinuationToStartAfterAppliedStep(close);
+        Assert.Null(restarted);
+        Assert.True(QueueReplanFilter.CompletesSelectedQueueCandidate("applied", restarted, "purchase:219", "next"));
+
+        close["option_id"] = "executor.interact";
+        Assert.NotNull(QueueReplanFilter.ReadContinuationToStartAfterAppliedStep(close));
+    }
+
+    [Fact]
     public void ReleasedPurchaseSuppressionRemovesOnlyExactShopAndItem()
     {
         var suppressed = new JsonObject
@@ -1205,6 +1261,58 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             "suppressedObjectiveContinuations:",
             main,
             StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "native_money_payment", "money", true)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "5000", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/24", "23", "2500", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "24", "2500", "native_money_payment", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "item_donation", "money", false)]
+    [InlineData("route_connector_tile", "Vault/23", "23", "2500", "native_money_payment", "inventory", false)]
+    [InlineData("pay_community_center_vault_bundle", "Vault/23", "23", "2500", "", "", true)]
+    [InlineData("pay_community_center_vault_bundle", "Vault/23", "23", "5000", "", "", false)]
+    public void VaultPaymentRebindsOnlyTheSelectedBundleAndAmount(
+        string kind, string bundleKey, string bundleId, string amount,
+        string routeKind, string sourceId, bool expected)
+    {
+        const string optionId = "community_center.donate_bundle_items";
+        var fromFarmHouse = QueueItem(
+            "queue.vault.farmhouse", "executor.traverse_connector", "5", "10", string.Empty);
+        var routeParameters = fromFarmHouse["normalized_command"]!["parameters"]!.AsArray();
+        routeParameters.Add(Parameter("continuation.option_id", optionId));
+        routeParameters.Add(Parameter("continuation.bundle_data_key", "Vault/23"));
+        routeParameters.Add(Parameter("continuation.bundle_id", "23"));
+        routeParameters.Add(Parameter("continuation.required_money", "2500"));
+        routeParameters.Add(Parameter("continuation.route_kind", "native_money_payment"));
+        routeParameters.Add(Parameter("continuation.source_id", "money"));
+        var continuation = QueueReplanFilter.ReadObjectiveContinuation(fromFarmHouse);
+        Assert.NotNull(continuation);
+
+        var isConnector = kind == "route_connector_tile";
+        var parameters = isConnector
+            ? new JsonArray(
+                Parameter("continuation.bundle_data_key", bundleKey),
+                Parameter("continuation.bundle_id", bundleId),
+                Parameter("continuation.required_money", amount),
+                Parameter("continuation.route_kind", routeKind),
+                Parameter("continuation.source_id", sourceId))
+            : new JsonArray(
+                Parameter("bundle_data_key", bundleKey),
+                Parameter("bundle_id", bundleId),
+                Parameter("price", amount));
+        var candidate = new JsonObject
+        {
+            ["option_id"] = optionId,
+            ["kind"] = kind,
+            ["location_id"] = isConnector ? "Farm" : "CommunityCenter",
+            ["parameters"] = parameters
+        };
+
+        var selected = QueueReplanFilter.FilterRankedCandidates(new JsonArray(candidate), continuation);
+
+        Assert.Equal(expected ? 1 : 0, selected.Count);
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(fromFarmHouse, continuation, "applied"));
     }
 
     [Fact]

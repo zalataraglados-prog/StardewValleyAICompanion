@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
@@ -12,6 +13,16 @@ public sealed partial class ActionQueueCompiler
 {
     private const string CompilerStoryEventNativeContract =
         "live_Event_Update_tryEventCommand_and_DialogueBox_native_input_until_event_end_or_fresh_decision_minigame_or_player_control_boundary_without_skipEvent_or_direct_event_state_mutation";
+
+    public static bool IsBoundSingleplayerStoryInterrupt(NormalizedCommand command, SnapshotEnvelope snapshot) =>
+        command.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+        command.OptionId == "executor.advance_story_event" &&
+        command.Steps is [{ StepType: "advance_story_event" }] &&
+        ValidateAdvanceStoryEventPlan(new SmallModelAction
+        {
+            OptionId = command.OptionId,
+            Parameters = command.Parameters
+        }, snapshot).Length == 0;
 
     private static CompiledActionStep[] CompileAdvanceStoryEventStep(
         SmallModelAction action,
@@ -41,6 +52,7 @@ public sealed partial class ActionQueueCompiler
         if (!projection.HasValue || projection.Value.ValueKind != JsonValueKind.Object)
             return new[] { "story_event_projection_unavailable" };
         var row = projection.Value;
+        var playerControlBoundary = NativeHaleyBraceletControl.Boundary(row);
         var reasons = new List<string>();
         if (ReadString(row, "projection_status") != "complete_locked_base_1.6.15" ||
             ReadString(row, "native_contract") != CompilerStoryEventNativeContract ||
@@ -52,11 +64,11 @@ public sealed partial class ActionQueueCompiler
             ReadString(row, "location_id") != ReadParameter(action, "story_event_location_id") ||
             ReadInt(row, "current_command_index", -1) != ReadIntParameter(action, "story_event_command_index") ||
             ReadString(row, "current_command_raw") != ReadParameter(action, "story_event_command_raw") ||
-            ReadString(row, "boundary_kind") != ReadParameter(action, "story_event_boundary_kind"))
+            (playerControlBoundary ?? ReadString(row, "boundary_kind")) != ReadParameter(action, "story_event_boundary_kind"))
             reasons.Add("story_event_projection_drifted");
         if (!string.IsNullOrWhiteSpace(ReadString(row, "active_minigame_type")))
             reasons.Add("story_event_minigame_requires_separate_action");
-        if (ReadBool(row, "player_control_sequence") == true)
+        if (ReadBool(row, "player_control_sequence") == true && playerControlBoundary is null)
             reasons.Add("story_event_player_control_requires_exact_sequence_handler");
 
         var boundary = ReadString(row, "boundary_kind");
@@ -64,7 +76,8 @@ public sealed partial class ActionQueueCompiler
         var responseIndex = ReadIntParameter(action, "story_event_response_index");
         if (boundary == "dialogue_decision")
         {
-            if (ReadString(row, "dialogue_question_key") != ReadParameter(action, "story_event_question_key") ||
+            if (!StoryEventQuestionKey.TryRead(row, out var questionKey) ||
+                questionKey != ReadParameter(action, "story_event_question_key") ||
                 !StoryEventResponseMatches(row, responseIndex, responseKey))
                 reasons.Add("story_event_dialogue_response_drifted");
         }
