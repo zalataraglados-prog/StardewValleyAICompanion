@@ -130,6 +130,10 @@ namespace StardewAI.Core.Infrastructure
                 ? edges
                 : Array.Empty<TransparentRouteEdge>();
 
+        internal IEnumerable<TransparentRouteEdge> GetIncomingEdges(string location) =>
+            adjacency.Values.SelectMany(edges => edges).Where(edge =>
+                string.Equals(edge.TargetLocation, location, StringComparison.OrdinalIgnoreCase));
+
         public bool ContainsEdge(TransparentRouteEdge candidate) =>
             adjacency.TryGetValue(candidate.FromLocation, out var edges) &&
             edges.Any(edge => edge.Matches(candidate));

@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
@@ -344,22 +345,25 @@ static partial class Program
     private static Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildNativeSaveBoundaryQueueAsync(
         HttpClient http,
         LiveTrainingOptions options,
-        string stateHash)
+        string stateHash,
+        NativeSaveIngressDetour? detour = null)
     {
+        var parameters = new List<SmallModelActionParameter>
+        {
+            new() { Name = "control_plane.native_save_boundary", Value = "true" }
+        };
+        if (detour is not null)
+        {
+            parameters.Add(new() { Name = NativeSaveIngressDetour.OriginParameter, Value = detour.Origin });
+            parameters.Add(new() { Name = NativeSaveIngressDetour.WaypointParameter, Value = detour.Waypoint });
+        }
         return BuildQueueFromDailyPlanAsync(
             http,
             options,
             stateHash,
             Array.Empty<JsonObject>(),
             new[] { "recovery.stabilize_day" },
-            new[]
-            {
-                new SmallModelActionParameter
-                {
-                    Name = "control_plane.native_save_boundary",
-                    Value = "true"
-                }
-            });
+            parameters.ToArray());
     }
 
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Evidence)> BuildQueueFromSelectedCandidateAsync(

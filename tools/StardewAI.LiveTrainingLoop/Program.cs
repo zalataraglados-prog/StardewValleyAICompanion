@@ -204,6 +204,7 @@ ManagedCropGlobalContinuation? pendingManagedGlobalSave = null;
 var nativeSaveBoundaryInitialDayKey = string.Empty;
 var nativeSaveBoundaryCurrentDayKey = string.Empty;
 var globalNativeSaveRecoveryDayKey = string.Empty;
+var nativeSaveIngress = new NativeSaveIngressRecovery();
 var goldenWalnutSourceMilestone =
     new GoldenWalnutFreshSaveMilestoneAssessment(
         false,
@@ -414,6 +415,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
         }
         var currentDayKey = QueueReplanFilter.SnapshotDayKey(beforeSnapshot);
+        nativeSaveIngress.Refresh(currentDayKey,
+            ReadString(beforeSnapshot["state"]?["player"]?["location_id"] as JsonObject, "value"));
         if (!string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != globalNativeSaveRecoveryDayKey)
         {
             globalNativeSaveRecoveryDayKey = string.Empty;
@@ -1168,7 +1171,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             var saveBoundary = await BuildNativeSaveBoundaryQueueAsync(
                 http,
                 options,
-                lastStateHash);
+                lastStateHash,
+                nativeSaveIngress.Detour);
+            nativeSaveIngress.Observe(QueueReplanFilter.SnapshotDayKey(beforeSnapshot),
+                saveBoundary.Ranking, saveBoundary.Queue);
             modelPlanPath = Path.Combine(
                 options.SnapshotDir,
                 "native-save-boundary-plan-" + iteration.ToString("D4") + ".json");
@@ -1470,6 +1476,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 if (dailyPlan.Ranking["global_primary_budget_recovery"] is JsonObject recovery)
                 {
                     useDailyPlanDecisionLease = false;
+                    nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue);
                     if (ReadString(dailyPlan.Queue, "status") == "pending" && !string.IsNullOrWhiteSpace(currentDayKey))
                         globalNativeSaveRecoveryDayKey = currentDayKey;
                     AppendProgress(options, "global_primary_budget_recovery", iteration, lastStateHash,
