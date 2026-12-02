@@ -22,6 +22,7 @@ public sealed class NativeNpcQuestionRecoveryTests
     [InlineData("haley_shadowed_friendship", "summer_Sat_12")]
     [InlineData("haley_distinct_seen", "summer_Sat_12")]
     [InlineData("sam_distinct_seen", "Wed_20")]
+    [InlineData("abigail_numeric_portrait", "Sun_18")]
     public void NativeNpcQuestionCompilesThroughMandatoryRecoveryInsteadOfClosingIt(string mutation, string expectedResponseKey)
     {
         var snapshot = NpcQuestionSnapshot(mutation);
@@ -150,6 +151,10 @@ public sealed class NativeNpcQuestionRecoveryTests
 
     [Theory]
     [InlineData("Yes!$h", true)]
+    [InlineData("Plain text.$8", true)]
+    [InlineData("Plain text.$12#$b#Next page.", true)]
+    [InlineData("Text.$8suffix", false)]
+    [InlineData("Text.$8#$t topic 4", false)]
     [InlineData("Thanks!$h#$e#Keep talking.", true)]
     [InlineData("$e#Only text.$neutral", true)]
     [InlineData("Only text.$s#$e", true)]
@@ -274,6 +279,20 @@ public sealed class NativeNpcQuestionRecoveryTests
                 new() { Key = "Wed_20", SeenId = "8820", FriendshipChange = 30, Reply = reply },
                 new() { Key = "Wed_20", SeenId = "8821", FriendshipChange = 30, Reply = reply },
                 new() { Key = "Wed_19", SeenId = "19", FriendshipChange = -50, Reply = "Don't ask me again.$a" }
+            ];
+        }
+        if (mutation == "abigail_numeric_portrait")
+        {
+            evidence.Speaker = "Abigail";
+            active["dialogue_speaker_name"] = "Abigail";
+            active["dialogue_response_count"] = 5;
+            evidence.Responses =
+            [
+                new() { Key = "Sun_17", SeenId = "17", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_18", SeenId = "18", FriendshipChange = 40, Reply = "That is interesting!$h" },
+                new() { Key = "Sun_17", SeenId = "17", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_17", SeenId = "18", FriendshipChange = 0, Reply = "Interesting." },
+                new() { Key = "Sun_nothing", SeenId = "17", FriendshipChange = 30, Reply = "Not worth being upset about.$8" }
             ];
         }
         if (mutation == "event") active["event_up"] = true;

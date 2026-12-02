@@ -55,7 +55,7 @@ public sealed class NativeNpcQuestionEvidence
         if (string.IsNullOrWhiteSpace(text) || text.Contains('%') || text.Contains('[') || text.Contains(']')) return false;
         var displayOnlyText = string.Join("#", text.Split('#').Select(
             segment => segment is "$e" or "$b" ? string.Empty : segment));
-        var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n)(?=$|[^A-Za-z0-9_])", string.Empty);
+        var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n|[0-9]+)(?=$|[^A-Za-z0-9_])", string.Empty);
         return !stripped.Contains('$');
     }
 }
