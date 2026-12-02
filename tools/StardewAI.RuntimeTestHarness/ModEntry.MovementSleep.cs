@@ -561,7 +561,8 @@ public sealed partial class ModEntry : Mod
 
     private bool TickMovementControlGate(ActiveTileMove move)
     {
-        if (Game1.eventUp && Game1.CurrentEvent is { } currentEvent)
+        if (Game1.eventUp && Game1.CurrentEvent is { } currentEvent &&
+            !OwnsStoryPlayerControlMove(move, currentEvent))
         {
             StopAllMovement("movement_story_event_interrupt");
             move.CurrentDirection = null;

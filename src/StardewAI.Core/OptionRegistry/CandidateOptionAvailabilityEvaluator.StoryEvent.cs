@@ -24,12 +24,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (!projection.HasValue || projection.Value.ValueKind != JsonValueKind.Object)
             return Array.Empty<EventCandidate>();
         var row = projection.Value;
+        var playerControlBoundary = NativeHaleyBraceletControl.Boundary(row);
         if (ReadString(row, "projection_status") != "complete_locked_base_1.6.15" ||
             ReadString(row, "native_contract") != StoryEventNativeContract ||
             ReadBool(row, "active") != true || ReadBool(row, "event_up") != true ||
             ReadBool(row, "is_festival") == true || ReadBool(row, "skipped") == true ||
             !string.IsNullOrWhiteSpace(ReadString(row, "active_minigame_type")) ||
-            ReadBool(row, "player_control_sequence") == true)
+            (ReadBool(row, "player_control_sequence") == true && playerControlBoundary is null))
             return Array.Empty<EventCandidate>();
 
         var eventId = ReadString(row, "event_id");
@@ -38,7 +39,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             !string.IsNullOrWhiteSpace(boundEventId) && !string.Equals(boundEventId, eventId, StringComparison.Ordinal))
             return Array.Empty<EventCandidate>();
 
-        var common = StoryEventParameters(row);
+        var common = StoryEventParameters(row, playerControlBoundary);
         if (ReadString(row, "boundary_kind") != "dialogue_decision")
         {
             return new[]
@@ -112,7 +113,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private static SmallModelActionParameter[] StoryEventParameters(JsonElement row) =>
+    private static SmallModelActionParameter[] StoryEventParameters(JsonElement row, string? playerControlBoundary) =>
         new[]
         {
             Parameter("continuation.option_id", "story.advance_event"),
@@ -122,7 +123,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Parameter("story_event_location_id", ReadString(row, "location_id")),
             Parameter("story_event_command_index", ReadInt(row, "current_command_index", -1).ToString(CultureInfo.InvariantCulture)),
             Parameter("story_event_command_raw", ReadString(row, "current_command_raw")),
-            Parameter("story_event_boundary_kind", ReadString(row, "boundary_kind")),
+            Parameter("story_event_boundary_kind", playerControlBoundary ?? ReadString(row, "boundary_kind")),
             Parameter("story_event_native_contract", ReadString(row, "native_contract")),
             Parameter("story_event_max_runtime_ticks", "14400")
         };

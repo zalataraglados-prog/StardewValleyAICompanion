@@ -52,6 +52,7 @@ public sealed partial class ActionQueueCompiler
         if (!projection.HasValue || projection.Value.ValueKind != JsonValueKind.Object)
             return new[] { "story_event_projection_unavailable" };
         var row = projection.Value;
+        var playerControlBoundary = NativeHaleyBraceletControl.Boundary(row);
         var reasons = new List<string>();
         if (ReadString(row, "projection_status") != "complete_locked_base_1.6.15" ||
             ReadString(row, "native_contract") != CompilerStoryEventNativeContract ||
@@ -63,11 +64,11 @@ public sealed partial class ActionQueueCompiler
             ReadString(row, "location_id") != ReadParameter(action, "story_event_location_id") ||
             ReadInt(row, "current_command_index", -1) != ReadIntParameter(action, "story_event_command_index") ||
             ReadString(row, "current_command_raw") != ReadParameter(action, "story_event_command_raw") ||
-            ReadString(row, "boundary_kind") != ReadParameter(action, "story_event_boundary_kind"))
+            (playerControlBoundary ?? ReadString(row, "boundary_kind")) != ReadParameter(action, "story_event_boundary_kind"))
             reasons.Add("story_event_projection_drifted");
         if (!string.IsNullOrWhiteSpace(ReadString(row, "active_minigame_type")))
             reasons.Add("story_event_minigame_requires_separate_action");
-        if (ReadBool(row, "player_control_sequence") == true)
+        if (ReadBool(row, "player_control_sequence") == true && playerControlBoundary is null)
             reasons.Add("story_event_player_control_requires_exact_sequence_handler");
 
         var boundary = ReadString(row, "boundary_kind");

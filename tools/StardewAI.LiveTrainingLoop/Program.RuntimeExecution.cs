@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.LiveTrainingLoop;
@@ -979,7 +980,8 @@ static partial class Program
             storyEvent["event_up"]?.GetValue<bool>() == true &&
             storyEvent["is_festival"]?.GetValue<bool>() != true &&
             storyEvent["skipped"]?.GetValue<bool>() != true &&
-            storyEvent["player_control_sequence"]?.GetValue<bool>() != true &&
+            (storyEvent["player_control_sequence"]?.GetValue<bool>() != true ||
+                NativeHaleyBraceletControl.Boundary(JsonSerializer.SerializeToElement(storyEvent)) is not null) &&
             string.IsNullOrWhiteSpace(
                 storyEvent["active_minigame_type"]?.GetValue<string>()) &&
             !string.IsNullOrWhiteSpace(

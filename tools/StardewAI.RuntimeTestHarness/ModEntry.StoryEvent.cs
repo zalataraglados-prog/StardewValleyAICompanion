@@ -15,7 +15,7 @@ public sealed partial class ModEntry
             Game1.eventUp &&
             !nativeEvent.isFestival &&
             !nativeEvent.skipped &&
-            !nativeEvent.playerControlSequence &&
+            (!nativeEvent.playerControlSequence || HaleyBraceletBoundary(nativeEvent) is not null) &&
             Game1.currentMinigame is null;
     }
 
@@ -39,8 +39,13 @@ public sealed partial class ModEntry
                 reasons.Add("story_event_festival_owned_by_festival_executor");
             if (nativeEvent.skipped)
                 reasons.Add("story_event_already_skipped");
-            if (nativeEvent.playerControlSequence)
+            if (nativeEvent.playerControlSequence &&
+                (HaleyBraceletBoundary(nativeEvent) is not { } boundary ||
+                    boundary != pending.Request.StoryEventBoundaryKind))
                 reasons.Add("story_event_player_control_requires_exact_sequence_handler");
+            if (!nativeEvent.playerControlSequence &&
+                pending.Request.StoryEventBoundaryKind.StartsWith("player_control:", StringComparison.Ordinal))
+                reasons.Add("story_event_player_control_boundary_no_longer_active");
         }
         if (Game1.currentMinigame is not null)
             reasons.Add("story_event_minigame_requires_separate_action");
@@ -87,6 +92,7 @@ public sealed partial class ModEntry
         }
         catch (Exception ex)
         {
+            ReleaseStoryPlayerControlMove(active);
             activeStoryEvent = null;
             active.Pending.Completion.SetResult(StoryEventBlocked(
                 active.Pending.Request,
@@ -142,6 +148,11 @@ public sealed partial class ModEntry
         }
         if (currentEvent.playerControlSequence)
         {
+            if (active.Pending.Request.StoryEventBoundaryKind.StartsWith("player_control:", StringComparison.Ordinal))
+            {
+                TickHaleyBraceletControl(active, currentEvent);
+                return;
+            }
             active.ProgressObserved |= currentEvent.CurrentCommand != active.InitialCommandIndex;
             CompleteStoryEventApplied(active, "event_player_control_boundary");
             return;
@@ -312,12 +323,14 @@ public sealed partial class ModEntry
 
     private void CompleteStoryEventApplied(ActiveStoryEvent active, string boundary)
     {
+        ReleaseStoryPlayerControlMove(active);
         activeStoryEvent = null;
         active.Pending.Completion.SetResult(StoryEventResult(active, "applied", "verified", boundary));
     }
 
     private void CompleteStoryEventBlocked(ActiveStoryEvent active, string reason)
     {
+        ReleaseStoryPlayerControlMove(active);
         activeStoryEvent = null;
         active.Pending.Completion.SetResult(StoryEventResult(active, "blocked", "blocked", reason));
     }
