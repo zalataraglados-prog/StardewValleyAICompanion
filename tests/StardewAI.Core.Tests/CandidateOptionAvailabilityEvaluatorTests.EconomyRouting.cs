@@ -230,6 +230,50 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Contains("candidate_deferred_until_open", scheduled.TimelineReasons);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(610, 700)]
+    public void BuySuppliesUsesNativeEntranceOverrideWithoutRemovingCounterHours(
+        int? counterOpen, int? counterClose)
+    {
+        const int currentTime = 620;
+        var ownerAtCounter = """
+            ,"direct_time_allowed":true,"owner_service_status":{"owner_required":true,"owner_npc":"Pierre","in_service_area":true}
+            """;
+        var endpoint = counterOpen.HasValue
+            ? ownerAtCounter + $$""","open_time":{{counterOpen}},"close_time":{{counterClose}}"""
+            : ownerAtCounter;
+        var snapshot = BuyPreviewSnapshot("""
+            {
+              "item_id":"472",
+              "qualified_item_id":"(O)472",
+              "display_name":"Parsnip Seeds",
+              "price":20,
+              "stock":2147483647,
+              "infinite_stock":true,
+              "currency_balance":500,
+              "executor_purchase_preview_enabled":true,
+              "executor_block_reasons":[]
+            }
+            """, endpointExtra: endpoint, routeGraphExtra: """
+            ,{"kind":"locked_door_warp","from_location":"Town","from_x":1,"from_y":1,"target_location":"SeedShop","target_x":3,"target_y":4,"resolved":true,"gate":{"allowed_now":true,"allowed_on_capture_date":true,"time_unrestricted_on_capture_date":true,"time_allowed":true,"friendship_allowed":true,"effective_open_time":900,"close_time":2100}}
+            """, currentTime: currentTime, shopId: "SeedShop");
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "economy.buy_supplies" });
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        Assert.True(candidate.Available);
+        Assert.True(candidate.AllowedNow);
+        Assert.Null(candidate.NextOpenTime);
+        Assert.Equal(counterOpen, candidate.EffectiveOpenTime);
+        Assert.Equal(counterClose, candidate.ClosesAt);
+
+        var ranked = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        var plan = new DailyPlanCompiler().CompileWithJointCalendar(
+            new[] { ranked }, snapshot.StateHash, currentTime);
+        Assert.Equal("accepted", Assert.Single(plan.CandidateAudit).Decision);
+        Assert.Equal("traverse_connector", Assert.Single(plan.Steps).Kind);
+    }
+
     [Fact]
     public void BuySuppliesExcludesFishShopGoneFishingDoorForTheWholeCaptureDate()
     {
@@ -247,7 +291,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
                 "executor_block_reasons":[]
               }
             """, routeGraphExtra: """
-              ,{"kind":"locked_door_warp","from_location":"Beach","from_x":30,"from_y":33,"target_location":"FishShop","target_x":5,"target_y":9,"resolved":true,"gate":{"allowed_now":false,"allowed_on_capture_date":false,"time_allowed":true,"friendship_allowed":true,"festival_closed":false,"seed_shop_wednesday_closed":false,"fish_shop_gone_fishing_closed":true,"effective_open_time":900,"close_time":1700,"unresolved_reason":null}}
+              ,{"kind":"locked_door_warp","from_location":"Beach","from_x":30,"from_y":33,"target_location":"FishShop","target_x":5,"target_y":9,"resolved":true,"gate":{"allowed_now":false,"allowed_on_capture_date":false,"time_unrestricted_on_capture_date":true,"time_allowed":true,"friendship_allowed":true,"festival_closed":false,"seed_shop_wednesday_closed":false,"fish_shop_gone_fishing_closed":true,"effective_open_time":900,"close_time":1700,"unresolved_reason":null}}
             """, shopId: "FishShop"), new[] { "economy.buy_supplies" })
             .Options[0];
 

@@ -104,6 +104,7 @@
     <Compile Include="CandidateOptionAvailabilityEvaluatorTests.EconomyRouting.cs" />
     <Compile Include="CandidateOptionAvailabilityEvaluatorTests.Recovery.cs" />
     <Compile Include="CandidateOptionAvailabilityEvaluatorTests.RecoveryIngress.cs" />
+    <Compile Include="CandidateOptionAvailabilityEvaluatorTests.QuestDropBox.cs" />
     <Compile Include="SnapshotStateCacheTests.cs" />
     <Compile Include="StrategyCommitmentLedgerTests.cs" />
     <Compile Include="StrategyCommitmentLedgerTests.ReadReconciler.cs" />

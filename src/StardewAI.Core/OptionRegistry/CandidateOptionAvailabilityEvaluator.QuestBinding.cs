@@ -845,6 +845,7 @@ namespace StardewAI.Core.OptionRegistry
 
             JsonElement? selectedAction = null;
             CandidateTile? selectedStand = null;
+            var matchingActionFound = false;
             var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
             var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
             var bestDistance = int.MaxValue;
@@ -856,6 +857,7 @@ namespace StardewAI.Core.OptionRegistry
                     continue;
                 }
 
+                matchingActionFound = true;
                 var actionX = ReadInt(action, "tile_x");
                 var actionY = ReadInt(action, "tile_y");
                 var stand = FindBestStandTile(snapshot, actionX, actionY);
@@ -873,12 +875,20 @@ namespace StardewAI.Core.OptionRegistry
                 }
             }
 
-            if (!selectedAction.HasValue)
+            if (!matchingActionFound)
             {
                 return BlockedQuestCandidate(snapshot, quest, "matching_drop_box_action_tile_not_found:" + fields.DropBox);
             }
-            if (selectedStand is null)
+            if (!selectedAction.HasValue || selectedStand is null)
             {
+                var grid = ReadStateFieldValue(snapshot, "locations", "collision_grid");
+                if (grid is not { ValueKind: JsonValueKind.Object } collisionGrid ||
+                    ReadInt(collisionGrid, "width") <= 0 ||
+                    ReadInt(collisionGrid, "height") <= 0)
+                {
+                    return BlockedQuestCandidate(snapshot, quest, "current_location_drop_box_collision_grid_unavailable");
+                }
+
                 return BlockedQuestCandidate(snapshot, quest, "matching_drop_box_action_tile_has_no_stand_tile:" + fields.DropBox);
             }
 
