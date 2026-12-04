@@ -38,6 +38,32 @@ $sourceBindings = @($primary.FindAll({ param($node) $node -is [Management.Automa
 Check ($sourceBindings.Count -eq 2) 'managed_preserves_original_snapshot_and_native_save_binding'
 $default = @(Get-ProductBootstrapManagedLoopArguments)
 Check ($default.Count -eq 0) 'old_default_adds_no_arguments'
+$ledgerName = 'STARDEWAI_STRATEGY_LEDGER_DIR'
+$oldLedger = [Environment]::GetEnvironmentVariable($ledgerName)
+$oldPause = [Environment]::GetEnvironmentVariable('STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE')
+$managedStartup = @($primary.FindAll({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and
+    $node.Clauses[0].Item1.Extent.Text -ceq '$UseManagedCropTeacher' }, $true))
+Check ($managedStartup.Count -eq 1) 'one_managed_environment_binding'
+try {
+    $startup = [scriptblock]::Create($managedStartup[0].Extent.Text)
+    $UseManagedCropTeacher = $true
+    $artifactDirectory = Join-Path $OutputRoot 'first-run'
+    . $startup
+    $firstLedger = [Environment]::GetEnvironmentVariable($ledgerName)
+    Check ($firstLedger -ceq (Join-Path $artifactDirectory 'strategy-commitments')) 'managed_backend_uses_run_private_ledger'
+    $artifactDirectory = Join-Path $OutputRoot 'second-run'
+    . $startup
+    Check ([Environment]::GetEnvironmentVariable($ledgerName) -cne $firstLedger) 'separate_runs_do_not_reuse_test_commitments'
+    $UseManagedCropTeacher = $false
+    [Environment]::SetEnvironmentVariable($ledgerName, $oldLedger)
+    . $startup
+    Check ([string][Environment]::GetEnvironmentVariable($ledgerName) -ceq [string]$oldLedger) 'ordinary_and_legacy_ledger_default_unchanged'
+    Check ($primary.Extent.Text.Contains('"STARDEWAI_STRATEGY_LEDGER_DIR"') -and
+        $primary.Extent.Text.Contains('$savedEnvironment[$name]')) 'ledger_environment_restored_by_original_finally'
+} finally {
+    [Environment]::SetEnvironmentVariable($ledgerName, $oldLedger)
+    [Environment]::SetEnvironmentVariable('STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE', $oldPause)
+}
 $joint = @(Get-ProductBootstrapManagedLoopArguments -JointDailyCalendar)
 Check (($joint -join '|') -ceq '--joint-daily-calendar') 'joint_only_does_not_enable_managed_owner'
 $loopDir = Split-Path -Parent ([IO.Path]::GetFullPath($LiveLoopDll))

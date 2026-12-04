@@ -628,7 +628,7 @@ $environmentNames = @(
     "STARDEWAI_PRODUCT_JOURNAL_ROOT", "STARDEWAI_PRODUCT_ALLOWED_SAVE_ROOT",
     "STARDEWAI_PRODUCT_RUN_ID", "STARDEWAI_SUPPRESS_LOCAL_RENDER",
     "SDL_AUDIODRIVER", "ALSOFT_DRIVERS", "ASPNETCORE_URLS",
-    "STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE"
+    "STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE", "STARDEWAI_STRATEGY_LEDGER_DIR"
 )
 $savedEnvironment = @{}
 foreach ($name in $environmentNames) {
@@ -651,6 +651,7 @@ try {
     $env:ALSOFT_DRIVERS = "null"
     if ($UseManagedCropTeacher) {
         $env:STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE = "true"
+        $env:STARDEWAI_STRATEGY_LEDGER_DIR = Join-Path $artifactDirectory "strategy-commitments"
     }
 
     $env:ASPNETCORE_URLS = $backendUrl
