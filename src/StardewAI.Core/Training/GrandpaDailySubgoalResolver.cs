@@ -57,7 +57,18 @@ namespace StardewAI.Core.Training
             SnapshotEnvelope snapshot,
             string requestedGoalId,
             PolicyEventCandidatePrediction[] broadRankedCandidates)
+            => ResolveWithBinding(snapshot, requestedGoalId, broadRankedCandidates, Array.Empty<string>());
+
+        public GrandpaDailySubgoalResolution ResolveWithBinding(
+            SnapshotEnvelope snapshot,
+            string requestedGoalId,
+            PolicyEventCandidatePrediction[] broadRankedCandidates,
+            IReadOnlyCollection<string> excludedDirectionIds)
         {
+            var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
+            if (excluded.Count != excludedDirectionIds.Count ||
+                excluded.Any(id => !GrandpaDirectionCatalog.Entries.Any(entry => entry.DirectionId == id)))
+                throw new ArgumentException("Excluded directions must be distinct registered direction IDs.", nameof(excludedDirectionIds));
             var requested = (requestedGoalId ?? string.Empty).Trim();
             if (!GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(requested))
             {
@@ -92,7 +103,8 @@ namespace StardewAI.Core.Training
                          candidate =>
                              candidate.Known &&
                              !candidate.Blocked &&
-                             candidate.PotentialPoints > 0))
+                             candidate.PotentialPoints > 0 &&
+                             !excluded.Contains(candidate.DirectionId)))
             {
                 considered.Add(direction.DirectionId);
                 var catalog = GrandpaDirectionCatalog.Entries.FirstOrDefault(
@@ -109,7 +121,8 @@ namespace StardewAI.Core.Training
                 {
                     if (RequiresCropProductionTeacherHandoff(
                             snapshot,
-                            direction.DirectionId))
+                            direction.DirectionId,
+                            candidates))
                     {
                         return CropProductionTeacherHandoff(
                             snapshot,
@@ -137,7 +150,8 @@ namespace StardewAI.Core.Training
                 {
                     if (RequiresCropProductionTeacherHandoff(
                             snapshot,
-                            direction.DirectionId))
+                            direction.DirectionId,
+                            candidates))
                     {
                         return CropProductionTeacherHandoff(
                             snapshot,
@@ -243,7 +257,8 @@ namespace StardewAI.Core.Training
 
         private static bool RequiresCropProductionTeacherHandoff(
             SnapshotEnvelope snapshot,
-            string directionId)
+            string directionId,
+            PolicyEventCandidatePrediction[] candidates)
         {
             if (!string.Equals(
                     directionId,
@@ -275,13 +290,40 @@ namespace StardewAI.Core.Training
                 return false;
             }
 
-            return seeds.Value.EnumerateArray().Any(seed =>
+            var ownedSeed = seeds.Value.EnumerateArray().Any(seed =>
                 seed.ValueKind == JsonValueKind.Object &&
                 ReadInt(seed, "stack") > 0 &&
                 ReadBool(seed, "crop_catalog_match") &&
                 !string.IsNullOrWhiteSpace(
-                    ReadString(seed, "qualified_item_id"))) &&
+                    ReadString(seed, "qualified_item_id")));
+            return (ownedSeed || HasPurchasableCropSeed(snapshot, candidates)) &&
                 !CurrentCropWindowIsProvenInfeasible(snapshot);
+        }
+
+        private static bool HasPurchasableCropSeed(
+            SnapshotEnvelope snapshot,
+            PolicyEventCandidatePrediction[] candidates)
+        {
+            if (!ReadableStatus(ReadStateFieldStatus(snapshot, "farm", "crop_catalog")) ||
+                !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "money")))
+                return false;
+            var catalog = ReadStateFieldValue(snapshot, "farm", "crop_catalog");
+            var money = ReadStateFieldIntOptional(snapshot, "player", "money");
+            if (catalog is not { ValueKind: JsonValueKind.Array } crops || money is null or <= 0)
+                return false;
+            var seedIds = crops.EnumerateArray()
+                .Where(crop => crop.ValueKind == JsonValueKind.Object &&
+                    !string.IsNullOrWhiteSpace(ReadString(crop, "seed_id")))
+                .Select(crop => "(O)" + ReadString(crop, "seed_id"))
+                .ToHashSet(StringComparer.Ordinal);
+            return candidates.Any(candidate =>
+                candidate.OptionId == "economy.buy_supplies" &&
+                candidate.Available && candidate.AllowedToday == true &&
+                candidate.TimelineStatus != "blocked" &&
+                candidate.BlockReasons.Length == 0 &&
+                seedIds.Contains(candidate.QualifiedItemId) &&
+                candidate.Quantity > 0 && candidate.UnitPrice > 0 &&
+                candidate.TotalValue > 0 && candidate.TotalValue <= money);
         }
 
         private static bool CurrentCropWindowIsProvenInfeasible(

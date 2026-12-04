@@ -12,6 +12,21 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class JointDailyCalendarIntegrationTests
 {
     [Theory]
+    [InlineData("time")]
+    [InlineData("energy")]
+    public async Task GlobalRuntimeReselectsBeforeSavingWhenAnotherDirectionFits(string failure)
+    {
+        using var handler = new PrimaryRuntimeHandler { PrimaryFailure = failure, Reselect = true };
+        var result = await BuildPrimaryRuntime(handler, true, true, false, requireNativeSave: true);
+        Assert.False(handler.RecoveryRequested);
+        Assert.Equal(4, handler.Paths.Count);
+        Assert.Equal("optional", Assert.Single(handler.CompileRequest!.PrimaryCandidateIds!));
+        Assert.Equal("optional", result.Plan["candidate_audit"]![0]!["candidate_id"]!.GetValue<string>());
+        Assert.Single(result.Ranking["direction_reselection_audit"]!.AsArray());
+        Assert.Equal("earn_money", result.Ranking["direction_reselection_audit"]![0]!["excluded_direction_id"]!.GetValue<string>());
+    }
+
+    [Theory]
     [InlineData(true, true, false, 2, true)]
     [InlineData(false, true, false, 1, false)]
     [InlineData(true, false, false, 1, false)]
@@ -177,6 +192,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
         internal string PrimaryNpc { get; init; } = "";
         internal string[]? BoundIds { get; init; }
         internal string ResolutionState { get; init; } = "source";
+        internal bool Reselect { get; init; }
         internal bool RecoveryRequested { get; private set; }
         internal List<string> Paths { get; } = [];
         internal DailyPlanCompileRequest? CompileRequest { get; private set; }
@@ -189,6 +205,14 @@ public sealed partial class JointDailyCalendarIntegrationTests
             if (path == "/api/v1/planner/baseline/rank-options")
             {
                 var rankRequest = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
+                var excluded = rankRequest["excluded_direction_ids"] as JsonArray;
+                var reselected = excluded is { Count: > 0 };
+                if (reselected)
+                {
+                    Assert.True(Reselect);
+                    Assert.Equal("source", rankRequest["state_hash"]!.GetValue<string>());
+                    Assert.Equal("earn_money", Assert.Single(excluded!)!.GetValue<string>());
+                }
                 var candidates = rankRequest["candidates"] as JsonArray;
                 RecoveryRequested = candidates is { Count: > 0 } &&
                     candidates[0]?["option_id"]?.GetValue<string>() == "recovery.stabilize_day";
@@ -217,7 +241,9 @@ public sealed partial class JointDailyCalendarIntegrationTests
                     goal_resolution = new
                     {
                         status = ResolutionStatus, source_state_hash = ResolutionState, requested_goal_id = "grandpa.maximum_21",
-                        effective_goal_id = "earn_money", bound_candidate_ids = BoundIds ?? (EmptyBinding ? Array.Empty<string>() : new[] { "primary" })
+                        direction_id = Reselect ? reselected ? "raise_skill_levels" : "earn_money" : "",
+                        effective_goal_id = reselected ? "goal.skills.raise_skill_levels" : "earn_money",
+                        bound_candidate_ids = reselected ? new[] { "optional" } : BoundIds ?? (EmptyBinding ? Array.Empty<string>() : new[] { "primary" })
                     }
                 };
             }

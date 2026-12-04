@@ -300,6 +300,8 @@ namespace StardewAI.Core.Training
 
             foreach (var candidate in rankedCandidates)
             {
+                var deferredPreparation = IsPreparationCandidate(request.DirectionId, candidate) &&
+                    candidate.TimelineStatus == "deferred" && candidate.AllowedToday == true;
                 if (candidate.TimelineStatus == "blocked")
                 {
                     rejectionDetails.Add("candidate_blocked_timeline:" + candidate.CandidateId);
@@ -312,19 +314,21 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!candidate.Available)
+                if (!candidate.Available && !deferredPreparation)
                 {
                     rejectionDetails.Add("candidate_unavailable:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedNow != true)
+                if (candidate.AllowedNow != true && !deferredPreparation)
                 {
                     rejectionDetails.Add("candidate_not_allowed_now:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedToday != true)
+                if (candidate.AllowedToday != true &&
+                    !(candidate.AllowedToday is null && candidate.Available && candidate.AllowedNow == true &&
+                      RequiresCurrentPreparationEvidence(request.DirectionId, candidate)))
                 {
                     rejectionDetails.Add("candidate_not_allowed_today:" + candidate.CandidateId);
                     continue;
@@ -410,6 +414,11 @@ namespace StardewAI.Core.Training
 
                 var extendedParams = new List<SmallModelActionParameter>(bound.Parameters ?? Array.Empty<SmallModelActionParameter>());
                 extendedParams.AddRange(directionEvidenceParameters);
+                if (IsPreparationCandidate(request.DirectionId, candidate))
+                {
+                    extendedParams.RemoveAll(parameter => parameter.Name == "grandpa_binding_stage");
+                    extendedParams.Add(Parameter("grandpa_binding_stage", "preparation_not_realized_goal_progress"));
+                }
 
                 if (provenanceNames.Contains("grandpa_direction_id"))
                 {
@@ -489,6 +498,8 @@ namespace StardewAI.Core.Training
             out string rejectionReason)
         {
             rejectionReason = string.Empty;
+            if (RequiresCurrentPreparationEvidence(directionId, candidate))
+                return HasCurrentPreparationEvidence(directionId, candidate, snapshot, out rejectionReason);
             if (string.Equals(directionId, "obtain_skull_key", StringComparison.Ordinal))
             {
                 return HasSkullKeyAcquisitionEvidence(candidate, out rejectionReason);
