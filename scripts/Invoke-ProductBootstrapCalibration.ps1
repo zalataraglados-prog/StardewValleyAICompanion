@@ -624,7 +624,8 @@ $environmentNames = @(
     "STARDEWAI_NATIVE_EXECUTOR_URL", "STARDEWAI_BRIDGE_SNAPSHOT_URL",
     "STARDEWAI_PRODUCT_JOURNAL_ROOT", "STARDEWAI_PRODUCT_ALLOWED_SAVE_ROOT",
     "STARDEWAI_PRODUCT_RUN_ID", "STARDEWAI_SUPPRESS_LOCAL_RENDER",
-    "SDL_AUDIODRIVER", "ALSOFT_DRIVERS", "ASPNETCORE_URLS"
+    "SDL_AUDIODRIVER", "ALSOFT_DRIVERS", "ASPNETCORE_URLS",
+    "STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE"
 )
 $savedEnvironment = @{}
 foreach ($name in $environmentNames) {
@@ -645,6 +646,9 @@ try {
     $env:STARDEWAI_SUPPRESS_LOCAL_RENDER = "1"
     $env:SDL_AUDIODRIVER = "dummy"
     $env:ALSOFT_DRIVERS = "null"
+    if ($UseManagedCropTeacher) {
+        $env:STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE = "true"
+    }
 
     $env:ASPNETCORE_URLS = $backendUrl
     $backend = Start-Process dotnet -ArgumentList @($backendDll) -WorkingDirectory $ProjectRoot `
