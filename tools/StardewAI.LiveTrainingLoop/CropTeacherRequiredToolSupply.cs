@@ -9,6 +9,7 @@ using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.GoalConditionedBootstrap;
+using System.Text.Json;
 
 namespace StardewAI.LiveTrainingLoop;
 
@@ -78,9 +79,24 @@ public static class CropTeacherRequiredToolSupply
             var plan = new DailyPlanCompiler().Compile(new[] { selected.Candidate }, snapshot.StateHash,
                 "earn_money", ExecutionTargetProfiles.TrainingSingleplayer, 1, minutes.Value, 0);
             if (plan.Steps.Length > 0 && plan.CandidateAudit.All(row => row.Decision == "accepted"))
-                return new(selected.Preparation.Request, plan, selected.Candidate);
+                return new(selected.Preparation.Request, BindNativeTransfer(plan), selected.Candidate);
         }
         throw new InvalidDataException("crop_teacher_tool_supply_no_available_owned_transfer");
+    }
+
+    public static SmallModelPlanEnvelope BindNativeTransfer(SmallModelPlanEnvelope plan)
+    {
+        var copy = JsonSerializer.Deserialize<SmallModelPlanEnvelope>(JsonSerializer.Serialize(plan))!;
+        if (copy.Steps is not [var move, var transfer] || move.Kind != "move_to_tile" || transfer.Kind != "transfer_material" ||
+            move.TargetLocation != transfer.TargetLocation ||
+            transfer.Parameters.SingleOrDefault(row => row.Name == "stand_tile_x")?.Value != move.TargetTileX?.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+            transfer.Parameters.SingleOrDefault(row => row.Name == "stand_tile_y")?.Value != move.TargetTileY?.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+            copy.CandidateAudit is not [{ Decision: "accepted" }])
+            throw new InvalidDataException("crop_teacher_tool_supply_native_transfer_recipe_changed");
+        // The original transfer primitive owns BFS movement, chest interaction and pickup in one source-bound invocation.
+        transfer.EstimatedMinutes = checked(move.EstimatedMinutes + transfer.EstimatedMinutes);
+        copy.Steps = new[] { transfer };
+        return copy;
     }
 }
 

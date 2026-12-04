@@ -50,6 +50,8 @@ public sealed partial class CropTeacherSeedTransferTests
         var ranking = JsonNode.Parse(File.ReadAllText((string)build.GetType().GetProperty("RankingPath")!.GetValue(build)!))!.AsObject();
         var selected = Assert.Single(SelectedQueueDecisionLease.CreateFromPlan(plan, ranking).Candidates);
         Assert.Equal("inventory.transfer_item", selected.OptionId);
+        var queue = Assert.IsType<JsonObject>(build.GetType().GetProperty("Queue")!.GetValue(build));
+        Assert.Equal("executor.transfer_material", Assert.Single(queue["items"]!.AsArray())!["option_id"]!.GetValue<string>());
         Assert.False(ranking["teacher_preference_label_eligible"]!.GetValue<bool>());
         Assert.Same(operation, owner.Pending);
         var start = Assert.IsType<CropTeacherSharedSourcePreparation>(typeof(CropTeacherManagedSeedOperation)

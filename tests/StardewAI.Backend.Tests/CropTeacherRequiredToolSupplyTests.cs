@@ -38,7 +38,11 @@ public sealed class CropTeacherRequiredToolSupplyTests
         Assert.True(CropSaleStockTransferLeaseContract.IsBound(prepared.Ledger!));
         var queue = new ActionQueueCompiler().Compile(result.Plan, snapshot, prepared.Ledger);
         Assert.True(queue.Status == "pending", JsonSerializer.Serialize(queue, Json));
-        Assert.Contains(queue.Items, row => row.OptionId == "executor.transfer_material");
+        Assert.Equal("executor.transfer_material", Assert.Single(queue.Items).OptionId);
+        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, queue.Items[0], prepared.Ledger!, snapshot.StateHash).Ready);
+        Assert.Contains("dispatch_material_transfer_state_hash_drifted",
+            new ActionQueueDispatchReadinessService().Evaluate(queue, queue.Items[0], prepared.Ledger!, "after-an-extra-move").BlockingReasons);
+        Assert.Equal(result.Candidate.EstimatedTicks > 0, result.Plan.Steps[0].EstimatedMinutes > 0);
         Assert.Equal("(T)Hoe", result.Request.MaterialTransferPreparation!.Intent.QualifiedItemId);
         Assert.Equal(0, ledger.Revision);
         Assert.Empty(ledger.MaterialReservations);
