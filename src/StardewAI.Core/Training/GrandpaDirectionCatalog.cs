@@ -67,7 +67,7 @@ namespace StardewAI.Core.Training
                 "world_progress",
                 "grandpa.direct.complete_museum_collection",
                 new[] { "museum.donate_items" },
-                new[] { "donate_museum_item" },
+                new[] { "donate_museum_item", "route_connector_tile" },
                 "Cannot bind museum donation candidates because exact collection-progress evidence is unavailable.",
                 new[] { "world_progress.museum", "player.inventory", "locations.collision_grid", "menus.active_menu" }),
             CreateDirect(

@@ -56,11 +56,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
             GrandpaEvaluationGoalDefinition.StrategicGoal, new[] { gift }, new[] { "earn_money", "earn_money" }));
     }
 
-    [Fact]
-    public void CommunityCenterNativePaymentBindsButTamperedPreparationDoesNot()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CurrentNativeGoalSurfaceBindsButTamperedPreparationDoesNot(bool museum)
     {
         var original = GrandpaSnapshot();
-        var payment = CommunityCenterVaultPaymentMainlineTests.Snapshot();
+        var payment = museum
+            ? MuseumDonationMainlineTests.RemoteSnapshot(MuseumDonationMainlineTests.Snapshot(0, 95))
+            : CommunityCenterVaultPaymentMainlineTests.Snapshot();
         foreach (var section in payment.State)
         {
             var merged = original.State.TryGetValue(section.Key, out var value)
@@ -81,14 +85,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         world["community_center"]!["value"]!["completed"] = false;
         original.State["world_progress"] = JsonSerializer.SerializeToElement(world);
         var snapshot = SnapshotFromState(original.State);
-        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(
-            snapshot, new[] { "community_center.donate_bundle_items" }, true);
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            new[] { museum ? "museum.donate_items" : "community_center.donate_bundle_items" }, true);
         var ranked = new EventCandidateRanker().Rank(new(), availability);
         var candidate = Assert.Single(ranked);
-        Assert.Equal("pay_community_center_vault_bundle", candidate.Kind);
+        Assert.Equal(museum ? "route_connector_tile" : "pay_community_center_vault_bundle", candidate.Kind);
         var request = new GrandpaDirectionBindingRequest
         {
-            StateHash = snapshot.StateHash, DirectionId = "complete_community_center", RankedCandidates = ranked
+            StateHash = snapshot.StateHash,
+            DirectionId = museum ? "complete_museum_collection" : "complete_community_center", RankedCandidates = ranked
         };
         var binding = new GrandpaDirectionDailyCandidateBinding();
         var result = binding.Bind(request, snapshot);

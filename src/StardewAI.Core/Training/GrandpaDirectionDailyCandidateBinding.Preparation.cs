@@ -9,7 +9,7 @@ namespace StardewAI.Core.Training;
 public sealed partial class GrandpaDirectionDailyCandidateBinding
 {
     private static bool IsPreparationCandidate(string directionId, PolicyEventCandidatePrediction candidate) =>
-        directionId is "earn_money" or "complete_community_center" &&
+        directionId is "earn_money" or "complete_community_center" or "complete_museum_collection" &&
         candidate.Kind is "route_connector_tile" or "interact_endpoint";
 
     private static bool RequiresCurrentPreparationEvidence(string directionId, PolicyEventCandidatePrediction candidate) =>
@@ -21,8 +21,12 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
         out string rejectionReason)
     {
-        var optionId = directionId == "earn_money"
-            ? "economy.sell_items" : "community_center.donate_bundle_items";
+        var optionId = directionId switch
+        {
+            "earn_money" => "economy.sell_items",
+            "complete_museum_collection" => "museum.donate_items",
+            _ => "community_center.donate_bundle_items"
+        };
         rejectionReason = "preparation_candidate_not_bound_to_current_native_surface";
         if (candidate.OptionId != optionId)
             return false;
@@ -36,6 +40,8 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
             !(current.Available || current.AllowedNow == false && current.AllowedToday == true) ||
             current.Kind != candidate.Kind || current.LocationId != candidate.LocationId ||
             current.TileX != candidate.TileX || current.TileY != candidate.TileY ||
+            current.AllowedNow != candidate.AllowedNow || current.SlotIndex != candidate.SlotIndex ||
+            current.ShopId != candidate.ShopId || current.UnitPrice != candidate.UnitPrice ||
             current.QualifiedItemId != candidate.QualifiedItemId || current.Quantity != candidate.Quantity ||
             current.Parameters.Any(parameter =>
                 !TryReadUniqueParameter(candidate, parameter.Name, out var value) ||
