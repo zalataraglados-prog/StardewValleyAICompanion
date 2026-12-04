@@ -169,6 +169,7 @@ internal static partial class QueueExecutionReceiptValidator
                 step.BeforeGameTick != expectedTick ||
                 step.AfterGameTick < step.BeforeGameTick)
                 reasons.Add("queue_execution_receipt_step_transition_mismatch:" + index);
+            // Native material transfer reports failure reasons, so verified success legitimately has an empty array.
             if (!string.Equals(step.Status, "applied", StringComparison.Ordinal) ||
                 !step.AfterSnapshotFresh ||
                 step.SelectedQueueCandidateCompleted !=
@@ -176,7 +177,9 @@ internal static partial class QueueExecutionReceiptValidator
                 !(allowTrainingEquivalent
                     ? TrainingExecutionVerification.IsAcceptedProgress(step.Status, step.PrimitiveVerificationStatus, step.OptionId)
                     : string.Equals(step.PrimitiveVerificationStatus, "verified", StringComparison.Ordinal)) ||
-                (step.PrimitiveVerificationReasons?.Length ?? 0) == 0 ||
+                ((step.PrimitiveVerificationReasons?.Length ?? 0) == 0 &&
+                    !(step.PrimitiveVerificationReasons is not null && step.OptionId == "executor.transfer_material" &&
+                      step.PrimitiveKind == "transfer_material")) ||
                 (step.BlockReasons?.Length ?? 0) > 0 ||
                 !string.IsNullOrWhiteSpace(step.FailureAttribution) ||
                 step.ChangedFacts.ValueKind != JsonValueKind.Array ||
