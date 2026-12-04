@@ -5,6 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ContinueGlobalDailyPlanAfterCropTeacherRun = $false
+$StopAfterCropTeacherFirstDay = $false
 $checks = [Collections.Generic.List[string]]::new()
 function Check([bool] $Value, [string] $Name) {
     if (!$Value) { throw "Managed bootstrap forwarding assertion failed: $Name" }
@@ -20,7 +21,7 @@ $primary = ParseScript (Join-Path $PSScriptRoot 'Invoke-ProductBootstrapCalibrat
 $wrapper = ParseScript (Join-Path $PSScriptRoot 'Invoke-GoldenWalnutFreshSaveCalibration.ps1')
 foreach ($entry in @($primary, $wrapper)) {
     $names = @($entry.ParamBlock.Parameters | ForEach-Object { $_.Name.VariablePath.UserPath })
-    $tail = $names[-3..-1] -join '|'
+    $tail = $(if ($entry -eq $wrapper) { $names[-3..-1] } else { $names[-4..-2] }) -join '|'
     $expected = 'UseManagedCropTeacher|JointDailyCalendar' + $(if ($entry -eq $wrapper) { '|ContinueAfterCropTeacherRun' } else { '|ContinueGlobalDailyPlanAfterCropTeacherRun' })
     Check ($tail -ceq $expected) 'old_positional_parameters_preserved'
     foreach ($name in @('UseManagedCropTeacher', 'JointDailyCalendar')) {
@@ -62,6 +63,19 @@ $globalOptions = [LiveTrainingOptions]::Parse([string[]]($base + $globalExtra + 
 Check ($globalOptions.ContinueGlobalDailyPlanAfterCropTeacherRun -and $globalOptions.ShouldContinueAfterCropTeacherRun) 'actual_launcher_continues_original_daily_planning'
 Check (!$globalOptions.UseStageOneCollectionTeacher -and !$globalOptions.ContinueAfterCropTeacherRun) 'global_daily_does_not_alias_collection_control'
 Check (@($globalExtra | Where-Object { $_ -ceq '--continue-global-daily-plan-after-crop-teacher-run' }).Count -eq 1) 'global_daily_flag_forwarded_once'
+$StopAfterCropTeacherFirstDay = $true
+$boundedExtra = @(& $originalCall)
+$boundedOptions = [LiveTrainingOptions]::Parse([string[]]($base + $boundedExtra + @(
+    '--artifact-retention-mode', 'stop', '--require-native-save-boundary', '--save-slot', 'declared-global-slot',
+    '--save-isolation-path', (Join-Path $OutputRoot 'saves'))))
+Check ($boundedOptions.StopAfterCropTeacherFirstDay -and $boundedOptions.UseManagedCropTeacher -and
+    $boundedOptions.ContinueGlobalDailyPlanAfterCropTeacherRun) 'actual_launcher_uses_original_saved_first_day_stop'
+Check (@($boundedExtra | Where-Object { $_ -ceq '--stop-after-crop-teacher-first-day' }).Count -eq 1) 'first_day_stop_forwarded_once'
+$StopAfterCropTeacherFirstDay = $false
+try {
+    Get-ProductBootstrapManagedLoopArguments -StopAfterCropTeacherFirstDay | Out-Null
+    throw 'Unmanaged first-day stop was accepted.'
+} catch { Check ($_.Exception.Message.Contains('requires UseManagedCropTeacher')) 'first_day_stop_requires_original_managed_owner' }
 $authorityBindings = @($primary.FindAll({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and
     $node.Clauses[0].Item1.Extent.Text.StartsWith('$RequireGoldenWalnutSourceScheduleReady -or') -and
     $node.Extent.Text.Contains('"--stage-one-collection-requirement-inventory"') }, $true))

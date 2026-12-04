@@ -73,7 +73,9 @@ param(
     [Parameter(ParameterSetName = "Runtime")]
     [switch] $JointDailyCalendar,
     [Parameter(ParameterSetName = "Runtime")]
-    [switch] $ContinueGlobalDailyPlanAfterCropTeacherRun
+    [switch] $ContinueGlobalDailyPlanAfterCropTeacherRun,
+    [Parameter(ParameterSetName = "Runtime")]
+    [switch] $StopAfterCropTeacherFirstDay
 )
 
 $ErrorActionPreference = "Stop"
@@ -88,7 +90,8 @@ if ($ContinueGlobalDailyPlanAfterCropTeacherRun -and $ArtifactRetentionMode -ne 
 $managedLoopArguments = @(Get-ProductBootstrapManagedLoopArguments `
     -UseManagedCropTeacher:$UseManagedCropTeacher -JointDailyCalendar:$JointDailyCalendar `
     -LegacyCropResume:(![string]::IsNullOrWhiteSpace($ResumeCropTeacherTransitionLedger)) `
-    -ContinueGlobalDailyPlanAfterCropTeacherRun:$ContinueGlobalDailyPlanAfterCropTeacherRun)
+    -ContinueGlobalDailyPlanAfterCropTeacherRun:$ContinueGlobalDailyPlanAfterCropTeacherRun `
+    -StopAfterCropTeacherFirstDay:$StopAfterCropTeacherFirstDay)
 
 if ($RequiredVerifiedActions -gt $MaxAttempts) {
     throw "RequiredVerifiedActions must not exceed MaxAttempts."
