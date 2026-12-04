@@ -280,7 +280,10 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
         ActionQueueEnvelope Queue,
         SnapshotEnvelope Before,
         QueueExecutionReceiptEnvelope Receipt,
-        SnapshotEnvelope After);
+        SnapshotEnvelope After)
+    {
+        public IReadOnlyDictionary<string, string>? NativeSourceSha256 { get; set; }
+    }
 
     private sealed record PurchaseBinding(
         string ShopId,

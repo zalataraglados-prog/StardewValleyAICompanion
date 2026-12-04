@@ -83,7 +83,12 @@ public sealed record MoneyRevenueCropSeedAcquisitionTransitionProof(
     [property: JsonPropertyName("money_before")] int MoneyBefore,
     [property: JsonPropertyName("money_after")] int MoneyAfter,
     [property: JsonPropertyName("money_decrease")] int MoneyDecrease,
-    [property: JsonPropertyName("verified")] bool Verified);
+    [property: JsonPropertyName("verified")] bool Verified)
+{
+    [JsonPropertyName("native_source_sha256")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? NativeSourceSha256 { get; init; }
+}
 
 public sealed class MoneyRevenueCropSeedAcquisitionProof
 {

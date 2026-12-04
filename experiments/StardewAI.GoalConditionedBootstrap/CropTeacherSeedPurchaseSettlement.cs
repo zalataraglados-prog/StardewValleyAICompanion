@@ -57,6 +57,14 @@ public sealed partial class CropTeacherSeedPurchaseSettlement
             [proof.ExecutionReceiptPath] = proof.ExecutionReceiptSha256, [proof.AfterSnapshotPath] = proof.AfterSnapshotSha256,
             [ProofPath] = CurrentTeacherFrontierSupport.HashFile(ProofPath)
         };
+        foreach (var (path, hash) in proof.NativeSourceSha256 ?? new Dictionary<string, string>())
+        {
+            Require(Path.IsPathFullyQualified(path) &&
+                    (!artifactHashes.TryGetValue(path, out var previous) || previous == hash) &&
+                    CurrentTeacherFrontierSupport.HashFile(path) == hash,
+                "Crop seed support native dependency changed: " + path);
+            artifactHashes[path] = hash;
+        }
         request = new ReservationPortfolioSupportingTransitionSettlementRequest
         {
             StateHash = after.StateHash, ExpectedLedgerRevision = committed.Revision,

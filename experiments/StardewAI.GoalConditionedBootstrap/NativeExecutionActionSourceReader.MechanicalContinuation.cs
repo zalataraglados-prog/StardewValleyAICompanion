@@ -83,7 +83,7 @@ internal static partial class NativeExecutionActionSourceReader
                         Text(evidence, "state_hash") == active.StateHash && Text(evidence, "goal_id") == plan.GoalId &&
                         Text(evidence, "selected_candidate_id") == candidateId &&
                         evidence.GetProperty("selected_queue_index").GetInt32() == selectedIndex &&
-                        evidence.GetProperty("selected_candidate_count").GetInt32() == 1 &&
+                        HasSingleCompiledMechanicalCandidate(plan, active, evidence) &&
                         evidence.GetProperty("policy_model_invoked").ValueKind == JsonValueKind.False &&
                         evidence.GetProperty("selection_locked").ValueKind == JsonValueKind.True &&
                         Text(evidence.GetProperty("availability"), "state_hash") == active.StateHash &&
