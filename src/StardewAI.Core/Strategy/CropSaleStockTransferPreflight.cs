@@ -32,10 +32,11 @@ public static class CropSaleStockTransferPreflight
         var stock = ledger.MaterialReservations.Where(row => row is not null && row.Status == StrategyCommitmentStatuses.Active &&
             CropSaleStockReservationContract.TryRead(row, out var purpose) &&
             CropSaleStockReservationContract.IsTransferable(purpose!)).ToArray();
-        if (stock.Length == 0) return Array.Empty<string>();
+        var explicitLease = parameters.Any(row => CropSaleStockMaterialTransferBinding.IsControlParameter(row.Name));
+        if (stock.Length == 0 && !explicitLease) return Array.Empty<string>();
         if (!MaterialTransferIntentBinder.TryBuildIntent(parameters, out var intent))
             return new[] { "crop_sale_stock_transfer_intent_unavailable" };
-        if (!stock.Any(row => row.NodeId == intent!.SourceNodeId || row.NodeId == intent.DestinationNodeId))
+        if (!explicitLease && !stock.Any(row => row.NodeId == intent!.SourceNodeId || row.NodeId == intent.DestinationNodeId))
             return Array.Empty<string>();
         if (snapshot.SaveId.Status != FieldStatus.Available || snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Value != ledger.SaveId || snapshot.PlayerId.Value != ledger.PlayerId ||

@@ -1086,7 +1086,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             decisionSourceStateHash = lastStateHash;
             executionSnapshotProfile = cropQueue.SnapshotProfile;
             executionSnapshotUrl = cropQueue.SnapshotUrl;
-            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null;
+            // Prepared transfers retain their original immutable queue, just like selected other-goal transfers.
+            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null &&
+                sharedSourceOperationForExecution?.SharedSourceStart?.RequiresTransferSettlement != true;
             activeObjectiveContinuation = ownedInterruptSelectionForExecution?.Lease.CandidateAt(0).ObjectiveContinuation;
             inventoryCapacityRecoveryControlActive = string.Equals(
                 cropQueue.InterruptKind,
@@ -1828,7 +1830,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 sharedSourceOperationForExecution, completedSelection, execution).ConfigureAwait(false);
             AppendProgress(options, ownedInterruptSelectionForExecution is null ? "crop_teacher_joint_daily_other_goal_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "story.advance_event"
-                    ? "crop_teacher_owned_story_interrupt_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
+                    ? "crop_teacher_owned_story_interrupt_returned" :
+                ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "inventory.transfer_item"
+                    ? "crop_teacher_owned_tool_supply_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
                 "shared_source_return_verified=true crop_production_credit=false policy_reranked=false");
         }
         if (cropSeedSupportForExecution is not null && cropManagedOperationForExecution is null)
