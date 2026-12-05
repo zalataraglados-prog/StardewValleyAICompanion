@@ -23,6 +23,7 @@ foreach ($case in $cases) {
     if ([string]::IsNullOrWhiteSpace($case.case_id) -or -not $ids.Add($case.case_id) -or
         [string]::IsNullOrWhiteSpace($case.run_id) -or $case.executor -notin @('product', 'runtime') -or
         $case.expected -notin @('accepted', 'rejected') -or
+        ($case.expected -eq 'rejected' -and [string]::IsNullOrWhiteSpace($case.expected_rejection)) -or
         $case.scope -notin @('queue', 'product_frame') -or
         ($case.scope -eq 'product_frame' -and $case.executor -ne 'product')) {
         throw 'Invalid or duplicate replay case identity/profile.'
@@ -111,7 +112,10 @@ foreach ($case in $cases) {
     }
     $results.Add([ordered]@{
         case_id = $case.case_id; scope = $case.scope; expected = $case.expected; status = $status
-        matches_expected = ($status -eq $case.expected); reported_producer_status = $producerStatus
+        expected_rejection = $case.expected_rejection
+        matches_expected = ($status -eq $case.expected -and ($case.expected -ne 'rejected' -or
+            [string]::Equals($detail, [string]$case.expected_rejection, [StringComparison]::Ordinal)))
+        reported_producer_status = $producerStatus
         stage = $stage; first_rejection = $detail; native_action_count = $actionCount
         elapsed_ms = $watch.ElapsedMilliseconds; input_bindings = $checkedInputs
     })

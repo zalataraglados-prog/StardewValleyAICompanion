@@ -14,13 +14,15 @@
 ./scripts/Test-NativeContractReplay.ps1 -ManifestPath <private-manifest.json> -BinaryRoot <built-bootstrap-directory> -OutputPath <new-private-report.json>
 ```
 
-清单schema为`native_contract_replay.v1`，`cases`默认最多16项（显式上限64）；每行指定唯一`case_id`、`run_id`、`executor`（`product`或`runtime`）、`scope`（`queue`或仅Product的`product_frame`）、`expected`（`accepted`或`rejected`），以及`inputs.queue/before/receipt/after`各自的绝对`path`和SHA256。原件和清单留私有目录，不把存档/原始回执上传仓库。
+清单schema为`native_contract_replay.v1`，`cases`默认最多16项（显式上限64）；每行指定唯一`case_id`、`run_id`、`executor`（`product`或`runtime`）、`scope`（`queue`或仅Product的`product_frame`）、`expected`（`accepted`或`rejected`），以及`inputs.queue/before/receipt/after`各自的绝对`path`和SHA256。`rejected`行另须指定非空`expected_rejection`，固定原首个消费者拒绝文本；拒绝原因改变也必须报差异，不能仅凭同为拒绝就报绿。既有负例清单应另存新版补上已有原因，不改旧清单/报告。原件和清单留私有目录，不把存档/原始回执上传仓库。
 
 `queue`必须绑定原聚合回执实际执行的队列；有机械续行时保留原根队列及其真实续行日志。不能仅按外层episode最初的候选队列猜引用。`product_frame`绑定一条真实原生请求的机械队列、单动作结果及其原始前后帧；适合整队尚有剩余动作时检查已执行部分，**不授整队/owner结算或目标完成信用**。作用域由清单显式选择，失败后不会自动降级或切换读取器。
 
 报告分开`accepted`、`rejected`、`input_error/input_unavailable`及输入变更；预期blocked只说明负例未被误放行，不代表故障已修复。存在与预期不同的结果时退出2，保留第一处差异，不制造成功理由。输出只允许新文件，不覆盖旧报告，并拒绝原生保存目录；所有模式均不派发动作、不写回原件、不给策略/正式训练授权。
 
 首批8份真实样本包含购种续行、耕地、单次种植、杂草转空耕地、浇水、原生保存、历史取锄成功及原生blocked清障。约48.3秒得到7接受/1预期拒绝；旧消费者对同一取锄原件约3.4秒重现`queue_execution_receipt_step_not_verified:0`，修补后接受。这是已知真实契约bug的检测能力，不是全部逻辑bug或游戏动作全覆盖的声明。清单初版选错机械队列造成的误报按输入接线修正，旧报告保留，生产消费者没有为该工具而放宽。
+
+2026-12-06新增故障注入对照，而非把成功重跑当有效性证明：相同原件旧版约2.5秒拒绝/修补版约6.7秒接受。另6例约6.4秒识别外来run、错配前帧、SHA错误、缺捕获及负例拒绝原因漂移，原真实blocked仍按原原因拒绝。32份真实输入指纹保持不变。原因漂移暴露的是诊断器自身的假绿漏洞，已在脚本层修补并加入正反回归，不能记作新发现的游戏/Teacher缺陷；全部人工注入清单/报告明确排除训练。
 
 ## 准备任务接线与有界方向重选（2026-12-05，#602）
 

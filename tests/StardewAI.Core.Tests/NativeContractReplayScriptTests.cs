@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.GoalConditionedBootstrap;
 
 namespace StardewAI.Core.Tests;
@@ -36,6 +37,31 @@ public sealed class NativeContractReplayScriptTests
         var result = await Run(fixture);
         Assert.NotEqual(0, result.ExitCode);
         Assert.Equal("retained-report", File.ReadAllText(fixture.Output));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExpectedRejectionCannotHideADifferentConsumerFailure(bool sameReason)
+    {
+        var source = Create("reported-success");
+        var baseline = await Run(source);
+        Assert.Equal(2, baseline.ExitCode);
+        using var first = JsonDocument.Parse(File.ReadAllText(source.Output));
+        var reason = first.RootElement.GetProperty("cases")[0].GetProperty("first_rejection").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(reason));
+        var manifest = JsonNode.Parse(File.ReadAllText(source.Manifest))!;
+        var item = manifest["cases"]![0]!;
+        item["expected"] = "rejected";
+        item["expected_rejection"] = sameReason ? reason : "a different known rejection";
+        var directory = Path.GetDirectoryName(source.Manifest)!;
+        var negative = new Files(Path.Combine(directory, "negative-manifest.json"), Path.Combine(directory, "negative-report.json"));
+        File.WriteAllText(negative.Manifest, manifest.ToJsonString());
+        var result = await Run(negative);
+        Assert.Equal(sameReason ? 0 : 2, result.ExitCode);
+        using var report = JsonDocument.Parse(File.ReadAllText(negative.Output));
+        Assert.Equal(sameReason, report.RootElement.GetProperty("cases")[0].GetProperty("matches_expected").GetBoolean());
+        Assert.Equal(sameReason ? 0 : 1, report.RootElement.GetProperty("summary").GetProperty("unexpected_findings").GetInt32());
     }
 
     private sealed record Files(string Manifest, string Output);
