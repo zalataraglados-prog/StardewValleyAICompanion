@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.WorldModel;
@@ -41,6 +42,10 @@ namespace StardewAI.Core.Training
         }
 
         public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot)
+            => Bind(request, snapshot, null);
+
+        public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             if (string.IsNullOrWhiteSpace(request.StateHash))
             {
@@ -346,7 +351,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out var evidenceReason))
+                if (!HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, commitmentLedger, out var evidenceReason))
                 {
                     rejectionDetails.Add("candidate_direction_evidence_rejected:" + candidate.CandidateId + ":" + evidenceReason);
                     continue;
@@ -495,11 +500,12 @@ namespace StardewAI.Core.Training
             string directionId,
             PolicyEventCandidatePrediction candidate,
             SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? commitmentLedger,
             out string rejectionReason)
         {
             rejectionReason = string.Empty;
             if (RequiresCurrentPreparationEvidence(directionId, candidate))
-                return HasCurrentPreparationEvidence(directionId, candidate, snapshot, out rejectionReason);
+                return HasCurrentPreparationEvidence(directionId, candidate, snapshot, commitmentLedger, out rejectionReason);
             if (string.Equals(directionId, "obtain_skull_key", StringComparison.Ordinal))
             {
                 return HasSkullKeyAcquisitionEvidence(candidate, out rejectionReason);

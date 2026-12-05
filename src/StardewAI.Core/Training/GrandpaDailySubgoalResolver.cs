@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.Infrastructure;
@@ -64,6 +65,14 @@ namespace StardewAI.Core.Training
             string requestedGoalId,
             PolicyEventCandidatePrediction[] broadRankedCandidates,
             IReadOnlyCollection<string> excludedDirectionIds)
+            => ResolveWithBinding(snapshot, requestedGoalId, broadRankedCandidates, excludedDirectionIds, null);
+
+        public GrandpaDailySubgoalResolution ResolveWithBinding(
+            SnapshotEnvelope snapshot,
+            string requestedGoalId,
+            PolicyEventCandidatePrediction[] broadRankedCandidates,
+            IReadOnlyCollection<string> excludedDirectionIds,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -141,7 +150,8 @@ namespace StardewAI.Core.Training
                         DirectionId = direction.DirectionId,
                         RankedCandidates = candidates
                     },
-                    snapshot);
+                    snapshot,
+                    commitmentLedger);
                 if (!string.Equals(
                         bound.BindingStatus,
                         "ready",

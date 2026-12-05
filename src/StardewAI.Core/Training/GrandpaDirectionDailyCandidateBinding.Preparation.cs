@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.OptionRegistry;
 
@@ -19,6 +20,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
 
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? commitmentLedger,
         out string rejectionReason)
     {
         var optionId = directionId switch
@@ -33,7 +35,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
 
         // Reuse the producer's exact guards; a route is not proof of its terminal result.
         var current = new CandidateOptionAvailabilityEvaluator()
-            .Evaluate(snapshot, new[] { optionId }).Options
+            .Evaluate(snapshot, new[] { optionId }, commitmentLedger: commitmentLedger).Options
             .Single().EventCandidates
             .SingleOrDefault(row => row.CandidateId == candidate.CandidateId);
         if (current is null || current.BlockReasons.Length > 0 ||

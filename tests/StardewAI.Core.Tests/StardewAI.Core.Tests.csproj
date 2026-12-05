@@ -229,6 +229,7 @@
     <Compile Include="GrandpaDailySubgoalResolverTests.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.CropWindow.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.Preparation.cs" />
+    <Compile Include="GrandpaDirectionDailyCandidateBindingTests.SaleStock.cs" />
     <Compile Include="CommunityCenterVaultPaymentMainlineTests.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKey.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyNativeReceipt.cs" />

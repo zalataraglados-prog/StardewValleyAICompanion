@@ -897,7 +897,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
                 """{"kind":"shop_sell_context","shop_id":"SeedShop","currency":0,"read_only":false,"safety_timer":0,"held_item_present":false,"storage_shop":false,"sell_percentage":1.0,"custom_on_sell_present":false,"categories_to_sell":[-75],"tag_groups_to_sell":[]}"""));
     }
 
-    private static SnapshotEnvelope SellPreviewSnapshot(
+    internal static SnapshotEnvelope SellPreviewSnapshot(
         string inventoryItemOverride,
         bool endpointAllowed = true)
     {

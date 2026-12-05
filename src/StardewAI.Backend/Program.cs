@@ -825,7 +825,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         snapshot,
         request.GoalId,
         broadRankedEventCandidates,
-        excludedDirections);
+        excludedDirections,
+        commitmentLedger);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
@@ -1033,7 +1034,7 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
     });
 });
 
-app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionBindingRequest request, StateStore store, GrandpaDirectionDailyCandidateBinding binding) =>
+app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionBindingRequest request, StateStore store, GrandpaDirectionDailyCandidateBinding binding, IStrategyCommitmentRepository commitmentRepository) =>
 {
     if (string.IsNullOrWhiteSpace(request.StateHash))
     {
@@ -1050,7 +1051,7 @@ app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionB
         return Results.UnprocessableEntity(new { detail = "state_hash does not match an ingested snapshot" });
     }
 
-    var result = binding.Bind(request, snapshot);
+    var result = binding.Bind(request, snapshot, commitmentRepository.Get(snapshot));
     store.AppendAudit("GrandpaDirectionBound", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(result);
 });
