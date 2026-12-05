@@ -92,23 +92,7 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
                     totalDay <= commitment.SeedSupplyDeadlineTotalDay,
                 "Money Revenue crop seed-acquisition crossed its same-day deadline boundary.");
 
-            var receiptReasons = QueueExecutionReceiptValidator
-                .ValidateContinuationSlice(
-                transition.Queue,
-                transition.Before,
-                transition.Receipt,
-                transition.After,
-                transition.ReceiptPath,
-                transition.Request.RunId,
-                transition.Request.ExecutorVersion,
-                transition.Request.SelectedCandidateId,
-                transition.Before.StateHash,
-                out var effectiveItems,
-                allowAppliedVerifiedProgress: true);
-            Require(receiptReasons.Length == 0,
-                "Money Revenue crop seed-acquisition queue receipt was rejected at transition " +
-                index + ": " +
-                string.Join(",", receiptReasons));
+            var effectiveItems = VerifySeedExecutionReceipt(transition);
 
             var binding = ReadPurchaseBinding(
                 transition.Queue,

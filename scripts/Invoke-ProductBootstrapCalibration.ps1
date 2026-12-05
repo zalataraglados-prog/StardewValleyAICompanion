@@ -73,7 +73,9 @@ param(
     [Parameter(ParameterSetName = "Runtime")]
     [switch] $JointDailyCalendar,
     [Parameter(ParameterSetName = "Runtime")]
-    [switch] $ContinueGlobalDailyPlanAfterCropTeacherRun
+    [switch] $ContinueGlobalDailyPlanAfterCropTeacherRun,
+    [Parameter(ParameterSetName = "Runtime")]
+    [switch] $StopAfterCropTeacherFirstDay
 )
 
 $ErrorActionPreference = "Stop"
@@ -88,7 +90,8 @@ if ($ContinueGlobalDailyPlanAfterCropTeacherRun -and $ArtifactRetentionMode -ne 
 $managedLoopArguments = @(Get-ProductBootstrapManagedLoopArguments `
     -UseManagedCropTeacher:$UseManagedCropTeacher -JointDailyCalendar:$JointDailyCalendar `
     -LegacyCropResume:(![string]::IsNullOrWhiteSpace($ResumeCropTeacherTransitionLedger)) `
-    -ContinueGlobalDailyPlanAfterCropTeacherRun:$ContinueGlobalDailyPlanAfterCropTeacherRun)
+    -ContinueGlobalDailyPlanAfterCropTeacherRun:$ContinueGlobalDailyPlanAfterCropTeacherRun `
+    -StopAfterCropTeacherFirstDay:$StopAfterCropTeacherFirstDay)
 
 if ($RequiredVerifiedActions -gt $MaxAttempts) {
     throw "RequiredVerifiedActions must not exceed MaxAttempts."
@@ -624,7 +627,8 @@ $environmentNames = @(
     "STARDEWAI_NATIVE_EXECUTOR_URL", "STARDEWAI_BRIDGE_SNAPSHOT_URL",
     "STARDEWAI_PRODUCT_JOURNAL_ROOT", "STARDEWAI_PRODUCT_ALLOWED_SAVE_ROOT",
     "STARDEWAI_PRODUCT_RUN_ID", "STARDEWAI_SUPPRESS_LOCAL_RENDER",
-    "SDL_AUDIODRIVER", "ALSOFT_DRIVERS", "ASPNETCORE_URLS"
+    "SDL_AUDIODRIVER", "ALSOFT_DRIVERS", "ASPNETCORE_URLS",
+    "STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE", "STARDEWAI_STRATEGY_LEDGER_DIR"
 )
 $savedEnvironment = @{}
 foreach ($name in $environmentNames) {
@@ -645,6 +649,10 @@ try {
     $env:STARDEWAI_SUPPRESS_LOCAL_RENDER = "1"
     $env:SDL_AUDIODRIVER = "dummy"
     $env:ALSOFT_DRIVERS = "null"
+    if ($UseManagedCropTeacher) {
+        $env:STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE = "true"
+        $env:STARDEWAI_STRATEGY_LEDGER_DIR = Join-Path $artifactDirectory "strategy-commitments"
+    }
 
     $env:ASPNETCORE_URLS = $backendUrl
     $backend = Start-Process dotnet -ArgumentList @($backendDll) -WorkingDirectory $ProjectRoot `
@@ -883,7 +891,11 @@ try {
 
     $summary = [ordered]@{
         schema_version = "stardewai.product_bootstrap_calibration.v1"
-        status = "passed"
+        status = if ($StopAfterCropTeacherFirstDay -and $UseManagedCropTeacher -and
+            [bool]$loopReport.crop_teacher_first_day_save_verified -and
+            [string]$loopReport.stop_reason -eq "crop_teacher_managed_first_day_saved_owner_retained") {
+                "checkpoint_complete"
+            } else { "passed" }
         run_id = $RunId
         save_id = [string]$initial.state.identity.save_id.value
         year = [int]$initial.state.time.year.value
@@ -975,6 +987,8 @@ try {
         save_boundary_max_attempts = $SaveBoundaryMaxAttempts
         native_save_boundary_verified =
             [bool]$loopReport.native_save_boundary_verified
+        crop_teacher_first_day_save_verified =
+            [bool]$loopReport.crop_teacher_first_day_save_verified
         snapshot_artifact_mode =
             [string]$loopReport.snapshot_artifact_mode
         binary_root = $binaryRoot

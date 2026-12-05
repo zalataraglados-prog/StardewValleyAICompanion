@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.WorldModel;
@@ -41,6 +42,10 @@ namespace StardewAI.Core.Training
         }
 
         public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot)
+            => Bind(request, snapshot, null);
+
+        public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             if (string.IsNullOrWhiteSpace(request.StateHash))
             {
@@ -300,6 +305,8 @@ namespace StardewAI.Core.Training
 
             foreach (var candidate in rankedCandidates)
             {
+                var deferredPreparation = IsPreparationCandidate(request.DirectionId, candidate) &&
+                    candidate.TimelineStatus == "deferred" && candidate.AllowedToday == true;
                 if (candidate.TimelineStatus == "blocked")
                 {
                     rejectionDetails.Add("candidate_blocked_timeline:" + candidate.CandidateId);
@@ -312,19 +319,21 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!candidate.Available)
+                if (!candidate.Available && !deferredPreparation)
                 {
                     rejectionDetails.Add("candidate_unavailable:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedNow != true)
+                if (candidate.AllowedNow != true && !deferredPreparation)
                 {
                     rejectionDetails.Add("candidate_not_allowed_now:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedToday != true)
+                if (candidate.AllowedToday != true &&
+                    !(candidate.AllowedToday is null && candidate.Available && candidate.AllowedNow == true &&
+                      RequiresCurrentPreparationEvidence(request.DirectionId, candidate)))
                 {
                     rejectionDetails.Add("candidate_not_allowed_today:" + candidate.CandidateId);
                     continue;
@@ -342,7 +351,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out var evidenceReason))
+                if (!HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, commitmentLedger, out var evidenceReason))
                 {
                     rejectionDetails.Add("candidate_direction_evidence_rejected:" + candidate.CandidateId + ":" + evidenceReason);
                     continue;
@@ -410,6 +419,11 @@ namespace StardewAI.Core.Training
 
                 var extendedParams = new List<SmallModelActionParameter>(bound.Parameters ?? Array.Empty<SmallModelActionParameter>());
                 extendedParams.AddRange(directionEvidenceParameters);
+                if (IsPreparationCandidate(request.DirectionId, candidate))
+                {
+                    extendedParams.RemoveAll(parameter => parameter.Name == "grandpa_binding_stage");
+                    extendedParams.Add(Parameter("grandpa_binding_stage", "preparation_not_realized_goal_progress"));
+                }
 
                 if (provenanceNames.Contains("grandpa_direction_id"))
                 {
@@ -486,9 +500,12 @@ namespace StardewAI.Core.Training
             string directionId,
             PolicyEventCandidatePrediction candidate,
             SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? commitmentLedger,
             out string rejectionReason)
         {
             rejectionReason = string.Empty;
+            if (RequiresCurrentPreparationEvidence(directionId, candidate))
+                return HasCurrentPreparationEvidence(directionId, candidate, snapshot, commitmentLedger, out rejectionReason);
             if (string.Equals(directionId, "obtain_skull_key", StringComparison.Ordinal))
             {
                 return HasSkullKeyAcquisitionEvidence(candidate, out rejectionReason);

@@ -249,6 +249,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("include_blocked_options")]
         public bool IncludeBlockedOptions { get; set; }
 
+        [JsonPropertyName("excluded_direction_ids")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? ExcludedDirectionIds { get; set; }
+
         [JsonPropertyName("priority_story_event_interrupt")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PriorityStoryEventInterrupt { get; set; }

@@ -11,11 +11,21 @@ namespace StardewAI.Core.Strategy;
 
 public sealed partial class CropSaleStockTransferPreparation
 {
-    private static CropSaleStockTransferPreparation? CreateLease(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
-        MaterialInventoryGraph graph, MaterialTransferIntent intent, out string[] reasons)
+    // Explicit mechanical inventory support; the ordinary sale-stock preview keeps its original scope.
+    public static CropSaleStockTransferPreparation? CreateInventoryLease(SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger ledger, MaterialTransferIntent intent, out string[] reasons)
     {
         reasons = Array.Empty<string>();
-        if (!ledger.MaterialReservations.Any(row => row.Status == StrategyCommitmentStatuses.Active &&
+        if (ledger.PreparedMaterialTransfer is not null || !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph))
+        { reasons = new[] { "inventory_transfer_lease_source_unavailable" }; return null; }
+        return CreateLease(snapshot, ledger, graph!, intent, out reasons, requireSaleStockContext: false);
+    }
+
+    private static CropSaleStockTransferPreparation? CreateLease(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
+        MaterialInventoryGraph graph, MaterialTransferIntent intent, out string[] reasons, bool requireSaleStockContext = true)
+    {
+        reasons = Array.Empty<string>();
+        if (requireSaleStockContext && !ledger.MaterialReservations.Any(row => row.Status == StrategyCommitmentStatuses.Active &&
             (row.NodeId == intent.SourceNodeId || row.NodeId == intent.DestinationNodeId) &&
             CropSaleStockReservationContract.TryRead(row, out _))) return null;
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);

@@ -90,7 +90,7 @@ public sealed class CommunityCenterVaultPaymentMainlineTests
         Assert.DoesNotContain("markAreaAsComplete", source, StringComparison.Ordinal);
     }
 
-    private static SnapshotEnvelope Snapshot()
+    internal static SnapshotEnvelope Snapshot()
     {
         const string json = """
         {

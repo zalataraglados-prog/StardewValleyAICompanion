@@ -71,6 +71,7 @@ public sealed partial class ModEntry
             ExpectedOutputItems = expectedOutputItems;
             OutputItemMultisetBefore = outputItemMultisetBefore;
             Before = before;
+            TargetWasWeeds = location.objects.TryGetValue(target.ToVector2(), out var originalObject) && originalObject.IsWeeds();
             StaminaBefore = staminaBefore;
             BeforeForagingExperience = beforeForagingExperience;
             ExpectedForagingExperience = expectedForagingExperience;
@@ -97,6 +98,7 @@ public sealed partial class ModEntry
         public ClearanceOutputItemExpectation[]? ExpectedOutputItems { get; }
         public Dictionary<ClearanceOutputItemKey, int>? OutputItemMultisetBefore { get; }
         public string Before { get; }
+        public bool TargetWasWeeds { get; }
         public double StaminaBefore { get; }
         public int BeforeForagingExperience { get; }
         public int? ExpectedForagingExperience { get; }

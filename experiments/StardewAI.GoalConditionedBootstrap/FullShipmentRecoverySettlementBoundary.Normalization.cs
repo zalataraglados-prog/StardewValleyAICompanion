@@ -27,6 +27,10 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
             case ("farm", "material_inventory_graph"):
                 NormalizeMaterialInventoryGraph(value);
                 break;
+            case ("farm", "chests"):
+                if (HasBoundaryProjectionSchema(value, "storage_infrastructure.v1"))
+                    NormalizeStorageAccessView(value);
+                break;
             case ("farm", "shipping_bins"):
                 NormalizeShippingBins(value);
                 break;
@@ -83,6 +87,8 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
 
     private static void NormalizeMaterialInventoryGraph(JsonNode value)
     {
+        if (HasBoundaryProjectionSchema(value, "material_inventory_graph.v1"))
+            NormalizeStorageAccessView(value);
         if (value["inventory_nodes"] is not JsonArray nodes)
             return;
         foreach (var node in nodes.OfType<JsonObject>().Where(node =>
@@ -93,6 +99,13 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
         {
             node.Remove("location_id");
         }
+    }
+
+    private static void NormalizeStorageAccessView(JsonNode value)
+    {
+        if (value["access_points"] is JsonArray accessPoints)
+            foreach (var access in accessPoints.OfType<JsonObject>())
+                access.Remove("location_is_current");
     }
 
     private static void NormalizeShippingBins(JsonNode value)

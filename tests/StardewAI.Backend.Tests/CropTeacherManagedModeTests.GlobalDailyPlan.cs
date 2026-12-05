@@ -6,6 +6,16 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class CropTeacherManagedModeTests
 {
     [Fact]
+    public void ManagedBootstrapUsesTheExistingIdlePauseAndRestoresItsEnvironment()
+    {
+        var source = RuntimeHarnessSources.RepositoryFile("scripts", "Invoke-ProductBootstrapCalibration.ps1");
+        Assert.Contains("\"STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE\"", source, StringComparison.Ordinal);
+        Assert.Contains("if ($UseManagedCropTeacher)", source, StringComparison.Ordinal);
+        Assert.Contains("$env:STARDEWAI_FREEZE_CLOCK_WHILE_EXECUTOR_IDLE = \"true\"", source, StringComparison.Ordinal);
+        Assert.Contains("$savedEnvironment[$name]", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GlobalDailyPlanContinuationDoesNotEnableCollectionControlOrRequireItsAuthorities()
     {
         var options = LiveTrainingOptions.Parse(GlobalDailyArgs());

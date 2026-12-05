@@ -126,6 +126,7 @@ var cropTeacherPreparedCommitmentIds = new HashSet<string>(
     StringComparer.Ordinal);
 var cropTeacherControlAttemptsStarted = 0;
 var cropTeacherFirstDayCompleted = false;
+var cropTeacherFirstDaySaveVerified = false;
 int? developerSavedSourceTotalDay = null;
 var cropTeacherRunCompleted = false;
 var cropTeacherReplanRequired = false;
@@ -775,6 +776,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             {
                 if (managedOwner is not null)
                 {
+                    cropTeacherFirstDaySaveVerified = managedOwner.HasAcceptedOriginalSavedDay(
+                        developerSavedSourceTotalDay ?? activeCropTeacherRunPlan.FirstTotalDay);
                     stopReason = "crop_teacher_managed_first_day_saved_owner_retained";
                     break;
                 }
@@ -1086,7 +1089,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             decisionSourceStateHash = lastStateHash;
             executionSnapshotProfile = cropQueue.SnapshotProfile;
             executionSnapshotUrl = cropQueue.SnapshotUrl;
-            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null;
+            // Prepared transfers retain their original immutable queue, just like selected other-goal transfers.
+            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null &&
+                sharedSourceOperationForExecution?.SharedSourceStart?.RequiresTransferSettlement != true;
             activeObjectiveContinuation = ownedInterruptSelectionForExecution?.Lease.CandidateAt(0).ObjectiveContinuation;
             inventoryCapacityRecoveryControlActive = string.Equals(
                 cropQueue.InterruptKind,
@@ -1828,7 +1833,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 sharedSourceOperationForExecution, completedSelection, execution).ConfigureAwait(false);
             AppendProgress(options, ownedInterruptSelectionForExecution is null ? "crop_teacher_joint_daily_other_goal_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "story.advance_event"
-                    ? "crop_teacher_owned_story_interrupt_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
+                    ? "crop_teacher_owned_story_interrupt_returned" :
+                ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "inventory.transfer_item"
+                    ? "crop_teacher_owned_tool_supply_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
                 "shared_source_return_verified=true crop_production_credit=false policy_reranked=false");
         }
         if (cropSeedSupportForExecution is not null && cropManagedOperationForExecution is null)
@@ -2479,7 +2486,7 @@ catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidO
     stopReason = "managed_crop_source_provenance_invalid message=" + SanitizeProgressValue(ex.Message);
 }
 
-var ordinaryTargetMet =
+var requiredTargetsMet =
     (options.RequiredVerifiedActions <= 0 ||
         verifiedActions >= options.RequiredVerifiedActions) &&
     (!options.StopAfterObjectiveComplete || objectiveCompleted) &&
@@ -2489,12 +2496,17 @@ var ordinaryTargetMet =
          goldenWalnutSourceScheduleVerified)) &&
     (!options.RequireGourmandContinuationReady ||
         (gourmandContinuationMilestone.Ready &&
-         goldenWalnutGourmandContinuityVerified)) &&
+         goldenWalnutGourmandContinuityVerified));
+var ordinaryTargetMet = requiredTargetsMet &&
     (!options.RequireNativeSaveBoundary || nativeSaveBoundaryVerified);
 var verifiedTargetMet = string.IsNullOrWhiteSpace(stopReason) &&
     ordinaryTargetMet;
+var firstDayCheckpointMet = TrainingCompletionPolicy.IsVerifiedFirstDayCheckpoint(
+    options.StopAfterCropTeacherFirstDay, options.SkipTraining, cropTeacherFirstDayCompleted,
+    cropTeacherFirstDaySaveVerified, requiredTargetsMet, stopReason);
 var loopStatus = verifiedTargetMet ? "ok" : "incomplete";
-if (!verifiedTargetMet)
+if (firstDayCheckpointMet) loopStatus = "checkpoint_complete";
+if (!verifiedTargetMet && !firstDayCheckpointMet)
 {
     Environment.ExitCode = 2;
 }
@@ -2585,6 +2597,7 @@ var report = new LiveTrainingLoopReport
     PlanningHandoffNativeRunPlanPath =
         lastPlanningHandoffNativeRunPlanPath,
     CropTeacherFirstDayCompleted = cropTeacherFirstDayCompleted,
+    CropTeacherFirstDaySaveVerified = cropTeacherFirstDaySaveVerified,
     CropTeacherRunCompleted = cropTeacherRunCompleted,
     CropTeacherReplanRequired = cropTeacherReplanRequired,
     CropTeacherReplanReason = cropTeacherReplanReason,
@@ -2642,7 +2655,7 @@ if (options.StopAfterManagedCropSavedDay.HasValue)
     await WritePortfolioJournalFileAsync(reportPath, reportJson);
 else
     await File.WriteAllTextAsync(reportPath, reportJson, Encoding.UTF8);
-AppendProgress(options, verifiedTargetMet ? "complete" : "incomplete", attemptsStarted, lastStateHash, lastQueueId, "report=" + reportPath + " verified_actions=" + verifiedActions + " required_verified_actions=" + options.RequiredVerifiedActions + " max_attempts=" + options.MaxAttempts);
+AppendProgress(options, firstDayCheckpointMet ? "checkpoint_complete" : verifiedTargetMet ? "complete" : "incomplete", attemptsStarted, lastStateHash, lastQueueId, "report=" + reportPath + " verified_actions=" + verifiedActions + " required_verified_actions=" + options.RequiredVerifiedActions + " max_attempts=" + options.MaxAttempts);
 
 Console.WriteLine(JsonSerializer.Serialize(new
 {
@@ -2704,6 +2717,7 @@ Console.WriteLine(JsonSerializer.Serialize(new
     objective_completed = objectiveCompleted,
     social_objective_completed = socialObjectiveCompleted,
     crop_teacher_first_day_completed = cropTeacherFirstDayCompleted,
+    crop_teacher_first_day_save_verified = cropTeacherFirstDaySaveVerified,
     crop_teacher_run_completed = cropTeacherRunCompleted,
     crop_teacher_replan_required = cropTeacherReplanRequired,
     crop_teacher_replan_reason = cropTeacherReplanReason,

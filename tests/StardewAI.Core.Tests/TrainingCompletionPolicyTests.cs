@@ -5,6 +5,30 @@ namespace StardewAI.Core.Tests;
 public sealed class TrainingCompletionPolicyTests
 {
     [Fact]
+    public void VerifiedFirstDayIsOnlyAnExplicitNonTrainingCheckpoint()
+    {
+        Assert.True(TrainingCompletionPolicy.IsVerifiedFirstDayCheckpoint(true, true, true, true, true,
+            "crop_teacher_managed_first_day_saved_owner_retained"));
+        Assert.Equal(LiveTrainingPhase.NativeSaveBoundary,
+            TrainingCompletionPolicy.Decide(1, 3, 0, 2, true, true, true, false).Phase);
+    }
+
+    [Theory]
+    [InlineData(false, true, true, true, true, "crop_teacher_managed_first_day_saved_owner_retained")]
+    [InlineData(true, false, true, true, true, "crop_teacher_managed_first_day_saved_owner_retained")]
+    [InlineData(true, true, false, true, true, "crop_teacher_managed_first_day_saved_owner_retained")]
+    [InlineData(true, true, true, false, true, "crop_teacher_managed_first_day_saved_owner_retained")]
+    [InlineData(true, true, true, true, false, "crop_teacher_managed_first_day_saved_owner_retained")]
+    [InlineData(true, true, true, true, true, "")]
+    [InlineData(true, true, true, true, true, "native_save_boundary_not_verified")]
+    public void FirstDayFlagCannotHideTrainingFailureMissingSaveOrUnmetTargets(bool requested, bool skipTraining,
+        bool dayCompleted, bool saveVerified, bool targetsMet, string stopReason)
+    {
+        Assert.False(TrainingCompletionPolicy.IsVerifiedFirstDayCheckpoint(requested, skipTraining,
+            dayCompleted, saveVerified, targetsMet, stopReason));
+    }
+
+    [Fact]
     public void ExplicitTargetTransitionsToSaveBoundaryBeforeCompletion()
     {
         var primary = TrainingCompletionPolicy.Decide(

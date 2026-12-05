@@ -163,7 +163,7 @@ public sealed class NativeFarmEntryTutorialEffectTests
             Step.BeforeGameTick = Before.GameTick; Step.AfterGameTick = After.GameTick;
         }
         internal bool Matches() => (bool)typeof(MoneyRevenueCropSeedAcquisitionProofBuilder)
-            .GetMethod("IsVerifiedNativeFarmTutorialStep", BindingFlags.NonPublic | BindingFlags.Static)!
+            .GetMethod("IsVerifiedNativeMapInitializationStep", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, new object[] { Before, After, Step, Item })!;
     }
 }

@@ -67,6 +67,22 @@ static partial class Program
         bool priorityStoryEventInterrupt = false,
         JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null)
+        => await BuildQueueFromDailyPlanExcludingDirectionsAsync(
+            http, options, stateHash, suppressedObjectiveContinuations,
+            candidateOptionIdsOverride, candidateParametersOverride, candidateKindOverride,
+            candidateIdOverride, maxCandidatesOverride, goalIdOverride, priorityStoryEventInterrupt,
+            activeObjectiveContinuation, prepareCompositionRequest);
+
+    private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildQueueFromDailyPlanExcludingDirectionsAsync(
+        HttpClient http, LiveTrainingOptions options, string stateHash,
+        IReadOnlyCollection<JsonObject> suppressedObjectiveContinuations,
+        IReadOnlyList<string>? candidateOptionIdsOverride = null,
+        IReadOnlyList<SmallModelActionParameter>? candidateParametersOverride = null,
+        string? candidateKindOverride = null, string? candidateIdOverride = null,
+        int? maxCandidatesOverride = null, string? goalIdOverride = null,
+        bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
+        Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
+        string[]? excludedDirectionIds = null)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -116,6 +132,12 @@ static partial class Program
             priority_story_event_interrupt = nativeStoryInterrupt,
             include_blocked_options = false
         }, JsonOptions);
+        if (excludedDirectionIds is { Length: > 0 })
+        {
+            var rerank = JsonNode.Parse(rankRequest)!.AsObject();
+            rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
+            rankRequest = rerank.ToJsonString(JsonOptions);
+        }
         var ranking = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/baseline/rank-options", rankRequest);
         var resolvedGoalId = ranking["goal_resolution"]?[
             "effective_goal_id"]?.GetValue<string>();
@@ -299,9 +321,36 @@ static partial class Program
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
+        var nextExcluded = NextGlobalDailyExcludedDirections(
+            options, stateHash, goalResolution, primaryCandidateIds, plan, queue,
+            allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());
+        if (nextExcluded is not null)
+        {
+            var alternative = await BuildQueueFromDailyPlanExcludingDirectionsAsync(
+                http, options, stateHash, suppressedObjectiveContinuations,
+                excludedDirectionIds: nextExcluded);
+            var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
+            if (audit is null)
+            {
+                audit = new JsonArray();
+                alternative.Ranking["direction_reselection_audit"] = audit;
+            }
+            audit.Insert(0, new JsonObject
+            {
+                ["source_state_hash"] = stateHash,
+                ["excluded_direction_id"] = ReadString(goalResolution, "direction_id"),
+                ["reason"] = allBoundPrimarySuppressed ? "primary_suppressed_on_current_day" : "primary_does_not_fit_current_budget",
+                ["blocked_compile_response"] = response.DeepClone()
+            });
+            return alternative;
+        }
         if (options.RequireNativeSaveBoundary)
         {
-            var recoveryReason = allBoundPrimarySuppressed && primaryCandidateIds is { Length: 0 } &&
+            var recoveryReason = excludedDirectionIds is { Length: > 0 } &&
+                ReadString(goalResolution, "status") == "no_actionable_direction" &&
+                IsPinnedEmptyDailyCompile(stateHash, plan, queue)
+                    ? "all_reselected_directions_and_optional_work_exhausted"
+                    : allBoundPrimarySuppressed && primaryCandidateIds is { Length: 0 } &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
                     ? "all_bound_primary_work_suppressed_until_game_day_changes"
                     : GlobalDailyPrimaryTimeExhausted(stateHash, primaryCandidateIds, plan, queue)
