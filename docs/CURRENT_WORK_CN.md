@@ -1,5 +1,18 @@
 # StardewAI 当前工作
 
+<a id="lab-plan-audit-sync-20261205"></a>
+
+## 2026-12-05T22:16:59+08:00 实验室计划与数据接续公开同步（待合入）
+
+- 原预实验继续，真人游玩/同状态Teacher纠正及已证明逻辑bug修复并行，原生21/21后接回Perfection100%和剩余阶段。[产品阶段局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)，完整范围及唯一接续见[预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#5-当前技术接续)。
+- 最近实验是12月3日条件准入及10固定源同盘评价：26行/69对/1744列，新增精确1train行/2对；三续训根保存点仍绑定25行历史，七参照保留更早绑定。原指标恢复后同盘推理，本批0更新/0新保存点/test未读。TabM、ResNet为38/38与31/31；FT为38/38与30/31，不据此选冠军。[技术记录与哈希](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json)。
+- 当前先落实最小原件收件/路径字节数SHA回执，再按真实材料对齐准入；恢复桥在首次实际新政策更新前验，不挡收件。现有Recorder源码不等于本机部署/首份真人包验收，接收目前仍说明/草案。工程与实验各守技术模块边界，本次不改实现、不启训练或游戏、不重开交接。
+- 下方早期实验数字/原生事实保留为历史，旧下一步不能覆盖本次范围。公开SHA供制品对账，没有原件的网页审查不等于独立重放；正式Provider/整机8GiB/manifest和授权门不变。
+
+
+<!-- audit_invalidation: scope=304及更早实验数字或下一步作为当前预实验状态的解释; invalidated_at=2026-12-05T22:16:59+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md; reason=后续连续学习和条件准入已完成，现将技术范围与当前接续同步入库，旧数值和原生事实保留; historical_only=true -->
+> **2026-12-05T22:16:59+08:00 范围更新（待合入）。** 下方304记录当时受限产数/显示，现行预实验接续见[当前计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md)；旧验收不追溯改写。
+
 ## 2026-11-25T20:04:00+08:00 实验室产品产数与副屏显示（304）
 
 - #599已合入`main@c15d3e7e`；最终`c85e13a2`完整CI45602485162通过、同head复核无新主要问题，原婚姻intake P2已解决。主线内容树与已验head相同；下方303的“待合入”只记录当时状态。当前主线五个工具／Mod已重建，两个Mod共享依赖SHA一致，历史拟合和原始输入未覆盖。
