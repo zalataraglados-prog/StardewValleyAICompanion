@@ -4,12 +4,61 @@ using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 using StardewAI.GoalConditionedBootstrap;
 
 namespace StardewAI.Core.Tests;
 
 public sealed partial class GrandpaDirectionDailyCandidateBindingTests
 {
+    [Fact]
+    public void ExplicitProductFrameRejectsRuntimeWithoutChangingTheGenericReader()
+    {
+        var f = SequentialNativeFixture();
+        var reader = typeof(FriendshipNativeThresholdReceiptBuilder).Assembly.GetType(
+            "StardewAI.GoalConditionedBootstrap.NativeExecutionActionSourceReader")!
+            .GetMethod("Read", BindingFlags.NonPublic | BindingFlags.Static)!;
+        Assert.NotNull(reader.Invoke(null, new object[] { f.Queue, f.Results[0], f.Frames[1] }));
+        var error = Assert.Throws<InvalidDataException>(() =>
+            NativeExecutionFrameReader.ReadVerifiedProduct(f.Queue, f.Results[0], f.Frames[1]));
+        Assert.Equal("Product frame replay requires the original Product wire.", error.Message);
+        Assert.NotNull(ReadSequential(f));
+    }
+
+    [Fact]
+    public void ExplicitProductFrameAcceptsBoundProductButStillRejectsDeniedAuthorization()
+    {
+        var f = SequentialNativeFixture();
+        var request = f.Requests[0];
+        EditNativeKeyJson(f.Journals[0], node => node["executor_url"] = "http://127.0.0.1:8767/api/v1/product/execute");
+        var journal = JsonNode.Parse(File.ReadAllText(f.Journals[0]))!;
+        var after = JsonNode.Parse(File.ReadAllText(f.Frames[1]))!;
+        EditNativeKeyJson(f.Results[0], node =>
+        {
+            node["source"] = "product_executor";
+            node["product_executor_schema_version"] = "stardewai.product_executor.v1";
+            node["product_authorization_status"] = "authorized";
+            node["product_receipt_id"] = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(request.RunId + "\n" + request.RequestNonce))).ToLowerInvariant();
+            node["product_request_sha256"] = journal["product_request_sha256"]!.DeepClone();
+            node["product_request_before_state_hash"] = request.BeforeStateHash;
+            node["product_before_state_hash"] = request.BeforeStateHash;
+            node["product_before_game_tick"] = 1;
+            node["product_after_state_hash"] = after["state_hash"]!.DeepClone();
+            node["product_after_game_tick"] = after["game_tick"]!.DeepClone();
+            node["product_request_state_hash_drift"] = false;
+            node["product_dispatch_guard"] = "native_action_preconditions";
+            node["product_replan_required"] = false;
+            node["product_idempotent_replay"] = false;
+        });
+        var native = NativeExecutionFrameReader.ReadVerifiedProduct(f.Queue, f.Results[0], f.Frames[1]);
+        Assert.Equal(request.RunId, native.Result.RunId);
+        EditNativeKeyJson(f.Results[0], node => node["product_authorization_status"] = "denied");
+        var error = Assert.Throws<InvalidDataException>(() =>
+            NativeExecutionFrameReader.ReadVerifiedProduct(f.Queue, f.Results[0], f.Frames[1]));
+        Assert.Contains("Selected Product receipt does not bind", error.Message);
+    }
+
     [Fact]
     public void SequentialNativeSourceReusesWireProofButDoesNotRelaxTheOldSingleActionFrame()
     {
