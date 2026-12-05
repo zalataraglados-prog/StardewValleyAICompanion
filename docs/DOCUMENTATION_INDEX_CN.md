@@ -10,6 +10,7 @@
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
+| 当前预实验计划、真人数据接续与已完成范围 | [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
 | 教师监督、数据和模型 | [Teacher／Student 合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md) · [独立成对监督](independent-teacher-pairwise-admission.md) · [Provider 要求](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md) |
 | 动作能力的当前机器口径 | [版本目录说明](../catalogs/vanilla-1.6.15/README.md) · [动作实现对账](../catalogs/vanilla-1.6.15/action-implementation-reconciliation.json) · [能力注册表](../src/StardewAI.Contracts/Capabilities/OptionCapabilityRegistrySource.cs) |
 | 原浇水owner、顺手拾取、观察来源及恢复 | [原维护入口](money-crop-watering-maintenance.md) · [按需原生观察与接线合同](native-watering-tool-metadata-observation.md) · [当前现场交接](current-production-snapshot-handoff.md) |
@@ -18,6 +19,8 @@
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
 
 ## 关键时间关系
+
+- **2026-12-05T22:16:59+08:00 实验室计划入库（待合入）。** 12月3日用户提前真人模仿/纠正，原预实验不变；三根25行训练历史与26行共同评价分开，新增2对条件证明不等于补齐天气语义，本批0更新。[当前技术接续与证据边界](LABORATORY_PREEXPERIMENT_PLAN_CN.md)，[产品顺序局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。相关历史下一步的当前解释被取代，旧事实保留。
 
 - **2026-11-25T20:04:00+08:00 实验室304。** #599已合入，单人确认作用域纠正生效；受限机器收取／出货的真实Product＋独立Teacher数据已贯通，未扩大为完整语料或模型定型。[现行接续](CURRENT_WORK_CN.md#2026-11-25t2004000800-实验室产品产数与副屏显示304)。
 
@@ -40,7 +43,13 @@
 
 覆盖 Git 中 `docs/` 下的全部文件和仓库其余位置的 Markdown／纯文本文档。日期依次取首个一级标题中明确写出的日期、文件名日期、该路径在 Git 历史中的首次入库日期。Git 日期换算为北京时间。索引和编辑规范用本次编制日期。按月分组，由近到远，同日按路径排序。日期只用于定位，后续正文编辑不会改变该文档的目录时点。
 
-编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档，本版共 323 项。保留各文档首次入库日期。
+编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，本版共 324 项。保留各文档首次入库日期。
+
+### 2026-12
+
+| 日期 | 文档 | 日期依据 |
+| --- | --- | --- |
+| 2026-12-05 | [docs/LABORATORY_PREEXPERIMENT_PLAN_CN.md](LABORATORY_PREEXPERIMENT_PLAN_CN.md) | 标题日期 |
 
 ### 2026-11
 

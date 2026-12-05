@@ -1,0 +1,1032 @@
+{
+  "schema_version": "stardewai.laboratory_preexperiment_status.v1",
+  "published_at": "2026-12-05T22:16:59+08:00",
+  "experiment_completed_at": "2026-12-03T17:05:53+08:00",
+  "scope": "Technical status and accepted plan adjustment; no new experiment. Hash references alone are not independent replay.",
+  "documentation_base": "e6d52d014eec09792ed68e49d4a02effa447256a",
+  "producer_source_commit": "53de24c3aed1b0cc7d7ae7e41fb54e751f9c4eb7",
+  "producer_source_scope": "Frozen capture/evidence source in PR600, not merged by this documentation change.",
+  "head": "action_candidate_ranker",
+  "neural_root_training_history": {
+    "decisions": 25,
+    "train_decisions": 14,
+    "validation_decisions": 11,
+    "train_pairs": 36,
+    "validation_pairs": 31,
+    "data_version": "b16e225328a341ebaaadb14e43a17e24e068108cb44e5e5a3c67750c33df4752",
+    "seven_frozen_references": "Keep their own earlier checkpoint training bindings; not all trained on this 25-row board."
+  },
+  "common_evaluation_board": {
+    "data_version": "e3ed66330cd7f30ca0aaee5dcd0c5602944972dbc760354f6bbc66a55ca7f570",
+    "file_hashes": {
+      "train.json": "67f3668f9aafac50a0821570b82bbe5d23309a5efb7b651ace4d0adf6da04c64",
+      "validation.json": "a9a4f2ba447fee1e9d53112079b9d71ce7ddf548bd550175cf43d33a667470c7",
+      "feature-schema.json": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+      "source-inventory.json": "3a0f579c7ed4e06f084a9e484b8a8c79edde94483fe1a9524b30f3fc951509f9"
+    },
+    "feature_schema_sha256": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+    "export_manifest_sha256": "5e974a07ade126117800544b3e55a0a5dbd8da9991c98bc47fb0e8c8da0cfb7a",
+    "export_data_version": "conditional-cost-append-e3ed66330cd7f30c",
+    "fixture": false,
+    "decisions": {
+      "train": 15,
+      "validation": 11
+    },
+    "pairs": {
+      "train": 38,
+      "validation": 31
+    }
+  },
+  "evaluation_version": "9f1abe0551fb083396384a45ebbd7cf86bd16d7274334b6e0f10f392a09fcc0b",
+  "newly_qualified": {
+    "train_decisions": 1,
+    "train_pairs": 2,
+    "validation_decisions": 0,
+    "features": 1744,
+    "policy": "lab.conditional-cost-proof.v2",
+    "argument": "For this exact three-candidate decision only: same item, option, benefit and higher lexicographic criteria; labels depend solely on estimated ticks. Retained positive-scale standardized ticks preserve both pair directions, with original candidates and endpoints unchanged.",
+    "not_proved": "Full rain semantics, arbitrary model score invariance, actual fastest counterfactual or blanket admission of other rows.",
+    "omissions": "8 unknown input entries retained; rain main-category/interaction still absent."
+  },
+  "coverage": {
+    "decisions": 26,
+    "pairs": 69,
+    "candidate_records": 721,
+    "original_save_day_keys": 14,
+    "ancestry": "Shared original ancestry, not 26 independent playthroughs.",
+    "product": {
+      "decisions": 10,
+      "pairs": 32,
+      "decision_mix": {
+        "foraging": 8,
+        "machine_collection": 1,
+        "shipping": 1
+      }
+    },
+    "harness": {
+      "decisions": 16,
+      "pairs": 37
+    },
+    "pure_local_elapsed_cost": {
+      "decisions": 15,
+      "pairs": 33
+    },
+    "other_pairs": {
+      "deadline": 6,
+      "gift_cost": 4,
+      "current_target_contribution": 20,
+      "cross_requirement_contribution": 3,
+      "terminal_contribution": 3
+    },
+    "cross_option": {
+      "decisions": 1,
+      "pairs": 3,
+      "comparison": "shipping versus machine collection"
+    },
+    "candidate_options_without_pair_endpoint": [
+      "mail.process_letter",
+      "economy.buy_supplies",
+      "economy.sell_items"
+    ],
+    "unsupported_independent_supervision": [
+      "strategic goal/method/portfolio choice",
+      "cross-day shared-resource daily scheduling"
+    ]
+  },
+  "models": [
+    {
+      "id": "tabm-s17",
+      "family": "tabm",
+      "source_role": "official_latest_continuation_root",
+      "checkpoint_identity": {
+        "family": "tabm",
+        "architecture": {
+          "family": "tabm",
+          "width": 32,
+          "effective_input_width": 1744
+        },
+        "architecture_hash": "36b4b017812819711c825c8e3c40fc6ee164c91cd9133d36be7935c70b4b93ef",
+        "preprocessing_hash": "124720c1063253e1cb5db2d6d32f08a45adf8867097525da91e01f3a48367fe2",
+        "data_version": "b16e225328a341ebaaadb14e43a17e24e068108cb44e5e5a3c67750c33df4752"
+      },
+      "checkpoint_manifest_sha256": "8b04fca0ebfa009bb70a7961ae66d47d1f3af82faf602d0060f79162928c97bd",
+      "checkpoint_session_sha256": "351c93157ac2654f684111aef3112fdad832806a7ebf39d6b57a04c3832f521b",
+      "adapter_versions": {
+        "format": "lab.neural-session.full-state.v1",
+        "adapter_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "helper_sha256": "b5202f936f6cef886dae467ba5e745b62aa3b6957c4a41c0d989d2ba0531bcfd",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.4.6",
+        "sklearn": "1.9.1",
+        "tabm": "0.0.3"
+      },
+      "input_binding": {
+        "schema": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+        "source": "5aa2e1b5711b185b24304da51b4bb51a79374901a842e48f2ec3627e193632ad",
+        "train": "9bb13e0c4cceeb5e6e24e92227e5d3e3b203e13abd310dedebd670c36fa9dcfa",
+        "validation": "a9a4f2ba447fee1e9d53112079b9d71ce7ddf548bd550175cf43d33a667470c7"
+      },
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "da9d274453ff903cb0ebc0f8430a61ed4a55b5382fe0b7c0901951d70aac851d",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 38,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 31,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "ft_transformer-s17",
+      "family": "ft_transformer",
+      "source_role": "official_latest_continuation_root",
+      "checkpoint_identity": {
+        "family": "ft_transformer",
+        "architecture": {
+          "family": "ft_transformer",
+          "width": 16,
+          "components": 32,
+          "effective_input_width": 32
+        },
+        "architecture_hash": "d6b553b75f6e1f66262f3752c684475142b8eb5846b7caa4df3f10e76c8f41e8",
+        "preprocessing_hash": "04d5267c5eccfb7cb09afb7bf9ebfe84bb3e2b09d2379ff9904683cc3f391cf0",
+        "data_version": "b16e225328a341ebaaadb14e43a17e24e068108cb44e5e5a3c67750c33df4752"
+      },
+      "checkpoint_manifest_sha256": "3f9b7cdd083aa77cbf60061b38e2b935fbe291be5bfdf634926c963a9612415b",
+      "checkpoint_session_sha256": "f3100131e63cd034d885a80a5cd941f584ccfc010bb43ed35caafc621456d6e5",
+      "adapter_versions": {
+        "format": "lab.neural-session.full-state.v1",
+        "adapter_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "helper_sha256": "b5202f936f6cef886dae467ba5e745b62aa3b6957c4a41c0d989d2ba0531bcfd",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.4.6",
+        "sklearn": "1.9.1",
+        "rtdl": "0.0.2"
+      },
+      "input_binding": {
+        "schema": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+        "source": "5aa2e1b5711b185b24304da51b4bb51a79374901a842e48f2ec3627e193632ad",
+        "train": "9bb13e0c4cceeb5e6e24e92227e5d3e3b203e13abd310dedebd670c36fa9dcfa",
+        "validation": "a9a4f2ba447fee1e9d53112079b9d71ce7ddf548bd550175cf43d33a667470c7"
+      },
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "031bfd61bf999fc096ff8451c09ba1f6138bb931cc87ead9550588b792b2ccb3",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 38,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 15,
+            "decision_macro": 0.9375,
+            "save_day_macro": 0.9375
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 30,
+            "decision_macro": 0.9772727272727273,
+            "save_day_macro": 0.9583333333333334
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "resnet-s17",
+      "family": "resnet",
+      "source_role": "official_latest_continuation_root",
+      "checkpoint_identity": {
+        "family": "resnet",
+        "architecture": {
+          "family": "resnet",
+          "width": 64,
+          "effective_input_width": 1744
+        },
+        "architecture_hash": "12cd037034c0498c5692397ec6126ee9f6299ce50a9bef93fcea79224eae2c29",
+        "preprocessing_hash": "124720c1063253e1cb5db2d6d32f08a45adf8867097525da91e01f3a48367fe2",
+        "data_version": "b16e225328a341ebaaadb14e43a17e24e068108cb44e5e5a3c67750c33df4752"
+      },
+      "checkpoint_manifest_sha256": "f0f6b6933c0ae1813ed5bb4d8fa563c23346a64896f53211dd4afc6dd2dcc075",
+      "checkpoint_session_sha256": "13e358060ebff872fb7ac24ac984b3f94bc31c884121b6cf064cf4b4ec3293cb",
+      "adapter_versions": {
+        "format": "lab.neural-session.full-state.v1",
+        "adapter_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "helper_sha256": "b5202f936f6cef886dae467ba5e745b62aa3b6957c4a41c0d989d2ba0531bcfd",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.4.6",
+        "sklearn": "1.9.1",
+        "rtdl": "0.0.2"
+      },
+      "input_binding": {
+        "schema": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+        "source": "5aa2e1b5711b185b24304da51b4bb51a79374901a842e48f2ec3627e193632ad",
+        "train": "9bb13e0c4cceeb5e6e24e92227e5d3e3b203e13abd310dedebd670c36fa9dcfa",
+        "validation": "a9a4f2ba447fee1e9d53112079b9d71ce7ddf548bd550175cf43d33a667470c7"
+      },
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "bc854ce83b11640de981c5da607d4ab4bc0e4ccb3555d8b145b3cd76eeba1381",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 38,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 31,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "original_linear-s17",
+      "family": "original_linear",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "original_linear",
+        "recipe": {
+          "learning_rate": 0.05,
+          "l2": 0.001
+        },
+        "seed": 17,
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf",
+        "feature_count": 1744
+      },
+      "checkpoint_manifest_sha256": "b7f20f5c3ad5d065992ae1e2192a536c2c07685fe80130a5ce5f2ccdb2523990",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.fixed-control-session.v1",
+        "adapter_sha256": "6e2558760baf59057a2cff2034758f370925635e917ad50aece3212a2ff37d0d",
+        "shared_metrics_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "numpy": "2.4.6",
+        "linear_runner_sha256": "35539fc96fc3cdcdda740a63d064ba8e12f02b05a987ee3c44b3c557619e1fff"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "de21f80b26917d7657860c9736ad96c3164878b74b6d002ad4aaa955d8f5b57a",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 15,
+            "decision_macro": 0.9444444444444445,
+            "save_day_macro": 0.9333333333333332
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 37,
+            "decision_macro": 0.9777777777777777,
+            "save_day_macro": 0.9583333333333333
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 11,
+            "decision_macro": 0.7375,
+            "save_day_macro": 0.7375
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 26,
+            "decision_macro": 0.9045454545454544,
+            "save_day_macro": 0.8250000000000001
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "rank_svm-s17",
+      "family": "rank_svm",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "rank_svm",
+        "recipe": {
+          "loss": "hinge",
+          "C": 1.0
+        },
+        "seed": 17,
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf",
+        "feature_count": 1744
+      },
+      "checkpoint_manifest_sha256": "b334c4bceb9100eaa6f611ea525a1811b76c67b34b5909d70b2613edc38042dc",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.fixed-control-session.v1",
+        "adapter_sha256": "6e2558760baf59057a2cff2034758f370925635e917ad50aece3212a2ff37d0d",
+        "shared_metrics_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "numpy": "2.4.6",
+        "scikit-learn": "1.9.1"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "adace39e6782a44ba18088cd54d4a7cd903d3c744c3c328005509baf1430c66c",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 15,
+            "decision_macro": 0.9444444444444445,
+            "save_day_macro": 0.9333333333333332
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 37,
+            "decision_macro": 0.9777777777777777,
+            "save_day_macro": 0.9583333333333333
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 11,
+            "decision_macro": 0.7375,
+            "save_day_macro": 0.7375
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 26,
+            "decision_macro": 0.9045454545454544,
+            "save_day_macro": 0.8250000000000001
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "xgboost-s17",
+      "family": "xgboost",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "xgboost",
+        "recipe": {
+          "depth": 3,
+          "trees": 64,
+          "learning_rate": 0.05
+        },
+        "seed": 17,
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf",
+        "feature_count": 1744
+      },
+      "checkpoint_manifest_sha256": "9bc773a3eb69f1c61d47da7d04bfca5f4db92f32290b95e1718fc64cc234f1f5",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.fixed-control-session.v1",
+        "adapter_sha256": "6e2558760baf59057a2cff2034758f370925635e917ad50aece3212a2ff37d0d",
+        "shared_metrics_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "numpy": "2.4.6",
+        "xgboost": "3.2.0"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "2625e9985559a9f4ce65a21868b30e7176e4f8c39ef6ce599998c940515a653f",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 12,
+            "decision_macro": 0.7222222222222222,
+            "save_day_macro": 0.6666666666666667
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 34,
+            "decision_macro": 0.888888888888889,
+            "save_day_macro": 0.7916666666666667
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 0,
+            "decision_macro": 0.0,
+            "save_day_macro": 0.0
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 15,
+            "decision_macro": 0.6363636363636364,
+            "save_day_macro": 0.3333333333333333
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "lightgbm-s17",
+      "family": "lightgbm",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "lightgbm",
+        "recipe": {
+          "leaves": 7,
+          "trees": 64,
+          "learning_rate": 0.05
+        },
+        "seed": 17,
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf",
+        "feature_count": 1744
+      },
+      "checkpoint_manifest_sha256": "942af844f7f7567ce7f035312e208236aa80184c63733046b28313cf253cfd0d",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.fixed-control-session.v1",
+        "adapter_sha256": "6e2558760baf59057a2cff2034758f370925635e917ad50aece3212a2ff37d0d",
+        "shared_metrics_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "numpy": "2.4.6",
+        "lightgbm": "4.7.0"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "7b6c01a626d7d39c540ee4c4dff67edfac5478cd4b59e26d28b5bd5b8088747b",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 12,
+            "decision_macro": 0.7222222222222222,
+            "save_day_macro": 0.6666666666666667
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 34,
+            "decision_macro": 0.888888888888889,
+            "save_day_macro": 0.7916666666666667
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 0,
+            "decision_macro": 0.0,
+            "save_day_macro": 0.0
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 15,
+            "decision_macro": 0.6363636363636364,
+            "save_day_macro": 0.3333333333333333
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "catboost-s17",
+      "family": "catboost",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "catboost",
+        "recipe": {
+          "depth": 3,
+          "iterations": 64,
+          "learning_rate": 0.05
+        },
+        "seed": 17,
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf",
+        "feature_count": 1744
+      },
+      "checkpoint_manifest_sha256": "34fdaccec115e8fe74ea03bfe03fb44cca098e95b390c0f36a0b8beeeeab0e6c",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.fixed-control-session.v1",
+        "adapter_sha256": "6e2558760baf59057a2cff2034758f370925635e917ad50aece3212a2ff37d0d",
+        "shared_metrics_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "numpy": "2.4.6"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "3ae5dd8909a5f6ce4a9667b79fc2bd2f27ca0e6e430c27b5104185889d715772",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 12,
+            "decision_macro": 0.7222222222222222,
+            "save_day_macro": 0.6666666666666667
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 34,
+            "decision_macro": 0.888888888888889,
+            "save_day_macro": 0.7916666666666667
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 6,
+            "decision_macro": 0.325,
+            "save_day_macro": 0.325
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 21,
+            "decision_macro": 0.7545454545454546,
+            "save_day_macro": 0.5499999999999999
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "mlp-s17",
+      "family": "mlp",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "mlp",
+        "architecture": {
+          "family": "mlp",
+          "width": 16,
+          "blocks": 1,
+          "effective_input_width": 1744
+        },
+        "architecture_hash": "782b8666f1cc4b4bb62d61c9b14f1d58e01a4da014f03c30d81e959304dd33c7",
+        "preprocessing_hash": "124720c1063253e1cb5db2d6d32f08a45adf8867097525da91e01f3a48367fe2",
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf"
+      },
+      "checkpoint_manifest_sha256": "3f9853afb1006118bca4846d1e6c211728b5af91514253ff996c95ed7bf229a5",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.neural-session.full-state.v1",
+        "adapter_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "helper_sha256": "b5202f936f6cef886dae467ba5e745b62aa3b6957c4a41c0d989d2ba0531bcfd",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.4.6",
+        "sklearn": "1.9.1",
+        "rtdl": "0.0.2"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "e6716ea401cfb7d4c6b1c9c64b8f9571cfad99f2b97c73d6cc559a8ac3b2013e",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 38,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 12,
+            "decision_macro": 0.8,
+            "save_day_macro": 0.8
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 27,
+            "decision_macro": 0.9272727272727272,
+            "save_day_macro": 0.8666666666666667
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    },
+    {
+      "id": "deep_sets-s17",
+      "family": "deep_sets",
+      "source_role": "retained_frozen_reference",
+      "checkpoint_identity": {
+        "family": "deep_sets",
+        "architecture": {
+          "family": "deep_sets",
+          "width": 16,
+          "effective_input_width": 1744
+        },
+        "architecture_hash": "e07311c82de95ad738e39600448d18e06efb55e2e1a171cec39042984aec91c8",
+        "preprocessing_hash": "124720c1063253e1cb5db2d6d32f08a45adf8867097525da91e01f3a48367fe2",
+        "data_version": "41b6b65525514287da2ca03330e949d79142f8c1222c20cb437afa860ef54ddf"
+      },
+      "checkpoint_manifest_sha256": "dbc23500466107ee9b0f1a9b288d6c42e7513705dac661bc174d0265d546be4c",
+      "checkpoint_session_sha256": null,
+      "adapter_versions": {
+        "format": "lab.neural-session.full-state.v1",
+        "adapter_sha256": "77bd3f1325b66a4565d5258407accb474d244f3c54ca450e156196ba6c1097ec",
+        "helper_sha256": "b5202f936f6cef886dae467ba5e745b62aa3b6957c4a41c0d989d2ba0531bcfd",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.4.6",
+        "sklearn": "1.9.1"
+      },
+      "input_binding": null,
+      "source_metrics_reproduced": true,
+      "evaluation_report_sha256": "5fbe6f27a36d454c0cf836ba07e44ed451d2ac912a5d7606b792642dffdc9e89",
+      "common_board_metrics": {
+        "train": {
+          "product": {
+            "decisions": 6,
+            "save_days": 5,
+            "pairs": 16,
+            "correct_pairs": 16,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "harness": {
+            "decisions": 9,
+            "save_days": 4,
+            "pairs": 22,
+            "correct_pairs": 22,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 15,
+            "save_days": 8,
+            "pairs": 38,
+            "correct_pairs": 38,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          }
+        },
+        "validation": {
+          "product": {
+            "decisions": 4,
+            "save_days": 4,
+            "pairs": 16,
+            "correct_pairs": 12,
+            "decision_macro": 0.8,
+            "save_day_macro": 0.8
+          },
+          "harness": {
+            "decisions": 7,
+            "save_days": 2,
+            "pairs": 15,
+            "correct_pairs": 15,
+            "decision_macro": 1.0,
+            "save_day_macro": 1.0
+          },
+          "combined": {
+            "decisions": 11,
+            "save_days": 6,
+            "pairs": 31,
+            "correct_pairs": 27,
+            "decision_macro": 0.9272727272727272,
+            "save_day_macro": 0.8666666666666667
+          }
+        }
+      },
+      "source_selection": "Predeclared locked source, not selected from this evaluation scores."
+    }
+  ],
+  "original_evaluation_operations": {
+    "learner_fit_calls": 0,
+    "learner_updates": 0,
+    "checkpoint_save_calls": 0,
+    "observed_development": true,
+    "independent_new_generalization": false,
+    "test_content_read": false
+  },
+  "claims": {
+    "new_fit_on_26_rows": false,
+    "fair_new_data_refit_of_all_ten": false,
+    "winner_or_elimination": false,
+    "perfect_player_acceptance": false,
+    "formal_training_started": false,
+    "test_read_or_hashed_by_publication": false
+  },
+  "human_data": {
+    "stages": [
+      "immutable raw receipt, including partial material",
+      "semantic alignment",
+      "objective-specific admission",
+      "justified versioned update"
+    ],
+    "separate_signals": [
+      "imitation fact",
+      "explicit human preference",
+      "independent Teacher preference",
+      "native outcome"
+    ],
+    "prohibition": "Chosen A does not imply A beats every unchosen candidate. Missing information remains unknown.",
+    "receiver_status": "Interface/draft only at local Dec5 check; first real human bundle and local Recorder deployment not accepted by this publication.",
+    "logic_fixes": "Raw intake and demonstrated logic fixes run in parallel using retained same-state input. Recompute affected derived records only; candidate-set changes require relevant group re-review."
+  },
+  "sequence": {
+    "decision_recorded_at": "2026-12-03T03:04:51+08:00",
+    "preexperiment": "Original families, partitions, checkpoints, preprocessing, recipes and evaluation retained.",
+    "advanced": "Human gameplay, same-state Teacher comparison/correction and evidenced imitation/cooperation learning before solo Perfection100%; no all-Teacher-fixes prerequisite to raw receipt.",
+    "after_21_of_21": "Resume original remaining Perfection100% and product stages.",
+    "assisted_is_not_autonomous": true,
+    "formal_gates_unchanged": true
+  },
+  "next_work": [
+    {
+      "step": "Minimal immutable raw archive and relative-path/bytes/SHA receipt",
+      "status": "planned; manual verified receipt allowed"
+    },
+    {
+      "step": "Align actual incoming material and admit signals separately",
+      "status": "conditional_on_real_material"
+    },
+    {
+      "step": "Use original fixed sources and one common Data/Eval version for genuinely new learning signals",
+      "status": "conditional; no saturated old-data long run"
+    },
+    {
+      "step": "Verify explicit new-policy save/restore and optimizer/RNG/cursor/budget continuity before first actual fit/save",
+      "status": "before_update_only; not a raw-receipt gate"
+    }
+  ],
+  "source_record_sha256": {
+    "model_source_lock": "0a4a828c2eebb00f0e785814151242ce7eab1d5d6e5ff63e0279d5dd3779293d",
+    "conditional_admission": "93e9cf841836ab807ad0d46d9e71ed6e29eb4b908354fd05377b953606de503b",
+    "reader_acceptance": "cf26ff71678c5771a68caf0d05b28b4469e9b1c659847e88a20bb88c591de2f3",
+    "common_e0_summary": "0535153a8ab78a52b8d80969767ca3f4d86bb18b8701eebd2c8a035fba48498d",
+    "human_sequence": "21ea7127b9878c16de7b0004964866404fd1d3866f13d0177889592af9b8004d",
+    "same_input_logic_sync": "4af3eb14352b113d27a740828c975c1ad84847cf293fb9a7544f965eb52b118b"
+  },
+  "web_audit_scope": {
+    "visible": [
+      "plan and scoped supersession",
+      "reported model/data/eval identities, arithmetic and hashes",
+      "source scope and interpretation limits",
+      "repository navigation and writing-rule compliance"
+    ],
+    "not_independently_replayed": [
+      "unpublished raw saves/recordings",
+      "model binaries and complete workbench",
+      "full native lifecycle or whole-game success"
+    ],
+    "reproduction": "Requires matching technical artifacts and locked runtime; digest references do not constitute a download or replay."
+  }
+}

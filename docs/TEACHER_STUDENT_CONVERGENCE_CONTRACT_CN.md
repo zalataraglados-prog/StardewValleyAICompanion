@@ -1,5 +1,8 @@
 # StardewAI Teacher / Student 收敛与监督合同
 
+> **2026-12-05T22:16:59+08:00 真人数据支路（待合入）。** 产品顺序按[本次局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。模仿事实、人类明确比较、独立Teacher偏好及原生结果分别追源，人选A不产生A胜所有未选项；收件不等于可训练。实际接续与范围统一见[预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#4-真人数据与逻辑修复并行)，原独立监督、硬约束、候选分母及正式门不变。
+
+
 > **作用域：** 本文件定义训练 / Teacher / Student 技术合同，不定义完整产品后期顺序；产品阶段先后以 [COMPANION_PRODUCT_ROADMAP_CN.md](COMPANION_PRODUCT_ROADMAP_CN.md) 为唯一权威。
 
 > **2026-11-03T16:30:45+08:00 验收层级纠偏（R2）：** 按 #224、#390，局部 criterion 门不得依赖全局 fresh-save source schedule；Gourmand 不是 Master Angler 的无条件前置。[本次补充条款](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md) 显式覆盖 `0b23350d` 的错误门归属及据此固定的第 10 顺位。旧状态数字与运行记录保留为历史；本次未修改实现或晋升机器状态。
