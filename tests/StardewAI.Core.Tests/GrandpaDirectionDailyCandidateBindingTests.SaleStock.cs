@@ -13,16 +13,21 @@ namespace StardewAI.Core.Tests;
 
 public sealed partial class GrandpaDirectionDailyCandidateBindingTests
 {
-    [Fact]
-    public void SalePreparationBindingRetainsTheProducersUnreservedQuantity()
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(5, 3)]
+    [InlineData(999, 0)]
+    [InlineData(999, 998)]
+    public void SalePreparationBindingRetainsTheProducersUnreservedQuantity(int stack, int reserved)
     {
-        var (snapshot, ledger) = ReservedSalePreparationSource();
+        var (snapshot, ledger) = ReservedSalePreparationSource(stack, reserved);
         var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
             ["economy.sell_items"], commitmentLedger: ledger);
         var ranked = new EventCandidateRanker().Rank(new(), availability);
         var candidate = Assert.Single(ranked);
         Assert.Equal("route_connector_tile", candidate.Kind);
-        Assert.Equal(2, candidate.Quantity);
+        Assert.Equal(stack - reserved, candidate.Quantity);
         var request = new GrandpaDirectionBindingRequest
         {
             StateHash = snapshot.StateHash, DirectionId = "earn_money", RankedCandidates = ranked
@@ -30,10 +35,10 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         var sourceBefore = JsonSerializer.Serialize(snapshot, JsonOptions);
         var ledgerBefore = JsonSerializer.Serialize(ledger, JsonOptions);
         var binding = new GrandpaDirectionDailyCandidateBinding();
-        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+        Assert.Equal(reserved == 0 ? "ready" : "blocked", binding.Bind(request, snapshot).BindingStatus);
         var result = binding.Bind(request, snapshot, ledger);
         Assert.True(result.BindingStatus == "ready", string.Join(";", result.BlockReasons));
-        Assert.Equal(2, Assert.Single(result.BoundCandidates).Quantity);
+        Assert.Equal(stack - reserved, Assert.Single(result.BoundCandidates).Quantity);
         var resolved = new GrandpaDailySubgoalResolver().ResolveWithBinding(snapshot,
             GrandpaEvaluationGoalDefinition.StrategicGoal, ranked, Array.Empty<string>(), ledger);
         Assert.Equal("resolved", resolved.GoalResolution.Status);
@@ -65,7 +70,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal("blocked", result.BindingStatus);
     }
 
-    private static (SnapshotEnvelope, StrategyCommitmentLedger) ReservedSalePreparationSource()
+    private static (SnapshotEnvelope, StrategyCommitmentLedger) ReservedSalePreparationSource(int stack = 5, int reserved = 3)
     {
         var snapshot = GrandpaSnapshot();
         var preview = CandidateOptionAvailabilityEvaluatorTests.SellPreviewSnapshot("""
@@ -83,12 +88,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         }
         snapshot.SaveId.Value = "test-sale-binding"; snapshot.SaveId.Status = FieldStatus.Available;
         snapshot.PlayerId.Value = "1"; snapshot.PlayerId.Status = FieldStatus.Available;
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        player["inventory"]!["value"]![0]!["stack"] = stack;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
         var graph = new MaterialInventoryGraph { PlayerId = 1, PhysicalInventoryCount = 1, InventoryNodes = [new()
         {
             NodeId = "player:1", InventoryKind = "player_inventory", OwnerPlayerId = 1,
             ActorUseAuthorized = true, SupplyState = "available", LocationId = "FarmHouse", Slots = [new()
             {
-                SlotIndex = 0, QualifiedItemId = "(O)24", ItemId = "24", Stack = 5, Quality = 0,
+                SlotIndex = 0, QualifiedItemId = "(O)24", ItemId = "24", Stack = stack, Quality = 0,
                 MaximumStackSize = 999, RuntimeType = "StardewValley.Object"
             }]
         }] };
@@ -105,11 +113,12 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
             {
                 ReservationId = CropSaleStockReservationContract.ReservationId(producer, 0), SourceDecisionId = producer,
                 GoalId = "earn_money", OwnerPlayerId = 1, NodeId = "player:1", SlotIndex = 0,
-                QualifiedItemId = "(O)24", Quantity = 3, Status = StrategyCommitmentStatuses.Active,
+                QualifiedItemId = "(O)24", Quantity = reserved, Status = StrategyCommitmentStatuses.Active,
                 Purpose = CropSaleStockReservationContract.TransferablePurpose("declared-crop", "declared-wave",
                     MoneyRevenueCropRetentionAccount.InventoryIdentity(item), 0)
             }]
         };
+        if (reserved == 0) ledger.MaterialReservations = [];
         return (snapshot, ledger);
     }
 }

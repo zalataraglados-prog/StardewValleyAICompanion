@@ -1,5 +1,27 @@
 # 原全局日计划续行与集合控制模式
 
+## 离线排障先于新增原生观察（2026-12-05）
+
+不再用长时间原生运行寻找本可机械发现的接口矛盾。局部修补先过受影响接口族，再沿既有保存点观察；不新增全局验收门或另一套Planner。
+
+1. **生产者与消费者直接对接。** 用同一快照、同一服务端账本实际生成候选，再送绑定/编译路径；检查数量、身份、预留和上下文未丢失。售货绑定现有测试覆盖实物/预留`1/0、2/1、5/3、999/0、999/998`及原篡改/陈旧/全预留反例。候选可供规划不等于所有后续执行前置已满足，不能新设“所有available必须无条件编译成功”的错误要求。
+2. **真实原件只读回放。** `scripts/Test-NativeContractReplay.ps1`调用原`ReadAppliedNativeWorkQueue`或`NativeExecutionFrameReader.ReadVerifiedProduct`；沿原请求、日志和快照依赖读取，输出首个拒绝原因及输入指纹。保留真实producer/consumer差异，先判断输入不齐、接口误拒还是真实执行失败，不因一次拒绝就修改旧执行器。
+3. **只验证新增原生部分。** 离线不能证明新动作真的产生游戏效果、碰撞/动画正确或整局策略有效。对这些缺口做最短原生探针；已接受模块不重复前置。策略取舍需对照目标、实际收益/耗时和用户后续标注，不能把一次不喜欢的选择直接归成机械bug。
+
+脚本要求PowerShell 7.4和指定版本的Bootstrap构建，不自动构建、启动服务或游戏。调用：
+
+```powershell
+./scripts/Test-NativeContractReplay.ps1 -ManifestPath <private-manifest.json> -BinaryRoot <built-bootstrap-directory> -OutputPath <new-private-report.json>
+```
+
+清单schema为`native_contract_replay.v1`，`cases`默认最多16项（显式上限64）；每行指定唯一`case_id`、`run_id`、`executor`（`product`或`runtime`）、`scope`（`queue`或仅Product的`product_frame`）、`expected`（`accepted`或`rejected`），以及`inputs.queue/before/receipt/after`各自的绝对`path`和SHA256。原件和清单留私有目录，不把存档/原始回执上传仓库。
+
+`queue`必须绑定原聚合回执实际执行的队列；有机械续行时保留原根队列及其真实续行日志。不能仅按外层episode最初的候选队列猜引用。`product_frame`绑定一条真实原生请求的机械队列、单动作结果及其原始前后帧；适合整队尚有剩余动作时检查已执行部分，**不授整队/owner结算或目标完成信用**。作用域由清单显式选择，失败后不会自动降级或切换读取器。
+
+报告分开`accepted`、`rejected`、`input_error/input_unavailable`及输入变更；预期blocked只说明负例未被误放行，不代表故障已修复。存在与预期不同的结果时退出2，保留第一处差异，不制造成功理由。输出只允许新文件，不覆盖旧报告，并拒绝原生保存目录；所有模式均不派发动作、不写回原件、不给策略/正式训练授权。
+
+首批8份真实样本包含购种续行、耕地、单次种植、杂草转空耕地、浇水、原生保存、历史取锄成功及原生blocked清障。约48.3秒得到7接受/1预期拒绝；旧消费者对同一取锄原件约3.4秒重现`queue_execution_receipt_step_not_verified:0`，修补后接受。这是已知真实契约bug的检测能力，不是全部逻辑bug或游戏动作全覆盖的声明。清单初版选错机械队列造成的误报按输入接线修正，旧报告保留，生产消费者没有为该工具而放宽。
+
 ## 准备任务接线与有界方向重选（2026-12-05，#602）
 
 ### 当前保存点与首日检查点范围
