@@ -14,6 +14,11 @@ public sealed record LiveTrainingPhaseDecision(
 
 public static class TrainingCompletionPolicy
 {
+    public static bool IsVerifiedFirstDayCheckpoint(bool requested, bool skipTraining,
+        bool firstDayCompleted, bool originalOwnerSaveVerified, bool requiredTargetsMet, string stopReason) =>
+        requested && skipTraining && firstDayCompleted && originalOwnerSaveVerified && requiredTargetsMet &&
+        stopReason == "crop_teacher_managed_first_day_saved_owner_retained";
+
     public static LiveTrainingPhaseDecision Decide(
         int primaryAttemptsStarted,
         int maxPrimaryAttempts,

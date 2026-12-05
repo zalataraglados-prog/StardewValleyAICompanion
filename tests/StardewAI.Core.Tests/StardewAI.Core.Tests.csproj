@@ -88,6 +88,8 @@
     <Compile Include="ActionOriginInventoryCreditTests.cs" />
     <Compile Include="NativeOutputObservationTests.cs" />
     <Compile Include="NativeWeedClearanceCompletionTests.cs" />
+    <Compile Include="..\..\tools\StardewAI.LiveTrainingLoop\TrainingCompletionPolicy.cs" Link="TrainingCompletionPolicy.cs" />
+    <Compile Include="TrainingCompletionPolicyTests.cs" />
     <Compile Include="NativeRandomStateFingerprintTests.cs" />
     <Compile Include="CanonicalObjectUnitSourceGuardTests.cs" />
     <Compile Include="NativeHayStorageProjectorTests.cs" />

@@ -22,17 +22,22 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         var check = typeof(CropTeacherManagedSeedOwner).GetMethod("HasAcceptedOriginalSavedDay", BindingFlags.NonPublic | BindingFlags.Instance)!;
         bool Saved(int day) => (bool)check.Invoke(owner, new object[] { day })!;
         Assert.False(Saved(target));
+        bool Checkpoint() => TrainingCompletionPolicy.IsVerifiedFirstDayCheckpoint(true, true, true, Saved(target), true,
+            "crop_teacher_managed_first_day_saved_owner_retained");
+        Assert.False(Checkpoint());
         if (!writeSave)
         {
             await Assert.ThrowsAsync<InvalidDataException>(() => owner.ExecuteOriginalOvernightAsync(night, f.Shared.Runtime.Client,
                 () => f.EmitNight(owner, save: false)));
             Assert.False(Saved(target));
+            Assert.False(Checkpoint());
             return;
         }
         await owner.ExecuteOriginalOvernightAsync(night, f.Shared.Runtime.Client, () => f.EmitNight(owner));
         await f.RebindNight(owner, night);
         var calls = (f.NativeNightCalls, f.Shared.Runtime.Handler.Commits, f.Shared.Runtime.Handler.LedgerReads);
         Assert.True(Saved(target));
+        Assert.True(Checkpoint());
         Assert.False(Saved(target + 1));
         Assert.Equal(calls, (f.NativeNightCalls, f.Shared.Runtime.Handler.Commits, f.Shared.Runtime.Handler.LedgerReads));
     }

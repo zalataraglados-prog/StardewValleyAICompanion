@@ -891,7 +891,11 @@ try {
 
     $summary = [ordered]@{
         schema_version = "stardewai.product_bootstrap_calibration.v1"
-        status = "passed"
+        status = if ($StopAfterCropTeacherFirstDay -and $UseManagedCropTeacher -and
+            [bool]$loopReport.crop_teacher_first_day_save_verified -and
+            [string]$loopReport.stop_reason -eq "crop_teacher_managed_first_day_saved_owner_retained") {
+                "checkpoint_complete"
+            } else { "passed" }
         run_id = $RunId
         save_id = [string]$initial.state.identity.save_id.value
         year = [int]$initial.state.time.year.value
@@ -983,6 +987,8 @@ try {
         save_boundary_max_attempts = $SaveBoundaryMaxAttempts
         native_save_boundary_verified =
             [bool]$loopReport.native_save_boundary_verified
+        crop_teacher_first_day_save_verified =
+            [bool]$loopReport.crop_teacher_first_day_save_verified
         snapshot_artifact_mode =
             [string]$loopReport.snapshot_artifact_mode
         binary_root = $binaryRoot
