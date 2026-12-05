@@ -87,6 +87,7 @@
     <Compile Include="ActionOriginOutputSourceGuardTests.cs" />
     <Compile Include="ActionOriginInventoryCreditTests.cs" />
     <Compile Include="NativeOutputObservationTests.cs" />
+    <Compile Include="NativeWeedClearanceCompletionTests.cs" />
     <Compile Include="NativeRandomStateFingerprintTests.cs" />
     <Compile Include="CanonicalObjectUnitSourceGuardTests.cs" />
     <Compile Include="NativeHayStorageProjectorTests.cs" />
