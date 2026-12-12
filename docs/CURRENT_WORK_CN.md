@@ -1,5 +1,20 @@
 # StardewAI 当前工作
 
+<a id="kart-native-20261212"></a>
+
+## 2026-12-12T17:54:18+08:00 祝尼魔赛车 Endless 原生跳跃达到 50,000 分
+
+以 `1decda7f` 为基线，复核 [EVD-239 的遗留项](stardewai-full-handoff/SHORT_HANDOFF_20260810_JUNIMO_KART_EVD239_CN.md)。旧记录中“尚未取得 50,000 分”的现状描述在本次实跑后失效。原始失败记录和对污染样本的拒绝继续保留。
+
+<!-- audit_invalidation: scope=EVD-239尚未取得原生赛车五万分实跑证据; invalidated_at=2026-12-12T17:54:18+08:00; superseded_by=CURRENT_WORK_CN.md#kart-native-20261212; reason=隔离双模组原生跳跃及任务自然结算已验证; historical_only=true -->
+
+- 运行 `scripts/Invoke-RuntimeJunimoKartSmoke.ps1`，显式选择 `-ExecutionStrategy native_perfect`。用隔离存档建立齐先生任务和访问条件，沿酒吧街机选无尽模式。只加载 TransparentBridge 与 RuntimeTestHarness。比赛只控制跳跃按下与释放，不写分数、轨道、碰撞或任务进度，不直接提交或触发死亡。
+- 同日改动前的控制器三局最高 26,100。区分缺口与车身净空、推迟无解时的起跳并检查落地帧后，第一版四局最高 32,060。再计算移动障碍、气泡剩余寿命和短平台的第二跳。随机生成的赛道有差异，以下记录只证明可达性。
+- `beb8bf66` 对应 `native-kart-plan2-1212`，五局依次为 33,430、28,720、46,980、25,310、**57,200**。入场前 `QiChallenge3 / JKScoreObjective` 为 0/50,000，原生提交后执行回执为 `applied / verified`，目标读数 50,000。结束快照的活动订单列表为空，验收读取执行回执中的原生目标计数。该批轨迹中一次换关坐标重置误记成落点误差。
+- 本地后续版将移动障碍检查延伸到落地后的滑行，修正移动顺序、轨道边缘和跨关日志。该版另行测试两局，分别为 10,070 和 27,330，未复现达标，仅留作本地实验。本次提交采用首过版，仍有上述转场日志局限。
+- 本地原件按 `artifacts/runtime-junimo-kart/<运行编号>/` 归档。首过的 `ready-snapshot.json` SHA-256 为 `85b36d5cd7061186a8c87364d0c82beb64c3945c1bc2bb8ccf2f70b146390db8`，`play-result.json` 为 `535180d7c287b9641b7177df6c4046d02d9f4c550ee73c3d41c9b1f46d29df2f`，`summary.json` 为 `ec14f9a268ed6c5cf910d22fcea2f47a45fa29743d44d1569e13a75edf6968ba`。
+- 定向测试 34/34。Core 全量 5,491 通过、20 失败，主线对照 5,472 通过、20 失败，失败用例名称一致。未验证固定成功率。维持 EVD-307 的默认 `timed_equivalent` 和玩家指令范围，本次不扩大训练准入或高层动作登记。后续如需衡量稳定性，按独立局次保留所有失败和成功。
+
 ## 2026-12-12T17:29:40+08:00 本体设置确认（合入后生效）
 
 按[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)验证三种联机模式、独立角色和手动设置在没有附属 Mod 时可用。保留原定训练及二月节点顺序。

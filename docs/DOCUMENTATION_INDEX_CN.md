@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)补齐 EVD-239 尚缺的五万分自然提交实测，保留旧失败样本和 EVD-307 的默认策略。
+
 - **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
 
 - **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。

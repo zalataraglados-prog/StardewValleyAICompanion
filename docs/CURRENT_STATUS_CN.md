@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)已在隔离环境取得 57,200 分及 50,000 任务回执。按玩家指令能力单独记录，AI 默认策略和训练准入保持。
+
 > **2026-12-12T17:29:40+08:00 范围确认（合入后生效）。** 联机基础能力、手动档位和行为设置归本体。详见[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)，不表示实现已验收。
 
 > **2026-12-12T17:08:29+08:00 产品交付范围调整（合入后生效）。** 完美玩家 AI 与既有非 LLM 设置归本体，第三、第四层拟人增强和 LLM 功能归可选附属 Mod。二月工程静稳态、完美基线和产品发布各自核验。见[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)与[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
