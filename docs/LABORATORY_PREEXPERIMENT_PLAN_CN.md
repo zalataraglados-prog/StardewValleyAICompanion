@@ -2,6 +2,9 @@
 
 记录：2026-12-05T22:16:59+08:00；实验结果截止2026-12-03。本次同步已确定的技术计划和结果，未新增训练或原生实跑。文档基线`e6d52d014eec09792ed68e49d4a02effa447256a`；冻结采样来源代码`53de24c3aed1b0cc7d7ae7e41fb54e751f9c4eb7`见[#600](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/600)，本修订不合入其代码。
 
+<!-- audit_invalidation: scope=将原产品阶段接续理解为本体须等第三第四层及LLM全部完成; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
+> **2026-12-12T17:08:29+08:00 产品范围更新。** 第 5 节的后续产品接续按[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)执行。真人纠正和合作示范仍可用于合规的策略学习，附属 Mod 不构成开训、完美基线或本体交付的前置。下方数据与实验结论保留原日期范围。
+
 本文件维护预实验范围与当前接续；产品阶段以[路线图本次局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)为准，监督仍按[Teacher/Student合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md)及[独立成对准入](independent-teacher-pairwise-admission.md)。技术版本、原件摘要与10模型分表见[机器记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json)。
 
 ## 1. 原目标与实验安排保持

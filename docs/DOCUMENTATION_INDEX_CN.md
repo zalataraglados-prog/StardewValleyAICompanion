@@ -8,6 +8,7 @@
 | --- | --- |
 | 今天的状态、当前在制项和接手位置 | [当前状态](CURRENT_STATUS_CN.md) · [当前工作](CURRENT_WORK_CN.md)，以有时间戳且有效的接续条目为准 |
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
+| 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
 | 当前预实验计划、真人数据接续与已完成范围 | [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
@@ -19,6 +20,8 @@
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
 
 ## 关键时间关系
+
+- **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
 
 - **2026-12-05T22:16:59+08:00 实验室计划入库（待合入）。** 12月3日用户提前真人模仿/纠正，原预实验不变；三根25行训练历史与26行共同评价分开，新增2对条件证明不等于补齐天气语义，本批0更新。[当前技术接续与证据边界](LABORATORY_PREEXPERIMENT_PLAN_CN.md)，[产品顺序局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。相关历史下一步的当前解释被取代，旧事实保留。
 

@@ -1,5 +1,12 @@
 # StardewAI 当前工作
 
+<a id="core-addon-work-20261212"></a>
+
+## 2026-12-12T17:08:29+08:00 本体与附属 Mod 分开交付（合入后生效）
+
+- 在 `1decda7f`（#604）上同步[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)。旧版全功能清单保留作组合体验参考，拟人增强和 LLM 不再阻塞本体。
+- 下一步沿[实验室技术接续](LABORATORY_PREEXPERIMENT_PLAN_CN.md#5-当前技术接续)和现有 Teacher 修复推进原生 21/21，再验 Perfection 100%。独立安装本体时验证非 LLM 设置与恢复，附属 Mod 另验启停和回退。此次仅修订产品计划，未更改训练准入、实现、现场或验收结果。
+
 <a id="lab-plan-audit-sync-20261205"></a>
 
 ## 2026-12-05T22:16:59+08:00 实验室计划与数据接续公开同步（待合入）
