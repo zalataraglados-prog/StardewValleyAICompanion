@@ -27,13 +27,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var rowCountExact = ReadInt(progressRow, "bundle_data_row_count") == ReadInt(progressRow, "projected_bundle_row_count") &&
             ReadInt(progressRow, "unavailable_bundle_row_count") == 0;
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
+        var remoteNotes = rowCountExact && ReadBool(progressRow, "community_center_is_current_location") == false
+            ? RemoteCommunityCenterNotes(progressRow, bundles)
+            : null;
         var firstNoteCandidates = CommunityCenterFirstNoteCandidates(
             snapshot,
             progressRow,
             bundles,
             currentLocation,
             routeState,
-            rowCountExact);
+            rowCountExact,
+            remoteNotes?.GetValueOrDefault(1));
         if (firstNoteCandidates.Length > 0)
         {
             return firstNoteCandidates;
@@ -57,7 +61,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             currentLocation,
             routeState,
             canReadJunimoText,
-            rowCountExact);
+            rowCountExact,
+            remoteNotes?.GetValueOrDefault(4));
         if (ReadBool(progressRow, "community_center_is_current_location") != true)
         {
             return rewardCandidates
@@ -69,7 +74,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     currentLocation,
                     routeState,
                     canReadJunimoText,
-                    rowCountExact))
+                    rowCountExact,
+                    remoteNotes))
                 .ToArray();
         }
 
@@ -187,7 +193,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         JsonElement bundles,
         string currentLocation,
         string routeState,
-        bool rowCountExact)
+        bool rowCountExact,
+        bool? remoteNote)
     {
         if (!progress.TryGetProperty("lifecycle", out var lifecycle) ||
             lifecycle.ValueKind != JsonValueKind.Object ||
@@ -223,7 +230,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 routeState,
                 rowCountExact,
                 requireReachableStand: false,
-                standAvailable: true);
+                standAvailable: true,
+                remoteNote: remoteNote);
             reasons.AddRange(connector?.BlockReasons ??
                 new[] { "community_center_first_note_cross_map_route_unavailable" });
             var distinct = reasons.Distinct(StringComparer.Ordinal).ToArray();
@@ -335,7 +343,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         string routeState,
         bool rowCountExact,
         bool requireReachableStand,
-        bool standAvailable)
+        bool standAvailable,
+        bool? remoteNote = null)
     {
         var reasons = new List<string>();
         if (ReadString(lifecycle, "projection_status") != "complete_locked_base_1.6.15")
@@ -347,7 +356,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (!rowCountExact)
             reasons.Add("community_center_bundle_projection_incomplete");
         if (ReadString(craftsRoom, "projection_status") != "exact" ||
-            ReadBool(craftsRoom, "note_appears") != true ||
+            (remoteNote ?? ReadBool(craftsRoom, "note_appears")) != true ||
             ReadBool(craftsRoom, "area_mutex_locked") == true)
         {
             reasons.Add("community_center_first_note_projection_not_ready");
@@ -364,7 +373,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         string currentLocation,
         string routeState,
         bool canReadJunimoText,
-        bool rowCountExact)
+        bool rowCountExact,
+        IReadOnlyDictionary<int, bool?>? remoteNotes)
     {
         var route = FindResolvedRoutePlan(
             snapshot,
@@ -388,6 +398,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                          .Where(row => row.ValueKind == JsonValueKind.Object))
             {
                 var reasons = new List<string>();
+                var noteLocked = remoteNotes?.GetValueOrDefault(ReadInt(bundle, "area_id")) == false;
+                if (noteLocked)
+                    reasons.Add("community_center_area_note_locked");
                 if (ReadString(candidate, "action_status") !=
                     "community_center_not_current_location")
                 {
@@ -495,7 +508,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     AvailabilityClass = connector is null
                         ? "community_center_donation_route_blocked"
                         : "community_center_donation_rolling_route",
-                    AllowedNow = connector?.AllowedNow,
+                    AllowedNow = noteLocked ? false : connector?.AllowedNow,
                     AllowedToday = connector?.AllowedToday,
                     NextOpenTime = connector?.NextOpenTime,
                     EffectiveOpenTime = connector?.EffectiveOpenTime,

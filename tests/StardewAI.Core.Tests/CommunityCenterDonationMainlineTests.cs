@@ -407,6 +407,73 @@ public sealed class CommunityCenterDonationMainlineTests
 
     }
 
+    [Theory]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    public void RemoteVaultNeedsFourNativeBundlesBeforeTravelling(int completed, bool unlocked)
+    {
+        var snapshot = RemoteSnapshot(CommunityCenterVaultPaymentMainlineTests.Snapshot(), completed);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "community_center.donate_bundle_items" }, true);
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        Assert.Equal("community-center-pay-vault-route:23:Town", candidate.CandidateId);
+        Assert.Equal(unlocked, candidate.Available);
+        if (!unlocked)
+        {
+            Assert.False(candidate.AllowedNow);
+            Assert.Contains("community_center_area_note_locked", candidate.BlockReasons);
+        }
+
+        var ranking = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability);
+        var plan = new DailyPlanCompiler().Compile(ranking, snapshot.StateHash);
+        Assert.Equal(unlocked, plan.Steps.Any());
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void RemotePantryUsesUnlockedAreaNotLoadedMapTiles(int completed, bool unlocked)
+    {
+        var snapshot = RemoteSnapshot(Snapshot(completedBefore: 1), completed);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "community_center.donate_bundle_items" }, true);
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        Assert.Equal(unlocked, candidate.Available);
+        if (!unlocked)
+            Assert.Contains("community_center_area_note_locked", candidate.BlockReasons);
+    }
+
+    [Fact]
+    public void RemoteVaultUsesAllNativeBitsRatherThanCompletedSlotSummary()
+    {
+        var snapshot = RemoteSnapshot(CommunityCenterVaultPaymentMainlineTests.Snapshot(), 4);
+        var root = JsonSerializer.SerializeToNode(snapshot.State, JsonOptions)!.AsObject();
+        root["world_progress"]!["community_center"]!["value"]!["bundles"]!["7"]![2] = false;
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(Envelope(snapshot, root), new[] { "community_center.donate_bundle_items" }, true);
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        Assert.False(candidate.Available);
+        Assert.Contains("community_center_area_note_locked", candidate.BlockReasons);
+    }
+
+    [Fact]
+    public void FirstCraftsRoomNoteCanBeApproachedBeforeMapLoadsButNeedsALiveNoteOnSite()
+    {
+        var remote = RemoteSnapshot(FirstNoteSnapshot(), 0);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var options = new[] { "community_center.donate_bundle_items" };
+        var route = Assert.Single(Assert.Single(evaluator.Evaluate(remote, options, true).Options).EventCandidates);
+        Assert.True(route.Available, string.Join(";", route.BlockReasons));
+        Assert.Equal("route_connector_tile", route.Kind);
+
+        var local = FirstNoteSnapshot();
+        var root = JsonSerializer.SerializeToNode(local.State, JsonOptions)!.AsObject();
+        root["world_progress"]!["community_center"]!["value"]!["bundle_rows"]![0]!["note_appears"] = false;
+        var candidate = Assert.Single(Assert.Single(evaluator.Evaluate(Envelope(local, root), options, true).Options).EventCandidates);
+        Assert.False(candidate.Available);
+        Assert.Contains("community_center_first_note_projection_not_ready", candidate.BlockReasons);
+    }
+
     private static SnapshotEnvelope Snapshot(int completedBefore)
     {
         var completedAfter = completedBefore + 1;
@@ -578,7 +645,7 @@ public sealed class CommunityCenterDonationMainlineTests
         };
     }
 
-    private static SnapshotEnvelope RemoteSnapshot(SnapshotEnvelope snapshot)
+    private static SnapshotEnvelope RemoteSnapshot(SnapshotEnvelope snapshot, int? completed = null)
     {
         var root = JsonSerializer.SerializeToNode(snapshot.State, JsonOptions)!.AsObject();
         root["player"]!["location_id"]!["value"] = "Town";
@@ -586,9 +653,33 @@ public sealed class CommunityCenterDonationMainlineTests
         root["player"]!["tile_y"]!["value"] = 10;
         root["player"]!.AsObject()["energy"] = FieldNode(270);
         root["time"] = new JsonObject { ["time"] = FieldNode(900) };
-        root["world_progress"]!["community_center"]!["value"]!["community_center_is_current_location"] = false;
-        root["world_progress"]!["community_center"]!["value"]!["bundle_rows"]![0]!["donation_candidates"]![0]!["action_status"] =
-            "community_center_not_current_location";
+        var progress = root["world_progress"]!["community_center"]!["value"]!;
+        progress["community_center_is_current_location"] = false;
+        var rows = progress["bundle_rows"]!.AsArray();
+        var row = rows[0]!;
+        var action = row["money_payment"] ?? row["donation_candidates"]!.AsArray().FirstOrDefault();
+        if (action is not null)
+            action["action_status"] = "community_center_not_current_location";
+        if (completed is int count)
+        {
+            row["note_appears"] = false;
+            var bits = new JsonObject { [row["bundle_id"]!.ToString()] = new JsonArray(false, false, false) };
+            for (var i = 0; i < count; i++)
+            {
+                var id = 7 + i;
+                bits[id.ToString()] = new JsonArray(true, true, true);
+                rows.Add(new JsonObject
+                {
+                    ["bundle_id"] = id, ["area_id"] = 2, ["projection_status"] = "exact", ["complete"] = true
+                });
+            }
+            progress["bundles"] = bits;
+            progress["complete_bundle_count"] = count;
+            progress["bundle_data_row_count"] = rows.Count;
+            progress["projected_bundle_row_count"] = rows.Count;
+            if (action is not null)
+                action["expected_complete_bundle_count_after"] = count + (action["completes_bundle"]!.GetValue<bool>() ? 1 : 0);
+        }
         var locations = root["locations"]!.AsObject();
         locations["collision_grid"]!["value"]!["location_id"] = "Town";
         locations["route_graph"] = FieldNode(new
@@ -627,6 +718,11 @@ public sealed class CommunityCenterDonationMainlineTests
             }
         });
         locations["route_action_branch_coverage"] = FieldNode(new { rows = Array.Empty<object>() });
+        return Envelope(snapshot, root);
+    }
+
+    private static SnapshotEnvelope Envelope(SnapshotEnvelope snapshot, JsonObject root)
+    {
         var state = root.Deserialize<Dictionary<string, JsonElement>>(JsonOptions)!;
         return new SnapshotEnvelope
         {
