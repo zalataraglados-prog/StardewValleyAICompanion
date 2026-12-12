@@ -331,6 +331,10 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
         Assert.Contains("ContinuationRequestParameters(effectiveContinuation)", queueBuildingSource, StringComparison.Ordinal);
         Assert.Contains("\"continuation.\" + property.Key", queueBuildingSource, StringComparison.Ordinal);
         Assert.Contains("IsTrainingVerifiedExecution(execution)", source, StringComparison.Ordinal);
+        var failure = source.Split("if (!primitiveVerified)", StringSplitOptions.None)[1]
+            .Split("unverifiedExecutionBackoff.ObserveUnverifiedExecution", StringSplitOptions.None)[0];
+        Assert.Contains("execution[\"selected_queue_redecision_required\"]?.GetValue<bool>() == true", failure);
+        Assert.Contains("ReleaseDecisionLease();", failure);
         Assert.Contains("IsTrainingVerifiedExecution(step)", policyTrajectorySource, StringComparison.Ordinal);
         Assert.Contains("policyAppend.AppendedCount == 0 &&", source, StringComparison.Ordinal);
         Assert.Contains("horizonObservations == 0", source, StringComparison.Ordinal);

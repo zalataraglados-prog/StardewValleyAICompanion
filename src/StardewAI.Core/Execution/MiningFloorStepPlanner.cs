@@ -26,6 +26,15 @@ namespace StardewAI.Core.Execution
 
         public MiningFloorStepPlan Plan(SnapshotEnvelope snapshot, MiningFloorObjective objective)
         {
+            var step = PlanFloor(snapshot, objective);
+            if (step.Status != "ready" || step.StepKind != MiningFloorStepKinds.MineStone)
+                return step;
+
+            return BudgetPickaxeStep(snapshot.State["mining"], objective, step);
+        }
+
+        private static MiningFloorStepPlan PlanFloor(SnapshotEnvelope snapshot, MiningFloorObjective objective)
+        {
             if (!snapshot.State.TryGetValue("mining", out var mining) || mining.ValueKind != JsonValueKind.Object)
             {
                 return Blocked("mining_state_unavailable");
@@ -109,6 +118,18 @@ namespace StardewAI.Core.Execution
             {
                 var retreat = SelectMineExit(tiles, search, grid, mandatoryRetreatReason);
                 return retreat ?? Blocked("retreat_required_but_exit_unreachable:" + mandatoryRetreatReason);
+            }
+
+            if (hasResources && currentMineKind == "ordinary_mines" &&
+                objective.Kind is MiningObjectiveKinds.AcquireSkullKey or MiningObjectiveKinds.ReachDepth &&
+                monsters.ValueKind == JsonValueKind.Array && monsters.GetArrayLength() > 0 &&
+                resources.TryGetProperty("weapon_slots", out var weapons) &&
+                weapons.ValueKind == JsonValueKind.Array &&
+                !weapons.EnumerateArray().Any(w => w.ValueKind == JsonValueKind.Object && w.TryGetProperty("is_scythe", out var scythe) &&
+                    scythe.ValueKind == JsonValueKind.False))
+            {
+                return SelectMineExit(tiles, search, grid, "retreat_no_reactive_combat_weapon") ??
+                    Blocked("no_reactive_combat_weapon_and_exit_unreachable");
             }
 
             if (hasResources && NeedsHealing(

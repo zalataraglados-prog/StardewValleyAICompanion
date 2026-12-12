@@ -780,6 +780,9 @@ public sealed partial class ModEntry : Mod
         }
     }
 
+    private static bool HasReactiveMineWeapon() =>
+        Game1.player.Items.Any(item => item is MeleeWeapon weapon && !weapon.isScythe());
+
     private static MeleeWeapon? BestCombatWeapon(Monster target, string requiredEnchantmentRuntimeType = "")
     {
         return Game1.player.Items.OfType<MeleeWeapon>()

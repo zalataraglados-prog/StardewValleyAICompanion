@@ -80,7 +80,7 @@ namespace StardewAI.Core.OptionRegistry
                         ";execution_option_id=" + executionOptionId +
                         ";fresh_snapshot_replan_required=true",
                     EstimatedTicks = -1,
-                    EnergyCost = -1,
+                    EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available
                         ? "available_rolling_horizon_quest_slay_step"
                         : "blocked_current_quest_slay_step",

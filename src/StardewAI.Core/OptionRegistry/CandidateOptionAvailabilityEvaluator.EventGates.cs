@@ -567,7 +567,19 @@ namespace StardewAI.Core.OptionRegistry
                 return SellItemStageCandidates(snapshot, parameters, ReadSaleStockBudget(snapshot, commitmentLedger));
             if (optionId == "inventory.transfer_item")
             {
+                OptionAvailabilityCandidate? mineSupply = null;
+                if (parameters.Any(p => p.Name == MineSupply))
+                {
+                    mineSupply = SkullKeyIngressRequest(snapshot, commitmentLedger);
+                    if (mineSupply?.OptionId != optionId || mineSupply.Parameters.Any(expected =>
+                        !parameters.Where(p => p.Name == expected.Name).Select(p => p.Value).SequenceEqual(new[] { expected.Value })))
+                        return new[] { BlockedMaterialTransferCandidate(parameters, "mine_supply_intent_changed") };
+                }
                 var rows = MaterialTransferCandidates(snapshot, parameters);
+                if (mineSupply is not null)
+                    foreach (var row in rows)
+                        row.Parameters = row.Parameters.Concat(mineSupply.Parameters.Where(p =>
+                            !row.Parameters.Any(original => original.Name == p.Name))).ToArray();
                 var reasons = CropSaleStockTransferPreflight.EvaluateCandidate(optionId, parameters, snapshot, commitmentLedger, out var bindings);
                 if (bindings is not null)
                     foreach (var row in rows)

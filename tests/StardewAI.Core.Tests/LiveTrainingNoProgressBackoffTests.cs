@@ -35,6 +35,32 @@ public sealed class LiveTrainingNoProgressBackoffTests
     }
 
     [Fact]
+    public void BlockedHeadWithPendingTailReachesLimitDespiteFreshQueueIds()
+    {
+        var policy = new NoProgressBackoffPolicy(0, 0);
+        var queue = BlockedInteraction();
+        queue["items"]!.AsArray().Add(ExecutableSleepQueue()["items"]![0]!.DeepClone());
+        for (var i = 1; i <= 8; i++)
+        {
+            queue["queue_id"] = "new." + i;
+            var decision = policy.Observe(queue, continueAfterBlockedQueueItems: true);
+            Assert.Equal(i, decision.Streak);
+            Assert.Equal(i == 8, NoProgressBackoffPolicy.ReachedLimit(decision, 8));
+        }
+    }
+
+    [Fact]
+    public void PendingPrefixOnlyResetsBackoffWhenPartialDispatchIsAllowed()
+    {
+        var policy = new NoProgressBackoffPolicy(0, 0);
+        var queue = BlockedInteraction();
+        queue["items"]!.AsArray().Insert(0, ExecutableSleepQueue()["items"]![0]!.DeepClone());
+        Assert.True(policy.Observe(queue).NoProgress);
+        Assert.False(policy.Observe(queue, continueAfterBlockedQueueItems: true).NoProgress);
+        Assert.Equal(1, policy.Observe(queue).Streak);
+    }
+
+    [Fact]
     public void ExecutableQueueResetsStreak()
     {
         var policy = new NoProgressBackoffPolicy(5000, 60000);
@@ -226,6 +252,17 @@ public sealed class LiveTrainingNoProgressBackoffTests
         Assert.Equal(1, changed.Streak);
         Assert.Equal(5000, changed.DelayMs);
     }
+
+    private static JsonObject BlockedInteraction() => new()
+    {
+        ["status"] = "blocked",
+        ["items"] = new JsonArray(new JsonObject
+        {
+            ["option_id"] = "executor.interact",
+            ["status"] = "blocked",
+            ["blocking_reasons"] = new JsonArray("interact_unsupported_action_branch_at_target")
+        })
+    };
 
     private static JsonObject BlockedQueue()
     {

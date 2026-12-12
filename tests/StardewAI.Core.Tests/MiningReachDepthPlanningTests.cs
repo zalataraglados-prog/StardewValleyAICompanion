@@ -77,7 +77,7 @@ public sealed class MiningReachDepthPlanningTests
         Assert.True(candidate.Available);
         Assert.Equal("mining_reach_depth_plan_envelope", candidate.Kind);
         Assert.Equal(-1, candidate.EstimatedTicks);
-        Assert.Equal(-1, candidate.EnergyCost);
+        Assert.Equal(3, candidate.EnergyCost); // Two uncharged swings at mining level five.
         Assert.Equal("available_rolling_horizon_floor_step", candidate.AvailabilityClass);
         Assert.Empty(candidate.BlockReasons);
         Assert.Contains(candidate.Parameters, parameter => parameter.Name == "elevator_start_depth" && parameter.Value == "45");

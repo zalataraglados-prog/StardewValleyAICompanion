@@ -11,7 +11,7 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] SpecialOrderAcceptanceCandidates(SnapshotEnvelope snapshot)
+    internal EventCandidate[] SpecialOrderAcceptanceCandidates(SnapshotEnvelope snapshot, bool currentLocationOnly = false)
     {
         var state = ReadStateFieldValue(snapshot, "quests", "special_order_boards");
         if (!state.HasValue || state.Value.ValueKind != JsonValueKind.Array)
@@ -19,8 +19,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return new[] { BlockedSpecialOrderCandidate("special_order_boards_transparent_state_missing") };
         }
 
+        var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         var boards = state.Value.EnumerateArray()
             .Where(board => board.ValueKind == JsonValueKind.Object)
+            .Where(board => !currentLocationOnly || ReadString(board, "location_id") == currentLocation)
             .ToArray();
         if (boards.Length == 0)
         {
@@ -51,12 +53,16 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var reasons = ReadDailyQuestStringArray(board, "blocked_diagnostics")
             .Where(reason => reason != "special_order_offers_not_materialized")
             .ToList();
+        if ((actionToken, boardType) is not (("SpecialOrders", "") or ("QiChallengeBoard", "Qi") or
+            ("DesertMarlon", "DesertFestivalMarlon")))
+            reasons.Add("special_order_board_identity_mismatch");
         if (!unlocked) reasons.Add("special_order_board_locked");
         if (accepted) reasons.Add("special_order_type_already_accepted_this_cycle");
         if (string.IsNullOrWhiteSpace(location) || string.IsNullOrWhiteSpace(actionToken) ||
             !actionX.HasValue || !actionY.HasValue || !standX.HasValue || !standY.HasValue)
         {
             reasons.Add("special_order_board_endpoint_incomplete");
+            return new[] { BlockedSpecialOrderCandidate(reasons.ToArray()) };
         }
 
         var boardKey = string.IsNullOrEmpty(boardType) ? "town" : boardType;
@@ -65,10 +71,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Parameter("special_order_board_type", boardType),
             Parameter("special_order_board_key", boardKey),
             Parameter("special_order_action_token", actionToken),
-            Parameter("board_action_tile_x", actionX?.ToString() ?? string.Empty),
-            Parameter("board_action_tile_y", actionY?.ToString() ?? string.Empty),
-            Parameter("stand_tile_x", standX?.ToString() ?? string.Empty),
-            Parameter("stand_tile_y", standY?.ToString() ?? string.Empty)
+            Parameter("board_action_tile_x", actionX.Value.ToString()),
+            Parameter("board_action_tile_y", actionY.Value.ToString()),
+            Parameter("stand_tile_x", standX.Value.ToString()),
+            Parameter("stand_tile_y", standY.Value.ToString())
         };
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         if (!string.Equals(currentLocation, location, StringComparison.OrdinalIgnoreCase))
@@ -169,6 +175,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         if (!menuOpen)
         {
+            // A board has a dedicated native handler, not a generic route or shop interaction.
+            var row = ReadRouteActionBranchCandidateRow(snapshot, actionX.Value, actionY.Value);
+            if (!row.HasValue || ReadString(row.Value, "branch") != actionToken ||
+                ReadString(row.Value, "source_property") != "Buildings.Action" ||
+                string.IsNullOrWhiteSpace(ReadString(board, "action_raw")) ||
+                ReadString(row.Value, "raw_action") != ReadString(board, "action_raw"))
+                reasons.Add("special_order_board_map_action_mismatch");
             var openReasons = reasons.Distinct(StringComparer.Ordinal).ToArray();
             return new[]
             {

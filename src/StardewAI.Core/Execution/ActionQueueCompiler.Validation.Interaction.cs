@@ -598,6 +598,12 @@ namespace StardewAI.Core.Execution
                     : new[] { "golden_scythe_altar_not_observed_at_target" };
             }
 
+            if (expectedActionType is "SpecialOrders" or "QiChallengeBoard" or "DesertMarlon" ||
+                action.Parameters.Any(p => p.Name == "special_order_action_token"))
+            {
+                return ValidateSpecialOrderBoardOpen(action, snapshot, targetX.Value, targetY.Value, expectedActionType);
+            }
+
             if (RouteActionBranchBlockedAtTile(snapshot, targetX.Value, targetY.Value))
             {
                 return new[] { "interact_unsupported_action_branch_at_target" };

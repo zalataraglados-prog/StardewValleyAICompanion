@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
+using StardewAI.Contracts.Execution;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -28,7 +29,9 @@ public sealed partial class ModEntry : Mod
     private void StartConsumeFood(PendingExecution pending)
     {
         var request = pending.Request;
-        var requested = "inventory[" + (request.SlotIndex?.ToString() ?? "missing") + "].stack-=1;player.health>before;native_dialogue=Eat_Yes";
+        var forEnergy = request.RetreatReason == PickaxeEnergyPolicy.RecoveryReason;
+        var requested = "inventory[" + (request.SlotIndex?.ToString() ?? "missing") + "].stack-=1;" +
+            (forEnergy ? "player.energy" : "player.health") + ">before;native_dialogue=Eat_Yes";
         var reasons = ValidateExecutionRequest(request);
         if (reasons.Count > 0)
         {
@@ -68,7 +71,12 @@ public sealed partial class ModEntry : Mod
             pending.Completion.SetResult(BlockedWithPrimitive(request, "consume_food", requested, ConsumeFoodObservedEffect(request.SlotIndex), "consume_food_item_identity_mismatch"));
             return;
         }
-        if (Game1.player.health >= Game1.player.maxHealth)
+        if (forEnergy && (Game1.player.Stamina >= Game1.player.MaxStamina || food.staminaRecoveredOnConsumption() <= 0))
+        {
+            pending.Completion.SetResult(BlockedWithPrimitive(request, "consume_food", requested, ConsumeFoodObservedEffect(request.SlotIndex), "consume_food_energy_recovery_unavailable"));
+            return;
+        }
+        if (!forEnergy && Game1.player.health >= Game1.player.maxHealth)
         {
             pending.Completion.SetResult(BlockedWithPrimitive(request, "consume_food", requested, ConsumeFoodObservedEffect(request.SlotIndex), "consume_food_health_already_full"));
             return;
@@ -239,9 +247,10 @@ public sealed partial class ModEntry : Mod
                     CompleteConsumeFoodBlocked(active, "consume_food_stack_delta_mismatch");
                     return;
                 }
-                if (Game1.player.health <= active.HealthBefore)
+                var forEnergy = active.Pending.Request.RetreatReason == PickaxeEnergyPolicy.RecoveryReason;
+                if (forEnergy ? Game1.player.Stamina <= active.EnergyBefore : Game1.player.health <= active.HealthBefore)
                 {
-                    CompleteConsumeFoodBlocked(active, "consume_food_health_not_recovered");
+                    CompleteConsumeFoodBlocked(active, forEnergy ? "consume_food_energy_not_recovered" : "consume_food_health_not_recovered");
                     return;
                 }
 
@@ -291,7 +300,9 @@ public sealed partial class ModEntry : Mod
             CompletedAt = DateTimeOffset.UtcNow.ToString("O"),
             PrimitiveKind = "consume_food",
             PrimitiveVerificationStatus = "verified",
-            PrimitiveVerificationReasons = new[] { "native_right_click_opened_eat_prompt", "native_eat_yes_completed", "exact_food_stack_decremented", "health_recovery_observed", "previous_toolbar_slot_restored" },
+            PrimitiveVerificationReasons = new[] { "native_right_click_opened_eat_prompt", "native_eat_yes_completed",
+                "exact_food_stack_decremented", request.RetreatReason == PickaxeEnergyPolicy.RecoveryReason
+                    ? "energy_recovery_observed" : "health_recovery_observed", "previous_toolbar_slot_restored" },
             RequestedEffect = active.RequestedEffect,
             ObservedEffect = ConsumeFoodObservedEffect(active.FoodSlotIndex),
             RecoveryFoodSlotIndex = active.FoodSlotIndex,

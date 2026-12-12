@@ -108,7 +108,7 @@ namespace StardewAI.Core.OptionRegistry
                 return Evaluate(snapshot, candidateOptionIds, commitmentLedger: commitmentLedger);
             }
 
-            var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot) : null;
+            var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot, commitmentLedger) : null;
             var candidates = DefaultAutonomousRuntimeOptionIds()
                 .Select(optionId => ingress?.OptionId == optionId
                     ? ingress
@@ -131,6 +131,7 @@ namespace StardewAI.Core.OptionRegistry
         {
             var time = ReadStateFieldInt(snapshot, "time", "time");
             return GameClockBudgetPolicy.RecoveryWindowStarted(time) ||
+                OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) ||
                 Infrastructure.SleepPromptResumeProjection.IsAvailable(snapshot);
         }
 

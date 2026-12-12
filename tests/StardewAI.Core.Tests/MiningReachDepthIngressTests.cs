@@ -68,6 +68,84 @@ public sealed class MiningReachDepthIngressTests
             .EventCandidates, c => c.Available);
     }
 
+    [Fact]
+    public void DaytimeRescuePreemptsMineTripWithoutTurningOrdinaryLowEnergyIntoBedtime()
+    {
+        var snapshot = ReturningMiner();
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        player["energy"]!["value"] = 2;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.False(CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot));
+        player["health"]!["value"] = 10;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var options = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+            snapshot, Array.Empty<string>(), prepareSkullKey: true);
+        Assert.Equal("recovery.stabilize_day", Assert.Single(options.Options).OptionId);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    public void ScytheDoesNotReplaceSwordAndSupplyApproachMustRebindTheExactSlot(int free, bool hasFood)
+    {
+        var snapshot = ReturningMiner();
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        player["inventory"]!["value"]![1]!["context_tags"] = new JsonArray("category_tool", "item_scythe");
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        var graph = new MaterialInventoryGraph
+        {
+            PlayerId = 1,
+            InventoryNodes = new[]
+            {
+                new MaterialInventoryNode { NodeId = "player:1", InventoryKind = "player_inventory", LocationId = "Mountain",
+                    SupplyState = "available", Capacity = free + 2, ActorUseAuthorized = true,
+                    Slots = new[] { new MaterialInventorySlot { SlotIndex = 0, Stack = 1, QualifiedItemId = "(T)Pickaxe" },
+                        new MaterialInventorySlot { SlotIndex = 1, Stack = 1, QualifiedItemId = "(W)47" } } },
+                new MaterialInventoryNode { NodeId = "box", InventoryKind = "chest", LocationId = "Farm",
+                    SupplyState = "available", ActorUseAuthorized = true, Capacity = 36,
+                    Slots = new[] { new MaterialInventorySlot { SlotIndex = 25, QualifiedItemId = "(W)0", Stack = 1,
+                        RuntimeType = "StardewValley.Tools.MeleeWeapon", MaximumStackSize = 1, ContextTags = new[] { "category_weapon" } } } }
+            },
+            AccessPoints = new[] { new MaterialInventoryAccessPoint { NodeId = "box", LocationId = "Farm",
+                TileX = 5, TileY = 2, ActorUseAuthorized = true, AccessKind = "placed_chest", SpecialChestType = "None" } }
+        };
+        if (hasFood)
+            graph.InventoryNodes[1].Slots = graph.InventoryNodes[1].Slots.Append(new MaterialInventorySlot
+            {
+                SlotIndex = 6, Stack = 5, MaximumStackSize = 999, QualifiedItemId = "(O)153",
+                RuntimeType = "StardewValley.Object", Edibility = 5, EdibilityProjectionStatus = "exact_object_edibility"
+            }).ToArray();
+        player["inventory"]!["value"]!.AsArray().RemoveAt(2);
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.State["locations"] = Snapshot("Mountain", "Farm", "Farm").State["locations"];
+        snapshot.State["farm"] = JsonSerializer.SerializeToElement(new { material_inventory_graph = new { status = "available", value = graph } });
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var broad = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, Array.Empty<string>(), prepareSkullKey: true);
+        Assert.DoesNotContain(broad.Options.Single(o => o.OptionId == "mining.reach_depth").EventCandidates, c => c.Available);
+        var transfers = broad.Options.Single(o => o.OptionId == "inventory.transfer_item").EventCandidates;
+        if (!hasFood || free < 2)
+        {
+            Assert.Empty(transfers);
+            return;
+        }
+        var approach = Assert.Single(transfers);
+        Assert.True(approach.Available, string.Join(";", approach.BlockReasons));
+        AssertParameter(approach, "source_slot_index", "25");
+        AssertParameter(approach, "qualified_item_id", "(W)0");
+        var request = new OptionAvailabilityCandidate { OptionId = "inventory.transfer_item", Parameters = approach.Parameters };
+        var ranker = new EventCandidateRanker();
+        var refreshed = Assert.Single(ranker.Rank(new(), evaluator.Evaluate(snapshot, new[] { request })));
+        Assert.Equal(approach.CandidateId, refreshed.CandidateId);
+        var plan = new DailyPlanCompiler().Compile(new[] { refreshed }, snapshot.StateHash);
+        Assert.Equal("traverse_connector", Assert.Single(plan.Steps).Kind);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot).Status);
+        request.Parameters.Single(p => p.Name == "source_slot_index").Value = "21";
+        Assert.Empty(ranker.Rank(new(), evaluator.Evaluate(snapshot, new[] { request })));
+    }
+
     private static SnapshotEnvelope ReturningMiner(bool hasKey = false, int depth = 6, bool pickaxe = true)
     {
         var snapshot = GrandpaDirectionDailyCandidateBindingTests.GrandpaSnapshot();
@@ -80,9 +158,27 @@ public sealed class MiningReachDepthIngressTests
         player["has_skull_key"] = Field(hasKey);
         player["current_mine_level"] = Field(0);
         player["deepest_mine_level"] = Field(depth);
+        player["energy"] = Field(100);
+        player["health"] = Field(100);
         player["inventory"] = Field(pickaxe
-            ? new JsonArray(new JsonObject { ["runtime_type"] = "StardewValley.Tools.Pickaxe", ["stack"] = 1 })
+            ? new JsonArray(new JsonObject { ["runtime_type"] = "StardewValley.Tools.Pickaxe", ["stack"] = 1 },
+                new JsonObject { ["runtime_type"] = "StardewValley.Tools.MeleeWeapon", ["stack"] = 1,
+                    ["context_tags"] = new JsonArray("category_weapon") },
+                new JsonObject { ["slot_index"] = 2, ["qualified_item_id"] = "(O)153", ["stack"] = 1 })
             : new JsonArray());
+        snapshot.State["farm"] = JsonSerializer.SerializeToElement(new
+        {
+            material_inventory_graph = new { status = "available", value = new MaterialInventoryGraph
+            {
+                Status = "available",
+                InventoryNodes = new[] { new MaterialInventoryNode
+                {
+                    InventoryKind = "player_inventory", SupplyState = "available", ActorUseAuthorized = true,
+                    Slots = new[] { new MaterialInventorySlot { SlotIndex = 2, QualifiedItemId = "(O)153",
+                        RuntimeType = "StardewValley.Object", Edibility = 5, Stack = 1, EdibilityProjectionStatus = "exact_object_edibility" } }
+                } }
+            } }
+        });
         snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
         snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
         return snapshot;

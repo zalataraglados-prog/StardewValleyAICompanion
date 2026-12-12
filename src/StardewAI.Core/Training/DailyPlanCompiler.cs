@@ -4,6 +4,7 @@ using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Training
 {
@@ -209,12 +210,15 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (remainingEnergy.HasValue && effectiveEnergyCost > remainingEnergy.Value)
+                var mineStone = !rollingDeferred && CandidateParameter(candidate, "execution_option_id") == "executor.mine_stone";
+                var unknownStoneCost = mineStone && candidate.EnergyCost < 0;
+                if (unknownStoneCost || remainingEnergy.HasValue &&
+                    (effectiveEnergyCost > remainingEnergy.Value || mineStone && effectiveEnergyCost == remainingEnergy.Value))
                 {
                     audit.Add(CandidateAudit(
                         candidate,
                         "skipped",
-                        new[] { "aggregate_energy_budget_exceeded" },
+                        new[] { unknownStoneCost ? "mine_stone_energy_cost_unavailable" : "aggregate_energy_budget_exceeded" },
                         candidateMinutes,
                         remainingMinutes,
                         remainingMinutes,
@@ -277,6 +281,9 @@ namespace StardewAI.Core.Training
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
                         candidate == sharedDeparture ||
+                        candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
+                        (candidate.OptionId == "inventory.transfer_item" &&
+                            !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||
                         (primaryCandidates?.Contains(candidate.CandidateId) == true && ChangesCrabPotPlan(candidate)) ||
                         (candidate.Kind is "interact_endpoint" or "route_connector_tile" &&
                             CrabPotSupplyIdentity.Matches(candidate)) ||
