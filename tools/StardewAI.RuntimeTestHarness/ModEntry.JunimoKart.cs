@@ -13,6 +13,9 @@ public sealed partial class ModEntry
     private static readonly FieldInfo MineCartScoreField =
         typeof(MineCart).GetField("score", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new MissingFieldException(typeof(MineCart).FullName, "score");
+    private static readonly FieldInfo MineCartLevelsBeatField =
+        typeof(MineCart).GetField("levelsBeat", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new MissingFieldException(typeof(MineCart).FullName, "levelsBeat");
     private static readonly FieldInfo MineCartModeField =
         typeof(MineCart).GetField("gameMode", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new MissingFieldException(typeof(MineCart).FullName, "gameMode");
@@ -72,6 +75,10 @@ public sealed partial class ModEntry
         public int JumpHoldTicksRemaining { get; set; }
         public bool DeathObserved { get; set; }
         public bool InputPressed { get; set; }
+        public bool PlayUntilDeath { get; } =
+            Environment.GetEnvironmentVariable("STARDEWAI_JUNIMO_KART_SURVIVAL") == "1";
+        public int LevelsBeat { get; set; }
+        public string LastSlime { get; set; } = "none";
         public bool AwaitingSubmissionDeath { get; set; }
         public bool SawIngame { get; set; }
         public float LastLiveX { get; set; }
@@ -263,6 +270,8 @@ public sealed partial class ModEntry
         var lookahead = Math.Clamp(speed * 0.75f, 64f, 112f);
         var firstGap = grace ? 0f : float.MaxValue;
         var firstObstacle = float.MaxValue;
+        var slimeCourse = (int)MineCartThemeField.GetValue(active.Game)! == 5;
+        var slowRail = float.MaxValue;
         var obstacleExitX = 0f;
         var bubbles = GetJunimoKartBubbleProjections(active.Game);
         var firstBubble = FindJunimoKartBubbleWindowDistance(active.Game, player, lookahead, bubbles);
@@ -294,6 +303,8 @@ public sealed partial class ModEntry
                 break;
             }
             pathY = trackY;
+            if (slimeCourse && nearest.trackType == MineCart.Track.TrackType.SlimeUpSlope)
+                slowRail = Math.Min(slowRail, offset);
 
             if (nearest.obstacle is not null and not MineCart.WillOWisp && nearest.obstacle.IsActive())
             {
@@ -315,16 +326,23 @@ public sealed partial class ModEntry
         var optional = !approach.ShouldPlan(triggerDistance, movingNearby);
         // Do not spend an extra jump around a moving hazard, or while approaching
         // a known break. The mandatory planner also accounts for pickups.
-        if (optional && (movingNearby || firstGap <= triggerDistance || active.ElapsedTicks % 4 != 0))
+        // The pursuer advances at full speed on sticky climbs. Bypass the
+        // slow rail only on a proven landing, without forcing an emergency jump.
+        var bypass = optional && slowRail <= 16f;
+        var detour = optional && !bypass;
+        if (detour && (movingNearby || firstGap <= triggerDistance || active.ElapsedTicks % 4 != 0))
             return false;
         var items = ReadKartPickups(active.Game, playerX);
-        if (optional && !items.Any(item => item.Bounds.Left < playerX + lookahead &&
+        if (detour && !items.Any(item => item.Bounds.Left < playerX + lookahead &&
                 item.Bounds.Bottom <= (int)playerY - 12))
             return false;
 
         var hazards = new JunimoKartHazards(bubbles, fallingBoulders, wisps);
-        if (!TryPlanJunimoKartJump(active.Game, player, optional ? playerX : approach.MinimumLandingX,
-                hazards, items, optional, out var jumpPlan))
+        var minimumX = bypass
+            ? playerX + slowRail + active.Game.tileSize - 4f
+            : optional ? playerX : approach.MinimumLandingX;
+        if (!TryPlanJunimoKartJump(active.Game, player, minimumX,
+                hazards, items, detour, bypass, out var jumpPlan))
         {
             // A failed pickup search must not force a jump. At a bare edge
             // the native input buffer still accepts a jump just after takeoff.
@@ -342,8 +360,10 @@ public sealed partial class ModEntry
             active.JumpHoldTicksRemaining = 89;
             return true;
         }
-        if (optional)
+        if (detour)
             active.Pickups.Detours++;
+        if (bypass)
+            active.Pickups.SlopeJumps++;
         if (grace)
             active.Pickups.GraceJumps++;
         active.LastJumpPlan = jumpPlan;
@@ -449,6 +469,13 @@ public sealed partial class ModEntry
         if (score < active.LastScore)
             active.Pickups = new KartPickupReceipt();
         active.Pickups.Observe(active.Game);
+        var levelsBeat = (int)MineCartLevelsBeatField.GetValue(active.Game)!;
+        var theme = (int)MineCartThemeField.GetValue(active.Game)!;
+        if (levelsBeat > active.LevelsBeat)
+        {
+            Monitor.Log($"Junimo Kart attempt {active.Attempts} cleared={levelsBeat},next_theme={theme},score={score},{active.Pickups.Trace.TrimStart(',')}", StardewModdingAPI.LogLevel.Debug);
+        }
+        active.LevelsBeat = levelsBeat;
         var player = MineCartPlayerField.GetValue(active.Game) as MineCart.PlayerMineCartCharacter;
         if (player is not null &&
             active.Game.gameState == MineCart.GameStates.Ingame &&
@@ -463,7 +490,10 @@ public sealed partial class ModEntry
             active.AttemptTrace.Add(
                 "attempt=" + active.Attempts +
                 ",score=" + score +
-                ",theme=" + MineCartThemeField.GetValue(active.Game) +
+                ",theme=" + theme +
+                ",cleared=" + levelsBeat +
+                ",survival=" + active.PlayUntilDeath +
+                ",slime=" + active.LastSlime +
                 ",x=" + Math.Round(active.LastLiveX, 1).ToString(CultureInfo.InvariantCulture) +
                 ",y=" + Math.Round(active.LastLiveY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",vy=" + Math.Round(active.LastLiveVelocityY, 1).ToString(CultureInfo.InvariantCulture) +
@@ -473,6 +503,7 @@ public sealed partial class ModEntry
                 ",last_fallback=" + active.LastFallback);
             Monitor.Log("Junimo Kart " + active.AttemptTrace[^1], StardewModdingAPI.LogLevel.Debug);
             active.LastFallback = "none";
+            active.LastSlime = "none";
         }
         else if (player is not null && player.enabled)
         {
@@ -493,6 +524,12 @@ public sealed partial class ModEntry
             }
             active.LastObservedGrounded = grounded;
             active.DeathObserved = false;
+            if (theme == 5 && active.PlayUntilDeath)
+            {
+                var slime = GetJunimoKartEntities(active.Game).OfType<MineCart.HugeSlime>().FirstOrDefault();
+                if (slime != null)
+                    active.LastSlime = FormattableString.Invariant($"clearance:{player.position.X - 4 - slime.GetBounds().Right:F1}/lead:{player.position.X - active.Game.slimeBossPosition:F1}");
+            }
             active.LastLiveX = player.position.X;
             active.LastLiveY = player.position.Y;
             active.LastLiveVelocityY = player.velocity.Y;
@@ -505,7 +542,7 @@ public sealed partial class ModEntry
             active.DeathSubmissions++;
         }
         active.LastScore = score;
-        if (score >= active.TargetScore)
+        if (!active.PlayUntilDeath && score >= active.TargetScore)
         {
             active.AwaitingSubmissionDeath = true;
         }

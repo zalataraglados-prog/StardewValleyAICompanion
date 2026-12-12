@@ -90,6 +90,7 @@ public sealed partial class ModEntry
         private int previousFruit;
         private int fruits;
         public int Detours { get; set; }
+        public int SlopeJumps { get; set; }
         public int GraceJumps { get; set; }
 
         public void Observe(MineCart game)
@@ -107,6 +108,6 @@ public sealed partial class ModEntry
             previousFruit = current;
         }
 
-        public string Trace => $",coins={coins.Count},fruits={fruits},pickup_jumps={Detours},grace_jumps={GraceJumps}";
+        public string Trace => $",coins={coins.Count},fruits={fruits},pickup_jumps={Detours},grace_jumps={GraceJumps},slope_jumps={SlopeJumps}";
     }
 }

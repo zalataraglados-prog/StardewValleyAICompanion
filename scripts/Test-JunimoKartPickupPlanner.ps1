@@ -103,4 +103,24 @@ $exit = $cases['bubble-exit']
 if (!$exit.Jump -or $exit.Fallback -or $exit.Landing -lt 168 -or $exit.Runway -lt 32) {
     throw "Unsafe landing before moving bubble: $($exit.Landing)"
 }
+# Three sticky rails followed by a flat upper ledge, and the same climb
+# with the ledge removed. Only the first route offers a safe speed bypass.
+$f=New-KartFixture
+$flags=[Reflection.BindingFlags]'Public,NonPublic,Instance'
+$f.game.GetType().GetField('currentTheme',$flags).SetValue($f.game,5)
+$f.player.velocity=[Microsoft.Xna.Framework.Vector2]::new(100,0)
+$rails=$f.game.GetType().GetField('_tracks',$flags).GetValue($f.game)
+foreach($i in 7..9) {
+    $rails[$i][0].trackType = [StardewValley.Minigames.MineCart+Track+TrackType]::SlimeUpSlope
+    $rails[$i][0].position=[Microsoft.Xna.Framework.Vector2]::new($i*16,(144-16*($i-7)))
+}
+foreach($i in 10..29){$rails[$i][0].position=[Microsoft.Xna.Framework.Vector2]::new($i*16,96)}
+$cases['sticky-climb'] = Get-KartDecision $f
+if (!$cases['sticky-climb'].Jump -or $cases['sticky-climb'].Landing -lt 160 -or
+    $cases['sticky-climb'].Fallback -or $f.active.Pickups.SlopeJumps -ne 1) {
+    throw 'Expected a safe jump past the sticky rails.'
+}
+foreach ($i in 10..29) { [void]$rails.Remove($i) }
+$cases['sticky-no-exit'] = Get-KartDecision $f
+if ($cases['sticky-no-exit'].Jump) { throw 'A sticky rail alone cannot force a blind jump.' }
 $cases | ConvertTo-Json -Depth 4

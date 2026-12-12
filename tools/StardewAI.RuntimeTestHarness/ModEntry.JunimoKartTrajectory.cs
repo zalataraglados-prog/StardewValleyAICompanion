@@ -40,12 +40,12 @@ public sealed partial class ModEntry
         float minimumLandingX,
         JunimoKartHazards hazards,
         KartPickup[] items,
-        bool optional,
+        bool detour,
+        bool bypass,
         out JunimoKartJumpPlan plan)
     {
-        var speedMultiplier = (int)MineCartThemeField.GetValue(game)! == 5
-            ? 1f
-            : (float)MineCartSpeedMultiplierField.GetValue(player)!;
+        var slimeCourse = (int)MineCartThemeField.GetValue(game)! == 5;
+        var speedMultiplier = (float)MineCartSpeedMultiplierField.GetValue(player)!;
         var momentumThreshold = (float)MineCartJumpMomentumThresholdField.GetValue(player)!;
         var start = new JunimoKartLaunch(player.position.X, player.position.Y, speedMultiplier, 0);
         var candidates = new List<JunimoKartJumpPlan>();
@@ -69,7 +69,9 @@ public sealed partial class ModEntry
             }
 
             var gain = candidate.Pickups.Value(collected) - CoastValueAt(coast, candidate.LandingX);
-            if (optional && !JunimoKartPickupRoute.MayPrefer(candidate.ForwardRunway, 0, true, gain))
+            if (bypass && (candidate.NextLaunch.SpeedMultiplier < 1f || candidate.ForwardRunway < 16f))
+                continue;
+            if (detour && !JunimoKartPickupRoute.MayPrefer(candidate.ForwardRunway, 0, true, gain))
                 continue;
             candidates.Add(candidate with { PickupGain = gain });
         }
@@ -85,7 +87,8 @@ public sealed partial class ModEntry
         var safest = candidates.Max(c => c.ForwardRunway);
         var ranked = candidates
             .OrderByDescending(c => JunimoKartPickupRoute.MayPrefer(
-                c.ForwardRunway, safest, optional, c.PickupGain))
+                c.ForwardRunway, safest, detour, c.PickupGain))
+            .ThenByDescending(c => !slimeCourse || c.NextLaunch.SpeedMultiplier >= 1f)
             .ThenByDescending(c => c.PickupGain)
             .ThenByDescending(c => c.SafetyScore)
             .DistinctBy(candidate => candidate.NextLaunch).Take(4).ToArray();
@@ -133,7 +136,7 @@ public sealed partial class ModEntry
         const float tickSeconds = 1f / 60f;
         var x = start.X;
         var y = start.Y;
-        var speedMultiplier = start.SpeedMultiplier;
+        var speedMultiplier = (int)MineCartThemeField.GetValue(game)! == 5 ? 1f : start.SpeedMultiplier;
         var velocityY = -player.jumpStrength;
         var gravity = 0f;
         var jumpFloatAge = 0f;
