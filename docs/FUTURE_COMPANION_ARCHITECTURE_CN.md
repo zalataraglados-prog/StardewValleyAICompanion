@@ -16,6 +16,9 @@ StardewAI 的终点不是“最会赚钱、最会下矿的自动化 Agent”，�
 - **低审判反馈**：陪伴、解释和建议不能自动变成 KPI、监工或人生评价；
 - **真实共同经历**：AI 通过原版世界状态、原生机制和自己的行动形成经历，不以直接改结果状态伪造“陪你玩过”。
 
+<!-- audit_invalidation: scope=产品终点中将增强体验作为本体独立交付的必要条件; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
+> **2026-12-12T17:08:29+08:00 适用范围调整。** 下段描述组合体验。独立本体保留完美 AI 与既有非 LLM 设置，增强模块只依赖本体。本体不依赖附属模块、其记忆库、LLM 服务或凭据。详见[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)。
+
 因此“完美策略基线”只是 Companion 的一个底座，不是产品本身。后续 body、memory、persona、LLM interaction 和 multiplayer 不能因为策略训练推进而被误删或降级为可选演示。
 
 ## 联机角色边界
@@ -79,6 +82,9 @@ StardewAI 的终点不是“最会赚钱、最会下矿的自动化 Agent”，�
 - 执行失败、玩家打断和资源被玩家先取走必须触发刷新重排，不得作为策略目标的负奖励。
 
 ## 发布定义
+
+<!-- audit_invalidation: scope=发布定义中将全部增强能力列为本体发布硬前置; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
+> **2026-12-12T17:08:29+08:00 局部失效。** 下表保留为组合体验清单。单装本体及停用附属 Mod 后的验收按照[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)执行。
 
 真正的 stable 1.0 不是“动作表 100%”或“策略 checkpoint 已生成”。至少需要：
 

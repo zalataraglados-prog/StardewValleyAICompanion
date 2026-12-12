@@ -1,0 +1,975 @@
+{
+  "schema_version": "lab.ablation_and_teacher_replay.v1",
+  "recorded_at": "2026-12-12T19:48:52+08:00",
+  "board": {
+    "data_version": "e3ed66330cd7f30ca0aaee5dcd0c5602944972dbc760354f6bbc66a55ca7f570",
+    "sha256": {
+      "train.json": "67f3668f9aafac50a0821570b82bbe5d23309a5efb7b651ace4d0adf6da04c64",
+      "validation.json": "a9a4f2ba447fee1e9d53112079b9d71ce7ddf548bd550175cf43d33a667470c7",
+      "feature-schema.json": "a453b15f6ae4c92c5233ee9847ecc47618578cee854bddebe97cf1c5827d86d0",
+      "source-inventory.json": "3a0f579c7ed4e06f084a9e484b8a8c79edde94483fe1a9524b30f3fc951509f9"
+    },
+    "train_decisions": 15,
+    "validation_decisions": 11,
+    "train_pairs": 38,
+    "validation_pairs": 31,
+    "validation_distinct_keys": 20,
+    "validation_keys_absent_from_train": 10,
+    "sealed_test_read": false
+  },
+  "ablation": {
+    "plan_sha256": "8bca9000989680699429539c2e227dfe17919f14c8b2643851056088754bd78a",
+    "audit_sha256": "9f1d308502c8b7336d7192e26f8a6917262debdaeab4ff46104b1020a1fef8fc",
+    "model_run_count": 170,
+    "seeds": [
+      17,
+      23,
+      31
+    ],
+    "linear_once": true,
+    "values": "[train_strict_correct, validation_strict_correct] in seed order",
+    "no_six_vs_full": {
+      "better": 23,
+      "tied": 7,
+      "worse": 4
+    },
+    "route_with_any_crab_regression": 25,
+    "route_with_master_angler_crab_regression": 24,
+    "matrix": {
+      "hrm": {
+        "full": [
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "once": {
+        "full": [
+          [
+            38,
+            29
+          ],
+          [
+            38,
+            29
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "resnet": {
+        "full": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "tabm": {
+        "full": [
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "mlp": {
+        "full": [
+          [
+            37,
+            27
+          ],
+          [
+            37,
+            27
+          ],
+          [
+            37,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            37,
+            31
+          ],
+          [
+            37,
+            31
+          ],
+          [
+            37,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "deep_sets": {
+        "full": [
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "ft_transformer": {
+        "full": [
+          [
+            37,
+            27
+          ],
+          [
+            33,
+            26
+          ],
+          [
+            37,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            35,
+            31
+          ],
+          [
+            33,
+            27
+          ],
+          [
+            36,
+            26
+          ]
+        ],
+        "no_six": [
+          [
+            36,
+            31
+          ],
+          [
+            34,
+            26
+          ],
+          [
+            30,
+            17
+          ]
+        ],
+        "route": [
+          [
+            34,
+            30
+          ],
+          [
+            31,
+            27
+          ],
+          [
+            36,
+            28
+          ]
+        ],
+        "relative": [
+          [
+            32,
+            30
+          ],
+          [
+            30,
+            21
+          ],
+          [
+            37,
+            31
+          ]
+        ]
+      },
+      "original_linear": {
+        "full": [
+          [
+            38,
+            29
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "rank_svm": {
+        "full": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "route": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ],
+          [
+            38,
+            30
+          ]
+        ]
+      },
+      "catboost": {
+        "full": [
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            29
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            28
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            29
+          ]
+        ],
+        "route": [
+          [
+            38,
+            31
+          ],
+          [
+            38,
+            29
+          ],
+          [
+            38,
+            31
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            25
+          ],
+          [
+            38,
+            26
+          ],
+          [
+            38,
+            26
+          ]
+        ]
+      },
+      "lightgbm": {
+        "full": [
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ],
+          [
+            38,
+            27
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ]
+        ],
+        "route": [
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ],
+          [
+            38,
+            28
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ]
+        ]
+      },
+      "xgboost": {
+        "full": [
+          [
+            38,
+            21
+          ],
+          [
+            38,
+            21
+          ],
+          [
+            38,
+            21
+          ]
+        ],
+        "no_y": [
+          [
+            38,
+            20
+          ],
+          [
+            38,
+            20
+          ],
+          [
+            38,
+            20
+          ]
+        ],
+        "no_six": [
+          [
+            38,
+            20
+          ],
+          [
+            38,
+            20
+          ],
+          [
+            38,
+            20
+          ]
+        ],
+        "route": [
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ]
+        ],
+        "relative": [
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ],
+          [
+            38,
+            19
+          ]
+        ]
+      }
+    }
+  },
+  "teacher_replay": {
+    "commit": "ac9d91355eef486b25070ebf6b0bc14b57f4444d",
+    "scope": "Frozen ranking and rebound-aware Stage One Product receipt admission only",
+    "decisions": 10,
+    "pairs": 32,
+    "all_events": 239,
+    "old_deferred": 0,
+    "removed_deferred": 0,
+    "affected_endpoints": 0,
+    "available_endpoints": 42,
+    "endpoints": 42,
+    "identical_admission": 10,
+    "harness_crab_collection_rows_not_replayed": 7,
+    "diagnostic_only": {
+      "standalone_frames": {
+        "accepted": 10,
+        "total": 12
+      },
+      "immutable_queues": {
+        "accepted": 0,
+        "total": 10
+      }
+    },
+    "rows": [
+      {
+        "pairs": 3,
+        "source_admission_sha256": "57bba1e4a13bdab2e0529580dae7f520cc07feb1ee3c0752a2d0aaf5eeec8485",
+        "replay_sha256": "57bba1e4a13bdab2e0529580dae7f520cc07feb1ee3c0752a2d0aaf5eeec8485",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 3,
+        "source_admission_sha256": "bab2e4df3b2db2b8a67201119f18c50c11e9fe33f35f0b4a76fb9058cbc0c8bf",
+        "replay_sha256": "bab2e4df3b2db2b8a67201119f18c50c11e9fe33f35f0b4a76fb9058cbc0c8bf",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 3,
+        "source_admission_sha256": "68fac8fa9ac2683b63d1f6df6d82310bb3cef8da88e5eb8418e3f7e4beea404d",
+        "replay_sha256": "68fac8fa9ac2683b63d1f6df6d82310bb3cef8da88e5eb8418e3f7e4beea404d",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 2,
+        "source_admission_sha256": "b87a6143a75ee3dae4f238626421756a8d356a2fa085f7f2ab078cddc9118ffa",
+        "replay_sha256": "b87a6143a75ee3dae4f238626421756a8d356a2fa085f7f2ab078cddc9118ffa",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 3,
+        "source_admission_sha256": "1b95fa4b36bf6d55043c11d6e8f5e992ef46473ac554d3bf4914bd056a767e28",
+        "replay_sha256": "1b95fa4b36bf6d55043c11d6e8f5e992ef46473ac554d3bf4914bd056a767e28",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 2,
+        "source_admission_sha256": "0b8d4bf68dba9f12164822d242b9b7c79e66fdc05ee4555e298d04347f7ee22f",
+        "replay_sha256": "0b8d4bf68dba9f12164822d242b9b7c79e66fdc05ee4555e298d04347f7ee22f",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 5,
+        "source_admission_sha256": "f2f846990d7e8a85d523d211fddafb4008b50a843297ba14fa8e7f4724ce43d1",
+        "replay_sha256": "f2f846990d7e8a85d523d211fddafb4008b50a843297ba14fa8e7f4724ce43d1",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 4,
+        "source_admission_sha256": "e38638108777fd09aae0406496b4e7a04a6da0c4712344028dbc89a8ae828dfc",
+        "replay_sha256": "e38638108777fd09aae0406496b4e7a04a6da0c4712344028dbc89a8ae828dfc",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 5,
+        "source_admission_sha256": "2630ba76919e71b09a5daf62ff274a90caec898439870a7d1b7acde102ea3922",
+        "replay_sha256": "2630ba76919e71b09a5daf62ff274a90caec898439870a7d1b7acde102ea3922",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      },
+      {
+        "pairs": 2,
+        "source_admission_sha256": "75ee167e9c25fa88307b9eb6c942ff7ff538394b3eddeea5149a5e35f1c09b60",
+        "replay_sha256": "75ee167e9c25fa88307b9eb6c942ff7ff538394b3eddeea5149a5e35f1c09b60",
+        "same_full_training_row": true,
+        "same_supervision": true,
+        "unchanged_verified_transitions": true
+      }
+    ],
+    "new_pairs": 0,
+    "reranked": false,
+    "game_started": false,
+    "training_started": false
+  }
+}
