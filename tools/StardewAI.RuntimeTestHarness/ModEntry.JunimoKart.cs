@@ -65,6 +65,7 @@ public sealed partial class ModEntry
         public int ElapsedTicks { get; set; }
         public int InputTransitions { get; set; }
         public int JumpPresses { get; set; }
+        public KartPickupReceipt Pickups { get; set; } = new();
         public int PlannerFallbacks { get; set; }
         public string LastFallback { get; set; } = "none";
         public int DeathSubmissions { get; set; }
@@ -242,7 +243,9 @@ public sealed partial class ModEntry
         {
             return false;
         }
-        if (!player.IsGrounded())
+        var grace = !player.IsGrounded() && !active.InputPressed && player.velocity.Y >= 0 &&
+            player.jumpGracePeriod > 1f / 60f;
+        if (!player.IsGrounded() && !grace)
         {
             if (active.JumpHoldTicksRemaining > 0 && player.velocity.Y < 0f)
             {
@@ -258,7 +261,7 @@ public sealed partial class ModEntry
         var speed = Math.Max(80f, Math.Abs(player.velocity.X));
         var triggerDistance = Math.Clamp(speed * 0.34f, 30f, 52f);
         var lookahead = Math.Clamp(speed * 0.75f, 64f, 112f);
-        var firstGap = float.MaxValue;
+        var firstGap = grace ? 0f : float.MaxValue;
         var firstObstacle = float.MaxValue;
         var obstacleExitX = 0f;
         var bubbles = GetJunimoKartBubbleProjections(active.Game);
@@ -309,18 +312,26 @@ public sealed partial class ModEntry
         // If a moving hazard may cut across the jump, preserve earlier launch windows.
         var movingNearby = bubbles.Any(b => Math.Abs(b.X - playerX) < lookahead * 2) ||
             wisps.Length > 0 || fallingBoulders.Any(b => Math.Abs(b.X - playerX) < lookahead * 2);
-        if (!approach.ShouldPlan(triggerDistance, movingNearby))
-        {
+        var optional = !approach.ShouldPlan(triggerDistance, movingNearby);
+        // Do not spend an extra jump around a moving hazard, or while approaching
+        // a known break. The mandatory planner also accounts for pickups.
+        if (optional && (movingNearby || firstGap <= triggerDistance || active.ElapsedTicks % 4 != 0))
             return false;
-        }
+        var items = ReadKartPickups(active.Game, playerX);
+        if (optional && !items.Any(item => item.Bounds.Left < playerX + lookahead &&
+                item.Bounds.Bottom <= (int)playerY - 12))
+            return false;
 
         var hazards = new JunimoKartHazards(bubbles, fallingBoulders, wisps);
-        if (!TryPlanJunimoKartJump(active.Game, player, approach.MinimumLandingX, hazards, out var jumpPlan))
+        if (!TryPlanJunimoKartJump(active.Game, player, optional ? playerX : approach.MinimumLandingX,
+                hazards, items, optional, out var jumpPlan))
         {
-            // Replan on the next tick while the cart can still roll safely.
-            if (approach.CanRetry &&
-                (TryFindJunimoKartLandingTrack(active.Game, playerX, playerY, out _) ||
-                 TryFindJunimoKartLandingTrack(active.Game, playerX, playerY + 2f, out _)))
+            // A failed pickup search must not force a jump. At a bare edge
+            // the native input buffer still accepts a jump just after takeoff.
+            var contact = Math.Min(firstObstacle, Math.Min(firstBubble, Math.Min(firstWisp, firstFallingBoulder)));
+            if (optional || approach.CanRetry ||
+                JunimoKartPickupRoute.CanRetryEdge(firstGap, contact, player.IsGrounded(),
+                    player.jumpGracePeriod, JunimoKartHazardApproachSpeed(active.Game, player)))
             {
                 return false;
             }
@@ -331,6 +342,10 @@ public sealed partial class ModEntry
             active.JumpHoldTicksRemaining = 89;
             return true;
         }
+        if (optional)
+            active.Pickups.Detours++;
+        if (grace)
+            active.Pickups.GraceJumps++;
         active.LastJumpPlan = jumpPlan;
         active.AwaitingPlannedLanding = true;
         active.JumpHoldTicksRemaining = Math.Max(0, jumpPlan.HoldTicks - 1);
@@ -431,6 +446,9 @@ public sealed partial class ModEntry
 
         var score = (int)MineCartScoreField.GetValue(active.Game)!;
         active.PeakScore = Math.Max(active.PeakScore, score);
+        if (score < active.LastScore)
+            active.Pickups = new KartPickupReceipt();
+        active.Pickups.Observe(active.Game);
         var player = MineCartPlayerField.GetValue(active.Game) as MineCart.PlayerMineCartCharacter;
         if (player is not null &&
             active.Game.gameState == MineCart.GameStates.Ingame &&
@@ -451,6 +469,7 @@ public sealed partial class ModEntry
                 ",vy=" + Math.Round(active.LastLiveVelocityY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",bubbles=" + active.LastLiveBubbleCount +
                 ",falling_boulders=" + active.LastLiveFallingBoulderCount +
+                active.Pickups.Trace +
                 ",last_fallback=" + active.LastFallback);
             Monitor.Log("Junimo Kart " + active.AttemptTrace[^1], StardewModdingAPI.LogLevel.Debug);
             active.LastFallback = "none";
@@ -458,6 +477,8 @@ public sealed partial class ModEntry
         else if (player is not null && player.enabled)
         {
             var grounded = player.IsGrounded();
+            if (player.position.X < active.LastLiveX)
+                active.AwaitingPlannedLanding = false;
             if (grounded && !active.LastObservedGrounded && active.AwaitingPlannedLanding)
             {
                 active.LandingTrace.Add(
@@ -466,7 +487,8 @@ public sealed partial class ModEntry
                     ",actual_x=" + Math.Round(player.position.X, 1).ToString(CultureInfo.InvariantCulture) +
                     ",error=" + Math.Round(player.position.X - active.LastJumpPlan.LandingX, 1).ToString(CultureInfo.InvariantCulture) +
                     ",runway=" + Math.Round(active.LastJumpPlan.ForwardRunway, 1).ToString(CultureInfo.InvariantCulture) +
-                    ",hold=" + active.LastJumpPlan.HoldTicks);
+                    ",hold=" + active.LastJumpPlan.HoldTicks +
+                    ",predicted_gain=" + active.LastJumpPlan.PickupGain);
                 active.AwaitingPlannedLanding = false;
             }
             active.LastObservedGrounded = grounded;

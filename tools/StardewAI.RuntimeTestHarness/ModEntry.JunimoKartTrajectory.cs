@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Xna.Framework;
+using StardewAI.RuntimePrimitives;
 using StardewValley.Minigames;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -38,6 +39,8 @@ public sealed partial class ModEntry
         MineCart.PlayerMineCartCharacter player,
         float minimumLandingX,
         JunimoKartHazards hazards,
+        KartPickup[] items,
+        bool optional,
         out JunimoKartJumpPlan plan)
     {
         var speedMultiplier = (int)MineCartThemeField.GetValue(game)! == 5
@@ -46,6 +49,8 @@ public sealed partial class ModEntry
         var momentumThreshold = (float)MineCartJumpMomentumThresholdField.GetValue(player)!;
         var start = new JunimoKartLaunch(player.position.X, player.position.Y, speedMultiplier, 0);
         var candidates = new List<JunimoKartJumpPlan>();
+        var collected = ReadKartFruitCount(game);
+        var coast = ForecastKartCoast(game, player.velocity.X, start, hazards, items, collected);
 
         for (var candidateHoldTicks = 1; candidateHoldTicks <= 90; candidateHoldTicks++)
         {
@@ -57,12 +62,16 @@ public sealed partial class ModEntry
                     start,
                     momentumThreshold,
                     hazards,
+                    items,
                     out var candidate))
             {
                 continue;
             }
 
-            candidates.Add(candidate);
+            var gain = candidate.Pickups.Value(collected) - CoastValueAt(coast, candidate.LandingX);
+            if (optional && !JunimoKartPickupRoute.MayPrefer(candidate.ForwardRunway, 0, true, gain))
+                continue;
+            candidates.Add(candidate with { PickupGain = gain });
         }
 
         if (candidates.Count == 0)
@@ -73,7 +82,12 @@ public sealed partial class ModEntry
 
         // On short shelves, compare distinct landings by whether another jump
         // is possible. Execute only the first input and re-observe on landing.
-        var ranked = candidates.OrderByDescending(candidate => candidate.SafetyScore)
+        var safest = candidates.Max(c => c.ForwardRunway);
+        var ranked = candidates
+            .OrderByDescending(c => JunimoKartPickupRoute.MayPrefer(
+                c.ForwardRunway, safest, optional, c.PickupGain))
+            .ThenByDescending(c => c.PickupGain)
+            .ThenByDescending(c => c.SafetyScore)
             .DistinctBy(candidate => candidate.NextLaunch).Take(4).ToArray();
         plan = ranked[0];
         foreach (var choice in ranked)
@@ -97,7 +111,7 @@ public sealed partial class ModEntry
         foreach (var hold in new[] { 90, 4, 8, 12, 16, 20, 24, 28 })
         {
             if (TrySimulateJunimoKartJump(game, player, beyond, hold, next,
-                    momentumThreshold, hazards, out _))
+                    momentumThreshold, hazards, Array.Empty<KartPickup>(), out _))
             {
                 return true;
             }
@@ -113,6 +127,7 @@ public sealed partial class ModEntry
         JunimoKartLaunch start,
         float momentumThreshold,
         JunimoKartHazards hazards,
+        KartPickup[] items,
         out JunimoKartJumpPlan plan)
     {
         const float tickSeconds = 1f / 60f;
@@ -123,6 +138,7 @@ public sealed partial class ModEntry
         var gravity = 0f;
         var jumpFloatAge = 0f;
         var jumping = true;
+        var pickups = new JunimoKartPickupRoute();
 
         for (var tick = 1; tick <= 240; tick++)
         {
@@ -147,6 +163,7 @@ public sealed partial class ModEntry
                 {
                     break;
                 }
+                SampleKartPickups(items, ref pickups, observedLandingX, y);
                 var forwardRunway = MeasureJunimoKartForwardRunway(
                     game,
                     observedLandingX,
@@ -166,6 +183,8 @@ public sealed partial class ModEntry
                     forwardRunway,
                     centerMargin,
                     safetyScore,
+                    pickups,
+                    0,
                     new JunimoKartLaunch(observedLandingX, y, landingSpeedMultiplier, start.Tick + tick));
                 return true;
             }
@@ -214,6 +233,7 @@ public sealed partial class ModEntry
             }
             velocityY = Math.Min(velocityY, player.GetMaxFallSpeed());
 
+            SampleKartPickups(items, ref pickups, x, y);
             if (hazards.Intersects(game, start.Tick + tick, x, y))
             {
                 break;
@@ -327,5 +347,7 @@ public sealed partial class ModEntry
         float ForwardRunway,
         float CenterMargin,
         float SafetyScore,
+        JunimoKartPickupRoute Pickups,
+        int PickupGain,
         JunimoKartLaunch NextLaunch);
 }
