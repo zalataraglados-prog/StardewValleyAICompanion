@@ -577,6 +577,14 @@ static partial class Program
             if (rebindMovedNpc)
                 execution["social_approach_rebind_reason"] = "npc_moved_before_interaction_dispatch";
 
+            var continueShopResponse = useDailyPlan && afterSnapshot.Fresh &&
+                attemptedCount < options.MaxQueueItemAttempts &&
+                QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
+                activeObjectiveContinuation is not null && itemIndex + 1 < queueItems.Length &&
+                QueueReplanFilter.CanContinuePlannedShopResponse(item, queueItems[itemIndex + 1], currentBeforeSnapshot);
+            if (continueShopResponse)
+                execution["queue_replan_skip_reason"] = "continue_exact_planned_shop_dialogue_response";
+
             var replanDecision = QueueReplanFilter.DecideAfterExecution(
                 executionStatus,
                 options.ContinueAfterBlockedQueueItems,
@@ -584,8 +592,8 @@ static partial class Program
                 !string.IsNullOrWhiteSpace(options.ExecutorOptionId),
                 afterSnapshot.Fresh,
                 attemptedCount < options.MaxQueueItemAttempts,
-                rebindMovedNpc || activeObjectiveContinuation is not null ||
-                    QueueReplanFilter.RequiresFreshSnapshotReplan(item),
+                !continueShopResponse && (rebindMovedNpc || activeObjectiveContinuation is not null ||
+                    QueueReplanFilter.RequiresFreshSnapshotReplan(item)),
                 completedContinuationThisStep);
 
             if (replanDecision.ShouldStop)
