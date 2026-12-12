@@ -36,7 +36,7 @@ public sealed partial class DailyPlanCompiler
 
     // Several independent goals may be projected onto the same physical exit.
     // Reserve it only after admission. The arrival is not proof of any other goal.
-    private static (string, int, int, string, int, int, string)? ResolvedDeparture(
+    private static (string Source, int X, int Y, string Destination, int ToX, int ToY, string Kind)? ResolvedDeparture(
         PolicyEventCandidatePrediction row)
     {
         if (row.Kind != "route_connector_tile" || string.IsNullOrWhiteSpace(row.LocationId) ||

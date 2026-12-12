@@ -176,7 +176,50 @@ public sealed class DailyPlanPrimaryGoalTests
         other.Parameters.Single(p => p.Name == "expected_arrival_tile_x").Value = "65";
         var distinct = new DailyPlanCompiler().CompileWithPrimaryGoal(
             [first, other], "source", 930, [], ["leave"], availableMinutes: 90);
-        Assert.Equal(["leave", "other"], Accepted(distinct));
+        Assert.Equal(["leave"], Accepted(distinct));
+        Assert.Contains("departure_source_map_changed", distinct.CandidateAudit[^1].Reasons);
+        other.LocationId = "Farm";
+        other.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        var onward = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [first, other], "source", 930, [], ["leave"], availableMinutes: 90);
+        Assert.Equal(["leave", "other"], Accepted(onward));
+    }
+
+    [Fact]
+    public void SharedTripDoesNotBackfillFreedSpaceWithWorkOnTheMapJustLeft()
+    {
+        var sale = Connector("sell", "economy.sell_items", 1);
+        var next = Connector("more", "economy.sell_items", 2);
+        var local = Work("local", 3, 10);
+        local.LocationId = sale.LocationId;
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [sale, next, local, Work("arrival", 4, 5)], "state", 930, [], ["sell", "more"],
+            maxCandidates: 2, availableMinutes: 90);
+        Assert.Equal(["sell", "arrival"], Accepted(plan));
+        Assert.Contains("departure_source_map_changed", plan.CandidateAudit[2].Reasons);
+        Assert.Equal(50, plan.CandidateAudit[^1].RemainingMinutesAfter);
+    }
+
+    [Theory]
+    [InlineData("community_center.donate_bundle_items", "continuation.inventory_slot_index")]
+    [InlineData("museum.donate_items", "continuation.inventory_slot_index")]
+    [InlineData("island.field_office_donate", "continuation.inventory_slot_index")]
+    [InlineData("social.gift_npc", "continuation.slot_index")]
+    [InlineData("quest.advance", "continuation.slot_index")]
+    public void RoutedConsumptionCompetesWithShippingEvenWhenTheArrivalIsReachable(string option, string slot)
+    {
+        var consume = Connector("consume", option, 1);
+        consume.Parameters = [..consume.Parameters, new() { Name = slot, Value = "11" }];
+        var ship = Connector("ship", "economy.ship_items", 2);
+        ship.LocationId = "Farm";
+        ship.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        ship.Parameters = [..ship.Parameters, new() { Name = "continuation.slot_index", Value = "11" }];
+        var compiler = new DailyPlanCompiler();
+        var plan = compiler.CompileWithJointCalendar([consume, ship], "source", 930);
+        Assert.Equal(["consume"], Accepted(plan));
+        Assert.Contains("daily_plan_inventory_slot_already_reserved", plan.CandidateAudit[^1].Reasons);
+        ship.Parameters[^1].Value = "12";
+        Assert.Equal(["consume", "ship"], Accepted(compiler.CompileWithJointCalendar([consume, ship], "source", 930)));
     }
 
     [Theory]

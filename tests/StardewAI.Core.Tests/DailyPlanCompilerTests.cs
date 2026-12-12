@@ -893,6 +893,20 @@ public sealed partial class DailyPlanCompilerTests
     }
 
     [Fact]
+    public void MachineLoadingReservesTheMachineAsWellAsTheMaterialsAcrossGoalAliases()
+    {
+        var first = MachineInputCandidate("one", 64, 15, slotIndex: 0, stack: 2, score: 10);
+        first.OptionId = "farm.process_machines";
+        var alias = MachineInputCandidate("alias", 64, 15, slotIndex: 1, stack: 2, score: 9);
+        alias.OptionId = "quest.advance";
+        var other = MachineInputCandidate("other", 65, 15, slotIndex: 0, stack: 2, score: 8);
+        other.OptionId = first.OptionId;
+        var plan = new DailyPlanCompiler().CompileWithJointCalendar([first, alias, other], "state", 930);
+        Assert.Equal(["one", "other"], plan.CandidateAudit.Where(a => a.Decision == "accepted").Select(a => a.CandidateId));
+        Assert.Contains("daily_plan_target_tile_already_reserved", plan.CandidateAudit[1].Reasons);
+    }
+
+    [Fact]
     public void CompileSkipsMachineInputCandidatesWhenInputStackAlreadyReserved()
     {
         var first = MachineInputCandidate("machine-input:Farm:64,15:slot0:(O)262", 64, 15, slotIndex: 0, stack: 1, score: 10);
