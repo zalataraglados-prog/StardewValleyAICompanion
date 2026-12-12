@@ -128,7 +128,8 @@ public sealed partial class MachineCraftingMainlineTests
             "machine_recipe_material_reserved_for_other_goal:player:123#0",
             candidate.BlockReasons);
         Assert.Equal("blocked", Parameter(candidate.Parameters, "material_reservation_guard_status"));
-        Assert.Contains("keg-wood", Parameter(candidate.Parameters, "material_reservation_ids_json"));
+        // Only IDs authorized for this craft may flow to settlement.
+        Assert.Equal("[]", Parameter(candidate.Parameters, "material_reservation_ids_json"));
     }
 
     [Fact]
@@ -427,6 +428,8 @@ public sealed partial class MachineCraftingMainlineTests
             "src", "StardewAI.TransparentBridge", "Adapters", "MachineLocationTopology.cs"));
         var placement = File.ReadAllText(FindRepositoryFile(
             "src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MachinePlacement.cs"));
+        var placementProbe = File.ReadAllText(FindRepositoryFile(
+            "src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MachinePlacement.Tapper.cs"));
         var crafting = File.ReadAllText(FindRepositoryFile(
             "src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MachineCrafting.cs"));
         var machineCatalog = File.ReadAllText(FindRepositoryFile(
@@ -440,7 +443,9 @@ public sealed partial class MachineCraftingMainlineTests
         Assert.Contains("home.GetCellarName()", topology, StringComparison.Ordinal);
         Assert.Contains("isCellar", topology, StringComparison.Ordinal);
         Assert.Contains("no_map_name_allowlist", placement, StringComparison.Ordinal);
-        Assert.Contains("probe.canBePlacedHere", placement, StringComparison.Ordinal);
+        Assert.Contains("StaticNativePlacementCompatible(", placement, StringComparison.Ordinal);
+        Assert.Contains("StaticNativePlacementCompatible(", placementProbe, StringComparison.Ordinal);
+        Assert.Contains("probe.canBePlacedHere", placementProbe, StringComparison.Ordinal);
         Assert.Contains("Utility.playerCanPlaceItemHere", placement, StringComparison.Ordinal);
         Assert.DoesNotContain("potential_farm", crafting, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("with_Farm_context", crafting, StringComparison.Ordinal);
@@ -599,6 +604,12 @@ public sealed partial class MachineCraftingMainlineTests
     {
         var root = JsonNode.Parse(JsonSerializer.Serialize(snapshot.State))!.AsObject();
         var player = root["player"]!.AsObject();
+        root["locations"] = JsonNode.Parse("""
+        {"collision_grid":{"status":"available","value":{"width":10,"height":10,"notable_tiles":[
+            {"tile_x":5,"tile_y":5,"collision_blocked":true},
+            {"tile_x":4,"tile_y":5,"collision_blocked":true}
+        ]}}}
+        """);
         player["tile_x"] = JsonNode.Parse("""{"value":5,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}""");
         player["tile_y"] = JsonNode.Parse("""{"value":6,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}""");
         var row = player["machine_crafting"]!["value"]!["rows"]![0]!.AsObject();
