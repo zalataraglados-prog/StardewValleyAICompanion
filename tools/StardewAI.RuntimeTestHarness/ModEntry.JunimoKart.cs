@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using StardewAI.Contracts.Training;
+using StardewAI.RuntimePrimitives;
 using StardewValley;
 using StardewValley.Minigames;
 using StardewValley.SpecialOrders.Objectives;
@@ -65,6 +66,7 @@ public sealed partial class ModEntry
         public int InputTransitions { get; set; }
         public int JumpPresses { get; set; }
         public int PlannerFallbacks { get; set; }
+        public string LastFallback { get; set; } = "none";
         public int DeathSubmissions { get; set; }
         public int JumpHoldTicksRemaining { get; set; }
         public bool DeathObserved { get; set; }
@@ -258,7 +260,11 @@ public sealed partial class ModEntry
         var lookahead = Math.Clamp(speed * 0.75f, 64f, 112f);
         var firstGap = float.MaxValue;
         var firstObstacle = float.MaxValue;
-        var firstBubble = FindJunimoKartBubbleHazardDistance(active.Game, player, lookahead);
+        var obstacleExitX = 0f;
+        var bubbles = GetJunimoKartBubbleProjections(active.Game);
+        var firstBubble = FindJunimoKartBubbleWindowDistance(active.Game, player, lookahead, bubbles);
+        var wisps = GetJunimoKartWisps(active.Game);
+        var firstWisp = FindJunimoKartWispHazardDistance(active.Game, player, lookahead, wisps);
         var fallingBoulders = GetJunimoKartFallingBoulderProjections(active.Game);
         var firstFallingBoulder = FindJunimoKartFallingBoulderHazardDistance(
             active.Game,
@@ -267,7 +273,7 @@ public sealed partial class ModEntry
             fallingBoulders);
         var pathY = playerY;
 
-        for (var offset = 8f; offset <= lookahead; offset += 4f)
+        for (var offset = 4f; offset <= lookahead; offset += 4f)
         {
             var tracks = active.Game.GetTracksForXPosition(playerX + offset);
             if (tracks is null || tracks.Count == 0)
@@ -286,28 +292,41 @@ public sealed partial class ModEntry
             }
             pathY = trackY;
 
-            if (nearest.obstacle is not null && nearest.obstacle.enabled)
+            if (nearest.obstacle is not null and not MineCart.WillOWisp && nearest.obstacle.IsActive())
             {
                 var obstacleDistance = nearest.obstacle.GetBounds().Left - player.GetBounds().Right;
-                if (obstacleDistance >= -2f)
+                if (obstacleDistance >= -2f && obstacleDistance < firstObstacle)
                 {
-                    firstObstacle = Math.Min(firstObstacle, obstacleDistance);
+                    firstObstacle = obstacleDistance;
+                    obstacleExitX = nearest.obstacle.GetBounds().Right + 4;
                 }
             }
         }
 
-        var hazardDistance = Math.Min(
-            Math.Min(firstBubble, firstFallingBoulder),
-            Math.Min(firstObstacle, firstGap));
-        if (hazardDistance > triggerDistance)
+        var approach = new JunimoKartApproach(firstGap, firstObstacle, obstacleExitX,
+            Math.Min(firstWisp, Math.Min(firstBubble, firstFallingBoulder)),
+            JunimoKartHazardApproachSpeed(active.Game, player) / 60f, playerX);
+        // If a moving hazard may cut across the jump, preserve earlier launch windows.
+        var movingNearby = bubbles.Any(b => Math.Abs(b.X - playerX) < lookahead * 2) ||
+            wisps.Length > 0 || fallingBoulders.Any(b => Math.Abs(b.X - playerX) < lookahead * 2);
+        if (!approach.ShouldPlan(triggerDistance, movingNearby))
         {
             return false;
         }
 
-        var minimumLandingX = playerX + Math.Max(24f, hazardDistance + 18f);
-        if (!TryPlanJunimoKartJump(active.Game, player, minimumLandingX, out var jumpPlan))
+        var hazards = new JunimoKartHazards(bubbles, fallingBoulders, wisps);
+        if (!TryPlanJunimoKartJump(active.Game, player, approach.MinimumLandingX, hazards, out var jumpPlan))
         {
+            // Replan on the next tick while the cart can still roll safely.
+            if (approach.CanRetry &&
+                (TryFindJunimoKartLandingTrack(active.Game, playerX, playerY, out _) ||
+                 TryFindJunimoKartLandingTrack(active.Game, playerX, playerY + 2f, out _)))
+            {
+                return false;
+            }
             active.PlannerFallbacks++;
+            active.LastFallback = FormattableString.Invariant(
+                $"x:{playerX:F1}/y:{playerY:F1}/minimum:{approach.MinimumLandingX:F1}/gap:{Math.Min(999, firstGap)}");
             active.AwaitingPlannedLanding = false;
             active.JumpHoldTicksRemaining = 89;
             return true;
@@ -318,62 +337,10 @@ public sealed partial class ModEntry
         return true;
     }
 
-    private static float FindJunimoKartBubbleHazardDistance(
-        MineCart game,
-        MineCart.PlayerMineCartCharacter player,
-        float lookahead)
-    {
-        var firstHazard = float.MaxValue;
-        var playerBounds = player.GetBounds();
-        foreach (var bubble in GetJunimoKartBubbles(game))
-        {
-            var bubbleBounds = bubble.GetBounds();
-            var distance = bubbleBounds.Left - playerBounds.Right;
-            if (distance < -bubbleBounds.Width || distance > lookahead)
-            {
-                continue;
-            }
-
-            var closingSpeed = Math.Max(
-                1f,
-                Math.Abs(player.velocity.X) - bubble._normalizedVelocity.X * bubble.moveSpeed);
-            var secondsUntilContact = Math.Max(0f, distance) / closingSpeed;
-            var contactX = player.position.X + Math.Abs(player.velocity.X) * secondsUntilContact;
-            var contactTracks = game.GetTracksForXPosition(contactX);
-            if (contactTracks is null || contactTracks.Count == 0)
-            {
-                continue;
-            }
-
-            var groundY = contactTracks
-                .OrderBy(track => Math.Abs(track.GetYAtPoint(contactX) - player.position.Y))
-                .First()
-                .GetYAtPoint(contactX);
-            var projectedBubbleY = bubble.position.Y +
-                bubble._normalizedVelocity.Y * bubble.moveSpeed * secondsUntilContact;
-            var projectedBubbleBounds = new Microsoft.Xna.Framework.Rectangle(
-                bubbleBounds.X + (int)(bubble._normalizedVelocity.X * bubble.moveSpeed * secondsUntilContact),
-                bubbleBounds.Y + (int)(projectedBubbleY - bubble.position.Y),
-                bubbleBounds.Width,
-                bubbleBounds.Height);
-            var projectedGroundedPlayerBounds = new Microsoft.Xna.Framework.Rectangle(
-                (int)contactX - 4,
-                groundY - 12,
-                8,
-                12);
-            if (projectedGroundedPlayerBounds.Intersects(projectedBubbleBounds))
-            {
-                firstHazard = Math.Min(firstHazard, Math.Max(0f, distance));
-            }
-        }
-
-        return firstHazard;
-    }
-
     private static IEnumerable<MineCart.Bubble> GetJunimoKartBubbles(MineCart game) =>
         ((IEnumerable<MineCart.Entity>)MineCartEntitiesField.GetValue(game)!)
             .OfType<MineCart.Bubble>()
-            .Where(bubble => bubble.enabled);
+            .Where(bubble => bubble.IsActive());
 
     private static bool JunimoKartSimulatedBubbleCollision(
         IReadOnlyList<JunimoKartBubbleProjection> bubbles,
@@ -386,7 +353,7 @@ public sealed partial class ModEntry
             (int)playerY - 12,
             8,
             12);
-        return bubbles.Any(bubble => playerBounds.Intersects(new Microsoft.Xna.Framework.Rectangle(
+        return bubbles.Any(bubble => elapsedSeconds < bubble.RemainingSeconds && playerBounds.Intersects(new Microsoft.Xna.Framework.Rectangle(
             (int)(bubble.X + bubble.VelocityX * elapsedSeconds) + bubble.LocalBoundsX,
             (int)(bubble.Y + bubble.VelocityY * elapsedSeconds) + bubble.LocalBoundsY,
             bubble.Width,
@@ -398,6 +365,7 @@ public sealed partial class ModEntry
         float Y,
         float VelocityX,
         float VelocityY,
+        float RemainingSeconds,
         int LocalBoundsX,
         int LocalBoundsY,
         int Width,
@@ -413,11 +381,26 @@ public sealed partial class ModEntry
             (int)y - 12,
             8,
             12);
-        var tracks = game.GetTracksForXPosition(x);
-        return tracks is not null && tracks.Any(track =>
-            track.obstacle is not null &&
-            track.obstacle.enabled &&
-            playerBounds.Intersects(track.obstacle.GetBounds()));
+        // Check both ends. A cart can clip an obstacle on the neighboring rail.
+        return IntersectsTrack(playerBounds.Left) || IntersectsTrack(playerBounds.Right - 1);
+
+        bool IntersectsTrack(int sampleX)
+        {
+            var tracks = game.GetTracksForXPosition(sampleX);
+            if (tracks is null)
+            {
+                return false;
+            }
+            foreach (var track in tracks)
+            {
+                if (track.obstacle is { } obstacle && obstacle is not MineCart.WillOWisp &&
+                    obstacle.IsActive() && playerBounds.Intersects(obstacle.GetBounds()))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     private void TickJunimoKart()
@@ -467,7 +450,10 @@ public sealed partial class ModEntry
                 ",y=" + Math.Round(active.LastLiveY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",vy=" + Math.Round(active.LastLiveVelocityY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",bubbles=" + active.LastLiveBubbleCount +
-                ",falling_boulders=" + active.LastLiveFallingBoulderCount);
+                ",falling_boulders=" + active.LastLiveFallingBoulderCount +
+                ",last_fallback=" + active.LastFallback);
+            Monitor.Log("Junimo Kart " + active.AttemptTrace[^1], StardewModdingAPI.LogLevel.Debug);
+            active.LastFallback = "none";
         }
         else if (player is not null && player.enabled)
         {
