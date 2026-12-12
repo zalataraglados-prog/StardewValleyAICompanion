@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-13T05:50:24+08:00 产品范围（合入后生效）。** #605 的本体与附属分工不变。[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)，具体形式和用途未定，不影响本体交付。近期文档检查见[交接记录](CURRENT_WORK_CN.md#doc-review-20261213)。
+
 > **2026-12-12，Teacher 工程整合（#600、#601、#603）。**（整合记录 `619b0ce2`，提交于 2026-12-12T20:39:42+08:00。） [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
 
 > **2026-12-12T19:49:35+08:00 实验室（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)保留原输入与去六列对照，未选出架构冠军。10 条 Product 记录复现，未重跑全局日历。
