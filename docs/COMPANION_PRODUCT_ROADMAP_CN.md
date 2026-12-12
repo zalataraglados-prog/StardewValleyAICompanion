@@ -10,6 +10,61 @@
 
 本节记录设计归属。原生赛车实跑只验证了执行能力，轮盘和独立代打入口尚未交付。
 
+<a id="player-decisions-20261212"></a>
+
+### 2026-12-12T18:58:16+08:00 玩家在轮盘里决定什么（补充设计，合入后生效）
+
+承接上面的共同入口。核对 PR #605 的 `522ffe33` 和主线 `4a62900f`。下表记录现行权限和拟放入轮盘的内容，界面尚未交付。**玩家决定目标、对象和允许付出的代价。** 例如玩家可以说“只花 500g 抓一局”，机器是否空闲、先抓哪个奖品、何时松爪由执行器处理。
+
+#### 先有玩家指令才能做的 21 类事
+
+按[动作权限表](../src/StardewAI.Core/OptionRegistry/OptionGovernanceCatalog.cs)的 `InvocationPolicy` 统计。31 条 `PlayerCommandOnly` 包含 17 条非 `executor` 登记和 14 条执行动作。其中 10 条是同一指令的执行步骤，余下 4 条仅登记了执行动作，也需要考虑入口。下面按玩家要做的事合并，保留全部编号供核对。一个类别可含多个操作。
+
+| 入口建议 | 玩家选什么 | 现有登记 |
+| --- | --- | --- |
+| 交流 · 联机发言 | 全局或私聊、收件人和原文。预览后确认发送 | `multiplayer.send_chat` → `executor.send_multiplayer_chat` |
+| 交流 · 表情 | 选当前可用表情并确认 | `social.emote` → `executor.perform_emote` |
+| 联机 · 钱包 | 预约分账、合账，取消相应预约，或转账。转账再核对收款人和金额 | `multiplayer.manage_wallet` → `executor.manage_multiplayer_wallet` |
+| 任务 · 放弃 | 选具体可取消的普通任务，给出原因并确认。暂停 AI 委托不会取消游戏任务 | `quest.cancel` → `executor.cancel_quest` |
+| 游乐 · 抓娃娃 | 授权一次 500g、三次抓取的会话，续局要重新授权 | `minigame.play_crane_game` → `executor.play_crane_game` |
+| 角色 · 改造 | 巫师神龛的姓名、最爱之物及外观等，或接受沙漠节改造。展示收费及影响 | `player.customize` → `executor.customize_player` |
+| 角色 · 鱼漂 | 选择已解锁的鱼漂样式 | `player.choose_bobber` → `executor.choose_bobber_style` |
+| 音乐 · 酒吧点歌 | 从当前可用曲目中选择 | `player.choose_jukebox_track` → `executor.choose_jukebox_track` |
+| 农场 · 换外观 | 选建筑与外观款式 | `buildings.change_skin` → `executor.change_building_skin` |
+| 农场 · 刷漆 | 选建筑、部位及配色 | `buildings.paint` |
+| 住宅 · 装修 | 选项目和区域，涉及拆除的操作另作破坏性确认 | `housing.renovate` → `executor.renovate_home` |
+| 农场 · 鱼塘管理 | 选鱼塘并换网或清塘。清塘单独确认，日常收货和交请求物品另走养护流程 | `fishing.manage_fish_pond` |
+| 农场 · 读报告 | 指定农场电脑，查看原生报告 | `farming.read_farm_computer_report` |
+| 布置 · 盆栽 | 指定要旋转的盆栽 | `world.rotate_house_plant` |
+| 声音 · 歌唱石 | 指定要触发的石头 | `world.play_singing_stone` |
+| 声音 · 长笛块 | 指定要调音的长笛块 | `world.tune_flute_block` |
+| 声音 · 鼓块 | 指定要调音的鼓块 | `world.tune_drum_block` |
+| 布置 · 家具 | 选家具及摆放位置 | `executor.place_furniture` |
+| 布置 · 展示牌 | 选牌子及展示物品 | `executor.set_sign_display_item` |
+| 布置 · 文字牌 | 选牌子，预览并确认文字 | `executor.edit_text_sign` |
+| 娱乐 · 烟花 | 选用哪种烟花和燃放位置，确认消耗 | `executor.use_firework` |
+
+#### AI 可以提出，必要时交给玩家确认的决定
+
+另有 16 条登记要求显式确认，但允许策略提出。按[通用授权检查](../src/StardewAI.Core/Verifier/SafetyPolicyGate.cs)和[单人范围测试](../tests/StardewAI.Core.Tests/SinglePlayerPolicyTrainingScopeTests.cs)，明确读到单人状态时只免去这一层的确认。联机或模式无法确认时需要显式授权。上表的玩家指令来源、房主权限、物品归属及具体操作的附加条件仍须分别核验。下列分组只说明权限，不能据此推断每项已接入界面或可训练。
+
+| 待确认事项 | 要给玩家看的内容 | 对应登记 |
+| --- | --- | --- |
+| 博物馆、姜岛办事处捐赠 | 交哪件物品，是否动用保留品 | `museum.donate_items`、`executor.donate_museum_item`、`island.field_office_donate`、`executor.donate_field_office_piece` |
+| 社区中心 | 哪一包、交哪些物品或支付多少金 | `community_center.donate_bundle_items`、`executor.donate_community_center_item`、`executor.pay_community_center_vault_bundle` |
+| Joja | 买会员意味着什么，另列具体开发项目和费用 | `joja.advance_development`、`executor.purchase_joja_membership`、`executor.purchase_joja_project` |
+| 农舍升级、建筑施工 | 等级、位置、费用、材料和工期。建筑规划可先提出，实际施工另核验 | `housing.advance_farmhouse`、`executor.purchase_farmhouse_upgrade`、`executor.construct_building` |
+| 伴侣关系、对话选项 | 目标角色和关系变化，或将提交的具体回答 | `social.advance_partnership`、`executor.choose_dialogue_response` |
+| 金镰刀 | 是否现在领取 | `mining.acquire_golden_scythe` |
+
+#### 另外三处会产生玩家选择
+
+- **某个操作单独要确认。** [动物管理](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.AnimalManagement.cs)可指定改名、换畜舍、调整繁殖或出售。出售必须提供 `confirm_irreversible_sale`。同一原则适用于上表的[清塘](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.FishPondManagement.cs)、[破坏性装修](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomeRenovations.cs)和[转账](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.MultiplayerWallet.cs)。不能用一次“同意管理”代替这些确认。
+- **玩家要求原生代打。** 祝尼魔赛车和草原之王按玩法模式区分。玩家要求原生代打时应单独委托，不能把 AI 自用的等价结算当成代打成果。赛车已有[原生实跑记录](CURRENT_WORK_CN.md#kart-native-20261212)，[草原之王的日计划](../src/StardewAI.Core/Training/DailyPlanCompiler.PrairieKing.cs)仍把原生完美代打单列。两者都未计入抓娃娃机那一项。
+- **玩家可选的长期安排。** 建议在同一轮盘提供委托目标、分工、资源保留与交换、暂停、改目标、接管和恢复。职业方向、购销和出货预算、礼物对象、机器布置、老虎机和Calico Jack投入等可作为偏好或授权范围。仍须按各项权限执行，不能因“可以让玩家选”就要求单人 AI 每次停下来问。现有权限表中另有 96 条 `PolicyConfirm`、99 条 `NoConfirm`，这些是通用确认分类，不代表已经实现相应偏好设置。
+
+**接入验收建议。** 同一轮盘内把“我要下令”和“有事等我决定”分开显示。浏览、拒绝和退出均不执行。确认后重新核对对象、费用和共享资源，条件变化时把变化告诉玩家再决定。已知单人、联机和模式未知分别验证。未安装附属 Mod 时仍需能查看、确认、拒绝和恢复，语言层不能替玩家确认。
+
 <a id="core-addon-20261212"></a>
 
 ## 2026-12-12T17:08:29+08:00 本体与拟人增强附属 Mod 分开交付
