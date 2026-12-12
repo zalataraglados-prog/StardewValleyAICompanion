@@ -203,6 +203,9 @@
     <Compile Include="ShopPurchaseBudgetPolicyTests.cs" />
     <Compile Include="GameClockBudgetPolicyTests.cs" />
     <Compile Include="EventCandidateTimelineSchedulerTests.cs" />
+    <Compile Include="EventCandidateRankerTests.cs" />
+    <Compile Include="EventCandidateRankerTests.InteractionRecovery.cs" />
+    <Compile Include="EventCandidateRankerTests.Social.cs" />
     <Compile Include="SnapshotGameClockBudgetReaderTests.cs" />
     <Compile Include="HeadlessHostInputPumpSourceGuardTests.cs" />
     <Compile Include="FutureRouteDateEvidenceProducerTests.cs" />

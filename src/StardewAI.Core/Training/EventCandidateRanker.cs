@@ -438,7 +438,14 @@ namespace StardewAI.Core.Training
         {
             return candidate.Available ||
                 candidate.AllowedNow == false &&
-                candidate.AllowedToday == true;
+                candidate.AllowedToday == true &&
+                candidate.BlockReasons is not null &&
+                // Opening later resolves clock gates, not independent preconditions.
+                candidate.BlockReasons.All(reason => reason is
+                    "interact_shop_service_time_blocked" or
+                    "connector_gate_closed" or
+                    "connector_active_festival_transit_closed" or
+                    "route_gate_not_open_yet");
         }
 
         private static bool IsMandatoryDayRecovery(string kind)
