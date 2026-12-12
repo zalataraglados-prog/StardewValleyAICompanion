@@ -52,6 +52,41 @@ public sealed class SpecialOrderAcceptanceMainlineTests
     }
 
     [Fact]
+    public void OpeningBoardEndsThisPlanAndRequiresFreshMenuBeforeAnyOtherWork()
+    {
+        var snapshot = Snapshot(StateJson(61, false, false));
+        var open = Assert.Single(new EventCandidateRanker().Rank(new(), Evaluate(snapshot)));
+        var approach = Assert.Single(new EventCandidateRanker().Rank(new(), Evaluate(Snapshot(StateJson(58, false, false)))));
+        var plan = new DailyPlanCompiler().Compile(new[] { open, approach }, snapshot.StateHash);
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal("interact", step.Kind);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot).Status);
+        step.Parameters = step.Parameters.Where(p => p.Name != "special_order_board_key").ToArray();
+        var blocked = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot).Items);
+        Assert.Contains("special_order_board_open_binding_mismatch", blocked.BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData("\"unlocked\":true", "\"unlocked\":false")]
+    [InlineData("\"accepted_this_cycle\":false", "\"accepted_this_cycle\":true")]
+    [InlineData("\"branch\":\"SpecialOrders\"", "\"branch\":\"SpecialOrdersPrizeTickets\"")]
+    [InlineData("\"source_property\":\"Buildings.Action\"", "\"source_property\":\"Back.TouchAction\"")]
+    [InlineData("\"action_tile_x\":61", "\"action_tile_x\":null")]
+    [InlineData("\"action_raw\":\"SpecialOrders\"", "\"action_raw\":\"SpecialOrdersPrizeTickets\"")]
+    [InlineData("\"stand_tile_x\":61", "\"stand_tile_x\":60")]
+    public void StaleBoardRequestDoesNotBypassMapValidation(string from, string to)
+    {
+        var original = Snapshot(StateJson(61, false, false));
+        var changed = Snapshot(StateJson(61, false, false).Replace(from, to, StringComparison.Ordinal));
+        Assert.DoesNotContain(Evaluate(changed).Options.Single().EventCandidates,
+            candidate => candidate.Kind == "special_order_board_open" && candidate.Available);
+        var ranked = new EventCandidateRanker().Rank(new(), Evaluate(original));
+        var stale = new DailyPlanCompiler().Compile(ranked, changed.StateHash);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(stale, changed).Items);
+        Assert.Contains("special_order_board_open_binding_mismatch", item.BlockingReasons);
+    }
+
+    [Fact]
     public void AcceptedBoardTypeIsExcludedUpstream()
     {
         var snapshot = Snapshot(StateJson(playerX: 61, menuOpen: false, accepted: true));
@@ -88,8 +123,9 @@ public sealed class SpecialOrderAcceptanceMainlineTests
         var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability);
         var plan = new DailyPlanCompiler().Compile(ranked, snapshot.StateHash);
         Assert.Equal(new[] { expectedStepKind }, plan.Steps.Select(step => step.Kind));
-        AssertRetainsSelectedCandidate(
-            plan, new ActionQueueCompiler().Compile(plan, snapshot), ranked, candidate.CandidateId);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        AssertRetainsSelectedCandidate(plan, queue, ranked, candidate.CandidateId);
     }
 
     private static void AssertRetainsSelectedCandidate(
@@ -118,12 +154,15 @@ public sealed class SpecialOrderAcceptanceMainlineTests
         "tile_y":{"value":94,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
         "facing_direction":{"value":0,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
       },
-      "current_location": {"route_context":{"value":{},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}},
+      "current_location": {
+        "map":{"value":{"width":140,"height":120},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
+        "route_context":{"value":{},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+      },
       "locations": {
         "route_graph":{"value":{"edges":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
         "route_connectors":{"value":{"location_id":"Town","connectors":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
         "collision_grid":{"value":{"location_id":"Town","width":140,"height":120,"notable_tiles":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-        "route_action_branch_coverage":{"value":{"rows":[{"tile_x":61,"tile_y":93,"branch":"SpecialOrders","route_training_blocked":false}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+        "route_action_branch_coverage":{"value":{"rows":[{"tile_x":61,"tile_y":93,"source_property":"Buildings.Action","raw_action":"SpecialOrders","branch":"SpecialOrders","route_training_blocked":true}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
       },
       "quests": {
         "special_orders":{"value":[],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},

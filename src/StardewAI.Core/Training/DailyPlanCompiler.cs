@@ -281,6 +281,7 @@ namespace StardewAI.Core.Training
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
                         candidate == sharedDeparture ||
+                        candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&
                             !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||
                         (primaryCandidates?.Contains(candidate.CandidateId) == true && ChangesCrabPotPlan(candidate)) ||

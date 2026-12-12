@@ -16,7 +16,7 @@ static partial class Program
         return string.IsNullOrWhiteSpace(status) || string.Equals(status, "pending", StringComparison.Ordinal);
     }
 
-    private static JsonObject[] ExecutableQueueItems(JsonObject queue)
+    internal static JsonObject[] ExecutableQueueItems(JsonObject queue)
     {
         return (queue["items"] as JsonArray)?
             .Select(node => node?.AsObject())

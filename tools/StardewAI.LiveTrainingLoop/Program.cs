@@ -1631,7 +1631,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
     }
     lastQueueId = ReadString(queue, "queue_id");
     var queueStatus = ReadString(queue, "status");
-    var noProgressDecision = noProgressBackoff.Observe(queue);
+    var noProgressDecision = noProgressBackoff.Observe(queue, options.ContinueAfterBlockedQueueItems);
     if (options.RequireExecutorFeedback)
     {
         if (!string.Equals(queueStatus, "pending", StringComparison.Ordinal))
@@ -1667,7 +1667,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                 continue;
             }
-            if (!options.ContinueAfterBlockedQueueItems || executableSubsetCount == 0)
+            if (noProgressDecision.NoProgress)
             {
                 var relaxedMasterAnglerContinuation =
                     QueueReplanFilter
