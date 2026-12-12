@@ -1,5 +1,134 @@
 # StardewAI Companion 产品阶段总路线（Canonical）
 
+<a id="interaction-wheel-20261212"></a>
+
+## 2026-12-12T18:24:36+08:00 交流与玩家指令共用轮盘（交互设计）
+
+玩家打开同一个轮盘，选择「交流」或「指令」。轮盘由本体提供。只装本体时，玩家仍能使用基础交流和结构化指令。安装拟人增强附属 Mod 后，自然语言对话和委托接入同一轮盘。
+
+例如，想请 AI 代打祝尼魔赛车时，玩家从「指令」选择代打，确认后才交给执行器。自然语言委托也要遵守同样的授权规则，涉及转账、清塘等操作时保留原有的额外确认。打开轮盘或浏览选项不会触发动作。
+
+本节记录设计归属。原生赛车实跑只验证了执行能力，轮盘和独立代打入口尚未交付。
+
+<!-- audit_invalidation: scope=首层只列交流和指令; invalidated_at=2026-12-12T19:03:53+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#wheel-four-20261212; reason=玩家确认将待决策和管理并列放入同一轮盘; historical_only=true -->
+> **2026-12-12T19:03:53+08:00 范围更新。** 上文的两个入口不再代表完整首层。共用轮盘、本体独立可用及原有确认规则继续有效。
+
+<a id="wheel-four-20261212"></a>
+
+### 2026-12-12T19:03:53+08:00 本体轮盘四个入口（用户确认，合入后生效）
+
+在 PR #605 的 `55eb2c35` 清单基础上，沿用各动作对发起人和确认人的限制。轮盘首层固定为以下四项。
+
+| 入口 | 玩家在这里做什么 | 示例 |
+| --- | --- | --- |
+| 交流 | 基础对话、表情和简单沟通 | 和 AI 打招呼，或确认后向联机玩家发送消息 |
+| 指令 | 主动提出一次具体委托 | 让 AI 代打祝尼魔赛车，达成齐先生的五万分目标后停止 |
+| 待决策 | 查看 AI 提出的事项、影响和代价，决定同意或拒绝 | 核对一项施工会花掉的材料、钱和时间 |
+| 管理 | 设置长期偏好、权限、预算、资源预留与分工，控制暂停、接管和恢复 | 留出一笔买种子的钱，临时接管后再恢复委托 |
+
+下表中的农场、游乐、角色等是内容分组。玩家主动发起的动作从「指令」选择，沟通类动作从「交流」进入。仅当已有规则允许 AI 提议且需要玩家拍板时，才进入「待决策」。AI 不能自行提出玩家专属指令再替玩家批准。管理设置不能代替转账、清塘等具体操作的额外确认。
+
+这是入口设计。下文的逐项登记、单人和联机边界继续适用，界面交付需另验。
+
+<a id="player-decisions-20261212"></a>
+
+### 2026-12-12T18:58:16+08:00 玩家在轮盘里决定什么（补充设计，合入后生效）
+
+承接上面的共同入口。核对 PR #605 的 `522ffe33` 和主线 `4a62900f`。下表记录现行权限和拟放入轮盘的内容，界面尚未交付。**玩家决定目标、对象和允许付出的代价。** 例如玩家可以说“只花 500g 抓一局”，机器是否空闲、先抓哪个奖品、何时松爪由执行器处理。
+
+#### 先有玩家指令才能做的 21 类事
+
+按[动作权限表](../src/StardewAI.Core/OptionRegistry/OptionGovernanceCatalog.cs)的 `InvocationPolicy` 统计。31 条 `PlayerCommandOnly` 包含 17 条非 `executor` 登记和 14 条执行动作。其中 10 条是同一指令的执行步骤，余下 4 条仅登记了执行动作，也需要考虑入口。下面按玩家要做的事合并，保留全部编号供核对。一个类别可含多个操作。
+
+| 入口建议 | 玩家选什么 | 现有登记 |
+| --- | --- | --- |
+| 交流 · 联机发言 | 全局或私聊、收件人和原文。预览后确认发送 | `multiplayer.send_chat` → `executor.send_multiplayer_chat` |
+| 交流 · 表情 | 选当前可用表情并确认 | `social.emote` → `executor.perform_emote` |
+| 联机 · 钱包 | 预约分账、合账，取消相应预约，或转账。转账再核对收款人和金额 | `multiplayer.manage_wallet` → `executor.manage_multiplayer_wallet` |
+| 任务 · 放弃 | 选具体可取消的普通任务，给出原因并确认。暂停 AI 委托不会取消游戏任务 | `quest.cancel` → `executor.cancel_quest` |
+| 游乐 · 抓娃娃 | 授权一次 500g、三次抓取的会话，续局要重新授权 | `minigame.play_crane_game` → `executor.play_crane_game` |
+| 角色 · 改造 | 巫师神龛的姓名、最爱之物及外观等，或接受沙漠节改造。展示收费及影响 | `player.customize` → `executor.customize_player` |
+| 角色 · 鱼漂 | 选择已解锁的鱼漂样式 | `player.choose_bobber` → `executor.choose_bobber_style` |
+| 音乐 · 酒吧点歌 | 从当前可用曲目中选择 | `player.choose_jukebox_track` → `executor.choose_jukebox_track` |
+| 农场 · 换外观 | 选建筑与外观款式 | `buildings.change_skin` → `executor.change_building_skin` |
+| 农场 · 刷漆 | 选建筑、部位及配色 | `buildings.paint` |
+| 住宅 · 装修 | 选项目和区域，涉及拆除的操作另作破坏性确认 | `housing.renovate` → `executor.renovate_home` |
+| 农场 · 鱼塘管理 | 选鱼塘并换网或清塘。清塘单独确认，日常收货和交请求物品另走养护流程 | `fishing.manage_fish_pond` |
+| 农场 · 读报告 | 指定农场电脑，查看原生报告 | `farming.read_farm_computer_report` |
+| 布置 · 盆栽 | 指定要旋转的盆栽 | `world.rotate_house_plant` |
+| 声音 · 歌唱石 | 指定要触发的石头 | `world.play_singing_stone` |
+| 声音 · 长笛块 | 指定要调音的长笛块 | `world.tune_flute_block` |
+| 声音 · 鼓块 | 指定要调音的鼓块 | `world.tune_drum_block` |
+| 布置 · 家具 | 选家具及摆放位置 | `executor.place_furniture` |
+| 布置 · 展示牌 | 选牌子及展示物品 | `executor.set_sign_display_item` |
+| 布置 · 文字牌 | 选牌子，预览并确认文字 | `executor.edit_text_sign` |
+| 娱乐 · 烟花 | 选用哪种烟花和燃放位置，确认消耗 | `executor.use_firework` |
+
+#### AI 可以提出，必要时交给玩家确认的决定
+
+另有 16 条登记要求显式确认，但允许策略提出。按[通用授权检查](../src/StardewAI.Core/Verifier/SafetyPolicyGate.cs)和[单人范围测试](../tests/StardewAI.Core.Tests/SinglePlayerPolicyTrainingScopeTests.cs)，明确读到单人状态时只免去这一层的确认。联机或模式无法确认时需要显式授权。上表的玩家指令来源、房主权限、物品归属及具体操作的附加条件仍须分别核验。下列分组只说明权限，不能据此推断每项已接入界面或可训练。
+
+| 待确认事项 | 要给玩家看的内容 | 对应登记 |
+| --- | --- | --- |
+| 博物馆、姜岛办事处捐赠 | 交哪件物品，是否动用保留品 | `museum.donate_items`、`executor.donate_museum_item`、`island.field_office_donate`、`executor.donate_field_office_piece` |
+| 社区中心 | 哪一包、交哪些物品或支付多少金 | `community_center.donate_bundle_items`、`executor.donate_community_center_item`、`executor.pay_community_center_vault_bundle` |
+| Joja | 买会员意味着什么，另列具体开发项目和费用 | `joja.advance_development`、`executor.purchase_joja_membership`、`executor.purchase_joja_project` |
+| 农舍升级、建筑施工 | 等级、位置、费用、材料和工期。建筑规划可先提出，实际施工另核验 | `housing.advance_farmhouse`、`executor.purchase_farmhouse_upgrade`、`executor.construct_building` |
+| 伴侣关系、对话选项 | 目标角色和关系变化，或将提交的具体回答 | `social.advance_partnership`、`executor.choose_dialogue_response` |
+| 金镰刀 | 是否现在领取 | `mining.acquire_golden_scythe` |
+
+#### 另外三处会产生玩家选择
+
+- **某个操作单独要确认。** [动物管理](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.AnimalManagement.cs)可指定改名、换畜舍、调整繁殖或出售。出售必须提供 `confirm_irreversible_sale`。同一原则适用于上表的[清塘](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.FishPondManagement.cs)、[破坏性装修](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomeRenovations.cs)和[转账](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.MultiplayerWallet.cs)。不能用一次“同意管理”代替这些确认。
+- **玩家要求原生代打。** 祝尼魔赛车和草原之王按玩法模式区分。玩家要求原生代打时应单独委托，不能把 AI 自用的等价结算当成代打成果。赛车已有[原生实跑记录](CURRENT_WORK_CN.md#kart-native-20261212)，[草原之王的日计划](../src/StardewAI.Core/Training/DailyPlanCompiler.PrairieKing.cs)仍把原生完美代打单列。两者都未计入抓娃娃机那一项。
+- **玩家可选的长期安排。** 建议在同一轮盘提供委托目标、分工、资源保留与交换、暂停、改目标、接管和恢复。职业方向、购销和出货预算、礼物对象、机器布置、老虎机和Calico Jack投入等可作为偏好或授权范围。仍须按各项权限执行，不能因“可以让玩家选”就要求单人 AI 每次停下来问。现有权限表中另有 96 条 `PolicyConfirm`、99 条 `NoConfirm`，这些是通用确认分类，不代表已经实现相应偏好设置。
+
+**接入验收建议。** 同一轮盘内把“我要下令”和“有事等我决定”分开显示。浏览、拒绝和退出均不执行。确认后重新核对对象、费用和共享资源，条件变化时把变化告诉玩家再决定。已知单人、联机和模式未知分别验证。未安装附属 Mod 时仍需能查看、确认、拒绝和恢复，语言层不能替玩家确认。
+
+<a id="core-addon-20261212"></a>
+
+## 2026-12-12T17:08:29+08:00 本体与拟人增强附属 Mod 分开交付
+
+按 2026-12-12 用户裁定修订，核对主线 `1decda7f`（#604）。合入后生效。本节决定产品归属和发布依赖。下文保留各项能力的设计与验证要求。
+
+| 安装范围 | 交付内容 | 单独验收时看什么 |
+| --- | --- | --- |
+| **Mod 本体** | 二月节点所指向的完美玩家 AI，以及此前设计的全部非 LLM 设置。包括策略与执行相关的可调项、已有结构化交互方式、打断与恢复等基础控制。 | 只装本体，不配置任何 LLM 服务，能配置、运行并恢复核心玩法。完美策略保持可选，按第 3、4 节核实游玩能力。 |
+| **拟人增强附属 Mod** | 后续第三、第四层的拟人增强设计，以及全部 LLM 功能与专属设置。包括以人格和共同经历塑造互动、语气与声线表现、自然语言委托及协商。 | 加装后验证增强体验，停用或移除后仍能使用原有非 LLM 设置、读取本体进度并恢复完美策略。附属功能单独验收。 |
+
+**设置和增强行为分开归属。** 已有的非 LLM 设置即使会影响拟人表现，也继续由本体提供。例如，玩家能直接设置偏好或发出结构化指令。把一句话解释成相同的偏好或委托，才由附属 Mod 的语言交互层处理。附属 Mod 复用本体的指令、权限、策略及执行链，不另建控制角色的通路。未安装附属 Mod、离线或 LLM 调用失败时，本体仍可独立工作。附属记忆、偏好和拟人化训练不得覆盖本体存档事实或完美策略权重。
+
+**二月节点与完美基线分别核验。** 工程目标沿用 2026-10-28 交接记录第 10 节的留存摘要，原生能力判据见下文第 3、4 节。2027 年 2 月中旬的工程静稳态要求架构收敛、端到端闭环可重复、架构级 P0/P1 新增趋稳、故障能在已知模块内处理，并能在暂停一个月后恢复环境、模型与回归。节点至少完成 Stage 1，争取多份独立存档通过 Perfection 100%。单人首次第三年春 1 日原生 21/21 是 Stage 1 里程碑。只有完成第 4 节的原生 Perfection 100% 验证并冻结基线，才能宣称完美玩家能力已完成。二月节点没有强制发版日期，也不要求附属 Mod 同期交付。
+
+**接续顺序。** 继续现有预实验、真人纠正和 Teacher 修复，按 Stage 1 → Stage 2 推进。安装、配置、升级、诊断、长期运行和恢复按各自交付范围验收。本体无需等待拟人增强或 LLM。长期联机对照适配仍按第 5 节保护冻结基线。第三、第四层沿用产品设计含义，不改写工程链的 Stage 编号或 R2 验收层级。本次未重新划分联机基础设施的具体打包方式，也未宣布训练、拆包或发布已完成。
+
+<a id="confirmed-core-settings-20261212"></a>
+
+### 2026-12-12T17:29:40+08:00 逐项确认本体与附属功能
+
+上段“未重新划分联机基础设施的具体打包方式”已失效。用户确认按下表归属，原设计细节见第 6 至 11 节及[陪玩架构](FUTURE_COMPANION_ARCHITECTURE_CN.md)。这是产品范围，联机全量验收不追加到二月节点。
+
+<!-- audit_invalidation: scope=联机基础设施打包归属待定; invalidated_at=2026-12-12T17:29:40+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212; reason=用户确认非LLM联机基础能力归本体; historical_only=true -->
+
+| 能力 | 本体可独立使用 | 可选拟人增强附属 Mod |
+| --- | --- | --- |
+| 同场游玩 | 原定三种联机模式、独立 AI 角色、权限、资源预留、接管、打断和恢复 | 依人格和共同经历改变互动表现 |
+| 能力与风格 | 新手、普通、老手、完美手动档位。可调策略最优程度、知识、熟练度、主动性、合作、偏好、节奏、允许低效程度和模拟学习比例 | 从相处经历学习个性和适配玩家 |
+| 行为调节 | 效率、休闲、探索、恢复、社交模式。保留 0 到 1 的 interaction_need、efficiency_preference、fatigue_estimate、risk_tolerance、novelty_preference | 将人格、情境和对话映射到增强表现 |
+| 委托与记忆 | 结构化指令、任务进度、重规划与恢复 | LLM 对话、自然语言委托与协商、情节和对话记忆、语气及声线 |
+| 扩展与配置 | 可替换决策引擎、技能扩展、隔离的测试与作弊设置 | 全部 LLM 服务、模型及相关配置 |
+
+移除附属 Mod 后保留本体角色、任务状态和手动设置。恢复完美策略无需模型服务。
+
+<a id="human-guided-sequence-20261205"></a>
+
+## 2026-12-05T22:16:59+08:00 人类纠正与模仿提前的局部顺序修订（待合入）
+
+依据2026-12-03用户调整：原预实验不变；提前接收人类游玩、同状态Teacher方案/纠正，并在证据准入后推进模仿与合作学习。原生21/21后接回Perfection100%和剩余原产品计划。原“先单人100%”不能阻止当前真人原件收集、纠正或有证据的早期学习，也不要求先修完Teacher全部逻辑bug；Stage D完整长期联机产品的基线/退出条件保留。旁观纠正不等于已验独立AI body/同场联机，人工协助结果不冒充自治能力。
+
+技术范围与唯一当前接续见[预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#5-当前技术接续)。本次只改文档，合入后生效；未宣布21/21、Perfection100%、真实联机或模型更新完成。
+
+
 > **用途：** 本文件是 StardewAI **产品阶段顺序与阶段交接条件**的唯一权威入口。
 >
 > **用户确认日期：** 2026-10-28。
@@ -19,6 +148,9 @@
 ---
 
 ## 2. 产品主线总览
+
+<!-- audit_invalidation: scope=第2节单线施工总览中把所有增强能力串成本体发布前置的部分; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
+> **2026-12-12T17:08:29+08:00 局部失效。** 下图保留完整陪玩体验的演进顺序。涉及本体能否独立交付时，以[拆分裁定](#core-addon-20261212)为准。
 
 ```text
 Stage 1：新档 Grandpa 21/21
@@ -49,6 +181,9 @@ stable 1.0
 **关键纠正：**
 - Grandpa 21/21 是 Stage 1 的强基线和训练里程碑，**不是“游玩完全体”交付点**。
 - **先完成可独立运行的单机 Perfection 100% 存档，再进入与玩家的长期联机拟人训练。**
+
+<!-- audit_invalidation: scope=将下条先单人100%扩张为任何真人原件/纠正/模仿合作学习的前置; invalidated_at=2026-12-05T22:16:59+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205; reason=用户12月3日提前真人路线且预实验不变，21/21后接回其余原阶段; historical_only=true -->
+> **2026-12-05T22:16:59+08:00 局部适用说明（待合入）。** 下条保留Stage D完整阶段的基线要求；任何真人数据都必须等100%的扩张解释失效，早期学习按[本次修订](#human-guided-sequence-20261205)。
 - **最终发布 Mod 保留可替换、可启停的 Teacher Provider。** 复合策略只有一个 `StrategicPolicy`：唯一严格 Pareto 解由确定性分支裁决，多个合法不可比较方案由 Student 排序；Teacher 不是并列主脑，只在安全合同要求额外证明而现有证据不足时按需核验或否决。Teacher 的软偏好不能覆盖已证明的确定性结果，其未运行也不会使该证明失效；证据缺失则失败关闭。**这是后续产品阶段的实现与验收，不作为 Stage 1 开训前置，当前并未实现。**
 - Stage D 能够“和玩家长期一起玩”只要求一个足够稳定的**原型联机桥**；它不等于后续完整 Multiplayer 产品已经做完。
 
@@ -295,6 +430,9 @@ LLM **不得**：
 ---
 
 ## 12. 发布工程与 stable 1.0
+
+<!-- audit_invalidation: scope=第12节要求本体stable 1.0同时完成全部陪玩与LLM能力; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
+> **2026-12-12T17:08:29+08:00 局部失效。** 下列清单用于回看完整组合体验。附属 Mod 的拟人化和 LLM 条目已移出本体发布条件，本体自身的稳定性和原生验收仍保留。见[拆分裁定](#core-addon-20261212)。
 
 stable 1.0 至少同时要求：
 

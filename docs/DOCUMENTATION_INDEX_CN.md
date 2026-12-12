@@ -8,8 +8,10 @@
 | --- | --- |
 | 今天的状态、当前在制项和接手位置 | [当前状态](CURRENT_STATUS_CN.md) · [当前工作](CURRENT_WORK_CN.md)，以有时间戳且有效的接续条目为准 |
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
+| 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
+| 当前预实验计划、真人数据接续与已完成范围 | [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
 | 教师监督、数据和模型 | [Teacher／Student 合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md) · [独立成对监督](independent-teacher-pairwise-admission.md) · [Provider 要求](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md) |
 | 动作能力的当前机器口径 | [版本目录说明](../catalogs/vanilla-1.6.15/README.md) · [动作实现对账](../catalogs/vanilla-1.6.15/action-implementation-reconciliation.json) · [能力注册表](../src/StardewAI.Contracts/Capabilities/OptionCapabilityRegistrySource.cs) |
 | 原浇水owner、顺手拾取、观察来源及恢复 | [原维护入口](money-crop-watering-maintenance.md) · [按需原生观察与接线合同](native-watering-tool-metadata-observation.md) · [当前现场交接](current-production-snapshot-handoff.md) |
@@ -18,6 +20,30 @@
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
 
 ## 关键时间关系
+
+- **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+
+- **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
+
+- **2026-12-12T19:03:53+08:00 轮盘首层确认（待合入）。** [本体轮盘四个入口](COMPANION_PRODUCT_ROADMAP_CN.md#wheel-four-20261212)补全 18:24 的入口范围，沿用 18:58 的动作与确认清单。
+
+- **2026-12-12T18:58:16+08:00 本体交互设计补充（待合入）。** [轮盘里的玩家决策清单](COMPANION_PRODUCT_ROADMAP_CN.md#player-decisions-20261212)补充 18:24 的共同轮盘设计，说明单人、联机和操作级授权的差别。
+
+- **2026-12-12T18:24:36+08:00 交互设计（待合入）。** [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)，细化本体与附属 Mod 的入口归属。
+
+  - **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
+
+  - **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
+
+- **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)补齐 EVD-239 尚缺的五万分自然提交实测，保留旧失败样本和 EVD-307 的默认策略。
+
+- **2026-12-12T18:53:31+08:00 祝尼魔赛车续测（待合入）。** [赛车拾取与落地复核](CURRENT_WORK_CN.md#kart-loot-20261212)补充 17:54 首过记录，新增奖励取舍和落地后碰撞的独立对照。
+
+- **2026-12-12T19:14:44+08:00 祝尼魔赛车（待合入）。** [赛车续跑及史莱姆过关](CURRENT_WORK_CN.md#kart-survival-20261212)更新 18:53 的减速坡采用结论，区分任务达标与实际过关。
+
+- **2026-12-12T19:47:41+08:00 赛车演示补录（待合入）。** [两局原生演示](CURRENT_WORK_CN.md#kart-show-20261212)发生在续跑前，分开记录任务达标与过关。
+
+- **2026-12-05T22:16:59+08:00 实验室计划入库（待合入）。** 12月3日用户提前真人模仿/纠正，原预实验不变；三根25行训练历史与26行共同评价分开，新增2对条件证明不等于补齐天气语义，本批0更新。[当前技术接续与证据边界](LABORATORY_PREEXPERIMENT_PLAN_CN.md)，[产品顺序局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。相关历史下一步的当前解释被取代，旧事实保留。
 
 - **2026-11-26T02:15:21+08:00 实验室308。** 通过原件确认Teacher后排序回流模型输入，旧rank基线及干净选型解释局部失效；Product友情仍需完整独立监督join，回归和原生停点按事实保留。未开新实验。[纠正与后续顺序](CURRENT_WORK_CN.md#lab-causal-input-correction-308)。
 
@@ -46,7 +72,13 @@
 
 覆盖 Git 中 `docs/` 下的全部文件和仓库其余位置的 Markdown／纯文本文档。日期依次取首个一级标题中明确写出的日期、文件名日期、该路径在 Git 历史中的首次入库日期。Git 日期换算为北京时间。索引和编辑规范用本次编制日期。按月分组，由近到远，同日按路径排序。日期只用于定位，后续正文编辑不会改变该文档的目录时点。
 
-编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档，本版共 323 项。保留各文档首次入库日期。
+编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，本版共 324 项。保留各文档首次入库日期。
+
+### 2026-12
+
+| 日期 | 文档 | 日期依据 |
+| --- | --- | --- |
+| 2026-12-05 | [docs/LABORATORY_PREEXPERIMENT_PLAN_CN.md](LABORATORY_PREEXPERIMENT_PLAN_CN.md) | 标题日期 |
 
 ### 2026-11
 
