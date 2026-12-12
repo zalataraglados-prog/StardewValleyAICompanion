@@ -21,17 +21,19 @@
 
 ## 关键时间关系
 
+- **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
+
 - **2026-12-12T19:03:53+08:00 轮盘首层确认（待合入）。** [本体轮盘四个入口](COMPANION_PRODUCT_ROADMAP_CN.md#wheel-four-20261212)补全 18:24 的入口范围，沿用 18:58 的动作与确认清单。
 
 - **2026-12-12T18:58:16+08:00 本体交互设计补充（待合入）。** [轮盘里的玩家决策清单](COMPANION_PRODUCT_ROADMAP_CN.md#player-decisions-20261212)补充 18:24 的共同轮盘设计，说明单人、联机和操作级授权的差别。
 
 - **2026-12-12T18:24:36+08:00 交互设计（待合入）。** [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)，细化本体与附属 Mod 的入口归属。
 
+  - **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
+
+  - **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
+
 - **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)补齐 EVD-239 尚缺的五万分自然提交实测，保留旧失败样本和 EVD-307 的默认策略。
-
-- **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
-
-- **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
 
 - **2026-12-05T22:16:59+08:00 实验室计划入库（待合入）。** 12月3日用户提前真人模仿/纠正，原预实验不变；三根25行训练历史与26行共同评价分开，新增2对条件证明不等于补齐天气语义，本批0更新。[当前技术接续与证据边界](LABORATORY_PREEXPERIMENT_PLAN_CN.md)，[产品顺序局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。相关历史下一步的当前解释被取代，旧事实保留。
 

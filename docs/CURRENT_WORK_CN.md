@@ -1,5 +1,9 @@
 # StardewAI 当前工作
 
+## 2026-12-12T19:49:35+08:00 实验室接续（待合入）
+
+[HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充十族以外的研究候选、五组输入和 `ac9d9135` 的离线兼容性核对。冻结排序下 10 条 Product 准入记录及 32 对偏好不变。下一步复用开发的补给实跑，分开检查规则过滤、实际收益和多目标偏好。保留原权重，无新监督。
+
 ## 2026-12-12T19:03:53+08:00 轮盘首层确定（待合入）
 
 [本体轮盘四个入口](COMPANION_PRODUCT_ROADMAP_CN.md#wheel-four-20261212)按用户确认补充 `55eb2c35`，保留原动作权限。接续时分别检查主动委托、等待玩家批准、拒绝、接管与恢复。本次仅同步设计。
@@ -11,6 +15,17 @@
 ## 2026-12-12T18:24:36+08:00 本体交互设计（待合入）
 
 [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)。接入时核验基础交流、结构化指令和操作确认在未安装附属 Mod 时可用。保留已验收的执行链，本次仅更新设计。
+
+### 2026-12-12T17:29:40+08:00 本体设置确认（合入后生效）
+
+按[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)验证三种联机模式、独立角色和手动设置在没有附属 Mod 时可用。保留原定训练及二月节点顺序。
+
+<a id="core-addon-work-20261212"></a>
+
+### 2026-12-12T17:08:29+08:00 本体与附属 Mod 分开交付（合入后生效）
+
+- 在 `1decda7f`（#604）上同步[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)。旧版全功能清单保留作组合体验参考，拟人增强和 LLM 不再阻塞本体。
+- 下一步沿[实验室技术接续](LABORATORY_PREEXPERIMENT_PLAN_CN.md#5-当前技术接续)和现有 Teacher 修复推进原生 21/21，再验 Perfection 100%。独立安装本体时验证非 LLM 设置与恢复，附属 Mod 另验启停和回退。此次仅修订产品计划，未更改训练准入、实现、现场或验收结果。
 
 <a id="kart-native-20261212"></a>
 
@@ -26,17 +41,6 @@
 - 本地后续版将移动障碍检查延伸到落地后的滑行，修正移动顺序、轨道边缘和跨关日志。该版另行测试两局，分别为 10,070 和 27,330，未复现达标，仅留作本地实验。本次提交采用首过版，仍有上述转场日志局限。
 - 本地原件按 `artifacts/runtime-junimo-kart/<运行编号>/` 归档。首过的 `ready-snapshot.json` SHA-256 为 `85b36d5cd7061186a8c87364d0c82beb64c3945c1bc2bb8ccf2f70b146390db8`，`play-result.json` 为 `535180d7c287b9641b7177df6c4046d02d9f4c550ee73c3d41c9b1f46d29df2f`，`summary.json` 为 `ec14f9a268ed6c5cf910d22fcea2f47a45fa29743d44d1569e13a75edf6968ba`。
 - 定向测试 34/34。Core 全量 5,491 通过、20 失败，主线对照 5,472 通过、20 失败，失败用例名称一致。未验证固定成功率。维持 EVD-307 的默认 `timed_equivalent` 和玩家指令范围，本次不扩大训练准入或高层动作登记。后续如需衡量稳定性，按独立局次保留所有失败和成功。
-
-## 2026-12-12T17:29:40+08:00 本体设置确认（合入后生效）
-
-按[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)验证三种联机模式、独立角色和手动设置在没有附属 Mod 时可用。保留原定训练及二月节点顺序。
-
-<a id="core-addon-work-20261212"></a>
-
-## 2026-12-12T17:08:29+08:00 本体与附属 Mod 分开交付（合入后生效）
-
-- 在 `1decda7f`（#604）上同步[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)。旧版全功能清单保留作组合体验参考，拟人增强和 LLM 不再阻塞本体。
-- 下一步沿[实验室技术接续](LABORATORY_PREEXPERIMENT_PLAN_CN.md#5-当前技术接续)和现有 Teacher 修复推进原生 21/21，再验 Perfection 100%。独立安装本体时验证非 LLM 设置与恢复，附属 Mod 另验启停和回退。此次仅修订产品计划，未更改训练准入、实现、现场或验收结果。
 
 <a id="lab-plan-audit-sync-20261205"></a>
 
