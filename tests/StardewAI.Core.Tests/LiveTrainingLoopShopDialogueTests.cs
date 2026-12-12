@@ -6,6 +6,35 @@ namespace StardewAI.Core.Tests;
 public sealed class LiveTrainingLoopShopDialogueTests
 {
     [Theory]
+    [InlineData("executor.buy_shop_item")]
+    [InlineData("executor.sell_shop_item")]
+    public void LastAttemptCannotSplitATransactionFromItsOwnCleanup(string option)
+    {
+        var transaction = new JsonObject { ["option_id"] = option, ["status"] = "pending" };
+        var close = new JsonObject { ["option_id"] = "executor.close_menu", ["status"] = "pending" };
+        QueueReplanFilter.StampSelectedQueueIdentity(transaction, "selected", 1);
+        QueueReplanFilter.StampSelectedQueueIdentity(close, "selected", 1);
+
+        // At the item cap a rebuild starts at the first primitive of the unfinished
+        // candidate. Leave both primitives for that rebuild instead of paying twice.
+        Assert.False(QueueReplanFilter.CompletesSelectedQueueCandidate("applied", null, "selected", "selected"));
+        Assert.True(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 12 - 11));
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 12));
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 2));
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, null, 1));
+        QueueReplanFilter.StampSelectedQueueIdentity(close, "other", 1);
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 1));
+        QueueReplanFilter.StampSelectedQueueIdentity(close, "selected", 2);
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 1));
+        QueueReplanFilter.StampSelectedQueueIdentity(close, "selected", 1);
+        close["status"] = "blocked";
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 1));
+        close["status"] = "pending";
+        transaction["option_id"] = "executor.wait_ticks";
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(transaction, close, 1));
+    }
+
+    [Theory]
     [InlineData("exact", true)]
     [InlineData("different_candidate", false)]
     [InlineData("different_index", false)]

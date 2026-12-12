@@ -2076,6 +2076,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     selectedQueueResumeIndex);
             }
             WritePlanExecutionEpisode(options, iteration, snapshotPath, modelPlanPath, queuePath, queue, execution, realAppend, lastStateHash, lastQueueId);
+            if (execution["selected_shop_transaction_budget_insufficient"]?.GetValue<bool>() == true)
+            {
+                stopReason = "selected_shop_transaction_requires_two_attempts";
+                AppendProgress(options, "stopped", iteration, lastStateHash, lastQueueId, stopReason);
+                break;
+            }
             if (routeOscillation.Detected)
             {
                 stopReason =

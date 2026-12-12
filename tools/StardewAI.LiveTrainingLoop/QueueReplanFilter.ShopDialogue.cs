@@ -4,20 +4,30 @@ namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
+    private static bool SameSelectedShopCandidate(JsonObject first, JsonObject next)
+    {
+        var index = ReadAcceptedCandidateIndex(first);
+        var id = EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(first);
+        return index >= 0 && index == ReadAcceptedCandidateIndex(next) &&
+            !string.IsNullOrWhiteSpace(id) && id == EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(next);
+    }
+
+    public static bool WouldSplitShopTransaction(JsonObject transaction, JsonObject? next, int remainingAttempts) =>
+        remainingAttempts == 1 && next is not null &&
+        ReadString(transaction, "option_id") is "executor.buy_shop_item" or "executor.sell_shop_item" &&
+        ReadString(next, "option_id") == "executor.close_menu" &&
+        ReadString(next, "status") == "pending" && SameSelectedShopCandidate(transaction, next);
+
     public static bool CanContinuePlannedShopResponse(
         JsonObject interaction, JsonObject response, JsonObject freshSnapshot)
     {
-        var index = ReadAcceptedCandidateIndex(interaction);
-        var candidate = EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(interaction);
         var shop = ReadParameter(response, "expected_shop_id");
         var question = ReadParameter(response, "expected_dialogue_key");
         var answer = ReadParameter(response, "dialogue_response_key");
         var location = ReadParameter(response, "continuation.target_location");
         if (ReadString(interaction, "option_id") != "executor.interact" ||
             ReadString(response, "option_id") != "executor.choose_dialogue_response" ||
-            ReadString(response, "status") != "pending" || index < 0 ||
-            index != ReadAcceptedCandidateIndex(response) || string.IsNullOrWhiteSpace(candidate) ||
-            candidate != EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(response) ||
+            ReadString(response, "status") != "pending" || !SameSelectedShopCandidate(interaction, response) ||
             string.IsNullOrWhiteSpace(shop) || string.IsNullOrWhiteSpace(question) ||
             string.IsNullOrWhiteSpace(answer) || string.IsNullOrWhiteSpace(location) ||
             ReadParameter(response, "continuation.option_id") is not ("economy.buy_supplies" or "economy.sell_items") ||

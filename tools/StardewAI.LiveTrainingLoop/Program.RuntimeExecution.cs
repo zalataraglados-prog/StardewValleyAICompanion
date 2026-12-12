@@ -107,6 +107,7 @@ static partial class Program
         JsonObject finalAfterSnapshot = beforeSnapshot;
         var originalQueueId = queueId;
         var attemptedCount = 0;
+        var deferredShopTransaction = false;
         var dispatchGateReplanCount = 0;
         var attemptedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
         var activeObjectiveContinuation = objectiveContinuation is null
@@ -316,6 +317,25 @@ static partial class Program
             if (string.IsNullOrWhiteSpace(itemQueueId))
             {
                 itemQueueId = queueId;
+            }
+            // The daily lease resumes at a candidate, not a primitive. Do not pay now
+            // and then reconstruct the purchase just to reach its pending menu close.
+            if (useDailyPlan && QueueReplanFilter.WouldSplitShopTransaction(
+                    item, itemIndex + 1 < queueItems.Length ? queueItems[itemIndex + 1] : null,
+                    options.MaxQueueItemAttempts - attemptedCount))
+            {
+                if (attemptedCount > 0)
+                    deferredShopTransaction = true;
+                else
+                {
+                    finalExecution = DispatchRejectedExecution(
+                        item, new JsonObject { ["ready"] = false }, itemQueueId, currentStateHash,
+                        "selected_shop_transaction_requires_two_attempts");
+                    finalExecution["selected_shop_transaction_budget_insufficient"] = true;
+                    effectiveDecisionArtifacts.Stamp(finalExecution);
+                    stepResults.Add(finalExecution.DeepClone());
+                }
+                break;
             }
             JsonObject? dispatchReadiness = null;
             if (await ReadDispatchRecoveryOverrideAsync(http, options, queue, item,
@@ -890,6 +910,8 @@ static partial class Program
         aggregate["executed_item_count"] = attemptedCount;
         aggregate["dispatch_gate_replan_count"] = dispatchGateReplanCount;
         aggregate["max_queue_item_attempts"] = options.MaxQueueItemAttempts;
+        if (deferredShopTransaction)
+            aggregate["selected_shop_transaction_deferred_for_cleanup_budget"] = true;
         aggregate["step_results"] = stepResults;
         aggregate["after_snapshot_path"] = aggregateAfterPath;
         aggregate["execution_path"] = aggregateExecutionPath;
