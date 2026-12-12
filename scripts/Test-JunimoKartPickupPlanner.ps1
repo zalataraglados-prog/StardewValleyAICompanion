@@ -93,4 +93,14 @@ if ($cases.fruit.Fruit -ne 1 -or $cases.fruit.Gain -ne 1000 -or
     $cases['high-coin'].Gain -ne 30 -or $cases['edge-after'].Landing -lt 252) {
     throw 'Pickup projection or far-rail landing mismatch.'
 }
+# At X=152 the oncoming bubble at X=160 would hit the cart on the next tick.
+$f = New-KartFixture 6 9
+$bubble = [StardewValley.Minigames.MineCart+Bubble]::new(180,12)
+$bubble.position = [Microsoft.Xna.Framework.Vector2]::new(165,136)
+$f.entities.Add($bubble)
+$cases['bubble-exit'] = Get-KartDecision $f
+$exit = $cases['bubble-exit']
+if (!$exit.Jump -or $exit.Fallback -or $exit.Landing -lt 168 -or $exit.Runway -lt 32) {
+    throw "Unsafe landing before moving bubble: $($exit.Landing)"
+}
 $cases | ConvertTo-Json -Depth 4

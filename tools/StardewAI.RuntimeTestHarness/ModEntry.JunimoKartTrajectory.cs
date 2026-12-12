@@ -168,6 +168,9 @@ public sealed partial class ModEntry
                     game,
                     observedLandingX,
                     landingTrack.GetYAtPoint(observedLandingX));
+                var next = new JunimoKartLaunch(observedLandingX, y, landingSpeedMultiplier, start.Tick + tick);
+                if (hazards.Bubbles.Count + hazards.Wisps.Count + hazards.Boulders.Count > 0)
+                    forwardRunway = LimitRunwayAtKartContact(game, player.velocity.X, hazards, next, forwardRunway);
                 var tileCenter = landingTrack.position.X + game.tileSize / 2f;
                 var centerMargin = Math.Max(
                     0f,
@@ -185,7 +188,7 @@ public sealed partial class ModEntry
                     safetyScore,
                     pickups,
                     0,
-                    new JunimoKartLaunch(observedLandingX, y, landingSpeedMultiplier, start.Tick + tick));
+                    next);
                 return true;
             }
 
@@ -301,6 +304,23 @@ public sealed partial class ModEntry
             return target;
         }
         return current + Math.Sign(target - current) * maximumDelta;
+    }
+
+    // Rail length alone misses hazards that close on the cart immediately
+    // after landing. Keep the original runway ranking beyond the reaction window.
+    private static float LimitRunwayAtKartContact(MineCart game, float speed,
+        JunimoKartHazards hazards, JunimoKartLaunch landing, float runway)
+    {
+        var state = landing;
+        var theme = (int)MineCartThemeField.GetValue(game)!;
+        for (var i = 0; i < 12 && state.X - landing.X < runway; i++)
+        {
+            var safeDistance = state.X - landing.X;
+            if (!TryRollKart(game, speed, theme, ref state) ||
+                hazards.Intersects(game, state.Tick, state.X, state.Y))
+                return safeDistance;
+        }
+        return runway;
     }
 
     private static float MeasureJunimoKartForwardRunway(

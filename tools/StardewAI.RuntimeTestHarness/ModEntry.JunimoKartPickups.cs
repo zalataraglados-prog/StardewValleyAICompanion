@@ -45,24 +45,31 @@ public sealed partial class ModEntry
     {
         var samples = new List<KartCoastSample>();
         var route = new JunimoKartPickupRoute();
-        var (x, y, multiplier, _) = start;
+        var state = start;
         var theme = (int)MineCartThemeField.GetValue(game)!;
         for (var tick = 1; tick <= 240; tick++)
         {
-            if (!TryFindJunimoKartLandingTrack(game, x, y, out var rail) &&
-                !TryFindJunimoKartLandingTrack(game, x, y + 2f, out rail))
+            if (!TryRollKart(game, speed, theme, ref state) ||
+                hazards.Intersects(game, state.Tick, state.X, state.Y))
                 break;
-            y = rail.GetYAtPoint(x);
-            multiplier = AdvanceJunimoKartGroundedSpeedMultiplier(multiplier, rail.trackType, theme, 1f / 60f);
-            x += (1f / 60f) * speed * multiplier;
-            if (hazards.Intersects(game, tick, x, y))
-                break;
-            SampleKartPickups(items, ref route, x, y);
-            samples.Add(new KartCoastSample(x, route.Value(collected)));
-            if (x - start.X >= 320f || route.Coins + route.Fruits == items.Length)
+            SampleKartPickups(items, ref route, state.X, state.Y);
+            samples.Add(new KartCoastSample(state.X, route.Value(collected)));
+            if (state.X - start.X >= 320f || route.Coins + route.Fruits == items.Length)
                 break;
         }
         return samples;
+    }
+
+    private static bool TryRollKart(MineCart game, float speed, int theme, ref JunimoKartLaunch state)
+    {
+        var (x, y, multiplier, tick) = state;
+        if (!TryFindJunimoKartLandingTrack(game, x, y, out var rail) &&
+            !TryFindJunimoKartLandingTrack(game, x, y + 2f, out rail))
+            return false;
+        y = rail.GetYAtPoint(x);
+        multiplier = AdvanceJunimoKartGroundedSpeedMultiplier(multiplier, rail.trackType, theme, 1f / 60f);
+        state = new JunimoKartLaunch(x + (1f / 60f) * speed * multiplier, y, multiplier, tick + 1);
+        return true;
     }
 
     private static int CoastValueAt(List<KartCoastSample> samples, float x)
