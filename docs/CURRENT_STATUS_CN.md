@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-12T18:24:36+08:00 本体交互设计（待合入）。** [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)，界面尚未实现。
+
 > **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)已在隔离环境取得 57,200 分及 50,000 任务回执。按玩家指令能力单独记录，AI 默认策略和训练准入保持。
 
 > **2026-12-12T17:29:40+08:00 范围确认（合入后生效）。** 联机基础能力、手动档位和行为设置归本体。详见[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)，不表示实现已验收。

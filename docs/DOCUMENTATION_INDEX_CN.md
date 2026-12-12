@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-12T18:24:36+08:00 交互设计（待合入）。** [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)，细化本体与附属 Mod 的入口归属。
+
 - **2026-12-12T17:54:18+08:00 祝尼魔赛车。** [原生赛车实跑](CURRENT_WORK_CN.md#kart-native-20261212)补齐 EVD-239 尚缺的五万分自然提交实测，保留旧失败样本和 EVD-307 的默认策略。
 
 - **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
