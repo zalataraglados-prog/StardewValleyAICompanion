@@ -61,10 +61,10 @@ namespace StardewAI.Core.Training
                 this.sourceTime = sourceTime;
             }
 
-            internal int RemainingWaitTicks(PolicyEventCandidatePrediction candidate)
+            internal int RemainingWaitTicks(PolicyEventCandidatePrediction candidate, int? departAt = null)
             {
                 var original = candidate.ScheduledWaitCost ?? 0;
-                var opens = candidate.ScheduledStartTime ?? candidate.NextOpenTime ?? candidate.EffectiveOpenTime;
+                var opens = departAt ?? candidate.ScheduledStartTime ?? candidate.NextOpenTime ?? candidate.EffectiveOpenTime;
                 if (candidate.TimelineStatus != "deferred" || !opens.HasValue || !ValidClock(opens.Value))
                     return original;
                 var start = GameClockBudgetPolicy.AddClockMinutes(sourceTime, elapsedMinutes);
@@ -74,7 +74,8 @@ namespace StardewAI.Core.Training
                     GameClockBudgetPolicy.RealMillisecondsPerGameMinute / 1000);
             }
 
-            internal string? BlockReason(PolicyEventCandidatePrediction candidate, int minutes, bool rollingWait)
+            internal string? BlockReason(PolicyEventCandidatePrediction candidate, int minutes, bool rollingWait,
+                int? departAt = null)
             {
                 var start = GameClockBudgetPolicy.AddClockMinutes(sourceTime, elapsedMinutes);
                 var finish = GameClockBudgetPolicy.AddClockMinutes(start, minutes);
@@ -86,7 +87,7 @@ namespace StardewAI.Core.Training
                     return "aggregate_calendar_window_invalid";
                 // A bounded wait observes a new source; it does not execute the deferred interaction.
                 if (rollingWait) return null;
-                if (opens.HasValue && start < opens.Value)
+                if (opens.HasValue && start < (departAt ?? opens.Value))
                     return "aggregate_calendar_window_not_open";
                 return candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value
                     ? "aggregate_calendar_window_missed" : null;

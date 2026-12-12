@@ -278,6 +278,16 @@ namespace StardewAI.Core.OptionRegistry
             var nextOpenTime = LaterTime(route.NextOpenTime, gate.NextOpenTime);
             var effectiveOpenTime = LaterTime(route.EffectiveOpenTime, gate.OpenTime);
             var closeTime = EarlierTime(route.ClosesAt, gate.CloseTime);
+            // Keep the terminal's actual opening time. Only an independently
+            // passable intermediate warp can overlap travel with that wait.
+            var openApproach = objectivePrefix is "sale" or "purchase" or "crab_pot_supply" &&
+                routePlan!.Path.Length > 1 && route.Kind == "route_connector_tile" &&
+                route.AllowedNow == true && route.AllowedToday == true && route.Available &&
+                route.GateReasons.Length == 0 && routeReasons.Length == 0 &&
+                gate.AllowedToday && !gate.AllowedNow && gate.GateReasons is ["shop_entrance_not_open_yet"] &&
+                ReadParameter(route.Parameters, "connector_kind") == "warp" &&
+                ReadParameter(route.Parameters, "route.connector_resolved") == "true" &&
+                !string.Equals(routePlan.Path[0].TargetLocation, targetLocation, StringComparison.OrdinalIgnoreCase);
             var serviceWaitCost = WaitCostTicks(
                 ReadStateFieldInt(snapshot, "time", "time"),
                 nextOpenTime ?? effectiveOpenTime,
@@ -328,6 +338,9 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = routeReasons,
                 Parameters = route.Parameters
                     .Concat(continuation)
+                    .Concat(openApproach
+                        ? new[] { Parameter("shop_route.intermediate_warp_open", "true") }
+                        : Array.Empty<SmallModelActionParameter>())
                     .Concat(new[]
                     {
                         Parameter(

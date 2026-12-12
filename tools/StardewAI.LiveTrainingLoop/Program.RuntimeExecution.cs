@@ -330,7 +330,9 @@ static partial class Program
                 {
                     finalExecution = DispatchRejectedExecution(
                         item, new JsonObject { ["ready"] = false }, itemQueueId, currentStateHash,
-                        "selected_shop_transaction_requires_two_attempts");
+                        QueueReplanFilter.IsFirstUseSupply(queueItems[itemIndex + 1])
+                            ? "selected_shop_transaction_requires_three_attempts"
+                            : "selected_shop_transaction_requires_two_attempts");
                     finalExecution["selected_shop_transaction_budget_insufficient"] = true;
                     effectiveDecisionArtifacts.Stamp(finalExecution);
                     stepResults.Add(finalExecution.DeepClone());
@@ -589,6 +591,26 @@ static partial class Program
                 objectiveContinuationKind = ReadString(
                     activeObjectiveContinuation,
                     "kind");
+            }
+
+            if (itemIndex + 1 < queueItems.Length && QueueReplanFilter.IsFirstUseSupply(queueItems[itemIndex + 1]) &&
+                (!afterSnapshot.Fresh || !completedContinuationThisStep ||
+                 !QueueReplanFilter.CanContinueFirstUse(item, queueItems[itemIndex + 1], execution, currentBeforeSnapshot)))
+            {
+                // Only drop the dependent line. Keep the native close and any
+                // subsequent candidate boundaries; never retry an already paid order.
+                execution["shop_visit_supply_skipped"] = "first_use_not_confirmed_after_purchase";
+                queueItems = queueItems.Where((_, index) => index != itemIndex + 1).ToArray();
+            }
+            else if (useDailyPlan && completedContinuationThisStep && afterSnapshot.Fresh &&
+                seedPrefix is null && !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue &&
+                !options.UseOwnedSupportingQueueBoundary && options.MaxQueueItemAttempts - attemptedCount >= 2 &&
+                itemIndex + 3 < queueItems.Length && QueueReplanFilter.CanShareCounter(
+                    item, queueItems[itemIndex + 1], queueItems[itemIndex + 2], queueItems[itemIndex + 3],
+                    execution, currentBeforeSnapshot))
+            {
+                execution["shop_visit_retained_for_next_order"] = true;
+                queueItems = queueItems.Where((_, index) => index != itemIndex + 1).ToArray();
             }
 
             var rebindMovedNpc = useDailyPlan && options.ContinueGlobalDailyPlanAfterCropTeacherRun &&

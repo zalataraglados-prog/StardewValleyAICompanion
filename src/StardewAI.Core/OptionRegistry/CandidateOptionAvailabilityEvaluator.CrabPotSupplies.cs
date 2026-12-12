@@ -61,12 +61,34 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (!TrySelectCrabPotInfrastructureNeed(snapshot, out var need))
             return Array.Empty<EventCandidate>();
 
-        return CrabPotSupplyPurchaseCandidates(
+        var purchases = CrabPotSupplyPurchaseCandidates(
             snapshot,
             CrabPotQualifiedItemId,
             maximumUnitPrice: 1500,
             supplyKind: "crab_pot",
             targetSpecies: need.TargetSpecies);
+        // The network cannot report an unbaited pot until *after* placement.
+        // Infer its first use from the native projection, never from stock alone.
+        if (ActiveShopMenuOpen(snapshot) && NeedsInitialCrabPotBait(snapshot))
+        {
+            var bait = CrabPotSupplyPurchaseCandidates(
+                snapshot, BaitQualifiedItemId, 5, "bait", need.TargetSpecies);
+            BindSameVisitSupply(snapshot, purchases, bait);
+        }
+        return purchases;
+    }
+
+    private static bool NeedsInitialCrabPotBait(SnapshotEnvelope snapshot)
+    {
+        var placement = ReadStateFieldValue(snapshot, "player", "crab_pot_placement");
+        return ReadableStatus(ReadStateFieldStatus(snapshot, "player", "crab_pot_placement")) &&
+            ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) &&
+            placement is { ValueKind: JsonValueKind.Object } &&
+            NullableReadInt(placement.Value, "inventory_crab_pot_count") == 0 &&
+            ReadBool(placement.Value, "initial_needs_bait") == true &&
+            ReadBool(placement.Value, "owner_has_luremaster") == false &&
+            ReadStateFieldValue(snapshot, "player", "inventory") is { ValueKind: JsonValueKind.Array } &&
+            !HasCrabPotBaitInInventory(snapshot);
     }
 
     private EventCandidate[] CrabPotSupplyPurchaseCandidates(

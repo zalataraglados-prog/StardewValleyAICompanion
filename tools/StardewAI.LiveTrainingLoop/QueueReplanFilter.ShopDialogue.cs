@@ -38,9 +38,10 @@ public static partial class QueueReplanFilter
     }
 
     public static bool WouldSplitShopTransaction(JsonObject transaction, JsonObject? next, int remainingAttempts) =>
-        remainingAttempts == 1 && next is not null &&
+        next is not null &&
         ReadString(transaction, "option_id") is "executor.buy_shop_item" or "executor.sell_shop_item" &&
-        ReadString(next, "option_id") == "executor.close_menu" &&
+        (remainingAttempts == 1 && ReadString(next, "option_id") == "executor.close_menu" ||
+         remainingAttempts < 3 && IsFirstUseSupply(next)) &&
         ReadString(next, "status") == "pending" && SameSelectedShopCandidate(transaction, next);
 
     public static bool CanContinuePlannedShopResponse(

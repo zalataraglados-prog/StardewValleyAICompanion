@@ -111,8 +111,10 @@ public sealed class SelectedQueueDecisionLease
                     .ToArray();
                 if (objectiveContinuations.Length > 1)
                 {
-                    throw new InvalidOperationException(
-                        "selected queue index maps to multiple objective continuations");
+                    if (!QueueReplanFilter.IsBoundShopVisit(group.Select(row => row.Item).ToArray(), matches[0]))
+                        throw new InvalidOperationException(
+                            "selected queue index maps to multiple objective continuations");
+                    objectiveContinuations = [objectiveContinuations[0]];
                 }
                 return new SelectedQueueCandidateLock(
                     group.Key,
@@ -148,6 +150,7 @@ public sealed class SelectedQueueDecisionLease
         // Adapt only selection annotations to the existing readers; this is not an executable queue.
         var items = new JsonArray(plan.Steps.Select(step => (JsonNode)new JsonObject
         {
+            ["option_id"] = step.Kind is "buy_shop_item" or "close_menu" ? "executor." + step.Kind : null,
             ["normalized_command"] = new JsonObject
             {
                 ["parameters"] = new JsonArray(step.Parameters.Select(parameter => (JsonNode)new JsonObject

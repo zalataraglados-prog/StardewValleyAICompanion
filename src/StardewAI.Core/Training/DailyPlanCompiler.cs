@@ -77,6 +77,7 @@ namespace StardewAI.Core.Training
             var reservedInventorySlotQuantities = new Dictionary<int, int>();
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reservedDecisionGroups = new HashSet<string>(StringComparer.Ordinal);
+            var departures = new HashSet<(string, int, int, string, int, int, string)>();
             var orderedCandidates = OrderedCandidates(candidates).ToArray();
             var pendingRequired = new HashSet<string>(requiredCandidates ?? new HashSet<string>(), StringComparer.Ordinal);
             var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
@@ -95,10 +96,14 @@ namespace StardewAI.Core.Training
                 RequiredOrPrerequisite(row) || row == sharedDeparture ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
             foreach (var candidate in prioritizedCandidates)
             {
-                var waitTicks = calendar?.RemainingWaitTicks(candidate) ?? candidate.ScheduledWaitCost ?? 0;
+                var departAt = calendar is not null && sharedDeparture is null &&
+                    (orderedCandidates.Length == 1 || RequiredOrPrerequisite(candidate) ||
+                     primaryCandidates?.Contains(candidate.CandidateId) == true)
+                    ? ShopDepartureTime(candidate) : null;
+                var waitTicks = calendar?.RemainingWaitTicks(candidate, departAt) ?? candidate.ScheduledWaitCost ?? 0;
                 var rollingDeferred = string.Equals(candidate.TimelineStatus, "deferred", StringComparison.Ordinal) && waitTicks > 0;
                 var waitSteps = rollingDeferred
-                    ? WaitSteps(candidate, waitTicks).Take(1).ToArray()
+                    ? WaitSteps(candidate, waitTicks, departAt).Take(1).ToArray()
                     : WaitSteps(candidate, waitTicks).ToArray();
                 var candidateSteps = rollingDeferred
                     ? Array.Empty<SmallModelPlanStep>()
@@ -107,6 +112,14 @@ namespace StardewAI.Core.Training
                 var candidateMinutes = waitSteps
                     .Concat(candidateSteps)
                     .Sum(step => step.EstimatedMinutes ?? TicksToMinutes(step.WaitTicks ?? candidate.EstimatedTicks));
+                if (candidateSteps.Length == 3 && candidateSteps[1].Kind == "buy_shop_item" &&
+                    candidateSteps[0].Kind == "buy_shop_item" && candidateSteps[2].Kind == "close_menu" &&
+                    (remainingMinutes < candidateMinutes ||
+                     calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred) is not null))
+                {
+                    candidateMinutes -= candidateSteps[1].EstimatedMinutes!.Value;
+                    candidateSteps = new[] { candidateSteps[0], candidateSteps[2] };
+                }
                 if (rollingHorizonReplanBarrierAccepted)
                 {
                     audit.Add(CandidateAudit(
@@ -149,6 +162,15 @@ namespace StardewAI.Core.Training
                         remainingMinutes,
                         remainingEnergy,
                         remainingEnergy));
+                    continue;
+                }
+
+                var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                if (departure.HasValue && departures.Contains(departure.Value) &&
+                    !RequiredOrPrerequisite(candidate) && primaryScheduled)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", new[] { "shared_departure_recheck_after_arrival" },
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
 
@@ -227,7 +249,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred);
+                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred, departAt);
                 if (calendarBlock is not null)
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", new[] { calendarBlock }, candidateMinutes,
@@ -250,7 +272,13 @@ namespace StardewAI.Core.Training
                         nextRemainingEnergy))
                     .Select(step => calendar?.Annotate(step, candidateMinutes) ?? step)
                     .ToArray();
+                if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
+                    candidate.OptionId == "economy.buy_supplies" &&
+                    (pendingRequired.Contains(candidate.CandidateId) ||
+                     primaryCandidates?.Count == 1 && primaryCandidates.Contains(candidate.CandidateId)))
+                    buy.Parameters = buy.Parameters.Append(Parameter("visit.explicit_order", "true")).ToArray();
                 steps.AddRange(acceptedSteps);
+                if (departure.HasValue) departures.Add(departure.Value);
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
@@ -280,7 +308,7 @@ namespace StardewAI.Core.Training
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
-                        candidate == sharedDeparture ||
+                        candidate == sharedDeparture || departAt.HasValue ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&
                             !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||
@@ -782,14 +810,15 @@ namespace StardewAI.Core.Training
             }
         }
 
-        private static IEnumerable<SmallModelPlanStep> WaitSteps(PolicyEventCandidatePrediction candidate, int? scheduledTicks = null)
+        private static IEnumerable<SmallModelPlanStep> WaitSteps(PolicyEventCandidatePrediction candidate,
+            int? scheduledTicks = null, int? departAt = null)
         {
             var remaining = scheduledTicks ?? candidate.ScheduledWaitCost ?? 0;
             var index = 0;
             while (remaining > 0)
             {
                 var ticks = Math.Min(MaxWaitTicksPerStep, remaining);
-                var routeWaitUntilTime = BoundedRouteWaitUntilTime(candidate);
+                var routeWaitUntilTime = departAt ?? BoundedRouteWaitUntilTime(candidate);
                 var waitMaxSlices = routeWaitUntilTime.HasValue ? 3 : 1;
                 yield return new SmallModelPlanStep
                 {

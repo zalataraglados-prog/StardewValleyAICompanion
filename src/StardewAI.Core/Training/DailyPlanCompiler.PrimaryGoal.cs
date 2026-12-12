@@ -34,6 +34,45 @@ public sealed partial class DailyPlanCompiler
             new JointCalendarBudget(currentTime), required, primary);
     }
 
+    // Several independent goals may be projected onto the same physical exit.
+    // Reserve it only after admission. The arrival is not proof of any other goal.
+    private static (string, int, int, string, int, int, string)? ResolvedDeparture(
+        PolicyEventCandidatePrediction row)
+    {
+        if (row.Kind != "route_connector_tile" || string.IsNullOrWhiteSpace(row.LocationId) ||
+            row.TileX is not int x || row.TileY is not int y ||
+            CandidateParameter(row, "route.connector_resolved") != "true" ||
+            CandidateInt(row, "expected_arrival_tile_x") is not int toX ||
+            CandidateInt(row, "expected_arrival_tile_y") is not int toY)
+            return null;
+        var to = CandidateParameter(row, "expected_target_location");
+        var kind = CandidateParameter(row, "connector_kind");
+        return !string.IsNullOrWhiteSpace(to) && !string.IsNullOrWhiteSpace(kind)
+            ? (row.LocationId, x, y, to, toX, toY, kind) : null;
+    }
+
+    private static int? ShopDepartureTime(PolicyEventCandidatePrediction row)
+    {
+        if (row is not { TimelineStatus: "deferred", AllowedToday: true, AllowedNow: false,
+                Available: true, BlockReasons.Length: 0, GateReasons: ["shop_entrance_not_open_yet"],
+                NextOpenTime: int opens, ClosesAt: int closes } ||
+            row.ScheduledStartTime != opens || opens < 600 || opens % 100 >= 60 || closes <= opens ||
+            row.OptionId is not ("economy.sell_items" or "economy.buy_supplies") && !CrabPotSupplyIdentity.Matches(row) ||
+            CandidateParameter(row, "shop_route.intermediate_warp_open") != "true" ||
+            CandidateParameter(row, "continuation.option_id") != row.OptionId ||
+            CandidateParameter(row, "continuation.shop_id") != row.ShopId || string.IsNullOrEmpty(row.ShopId) ||
+            ResolvedDeparture(row) is not (_, _, _, var next, _, _, "warp") ||
+            string.IsNullOrWhiteSpace(CandidateParameter(row, "continuation.target_location")) ||
+            next == CandidateParameter(row, "continuation.target_location") ||
+            CandidateInt(row, "estimated_minutes") is not int travel || travel <= 0 ||
+            travel > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
+            return null;
+        // Only count the measured first leg. Rebind on arrival; never assume
+        // the next map, the actual door or the counter can already be used.
+        var lead = GameClockBudgetPolicy.ClockMinutesBetween(600, opens) - travel;
+        return GameClockBudgetPolicy.AddClockMinutes(600, Math.Max(0, lead / 10 * 10));
+    }
+
     // Only the ready mailbox trip owns this action. Its first hop must already
     // be on the primary route; a closed shop is never promoted to ready.
     private static PolicyEventCandidatePrediction? SharedDepartureBeforeOpening(

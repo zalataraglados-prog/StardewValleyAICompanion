@@ -15,18 +15,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     private EventCandidate[] CrabPotLifecycleCandidates(SnapshotEnvelope snapshot)
     {
         var blocked = new List<EventCandidate>();
-        foreach (var stage in new[]
-        {
-            CrabPotReadyCollectCandidates(snapshot),
-            CrabPotBaitCandidates(snapshot),
-            CrabPotBaitSupplyCandidates(snapshot),
-            CrabPotRemoteServiceCandidates(snapshot),
-            CrabPotPlacementCandidates(snapshot),
-            CrabPotRemotePlacementRouteCandidates(snapshot),
-            CrabPotCraftingCandidates(snapshot),
-            CrabPotInfrastructureSupplyCandidates(snapshot),
-            CrabPotSettlementCandidates(snapshot)
-        })
+        foreach (var stage in CrabPotStages(snapshot))
         {
             var available = stage.Where(candidate => candidate.Available)
                 .ToArray();
@@ -35,6 +24,21 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             blocked.AddRange(stage);
         }
         return blocked.ToArray();
+    }
+
+    // A ready local action dominates later route searches. Materialize only
+    // the first usable stage, keeping all diagnostics when every stage fails.
+    private IEnumerable<EventCandidate[]> CrabPotStages(SnapshotEnvelope snapshot)
+    {
+        yield return CrabPotReadyCollectCandidates(snapshot);
+        yield return CrabPotBaitCandidates(snapshot);
+        yield return CrabPotBaitSupplyCandidates(snapshot);
+        yield return CrabPotRemoteServiceCandidates(snapshot);
+        yield return CrabPotPlacementCandidates(snapshot);
+        yield return CrabPotRemotePlacementRouteCandidates(snapshot);
+        yield return CrabPotCraftingCandidates(snapshot);
+        yield return CrabPotInfrastructureSupplyCandidates(snapshot);
+        yield return CrabPotSettlementCandidates(snapshot);
     }
 
     private EventCandidate[] CrabPotReadyCollectCandidates(SnapshotEnvelope snapshot)

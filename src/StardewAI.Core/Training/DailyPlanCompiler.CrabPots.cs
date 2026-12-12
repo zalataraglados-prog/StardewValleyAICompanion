@@ -13,7 +13,8 @@ public sealed partial class DailyPlanCompiler
         candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
         (candidate.Kind == "place_crab_pot" ||
          candidate.Kind == "route_connector_tile" &&
-         CandidateParameter(candidate, "continuation.crab_pot_route_purpose") == "place_for_missing_species");
+         CandidateParameter(candidate, "continuation.crab_pot_route_purpose") is
+             "place_for_missing_species" or "service_existing_crab_pot");
 
     private static IEnumerable<SmallModelPlanStep> CollectCrabPotSteps(PolicyEventCandidatePrediction candidate)
     {

@@ -19,10 +19,18 @@ public static partial class QueueReplanFilter
     public static void RecordVerifiedPurchase(JsonObject completed, JsonObject execution)
     {
         var item = ReadString(completed, "qualified_item_id");
-        if (item.Length == 0 || ReadString(completed, "kind") != "economy_purchase" ||
-            ReadString(execution, "option_id") != "executor.buy_shop_item" ||
-            !IsTrainingVerifiedExecution(execution) || execution["changed_facts"] is not JsonArray facts)
+        if (ReadString(completed, "kind") != "economy_purchase")
             return;
+        var (paid, gained) = VerifiedPurchaseDelta(item, execution);
+        if (paid > 0 && gained > 0)
+            completed["verified_purchase"] = new JsonObject { ["paid"] = paid, ["gained"] = gained };
+    }
+
+    private static (long Paid, long Gained) VerifiedPurchaseDelta(string item, JsonObject execution)
+    {
+        if (item.Length == 0 || ReadString(execution, "option_id") != "executor.buy_shop_item" ||
+            !IsTrainingVerifiedExecution(execution) || execution["changed_facts"] is not JsonArray facts)
+            return (0, 0);
 
         long Delta(string path)
         {
@@ -31,10 +39,7 @@ public static partial class QueueReplanFilter
                 int.TryParse(rows[0]["after"]?.ToString(), out var after) && before >= 0 && after >= 0
                 ? (long)after - before : 0;
         }
-        var paid = -Delta("player.money");
-        var gained = Delta("player.inventory." + item + ".count");
-        if (paid > 0 && gained > 0)
-            completed["verified_purchase"] = new JsonObject { ["paid"] = paid, ["gained"] = gained };
+        return (-Delta("player.money"), Delta("player.inventory." + item + ".count"));
     }
 
     // A quote proves availability, not a reason to buy. Explicit orders, owned

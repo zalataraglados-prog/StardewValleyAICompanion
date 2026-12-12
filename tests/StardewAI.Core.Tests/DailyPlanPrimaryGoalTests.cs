@@ -134,14 +134,61 @@ public sealed class DailyPlanPrimaryGoalTests
         Assert.Equal(["shop"], Accepted(plan));
     }
 
+    [Theory]
+    [InlineData("purchase", 800, "wait_ticks", "820")]
+    [InlineData("purchase", 820, "traverse_connector", null)]
+    [InlineData("sale", 840, "traverse_connector", null)]
+    [InlineData("closed_door", 840, "wait_ticks", "900")]
+    [InlineData("gate_unknown", 840, "wait_ticks", "900")]
+    [InlineData("last_hop", 840, "wait_ticks", "900")]
+    [InlineData("other_gate", 840, "wait_ticks", "900")]
+    public void OnlyProvenPublicTravelCanOverlapAStoreWait(string scenario, int time, string action, string? until)
+    {
+        var (shop, _) = MorningRoutes();
+        shop.OptionId = scenario == "sale" ? "economy.sell_items" : "economy.buy_supplies";
+        shop.Parameters.Single(p => p.Name == "continuation.option_id").Value = shop.OptionId;
+        shop.Parameters = [..shop.Parameters.Where(p => !p.Name.Contains("crab_pot")),
+            new() { Name = "continuation.shop_id", Value = shop.ShopId },
+            new() { Name = "shop_route.intermediate_warp_open", Value = scenario == "gate_unknown" ? "" : "true" }];
+        shop.ScheduledStartTime = 900;
+        if (scenario == "closed_door") shop.Parameters.Single(p => p.Name == "connector_kind").Value = "locked_door_warp";
+        if (scenario == "last_hop") shop.Parameters.Single(p => p.Name == "expected_target_location").Value = shop.ShopId;
+        if (scenario == "other_gate") shop.GateReasons = ["shop_entrance_not_open_yet", "shop_owner_missing"];
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [shop, Work("other", 2, 5)], "source", time, [], ["shop"], availableMinutes: 90);
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal(action, step.Kind);
+        Assert.Equal(until, step.Parameters.SingleOrDefault(p => p.Name == "route_wait_until_time")?.Value);
+        Assert.False(shop.AllowedNow);
+        Assert.Equal(900, shop.NextOpenTime);
+    }
+
     [Fact]
-    public void PlacementDestinationsDoNotSpendTheSameExitFourTimes()
+    public void IndependentGoalsReserveTheSamePhysicalDepartureOnceWithoutClaimingOtherGoals()
+    {
+        var first = Connector("leave", "mail.process_letter", 1);
+        var other = Connector("other", "economy.ship_items", 2);
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [first, other], "source", 930, [], ["leave"], availableMinutes: 90);
+        Assert.Equal(["leave"], Accepted(plan));
+        Assert.Contains("shared_departure_recheck_after_arrival", plan.CandidateAudit[^1].Reasons);
+        Assert.Equal(55, plan.CandidateAudit[^1].RemainingMinutesAfter);
+        other.Parameters.Single(p => p.Name == "expected_arrival_tile_x").Value = "65";
+        var distinct = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [first, other], "source", 930, [], ["leave"], availableMinutes: 90);
+        Assert.Equal(["leave", "other"], Accepted(distinct));
+    }
+
+    [Theory]
+    [InlineData("place_for_missing_species")]
+    [InlineData("service_existing_crab_pot")]
+    public void PlacementDestinationsDoNotSpendTheSameExitFourTimes(string purpose)
     {
         var routes = new[] { "Beach", "Marsh", "Pond", "Farm" }.Select((target, i) =>
         {
             var row = Connector(target, "fishing.collect_crab_pots", i + 1);
             row.Parameters = [.. row.Parameters,
-                new() { Name = "continuation.crab_pot_route_purpose", Value = "place_for_missing_species" },
+                new() { Name = "continuation.crab_pot_route_purpose", Value = purpose },
                 new() { Name = "continuation.crab_pot_target_location", Value = target }];
             return row;
         }).ToArray();
