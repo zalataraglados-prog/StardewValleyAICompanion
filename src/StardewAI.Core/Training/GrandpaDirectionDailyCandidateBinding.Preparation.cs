@@ -20,7 +20,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         candidate.AllowedNow is null && candidate.AllowedToday is null;
 
     private static bool IsPreparationCandidate(string directionId, PolicyEventCandidatePrediction candidate) =>
-        directionId == "obtain_skull_key" && candidate.Kind == "route_connector_tile" ||
+        directionId == "obtain_skull_key" && candidate.Kind is "route_connector_tile" or "transfer_inventory_item" ||
         directionId == "complete_master_angler" && CrabPotSupplyIdentity.Matches(candidate) ||
         candidate.Kind != "collect_crab_pot" && IsUntimedPotWork(directionId, candidate) ||
         directionId is "earn_money" or "complete_community_center" or "complete_museum_collection" &&
@@ -40,7 +40,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     {
         var optionId = directionId switch
         {
-            "obtain_skull_key" => "mining.reach_depth",
+            "obtain_skull_key" => candidate.OptionId,
             "complete_master_angler" => CrabPotSupplyIdentity.OptionId,
             "earn_money" => "economy.sell_items",
             "complete_museum_collection" => "museum.donate_items",
@@ -54,9 +54,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         if (currentPreparation is null)
         {
             var request = directionId == "obtain_skull_key"
-                ? CandidateOptionAvailabilityEvaluator.SkullKeyIngressRequest(snapshot)
+                ? CandidateOptionAvailabilityEvaluator.SkullKeyIngressRequest(snapshot, commitmentLedger)
                 : new OptionAvailabilityCandidate { OptionId = optionId };
-            if (request is null)
+            if (request is null || request.OptionId != optionId)
                 return false;
             currentPreparation = new CandidateOptionAvailabilityEvaluator()
                 .Evaluate(snapshot, new[] { request }, commitmentLedger: commitmentLedger)

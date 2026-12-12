@@ -80,8 +80,8 @@ namespace StardewAI.Core.Training
                 "goal.combat_progress.obtain_skull_key",
                 "combat_progress",
                 "grandpa.direct.obtain_skull_key",
-                new[] { "mining.obtain_skull_key", "mining.reach_depth" },
-                new[] { "mining_obtain_skull_key_plan_envelope", "route_connector_tile" },
+                new[] { "mining.obtain_skull_key", "mining.reach_depth", "inventory.transfer_item" },
+                new[] { "mining_obtain_skull_key_plan_envelope", "route_connector_tile", "transfer_inventory_item" },
                 "Cannot bind Skull Key candidates because the ordinary-mine floor-120 reward contract is incomplete.",
                 new[] { "player.has_skull_key", "mining.current_mine", "mining.floor_objectives" }),
             CreateDirect(

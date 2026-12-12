@@ -48,7 +48,7 @@ namespace StardewAI.Core.OptionRegistry
                     LocationId = ReadString(currentMine.Value, "location_id"),
                     ExpectedEffect = "golden_scythe=(W)53;rolling_floor_step=" + floorStep.StepKind + ";execution_option_id=" + executionOptionId,
                     EstimatedTicks = -1,
-                    EnergyCost = -1,
+                    EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available ? "available_rolling_horizon_floor_step" : "blocked_current_floor_step",
                     BlockReasons = blocks.Distinct(StringComparer.Ordinal).ToArray(),
                     Parameters = parameters.Concat(new[]

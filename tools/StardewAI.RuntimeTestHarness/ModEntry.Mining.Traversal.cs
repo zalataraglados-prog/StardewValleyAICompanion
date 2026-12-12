@@ -794,7 +794,7 @@ public sealed partial class ModEntry : Mod
         }
         active.PreMoveSettleTicks = 0;
 
-        if (ImmediateMiningThreat(active.MineBefore))
+        if (ImmediateMiningThreat(active.MineBefore) && HasReactiveMineWeapon())
         {
             StopAllMovement();
             active.CombatInterrupted = true;

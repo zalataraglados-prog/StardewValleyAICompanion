@@ -232,7 +232,7 @@ namespace StardewAI.Core.OptionRegistry
                 return candidates.ToArray();
             }
 
-            if (GameClockBudgetPolicy.RecoveryWindowStarted(time))
+            if (GameClockBudgetPolicy.RecoveryWindowStarted(time) || OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot))
             {
                 var homeContext = ReadStateFieldValue(snapshot, "current_location", "home_context");
                 var homeLocation = homeContext.HasValue ? ReadString(homeContext.Value, "home_location_id") : string.Empty;

@@ -32,7 +32,7 @@ public sealed class DailyPlanCompilerRollingDungeonTests
             TileX = 3,
             TileY = 4,
             EstimatedTicks = -1,
-            EnergyCost = -1,
+            EnergyCost = executionOptionId == "executor.mine_stone" ? 2 : -1,
             Parameters = new[]
             {
                 Parameter("execution_option_id", executionOptionId),
@@ -55,7 +55,26 @@ public sealed class DailyPlanCompilerRollingDungeonTests
         Assert.Equal("rolling:test", audit.CandidateId);
         Assert.Equal("accepted", audit.Decision);
         Assert.Equal(10, audit.RemainingEnergyBefore);
-        Assert.Equal(10, audit.RemainingEnergyAfter);
+        Assert.Equal(executionOptionId == "executor.mine_stone" ? 8 : 10, audit.RemainingEnergyAfter);
+    }
+
+    [Theory]
+    [InlineData(-1, 0, "mine_stone_energy_cost_unavailable")]
+    [InlineData(-1, 200, "mine_stone_energy_cost_unavailable")]
+    [InlineData(2, 2, "aggregate_energy_budget_exceeded")]
+    [InlineData(3, 2, "aggregate_energy_budget_exceeded")]
+    public void MiningCannotSpendUnknownOrLastEnergy(int cost, int budget, string reason)
+    {
+        var candidate = new PolicyEventCandidatePrediction
+        {
+            CandidateId = "mining:obtain_skull_key", OptionId = "mining.obtain_skull_key",
+            Kind = "mining_obtain_skull_key_plan_envelope", Available = true,
+            LocationId = "UndergroundMine1", TileX = 13, TileY = 5, EnergyCost = cost,
+            Parameters = new[] { Parameter("execution_option_id", "executor.mine_stone") }
+        };
+        var plan = new DailyPlanCompiler().Compile(new[] { candidate }, "test", energyBudget: budget);
+        Assert.Empty(plan.Steps);
+        Assert.Contains(reason, Assert.Single(plan.CandidateAudit).Reasons);
     }
 
     [Theory]

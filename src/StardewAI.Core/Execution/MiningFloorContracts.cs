@@ -115,6 +115,8 @@ namespace StardewAI.Core.Execution
 
         public int EstimatedToolSwings { get; set; }
 
+        public int EnergyCost { get; set; } = -1;
+
         public bool DeterministicLadderAfterBreak { get; set; }
 
         public string TargetRuntimeIdentity { get; set; } = string.Empty;

@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -16,18 +17,31 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
     // The lobby approach is a preparation step, not an alternative to the
     // floor-120 chest contract. Only resume a mine known to have been entered.
-    internal static OptionAvailabilityCandidate? SkullKeyIngressRequest(SnapshotEnvelope snapshot)
+    internal static OptionAvailabilityCandidate? SkullKeyIngressRequest(SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger = null)
     {
-        foreach (var field in new[] { "has_skull_key", "current_mine_level", "deepest_mine_level", "inventory" })
+        foreach (var field in new[] { "has_skull_key", "current_mine_level", "deepest_mine_level", "inventory", "health", "energy" })
             if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", field)))
                 return null;
         if (ReadStateFieldValue(snapshot, "player", "has_skull_key")?.ValueKind != JsonValueKind.False ||
             ReadStateFieldIntOptional(snapshot, "player", "current_mine_level") != 0 ||
             ReadStateFieldIntOptional(snapshot, "player", "deepest_mine_level") is not > 0 ||
+            ReadStateFieldIntOptional(snapshot, "player", "health") is not > OrdinaryMineReadiness.RevivalHealth ||
+            ReadStateFieldDoubleOptional(snapshot, "player", "energy") is not > OrdinaryMineReadiness.UnchargedSwing ||
             ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory ||
-            !inventory.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&
-                ReadString(item, "runtime_type") == "StardewValley.Tools.Pickaxe" && ReadInt(item, "stack") > 0))
+            !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph))
             return null;
+
+        var players = graph!.InventoryNodes.Where(n => n.InventoryKind == "player_inventory" &&
+            n.ActorUseAuthorized && n.SupplyState == "available").ToArray();
+        if (players.Length != 1) return null;
+        var missing = MissingMineSupplies(inventory, players[0]).ToArray();
+        if (missing.Length > 0)
+        {
+            // Each missing kind is a distinct, not already carried inventory stack.
+            if (players[0].Capacity - players[0].Slots.Length < missing.Length) return null;
+            return MineSupplyRequest(graph, players[0], missing, ledger);
+        }
 
         return new OptionAvailabilityCandidate
         {
@@ -46,7 +60,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (ReadParameter(parameters, SkullKeyIngress) == "true")
         {
             var intent = SkullKeyIngressRequest(snapshot);
-            if (intent is null || IsOrdinaryMineShaft(snapshot) ||
+            if (intent?.OptionId != "mining.reach_depth" || IsOrdinaryMineShaft(snapshot) ||
                 intent.Parameters.Any(p => ReadParameter(parameters, p.Name) != p.Value))
                 return Array.Empty<EventCandidate>();
             var ingress = MiningReachDepthIngressCandidates(snapshot, intent.Parameters);

@@ -452,6 +452,7 @@ namespace StardewAI.Core.Execution
 
             var time = ReadStateFieldInt(snapshot, "time", "time");
             if (!GameClockBudgetPolicy.RecoveryWindowStarted(time) &&
+                !OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) &&
                 !NativeSaveBoundaryRecoveryRequested(action))
             {
                 parameters.Add(Parameter("execution_option_id", "executor.wait_ticks"));

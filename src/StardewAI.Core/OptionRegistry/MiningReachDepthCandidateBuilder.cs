@@ -215,7 +215,7 @@ namespace StardewAI.Core.OptionRegistry
                         ";rolling_floor_step=" + floorStep.StepKind +
                         ";execution_option_id=" + executionOptionId,
                     EstimatedTicks = -1,
-                    EnergyCost = -1,
+                    EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available ? "available_rolling_horizon_floor_step" : "blocked_current_floor_step",
                     BlockReasons = blocks.Distinct(StringComparer.Ordinal).ToArray(),
                     Parameters = new[]
