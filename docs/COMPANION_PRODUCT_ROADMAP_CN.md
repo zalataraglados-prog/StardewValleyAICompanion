@@ -1,8 +1,23 @@
 # StardewAI Companion 产品阶段总路线（Canonical）
 
+<a id="language-experiments-20261213"></a>
+
+## 2026-12-13T05:50:24+08:00 LLM 与语言接入须先试验，再决定形式（合入后生效）
+
+依据 2026-12-13 用户裁定，复核 [#605](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/605) 的[功能归属](#confirmed-core-settings-20261212)、[轮盘设计](#interaction-wheel-20261212)和主线 `d1fd8fbe` 第 9、10 节。此次只修订产品文档，未开展语言试验。
+
+**已定的是归属。** LLM 及其专属配置留在可选附属 Mod。选择使用的玩家自行配置和调试。本体不要求配置 LLM，决策、结构化指令、确认、打断与恢复都能独立运行。[本体四项轮盘](#wheel-four-20261212)的设计和原有权限不变。语言试验不影响二月节点、本体训练或独立交付。
+
+**待定的是用途和接法。** 在有实测依据前，不承诺文字或语音入口、轮盘接法、实时响应、具体模型、接口或功能清单。不能预设语音仅适合闲聊，也不能承诺能可靠安排任务。先不据此安排实现或验收。
+
+**决策依据。** 到评估附属功能时，先在实际游玩中观察回应是否赶得上当时的决策，能否分清玩笑、商量和明确指令。保留可复核的上下文、时序和误判案例，再按证据决定哪些场景值得接入、如何接入或暂不接入。证据不足就保留未定。任何情况下，语言输出都不能替玩家授权、绕过本体校验或直接执行游戏动作。
+
 <a id="interaction-wheel-20261212"></a>
 
 ## 2026-12-12T18:24:36+08:00 交流与玩家指令共用轮盘（交互设计）
+
+<!-- audit_invalidation: scope=附属语言对话和委托必定接入同一轮盘; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=缺少实际游玩中的语言交互试验; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 本体共用轮盘与授权规则保留。下文关于自然语言使用同一入口的描述仅为早期设想。见[试验后再定](#language-experiments-20261213)。
 
 玩家打开同一个轮盘，选择「交流」或「指令」。轮盘由本体提供。只装本体时，玩家仍能使用基础交流和结构化指令。安装拟人增强附属 Mod 后，自然语言对话和委托接入同一轮盘。
 
@@ -90,6 +105,9 @@
 ## 2026-12-12T17:08:29+08:00 本体与拟人增强附属 Mod 分开交付
 
 按 2026-12-12 用户裁定修订，核对主线 `1decda7f`（#604）。合入后生效。本节决定产品归属和发布依赖。下文保留各项能力的设计与验证要求。
+
+<!-- audit_invalidation: scope=两张归属表及其说明把语言能力列作确定交付项; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=所属模块已确定但能力范围未经试验; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 本表及下方逐项归属表只界定功能归属。自然语言委托、协商、语气和声线等列举均不构成交付承诺。见[试验后再定](#language-experiments-20261213)。
 
 | 安装范围 | 交付内容 | 单独验收时看什么 |
 | --- | --- | --- |
@@ -366,6 +384,9 @@ Persona 不能改写已发生事实，也不能覆盖 TransparentBridge 的权�
 
 ## 9. 语气 / 声线 / Voice behavior
 
+<!-- audit_invalidation: scope=第9节预先固化语音规格、映射和接口; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=输出形式和时机尚待实测; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 下文的固化清单和冻结时点失效。表达层不得改写游戏事实或策略标签的限制保留。见[试验后再定](#language-experiments-20261213)。
+
 语气、声音、声线风格属于可关闭的人类化输出层，与策略正确性分离。
 
 本阶段固化：
@@ -380,6 +401,9 @@ Persona 不能改写已发生事实，也不能覆盖 TransparentBridge 的权�
 ---
 
 ## 10. 外挂式 LLM 人类交互层
+
+<!-- audit_invalidation: scope=第10节把语言接入流程及参与清单当作正式规格; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=缺少时延和语境判断证据; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 下方流程图和参与清单仅为历史候选。权限、事实来源和本体独立运行约束继续有效。见[试验后再定](#language-experiments-20261213)。
 
 LLM 用来处理**人与 Companion 的交互**，不是用来直接操纵游戏原语。
 
