@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
 
@@ -320,9 +321,21 @@ public static partial class QueueReplanFilter
 
         if (string.Equals(ReadString(continuation, "kind"), "community_center_money_payment", StringComparison.Ordinal))
         {
-            return CandidateParameterMatchesContinuation(candidate, continuation, "bundle_data_key") &&
-                CandidateParameterMatchesContinuation(candidate, continuation, "bundle_id") &&
-                CandidateParameterMatchesContinuation(candidate, continuation, "price");
+            if (!CandidateParameterMatchesContinuation(candidate, continuation, "bundle_data_key") ||
+                !CandidateParameterMatchesContinuation(candidate, continuation, "bundle_id"))
+            {
+                return false;
+            }
+
+            if (!string.Equals(ReadString(candidate, "kind"), "route_connector_tile", StringComparison.Ordinal))
+            {
+                return CandidateParameterMatchesContinuation(candidate, continuation, "price");
+            }
+
+            return ReadCandidateParameter(candidate, "continuation.route_kind") == "native_money_payment" &&
+                ReadCandidateParameter(candidate, "continuation.source_id") == "money" &&
+                ReadCandidateParameter(candidate, "continuation.required_money") ==
+                    ReadString(continuation, "price");
         }
 
         if (string.Equals(ReadString(continuation, "kind"), "field_office_survey", StringComparison.Ordinal))
@@ -365,6 +378,13 @@ public static partial class QueueReplanFilter
                 StringComparison.Ordinal))
         {
             var candidateShopId = ReadString(candidate, "shop_id");
+            if (optionId == CrabPotSupplyIdentity.OptionId &&
+                (!CrabPotSupplyIdentity.Matches(
+                    optionId, candidateShopId, ReadString(candidate, "qualified_item_id"),
+                    ReadCandidateParameter(candidate, CrabPotSupplyIdentity.KindParameter)) ||
+                 !CandidateParameterMatchesContinuation(candidate, continuation, "crab_pot_supply_kind") ||
+                 !CandidateParameterMatchesContinuation(candidate, continuation, "quantity")))
+                return false;
             if (string.IsNullOrWhiteSpace(candidateShopId))
             {
                 candidateShopId = ReadCandidateParameter(

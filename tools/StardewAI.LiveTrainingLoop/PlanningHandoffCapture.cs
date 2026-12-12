@@ -138,6 +138,8 @@ public static class PlanningHandoffCapture
         var probe = JsonNode.Parse(probeJson)?.AsObject() ??
             throw new InvalidDataException(
                 "planning_handoff_farm_layout_probe_invalid");
+        var probePath = Path.Combine(outputDirectory, "farm-layout-probe.json");
+        await WriteTextAtomicallyAsync(probePath, probeJson, cancellationToken);
         ValidateSnapshotBoundary(
             probe,
             sourceSaveId,
@@ -156,14 +158,6 @@ public static class PlanningHandoffCapture
             throw new InvalidDataException(
                 $"planning_handoff_farm_dimensions_invalid:{mapWidth}x{mapHeight}");
         }
-
-        var probePath = Path.Combine(
-            outputDirectory,
-            "farm-layout-probe.json");
-        await WriteTextAtomicallyAsync(
-            probePath,
-            probeJson,
-            cancellationToken);
 
         var bindings = new JsonArray();
         var layoutRequests = new List<(

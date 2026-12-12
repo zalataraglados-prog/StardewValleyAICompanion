@@ -24,7 +24,8 @@ static partial class Program
         CropTeacherRunStep? ExecutionStepOverride = null,
         CropTeacherSeedPurchaseRuntime? SeedPurchaseSupport = null,
         CropTeacherSeedTransferRuntime? SeedTransferSupport = null,
-        CropTeacherSeedPlantingRuntime? SeedPlantingSupport = null);
+        CropTeacherSeedPlantingRuntime? SeedPlantingSupport = null,
+        string RequiredToolKind = "");
 
     private static async Task<CropTeacherControlQueueBuildResult>
         BuildCropTeacherControlQueueCoreAsync(
@@ -592,6 +593,9 @@ static partial class Program
             throw new InvalidDataException(
                 "crop_teacher_site_preparation_plan_invalid");
         }
+        if (options.UseManagedCropTeacher && CropTeacherRequiredToolSupply.MissingSiteTool(plan) is { } toolKind)
+            return new(null, planPath, string.Empty, snapshotPath, snapshot, stateHash,
+                "farm_layout", snapshotUrl, false, RequiredToolKind: toolKind);
         var pending = CropTeacherSitePreparationFrontier
             .SelectNextExecutableStep(plan);
         if (pending is null)

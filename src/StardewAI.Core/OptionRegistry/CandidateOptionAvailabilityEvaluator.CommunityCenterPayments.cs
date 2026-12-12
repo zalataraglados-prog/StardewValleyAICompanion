@@ -19,7 +19,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         string currentLocation,
         string routeState,
         bool canReadJunimoText,
-        bool rowCountExact)
+        bool rowCountExact,
+        bool? remoteNote)
     {
         var pending = bundles.EnumerateArray()
             .Where(row => row.ValueKind == JsonValueKind.Object &&
@@ -40,7 +41,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 currentLocation,
                 routeState,
                 canReadJunimoText,
-                rowCountExact);
+                rowCountExact,
+                remoteNote);
         }
 
         var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
@@ -103,7 +105,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         string currentLocation,
         string routeState,
         bool canReadJunimoText,
-        bool rowCountExact)
+        bool rowCountExact,
+        bool? remoteNote)
     {
         var route = FindResolvedRoutePlan(
             snapshot,
@@ -125,6 +128,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 rowCountExact,
                 requireStand: false,
                 standAvailable: true);
+            if (remoteNote == false)
+                reasons.Add("community_center_area_note_locked");
             if (ReadString(payment, "action_status") != "community_center_not_current_location")
                 reasons.Add("community_center_remote_vault_payment_projection_unavailable");
             reasons.AddRange(connector?.BlockReasons ??
@@ -152,7 +157,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 AvailabilityClass = connector is null
                     ? "community_center_vault_payment_route_blocked"
                     : "community_center_vault_payment_rolling_route",
-                AllowedNow = connector?.AllowedNow,
+                AllowedNow = remoteNote == false ? false : connector?.AllowedNow,
                 AllowedToday = connector?.AllowedToday,
                 NextOpenTime = connector?.NextOpenTime,
                 EffectiveOpenTime = connector?.EffectiveOpenTime,

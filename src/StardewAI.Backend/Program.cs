@@ -698,6 +698,12 @@ app.MapPost("/api/v1/training/baseline/predict", (BaselinePredictionRequest requ
 
 app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest request, StateStore store, BaselineFeatureRowTrainer trainer, BaselineOptionRanker ranker, EventCandidateRanker eventCandidateRanker, CandidateOptionAvailabilityEvaluator availabilityEvaluator, PolicyTrainingAdmissionFilter policyTrainingAdmissionFilter, GrandpaDailySubgoalResolver goalResolver, IStrategyCommitmentRepository commitmentRepository, WorldModelProjector worldModelProjector, PolicyStateFeatureProjector stateFeatureProjector, StructuredPolicyCheckpointStore checkpointStore, StructuredPolicyRanker structuredRanker) =>
 {
+    var excludedDirections = request.ExcludedDirectionIds ?? Array.Empty<string>();
+    if (excludedDirections.Distinct(StringComparer.Ordinal).Count() != excludedDirections.Length ||
+        excludedDirections.Any(id => !GrandpaDirectionCatalog.Entries.Any(entry => entry.DirectionId == id)) ||
+        excludedDirections.Length > 0 && (!GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId) ||
+            string.IsNullOrWhiteSpace(request.StateHash)))
+        return Results.BadRequest(new { detail = "excluded_direction_ids requires distinct registered directions and a Grandpa maximum-score goal." });
     var useStructuredPolicy = !string.IsNullOrWhiteSpace(request.PolicyCheckpointPath);
     if (request.RequireStructuredPolicy && !useStructuredPolicy)
         return Results.BadRequest(new { detail = "A structured policy checkpoint is required but policy_checkpoint_path is missing." });
@@ -716,6 +722,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
 
     if (string.IsNullOrWhiteSpace(request.StateHash))
     {
+        if (request.PriorityStoryEventInterrupt)
+            return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot" });
         if (useStructuredPolicy)
             return Results.BadRequest(new { detail = "Structured policy ranking requires state_hash." });
         return Results.Ok(ranker.Rank(report, request.CandidateOptionIds));
@@ -728,6 +736,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     {
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
+    if (excludedDirections.Length > 0 && snapshot.StateHash != request.StateHash)
+        return Results.UnprocessableEntity(new { detail = "direction reselection requires the original matching snapshot" });
 
     var commitmentLedger = commitmentRepository.Get(snapshot);
     if (request.Candidates.Length > 0 &&
@@ -747,7 +757,14 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 .OrderBy(optionId => optionId, StringComparer.Ordinal)
                 .ToArray()
             : request.CandidateOptionIds;
-    var availability = CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)
+    if (request.PriorityStoryEventInterrupt && (snapshot.StateHash != request.StateHash ||
+        request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
+        request.CandidateOptionIds is not ["story.advance_event"] ||
+        request.Candidates.Length != 0 || request.AdditionalCandidates.Length != 0))
+        return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot and only story.advance_event" });
+    var availability = request.PriorityStoryEventInterrupt
+        ? availabilityEvaluator.Evaluate(snapshot, request.CandidateOptionIds, commitmentLedger: commitmentLedger)
+        : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)
         ? availabilityEvaluator.Evaluate(
             snapshot,
             new[] { "recovery.stabilize_day" },
@@ -775,7 +792,12 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
             : availabilityEvaluator.EvaluateForAutonomousRuntimePlanning(
                 snapshot,
                 autonomousCandidateOptionIds,
-                commitmentLedger);
+                commitmentLedger,
+                prepareSkullKey: request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
+                    request.StateHash == snapshot.StateHash &&
+                    request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+                    GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId) &&
+                    !excludedDirections.Contains("obtain_skull_key"));
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)
@@ -807,7 +829,9 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     var detailedGoalResolution = goalResolver.ResolveWithBinding(
         snapshot,
         request.GoalId,
-        broadRankedEventCandidates);
+        broadRankedEventCandidates,
+        excludedDirections,
+        commitmentLedger);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
@@ -893,6 +917,10 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         return Results.UnprocessableEntity(new { detail = "required candidates require explicit joint calendar mode" });
     if (request.PrimaryCandidateIds is not null && !request.UseJointCalendar)
         return Results.UnprocessableEntity(new { detail = "primary candidates require explicit joint calendar mode" });
+    if (request.PriorityStoryEventInterrupt && (snapshot is null || snapshot.StateHash != request.StateHash ||
+        request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer || !request.CompileActionQueue ||
+        request.RequiredCandidateIds is not null || request.PrimaryCandidateIds is not null))
+        return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot, an action queue, and no scheduled work" });
     var availableMinutes = jointTime.HasValue
         ? DailyPlanBudgetReader.AvailablePlanMinutes(jointTime.Value, request.RankedEventCandidates)
         : DailyPlanBudgetReader.AvailablePlanMinutes(snapshot, request.RankedEventCandidates);
@@ -903,7 +931,10 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
     SmallModelPlanEnvelope plan;
     try
     {
-        if (request.PrimaryCandidateIds is not null)
+        if (request.PriorityStoryEventInterrupt)
+            plan = dailyPlanCompiler.CompileNativeStoryInterrupt(request.RankedEventCandidates, request.StateHash,
+                request.GoalId, availableMinutes, energyBudget);
+        else if (request.PrimaryCandidateIds is not null)
             plan = dailyPlanCompiler.CompileWithPrimaryGoal(request.RankedEventCandidates, request.StateHash, jointTime!.Value,
                 request.RequiredCandidateIds ?? Array.Empty<string>(), request.PrimaryCandidateIds,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
@@ -923,7 +954,7 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
             availableMinutes,
             energyBudget);
     }
-    catch (ArgumentException error) when (request.UseJointCalendar)
+    catch (ArgumentException error) when (request.UseJointCalendar || request.PriorityStoryEventInterrupt)
     {
         return Results.UnprocessableEntity(new { detail = error.Message });
     }
@@ -1008,7 +1039,7 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
     });
 });
 
-app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionBindingRequest request, StateStore store, GrandpaDirectionDailyCandidateBinding binding) =>
+app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionBindingRequest request, StateStore store, GrandpaDirectionDailyCandidateBinding binding, IStrategyCommitmentRepository commitmentRepository) =>
 {
     if (string.IsNullOrWhiteSpace(request.StateHash))
     {
@@ -1025,7 +1056,7 @@ app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionB
         return Results.UnprocessableEntity(new { detail = "state_hash does not match an ingested snapshot" });
     }
 
-    var result = binding.Bind(request, snapshot);
+    var result = binding.Bind(request, snapshot, commitmentRepository.Get(snapshot));
     store.AppendAudit("GrandpaDirectionBound", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(result);
 });

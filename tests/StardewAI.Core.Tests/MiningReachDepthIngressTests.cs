@@ -1,9 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 
@@ -11,6 +13,81 @@ namespace StardewAI.Core.Tests;
 
 public sealed class MiningReachDepthIngressTests
 {
+    [Fact]
+    public void OnlyUnscopedTeacherCanBindMineApproachAsPreparation()
+    {
+        var snapshot = ReturningMiner();
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var scoped = evaluator.EvaluateForAutonomousRuntimePlanning(
+            snapshot, new[] { "mining.reach_depth" }, prepareSkullKey: true);
+        Assert.DoesNotContain(scoped.Options.Single().EventCandidates, row => row.Available);
+        var broad = evaluator.EvaluateForAutonomousRuntimePlanning(
+            snapshot, Array.Empty<string>(), prepareSkullKey: true);
+        var candidate = Assert.Single(new EventCandidateRanker().Rank(new(), broad)
+            .Where(row => row.OptionId == "mining.reach_depth"));
+        var request = new GrandpaDirectionBindingRequest
+        {
+            StateHash = snapshot.StateHash,
+            DirectionId = "obtain_skull_key",
+            RankedCandidates = new[] { candidate }
+        };
+        var binding = new GrandpaDirectionDailyCandidateBinding();
+        var result = binding.Bind(request, snapshot);
+        Assert.True(result.BindingStatus == "ready", string.Join(";", result.BlockReasons));
+        var approach = Assert.Single(result.BoundCandidates);
+        Assert.Contains(approach.Parameters, p => p.Name == "grandpa_binding_stage" &&
+            p.Value == "preparation_not_realized_goal_progress");
+        Assert.DoesNotContain(approach.Parameters, p => p.Name == "required_postcondition");
+        var refresh = evaluator.Evaluate(snapshot, new[]
+        {
+            new OptionAvailabilityCandidate { OptionId = approach.OptionId, Parameters = approach.Parameters }
+        });
+        var step = Assert.Single(Assert.Single(refresh.Options).EventCandidates);
+        Assert.Equal(approach.CandidateId, step.CandidateId);
+        AssertParameter(step, "continuation.target_depth", "120");
+        var optional = candidate.Parameters.Single(p => p.Name == "continuation.latest_exit_time");
+        optional.Value = "2300";
+        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+        optional.Value = "";
+        candidate.Parameters = candidate.Parameters.Append(optional).ToArray();
+        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+        candidate.Parameters = candidate.Parameters.Where(p => p.Name != optional.Name).ToArray();
+        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+    }
+
+    [Theory]
+    [InlineData(true, 6, true)]
+    [InlineData(false, 0, true)]
+    [InlineData(false, 6, false)]
+    public void NoUnjustifiedMineTrip(bool hasKey, int depth, bool pickaxe)
+    {
+        var snapshot = ReturningMiner(hasKey, depth, pickaxe);
+        var broad = new CandidateOptionAvailabilityEvaluator()
+            .EvaluateForAutonomousRuntimePlanning(snapshot, Array.Empty<string>(), prepareSkullKey: true);
+        Assert.DoesNotContain(broad.Options.Single(o => o.OptionId == "mining.reach_depth")
+            .EventCandidates, c => c.Available);
+    }
+
+    private static SnapshotEnvelope ReturningMiner(bool hasKey = false, int depth = 6, bool pickaxe = true)
+    {
+        var snapshot = GrandpaDirectionDailyCandidateBindingTests.GrandpaSnapshot();
+        snapshot.State["locations"] = Snapshot("Mountain", "Mine", "Mine").State["locations"];
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        JsonObject Field(JsonNode value) => new() { ["value"] = value, ["status"] = "available" };
+        player["location_id"] = Field("Mountain");
+        player["tile_x"] = Field(4);
+        player["tile_y"] = Field(5);
+        player["has_skull_key"] = Field(hasKey);
+        player["current_mine_level"] = Field(0);
+        player["deepest_mine_level"] = Field(depth);
+        player["inventory"] = Field(pickaxe
+            ? new JsonArray(new JsonObject { ["runtime_type"] = "StardewValley.Tools.Pickaxe", ["stack"] = 1 })
+            : new JsonArray());
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
+    }
+
     [Fact]
     public void MineLobbyCompilesNativeFloorOneConnectorThenPreservesDepthIntent()
     {

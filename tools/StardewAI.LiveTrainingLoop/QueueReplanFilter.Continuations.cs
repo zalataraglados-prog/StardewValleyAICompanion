@@ -1,9 +1,20 @@
 using System.Text.Json.Nodes;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
+    public static JsonObject? ReadContinuationToStartAfterAppliedStep(JsonObject? queueItem)
+    {
+        var continuation = ReadObjectiveContinuation(queueItem);
+        // Post-purchase cleanup carries provenance, not a new purchase lease.
+        return ReadString(queueItem, "option_id") == "executor.close_menu" &&
+            ReadString(continuation, "kind") == "economy_purchase"
+            ? null
+            : continuation;
+    }
+
     public static JsonObject? ReadObjectiveContinuation(JsonObject? queueItem)
     {
         var optionId = ReadParameter(queueItem, "continuation.option_id");
@@ -476,14 +487,13 @@ public static partial class QueueReplanFilter
         var qualifiedItemId = ReadParameter(
             queueItem,
             "continuation.qualified_item_id");
-        if (string.Equals(
-                optionId,
-                "economy.buy_supplies",
-                StringComparison.Ordinal) &&
+        var supplyKind = ReadParameter(queueItem, CrabPotSupplyIdentity.KindParameter);
+        if ((optionId == "economy.buy_supplies" ||
+             CrabPotSupplyIdentity.Matches(optionId, shopId, qualifiedItemId, supplyKind)) &&
             !string.IsNullOrWhiteSpace(shopId) &&
             !string.IsNullOrWhiteSpace(qualifiedItemId))
         {
-            return new JsonObject
+            var purchase = new JsonObject
             {
                 ["kind"] = "economy_purchase",
                 ["option_id"] = optionId,
@@ -511,6 +521,9 @@ public static partial class QueueReplanFilter
                     queueItem,
                     "continuation.quantity")
             };
+            if (optionId == CrabPotSupplyIdentity.OptionId)
+                purchase["crab_pot_supply_kind"] = supplyKind;
+            return purchase;
         }
 
         if (string.Equals(

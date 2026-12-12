@@ -12,8 +12,49 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
+    private const string SkullKeyIngress = "grandpa_skull_key_ingress";
+
+    // The lobby approach is a preparation step, not an alternative to the
+    // floor-120 chest contract. Only resume a mine known to have been entered.
+    internal static OptionAvailabilityCandidate? SkullKeyIngressRequest(SnapshotEnvelope snapshot)
+    {
+        foreach (var field in new[] { "has_skull_key", "current_mine_level", "deepest_mine_level", "inventory" })
+            if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", field)))
+                return null;
+        if (ReadStateFieldValue(snapshot, "player", "has_skull_key")?.ValueKind != JsonValueKind.False ||
+            ReadStateFieldIntOptional(snapshot, "player", "current_mine_level") != 0 ||
+            ReadStateFieldIntOptional(snapshot, "player", "deepest_mine_level") is not > 0 ||
+            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory ||
+            !inventory.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&
+                ReadString(item, "runtime_type") == "StardewValley.Tools.Pickaxe" && ReadInt(item, "stack") > 0))
+            return null;
+
+        return new OptionAvailabilityCandidate
+        {
+            OptionId = "mining.reach_depth",
+            Parameters = new[]
+            {
+                Parameter(SkullKeyIngress, "true"),
+                Parameter("target_depth", "120"),
+                Parameter("target_location_family", "ordinary_mines")
+            }
+        };
+    }
+
     private EventCandidate[] MiningReachDepthCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
     {
+        if (ReadParameter(parameters, SkullKeyIngress) == "true")
+        {
+            var intent = SkullKeyIngressRequest(snapshot);
+            if (intent is null || IsOrdinaryMineShaft(snapshot) ||
+                intent.Parameters.Any(p => ReadParameter(parameters, p.Name) != p.Value))
+                return Array.Empty<EventCandidate>();
+            var ingress = MiningReachDepthIngressCandidates(snapshot, intent.Parameters);
+            foreach (var step in ingress)
+                step.Parameters = step.Parameters.Concat(intent.Parameters).ToArray();
+            return ingress;
+        }
+
         var currentFloorCandidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters);
         var trainCombat = string.Equals(
                 ReadParameter(parameters, "skill_training_target_id"),

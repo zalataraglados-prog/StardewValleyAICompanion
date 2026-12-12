@@ -135,6 +135,9 @@ public sealed class LiveTrainingLoopReport
     [JsonPropertyName("crop_teacher_first_day_completed")]
     public bool CropTeacherFirstDayCompleted { get; set; }
 
+    [JsonPropertyName("crop_teacher_first_day_save_verified")]
+    public bool CropTeacherFirstDaySaveVerified { get; set; }
+
     [JsonPropertyName("crop_teacher_run_completed")]
     public bool CropTeacherRunCompleted { get; set; }
 

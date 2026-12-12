@@ -40,6 +40,14 @@ static partial class Program
         rebound["parameters"] = JsonSerializer.SerializeToNode(CropSaleStockMaterialTransferBinding.ToParameters(ledger), JsonOptions);
         var prepared = await BuildQueueFromSelectedCandidateAsync(http, options, ledger.SourceStateHash,
             ledger.PreparedMaterialTransfer!.GoalId, candidate with { RankedCandidate = rebound }).ConfigureAwait(false);
+        if (ranking["required_tool_kind"]?.GetValue<string>() == "hoe")
+        {
+            prepared.Plan = JsonSerializer.SerializeToNode(CropTeacherRequiredToolSupply.BindNativeTransfer(
+                prepared.Plan.Deserialize<StardewAI.Contracts.Execution.SmallModelPlanEnvelope>(JsonOptions)!), JsonOptions)!.AsObject();
+            prepared.Queue = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/small-model/plan/action-queue/compile",
+                prepared.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
+            prepared.Evidence["native_transfer_includes_approach"] = true;
+        }
         var planPath = Path.Combine(output, "selected-plan.json");
         var queuePath = Path.Combine(output, "selected-queue.json");
         var evidencePath = Path.Combine(output, "selected-refresh.json");

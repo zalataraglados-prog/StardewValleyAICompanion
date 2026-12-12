@@ -86,6 +86,35 @@ public sealed class CropTeacherNativeMechanicalContinuationTests
         Assert.DoesNotContain("queue_execution_receipt_item_count_mismatch", reasons);
     }
 
+    [Theory]
+    [InlineData("valid")]
+    [InlineData("two_accepted")]
+    [InlineData("no_accepted")]
+    [InlineData("foreign_step")]
+    [InlineData("foreign_item")]
+    [InlineData("count_mismatch")]
+    public void SeveralFreshEndpointsRequireExactlyOneActuallyCompiledCandidate(string fault)
+    {
+        var f = new Fixture(false);
+        f.Change(f.EvidencePath, node => node["selected_candidate_count"] = fault == "count_mismatch" ? 3 : 2);
+        var plan = new SmallModelPlanEnvelope
+        {
+            StateHash = new string('b', 64), GoalId = "goal", ExecutionMode = f.Root.ExecutionMode,
+            Steps = [new() { StepId = "fresh", Preconditions = ["candidate_id:" + (fault == "foreign_step" ? "foreign" : "endpoint-a")] }],
+            CandidateAudit = [new() { CandidateId = "endpoint-a", Decision = fault == "no_accepted" ? "skipped" : "accepted" },
+                new() { CandidateId = "endpoint-b", Decision = fault == "two_accepted" ? "accepted" : "skipped" }]
+        };
+        f.Save(f.PlanPath, plan);
+        if (fault == "foreign_item") f.Change(f.FreshPath, node => node["items"]![0]!["source_action_id"] = "foreign");
+        f.Change(f.ResponsePath, node =>
+        {
+            node["plan"] = JsonSerializer.SerializeToNode(plan);
+            node["action_queue"] = f.ReadFile(f.FreshPath);
+        });
+        if (fault == "valid") Assert.NotNull(f.Read());
+        else Assert.IsType<InvalidDataException>(Assert.Throws<TargetInvocationException>(() => f.Read()).InnerException);
+    }
+
     // Metadata/validator fixtures only. Exact native request/frame wiring is
     // covered by the existing wire tests and retained actual114 offline replay.
     private sealed class Fixture

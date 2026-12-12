@@ -137,6 +137,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                         targetLocation,
                         seed)
                     .Concat(seed.Where(parameter =>
+                        parameter.Name == CrabPotSupplyIdentity.KindParameter ||
                         !parameter.Name.StartsWith(
                             "continuation.",
                             StringComparison.Ordinal)))

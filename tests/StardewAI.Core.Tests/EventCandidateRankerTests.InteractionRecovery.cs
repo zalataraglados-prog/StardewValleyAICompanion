@@ -347,6 +347,96 @@ public sealed partial class EventCandidateRankerTests
         Assert.Empty(ranked);
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("connector_gate_closed", true)]
+    [InlineData("connector_active_festival_transit_closed", true)]
+    [InlineData("route_gate_not_open_yet", true)]
+    [InlineData("insufficient_currency_for_purchase", false)]
+    [InlineData("inventory_item_protected_from_auto_sell", false)]
+    [InlineData("item_not_accepted_by_shop_preview", false)]
+    [InlineData("non_plain_object_purchase_side_effects_unmodeled", false)]
+    [InlineData("non_positive_sell_price", false)]
+    [InlineData("plantable_seed_requires_explicit_surplus_authorization", false)]
+    [InlineData("recipe_purchase_discards_item_and_learns_recipe", false)]
+    [InlineData("shop_has_no_salable_item_tags", false)]
+    [InlineData("shop_sale_preview_not_enabled", false)]
+    [InlineData("synchronized_or_limited_stock_requires_post_state_audit", false)]
+    [InlineData("social_talk_no_positive_friendship_delta", false)]
+    [InlineData("unknown_non_clock_precondition", false)]
+    public void OpeningLaterDoesNotEraseIndependentCandidateBlockers(string reason, bool admitted)
+    {
+        var candidate = new EventCandidate
+        {
+            CandidateId = "windowed-with-original-blockers", Kind = "route_connector_tile", Available = false,
+            AllowedNow = false, AllowedToday = true, NextOpenTime = 900, ClosesAt = 1700,
+            EstimatedTicks = 30, WaitCost = 3600,
+            GateReasons = new[] { "shop_not_open_yet" },
+            BlockReasons = string.IsNullOrEmpty(reason)
+                ? new[] { "interact_shop_service_time_blocked" }
+                : new[] { "interact_shop_service_time_blocked", reason }
+        };
+        var social = reason.StartsWith("social_", StringComparison.Ordinal);
+        var availability = new OptionAvailabilityEnvelope
+        {
+            CurrentTime = 800,
+            Options = new[]
+            {
+                new OptionAvailability
+                {
+                    OptionId = social ? "social.talk_npc" : "economy.buy_supplies",
+                    EventCandidates = new[] { new EventCandidate
+                    {
+                        CandidateId = "independent-ready-work", Kind = "interact_endpoint", Available = true,
+                        EstimatedTicks = 30
+                    } }.Concat(social ? Array.Empty<EventCandidate>() : new[] { candidate }).ToArray(),
+                    SocialCandidates = social ? new[] { candidate } : Array.Empty<EventCandidate>()
+                }
+            }
+        };
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability);
+        Assert.Contains(ranked, row => row.CandidateId == "independent-ready-work");
+        var deferred = ranked.Where(row => row.CandidateId == candidate.CandidateId).ToArray();
+        if (admitted) Assert.Equal("deferred", Assert.Single(deferred).TimelineStatus);
+        else Assert.Empty(deferred);
+        Assert.Contains("interact_shop_service_time_blocked", candidate.BlockReasons);
+        if (!string.IsNullOrEmpty(reason)) Assert.Contains(reason, candidate.BlockReasons);
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public void DeferredEligibilityPreservesExplicitAvailabilityAndEmptyBlockers(
+        bool available, bool knownEmptyBlockers, bool admitted)
+    {
+        var availability = new OptionAvailabilityEnvelope
+        {
+            CurrentTime = 800,
+            Options = new[]
+            {
+                new OptionAvailability
+                {
+                    OptionId = "executor.interact",
+                    EventCandidates = new[]
+                    {
+                        new EventCandidate
+                        {
+                            CandidateId = "windowed", Kind = "interact_endpoint", Available = available,
+                            AllowedNow = false, AllowedToday = true, NextOpenTime = 900, ClosesAt = 1700,
+                            EstimatedTicks = 30, WaitCost = 3600,
+                            BlockReasons = knownEmptyBlockers ? Array.Empty<string>() : null!
+                        }
+                    }
+                }
+            }
+        };
+
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability);
+        if (admitted) Assert.Equal("deferred", Assert.Single(ranked).TimelineStatus);
+        else Assert.Empty(ranked);
+    }
+
     [Fact]
     public void RankIncludesAvailableRecoveryRefreshCandidates()
     {

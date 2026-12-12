@@ -32,6 +32,7 @@
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
     <Compile Include="..\Shared\NativeRandomStateFingerprint.cs" Link="NativeRandomStateFingerprint.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -55,6 +56,7 @@
     <Compile Include="PolicyTrajectoryDatasetBuilderTests.cs" />
     <Compile Include="PolicyDecisionTrajectoryBuilderTests.cs" />
     <Compile Include="SinglePlayerPolicyTrainingScopeTests.cs" />
+    <Compile Include="CandidateOptionAvailabilityEvaluatorTests.NpcQuestion.cs" />
     <Compile Include="PolicyIndependentDecisionDatasetTests.cs" />
     <Compile Include="StructuredPolicyTrainerTests.cs" />
     <Compile Include="StructuredPolicyTrainerTests.SinglePlayerScope.cs" />
@@ -85,6 +87,10 @@
     <Compile Include="ActionOriginOutputSourceGuardTests.cs" />
     <Compile Include="ActionOriginInventoryCreditTests.cs" />
     <Compile Include="NativeOutputObservationTests.cs" />
+    <Compile Include="NativeWeedClearanceCompletionTests.cs" />
+    <Compile Include="NativeContractReplayScriptTests.cs" />
+    <Compile Include="..\..\tools\StardewAI.LiveTrainingLoop\TrainingCompletionPolicy.cs" Link="TrainingCompletionPolicy.cs" />
+    <Compile Include="TrainingCompletionPolicyTests.cs" />
     <Compile Include="NativeRandomStateFingerprintTests.cs" />
     <Compile Include="CanonicalObjectUnitSourceGuardTests.cs" />
     <Compile Include="NativeHayStorageProjectorTests.cs" />
@@ -101,10 +107,14 @@
     <Compile Include="CandidateRouteConnectorCacheTests.cs" />
     <Compile Include="CandidateOptionAvailabilityEvaluatorTests.EconomyRouting.cs" />
     <Compile Include="CandidateOptionAvailabilityEvaluatorTests.Recovery.cs" />
+    <Compile Include="CandidateOptionAvailabilityEvaluatorTests.RecoveryIngress.cs" />
+    <Compile Include="CandidateOptionAvailabilityEvaluatorTests.QuestDropBox.cs" />
     <Compile Include="SnapshotStateCacheTests.cs" />
     <Compile Include="StrategyCommitmentLedgerTests.cs" />
     <Compile Include="StrategyCommitmentLedgerTests.ReadReconciler.cs" />
     <Compile Include="SequentialPlanProjectionTests.cs" />
+    <Compile Include="RouteRepairToolPreconditionTests.cs" />
+    <Compile Include="NativeCurrentWarpStandPolicyTests.cs" />
     <Compile Include="ActionQueueCompilerTests.SnapshotStateCache.cs" />
     <Compile Include="ActionQueueCompilerShopSafetyWaitTests.cs" />
     <Compile Include="MachinePlacementMainlineTests.cs" />
@@ -193,6 +203,9 @@
     <Compile Include="ShopPurchaseBudgetPolicyTests.cs" />
     <Compile Include="GameClockBudgetPolicyTests.cs" />
     <Compile Include="EventCandidateTimelineSchedulerTests.cs" />
+    <Compile Include="EventCandidateRankerTests.cs" />
+    <Compile Include="EventCandidateRankerTests.InteractionRecovery.cs" />
+    <Compile Include="EventCandidateRankerTests.Social.cs" />
     <Compile Include="SnapshotGameClockBudgetReaderTests.cs" />
     <Compile Include="HeadlessHostInputPumpSourceGuardTests.cs" />
     <Compile Include="FutureRouteDateEvidenceProducerTests.cs" />
@@ -221,6 +234,9 @@
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.CatalogValidation.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.CropWindow.cs" />
+    <Compile Include="GrandpaDailySubgoalResolverTests.Preparation.cs" />
+    <Compile Include="GrandpaDirectionDailyCandidateBindingTests.SaleStock.cs" />
+    <Compile Include="CommunityCenterVaultPaymentMainlineTests.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKey.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyNativeReceipt.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyJoin.cs" />

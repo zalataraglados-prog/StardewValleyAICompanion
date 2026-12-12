@@ -107,7 +107,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     private static CropTeacherSiteApproachTile[] SiteObservationTiles() => Enumerable.Range(0, 3)
         .SelectMany(y => Enumerable.Range(0, 4).Select(x => new CropTeacherSiteApproachTile(x, y, true, false, true))).ToArray();
 
-    private static string WriteSiteObservation(OwnedRouteFixture f)
+    private static string WriteSiteObservation(OwnedRouteFixture f, int mapWidth = 20, int mapHeight = 20)
     {
         var observed = JsonSerializer.Deserialize<SnapshotEnvelope>(JsonSerializer.Serialize(f.Source.Before, JsonOptions), JsonOptions)!;
         ChangeState(observed, "current_location", location => location["site_preparation_context"] = JsonSerializer.SerializeToNode(new
@@ -115,7 +115,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
             status = "available", read_at_tick = observed.GameTick, value = new
             {
                 schema_version = "farm_site_preparation_context.v2", projection_status = "complete_bounded_current_farm_region",
-                location_id = "Farm", is_farm = true, map_width = 20, map_height = 20,
+                location_id = "Farm", is_farm = true, map_width = mapWidth, map_height = mapHeight,
                 bounds = new { min_x = 0, min_y = 0, max_x = 3, max_y = 2 }, tile_count = 12,
                 tiles = SiteObservationTiles().Select(tile => new { tile_x = tile.TileX, tile_y = tile.TileY,
                     map_passable = tile.MapPassable, native_blocked_without_characters = tile.NativeBlockedWithoutCharacters,

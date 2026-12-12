@@ -42,7 +42,8 @@ public sealed partial class ModEntry : Mod
             remainingTiles,
             out _,
             avoidSoftObstacles,
-            allowRemovableObstacles: false);
+            allowRemovableObstacles: false,
+            ordinaryMoveWarpTiles: OrdinaryMoveWarpTiles(move.Pending.Request, Game1.currentLocation));
         if (path is null)
         {
             return false;
@@ -51,6 +52,7 @@ public sealed partial class ModEntry : Mod
         move.Path = path;
         move.PathIndex = 0;
         move.CurrentDirection = null;
+        move.OccupiedStartEgressTileToCenter = null;
         move.NeedsPathStartCentering = path.Count > 0;
         move.StuckTicks = 0;
         move.SoftObstacleTicks = 0;
@@ -388,13 +390,7 @@ public sealed partial class ModEntry : Mod
         }
 
         var currentLabel = ObstacleLabel(active.Location, active.Target);
-        var targetCleared = active.TargetIsTreeMoss
-            ? TreeMossHarvestCompleted(active)
-            : active.WildTreeChop is not null
-            ? WildTreeChopCompleted(active)
-            : active.TargetIsArtifactSpot
-            ? !active.Location.objects.ContainsKey(active.Target.ToVector2())
-            : currentLabel == "clear";
+        var targetCleared = ClearObstacleTargetCompleted(active);
         if (active.Lifecycle.Phase == NativeToolActionPhase.Ready)
         {
             if (active.WildTreeChop is not null && WildTreeChopWaitingForFall(active))
@@ -449,16 +445,7 @@ public sealed partial class ModEntry : Mod
                 active.SwingCount++;
                 active.ObservedLabels.Add(currentLabel);
                 active.Lifecycle.Reset();
-                if (active.TargetIsTreeMoss
-                        ? TreeMossHarvestCompleted(active)
-                        : active.WildTreeChop is not null
-                        ? WildTreeChopCompleted(active)
-                        : active.TargetIsArtifactSpot
-                        ? !active.Location.objects.ContainsKey(
-                            active.Target.ToVector2())
-                        : ObstacleLabel(
-                            active.Location,
-                            active.Target) == "clear")
+                if (ClearObstacleTargetCompleted(active))
                 {
                     CompleteClearObstacle(active, null);
                 }
@@ -561,13 +548,7 @@ public sealed partial class ModEntry : Mod
             (!expectedArtifactSpotsDugAfter.HasValue || (long)artifactSpotsDugAfter == expectedArtifactSpotsDugAfter.Value) &&
             (string.IsNullOrWhiteSpace(expectedTerrainFeatureAfter) || targetTerrainFeatureAfter == expectedTerrainFeatureAfter) &&
             (!expectedDefenseBookMailAfter.HasValue || defenseBookMailAfter == expectedDefenseBookMailAfter.Value);
-        var targetClearanceCompleted = targetIsTreeMoss
-            ? TreeMossHarvestCompleted(active)
-            : targetIsWildTreeChop
-            ? WildTreeChopCompleted(active)
-            : targetIsArtifactSpot
-            ? !location.objects.ContainsKey(target.ToVector2())
-            : after == "clear";
+        var targetClearanceCompleted = ClearObstacleTargetCompleted(active);
         var mossStateMatched = !targetIsTreeMoss || TreeMossPostconditionsMatch(request, location, target, mossTree);
         var nativeTreeToolTraceMatched = !targetIsTreeMoss ||
             active.SwingCount == 1 &&

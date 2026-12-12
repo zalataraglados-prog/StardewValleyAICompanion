@@ -198,7 +198,8 @@ namespace StardewAI.Core.Training
                     {
                         urgencySignal = 0.04;
                     }
-                    if (candidate.Kind == "recovery_close_menu")
+                    if (candidate.Kind == "recovery_close_menu" ||
+                        candidate.Kind == Infrastructure.NativeNpcQuestionRecovery.CandidateKind)
                     {
                         urgencySignal = 0.25;
                     }
@@ -426,7 +427,7 @@ namespace StardewAI.Core.Training
         }
 
         private static bool IsMandatoryMenuRecovery(string kind) =>
-            (kind is "recovery_close_menu" or
+            (kind is Infrastructure.NativeNpcQuestionRecovery.CandidateKind or "recovery_close_menu" or
                 "recovery_claim_fishing_item_grab_reward") ||
             string.Equals(
                 kind,
@@ -437,7 +438,14 @@ namespace StardewAI.Core.Training
         {
             return candidate.Available ||
                 candidate.AllowedNow == false &&
-                candidate.AllowedToday == true;
+                candidate.AllowedToday == true &&
+                candidate.BlockReasons is not null &&
+                // Opening later resolves clock gates, not independent preconditions.
+                candidate.BlockReasons.All(reason => reason is
+                    "interact_shop_service_time_blocked" or
+                    "connector_gate_closed" or
+                    "connector_active_festival_transit_closed" or
+                    "route_gate_not_open_yet");
         }
 
         private static bool IsMandatoryDayRecovery(string kind)

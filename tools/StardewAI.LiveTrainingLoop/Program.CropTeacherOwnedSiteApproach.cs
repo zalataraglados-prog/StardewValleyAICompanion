@@ -15,6 +15,9 @@ static partial class Program
         var site = await BuildCropTeacherControlQueueCoreAsync(http, options, iteration, step, plan, request,
             beforePath, before, hash).ConfigureAwait(false);
         if (site.SitePreparationComplete) return new(site, null);
+        if (!string.IsNullOrEmpty(site.RequiredToolKind))
+            return await BuildCropTeacherOwnedToolSupplyAsync(http, options, iteration, owner,
+                beforePath, before, site).ConfigureAwait(false);
         var observedModel = JsonNode.Parse(ContentAddressedJsonArtifactReader.ReadAllText(site.ModelPlanPath))!.AsObject();
         if (site.Queue is not null && ReadString(observedModel, "source_model") == "authoritative_crop_site_preparation_plan.v1" &&
             ExecutableQueueItems(site.Queue) is [var clear] && ReadString(clear, "option_id") == "executor.clear_obstacle")

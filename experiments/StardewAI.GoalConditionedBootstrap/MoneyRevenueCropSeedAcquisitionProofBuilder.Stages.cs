@@ -159,7 +159,7 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
                         FullShipmentRecoverySettlementBoundaryProjector
                             .TryProject(after, out var afterBoundary) &&
                         beforeBoundary == afterBoundary ||
-                        IsVerifiedNativeFarmTutorialStep(expected, after, step, effectiveItem),
+                        IsVerifiedNativeMapInitializationStep(expected, after, step, effectiveItem),
                     "Money Revenue crop seed supporting step changed persistent resources at transition " +
                     transitionIndex + ", step " + index + ": " +
                     string.Join(",", FullShipmentRecoverySettlementBoundaryProjector

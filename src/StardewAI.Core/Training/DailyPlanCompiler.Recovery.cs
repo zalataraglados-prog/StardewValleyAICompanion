@@ -3,11 +3,27 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
 
 namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        private static IEnumerable<SmallModelPlanStep> NpcQuestionResponseSteps(PolicyEventCandidatePrediction candidate) =>
+            new[]
+            {
+                new SmallModelPlanStep
+                {
+                    StepId = StepId(candidate, "npc_question_response", 0),
+                    Kind = "choose_dialogue_response", EstimatedMinutes = 1,
+                    Preconditions = new[] { "candidate_id:" + candidate.CandidateId, "active_menu.type=DialogueBox" },
+                    ExpectedEffects = new[] { candidate.ExpectedEffect },
+                    SafetyConstraints = new[] { "native_pure_friendship_question_only", "source_bound_response_effect" },
+                    FailurePolicy = new[] { "refresh_snapshot_and_replan" },
+                    Parameters = candidate.Parameters
+                }
+            };
+
         private static IEnumerable<SmallModelPlanStep> RecoveryRefreshSteps(PolicyEventCandidatePrediction candidate)
         {
             var waitTicks = CandidateInt(candidate, "wait_ticks") ?? candidate.EstimatedTicks;
@@ -216,6 +232,15 @@ namespace StardewAI.Core.Training
                 }
             }
 
+            var pathTiles = CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.ShortestPathTilesParameter);
+            var useTravelEstimate = candidate.OptionId == "recovery.stabilize_day" &&
+                pathTiles is >= 0 and <= ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles;
+            if (useTravelEstimate)
+            {
+                parameters.RemoveAll(parameter => parameter.Name == "estimated_minutes");
+                parameters.Add(Parameter("recovery_step_kind", ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind));
+            }
+
             return new[]
             {
                 new SmallModelPlanStep
@@ -225,7 +250,9 @@ namespace StardewAI.Core.Training
                     TargetLocation = candidate.LocationId,
                     TargetTileX = targetTileX,
                     TargetTileY = targetTileY,
-                    EstimatedMinutes = CandidateInt(candidate, "estimated_minutes") ?? TicksToMinutes(candidate.EstimatedTicks),
+                    EstimatedMinutes = useTravelEstimate
+                        ? ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(pathTiles!.Value)
+                        : CandidateInt(candidate, "estimated_minutes") ?? TicksToMinutes(candidate.EstimatedTicks),
                     Preconditions = new[]
                     {
                         "candidate_id:" + candidate.CandidateId,

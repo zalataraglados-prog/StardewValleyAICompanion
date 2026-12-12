@@ -18,8 +18,14 @@ public static partial class NativeExecutionFrameReader
 {
     // Single-action functional evidence keeps its recorded source frame. It
     // does not apply a goal's rollout deadline to the sample's game year.
-    public static VerifiedNativeActionFrame ReadVerifiedProduct(string queuePath, string receiptPath, string afterPath) =>
-        ReadFrame(queuePath, receiptPath, afterPath, null, NativeProductBoundary.NativeAction, false);
+    public static VerifiedNativeActionFrame ReadVerifiedProduct(string queuePath, string receiptPath, string afterPath)
+    {
+        var frame = ReadFrame(queuePath, receiptPath, afterPath, null, NativeProductBoundary.NativeAction, false);
+        Require(Uri.TryCreate(frame.Endpoint, UriKind.Absolute, out var endpoint) &&
+            endpoint.AbsolutePath == "/api/v1/product/execute",
+            "Product frame replay requires the original Product wire.");
+        return frame;
+    }
 
     internal enum NativeProductBoundary { None, Tilling, NativeAction, WateringResources }
     private static readonly StardewAI.Core.OptionRegistry.OptionRegistry Registry = new();

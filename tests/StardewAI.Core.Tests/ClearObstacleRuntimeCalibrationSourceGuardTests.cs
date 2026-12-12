@@ -39,11 +39,16 @@ public sealed class ClearObstacleRuntimeCalibrationSourceGuardTests
             "StardewAI.RuntimeTestHarness",
             "ModEntry.MovementSleep.ObstacleClearance.cs");
 
-        Assert.Contains("var targetClearanceCompleted = targetIsTreeMoss", source, StringComparison.Ordinal);
-        Assert.Contains("? TreeMossHarvestCompleted(active)", source, StringComparison.Ordinal);
-        Assert.Contains(": targetIsArtifactSpot", source, StringComparison.Ordinal);
-        Assert.Contains("? !location.objects.ContainsKey(target.ToVector2())", source, StringComparison.Ordinal);
-        Assert.Contains(": after == \"clear\";", source, StringComparison.Ordinal);
+        var completion = ReadRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.ClearanceCompletion.cs");
+        Assert.Contains("var targetCleared = ClearObstacleTargetCompleted(active);", source, StringComparison.Ordinal);
+        Assert.Contains("if (ClearObstacleTargetCompleted(active))", source, StringComparison.Ordinal);
+        Assert.Contains("var targetClearanceCompleted = ClearObstacleTargetCompleted(active);", source, StringComparison.Ordinal);
+        Assert.Contains("if (active.TargetIsTreeMoss) return TreeMossHarvestCompleted(active);", completion, StringComparison.Ordinal);
+        Assert.Contains("if (active.WildTreeChop is not null) return WildTreeChopCompleted(active);", completion, StringComparison.Ordinal);
+        Assert.Contains("var objectPresent = active.Location.objects.ContainsKey(tile);", completion, StringComparison.Ordinal);
+        Assert.Contains("if (active.TargetIsArtifactSpot) return !objectPresent;", completion, StringComparison.Ordinal);
+        Assert.Contains("if (ObstacleLabel(active.Location, active.Target) == \"clear\") return true;", completion, StringComparison.Ordinal);
         Assert.Contains("targetTerrainFeatureAfter == expectedTerrainFeatureAfter", source, StringComparison.Ordinal);
         Assert.Contains("ClearanceOutputDeltaMatches(", source, StringComparison.Ordinal);
         Assert.Contains("active.Lifecycle.Advance(ObserveNativeToolAction())", source, StringComparison.Ordinal);
@@ -53,6 +58,22 @@ public sealed class ClearObstacleRuntimeCalibrationSourceGuardTests
         Assert.Contains(":foraging_delta=0:moss_stat_delta=0", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ApplyClearanceTool", source, StringComparison.Ordinal);
         Assert.DoesNotContain("performToolAction(", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WeedCompletionRequiresOriginalNativeWeedAndOnlyUnplantedHoeDirt()
+    {
+        var completion = ReadRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.ClearanceCompletion.cs");
+        var state = ReadRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.State.ClearObstacle.cs");
+        Assert.Contains("TargetWasWeeds = location.objects.TryGetValue(target.ToVector2(), out var originalObject) && originalObject.IsWeeds();", state, StringComparison.Ordinal);
+        Assert.Contains("if (!active.TargetWasWeeds || active.Tool is not Hoe || objectPresent) return false;", completion, StringComparison.Ordinal);
+        Assert.Contains("feature is HoeDirt dirt && dirt.crop is null", completion, StringComparison.Ordinal);
+        Assert.Contains("if (!unplantedDirt) return false;", completion, StringComparison.Ordinal);
+        Assert.Contains("active.Location.largeTerrainFeatures.Any", completion, StringComparison.Ordinal);
+        Assert.Contains("active.Location.resourceClumps.Any", completion, StringComparison.Ordinal);
+        Assert.Contains("NativeWeedClearanceCompletion.CanRetainHoeDirt", completion, StringComparison.Ordinal);
     }
 
     [Fact]

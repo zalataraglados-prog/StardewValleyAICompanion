@@ -89,21 +89,26 @@ namespace StardewAI.Core.OptionRegistry
                 var selected = allowedEntrance.ValueKind == JsonValueKind.Object
                     ? allowedEntrance
                     : entranceGates[0];
-                var entranceOpenTime =
-                    ReadNullableInt(selected, "effective_open_time") ??
-                    ReadNullableInt(selected, "open_time");
-                var entranceCloseTime = ReadNullableInt(selected, "close_time");
-                openTime = LaterTime(openTime, entranceOpenTime);
-                closeTime = EarlierTime(closeTime, entranceCloseTime);
                 var entranceAllowedNow =
                     allowedEntrance.ValueKind == JsonValueKind.Object;
                 var dateAllowed = ReadBool(selected, "festival_closed") != true &&
                     ReadBool(selected, "seed_shop_wednesday_closed") != true &&
                     ReadBool(selected, "fish_shop_gone_fishing_closed") != true &&
-                    ReadBool(selected, "friendship_allowed") != false &&
+                    (ReadBool(selected, "friendship_allowed") != false ||
+                     ReadBool(selected, "green_rain_override") == true) &&
                     ReadBool(selected, "allowed_on_capture_date") != false &&
                     string.IsNullOrWhiteSpace(
                         ReadString(selected, "unresolved_reason"));
+                // An active native door override does not override counter hours.
+                if (!entranceAllowedNow || !dateAllowed ||
+                    ReadBool(selected, "time_unrestricted_on_capture_date") != true)
+                {
+                    var entranceOpenTime =
+                        ReadNullableInt(selected, "effective_open_time") ??
+                        ReadNullableInt(selected, "open_time");
+                    openTime = LaterTime(openTime, entranceOpenTime);
+                    closeTime = EarlierTime(closeTime, ReadNullableInt(selected, "close_time"));
+                }
                 var canOpenLaterToday = !entranceAllowedNow &&
                     dateAllowed &&
                     openTime.HasValue &&

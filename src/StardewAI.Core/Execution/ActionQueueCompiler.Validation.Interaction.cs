@@ -9,6 +9,7 @@ using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
@@ -291,10 +292,9 @@ namespace StardewAI.Core.Execution
                 action,
                 identityPrefix + "max_unit_price");
             var quantity = ReadIntParameter(action, identityPrefix + "quantity");
-            if (!string.Equals(
-                    optionId,
-                    "economy.buy_supplies",
-                    StringComparison.Ordinal) ||
+            if ((optionId != "economy.buy_supplies" &&
+                 !CrabPotSupplyIdentity.Matches(optionId, shopId, qualifiedItemId,
+                     ReadParameter(action, CrabPotSupplyIdentity.KindParameter))) ||
                 string.IsNullOrWhiteSpace(shopId) ||
                 string.IsNullOrWhiteSpace(qualifiedItemId) ||
                 string.IsNullOrWhiteSpace(stockId) ||

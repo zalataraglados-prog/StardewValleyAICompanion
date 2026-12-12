@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training
 {
@@ -57,7 +58,8 @@ namespace StardewAI.Core.Training
             int? energyBudget,
             JointCalendarBudget? calendar,
             ISet<string>? requiredCandidates = null,
-            ISet<string>? primaryCandidates = null)
+            ISet<string>? primaryCandidates = null,
+            bool nativeStoryInterrupt = false)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -76,6 +78,9 @@ namespace StardewAI.Core.Training
             var reservedDecisionGroups = new HashSet<string>(StringComparer.Ordinal);
             var orderedCandidates = OrderedCandidates(candidates).ToArray();
             var pendingRequired = new HashSet<string>(requiredCandidates ?? new HashSet<string>(), StringComparer.Ordinal);
+            var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
+                ? SharedDepartureBeforeOpening(orderedCandidates, primaryCandidates.Single(), calendar, availableMinutes)
+                : null;
             var primaryScheduled = primaryCandidates is null;
             var requiredShops = new HashSet<string>(orderedCandidates.Where(row => pendingRequired.Contains(row.CandidateId) &&
                 row.Kind == "buy_shop_item" && !string.IsNullOrWhiteSpace(row.ShopId)).Select(row => row.ShopId), StringComparer.OrdinalIgnoreCase);
@@ -85,9 +90,8 @@ namespace StardewAI.Core.Training
                 row.Kind == "interact_endpoint" && requiredShops.Contains(row.ShopId);
             bool PrimaryOrPrerequisite(PolicyEventCandidatePrediction row) => primaryCandidates?.Contains(row.CandidateId) == true ||
                 row.Kind == "interact_endpoint" && primaryShops?.Contains(row.ShopId) == true;
-            var prioritizedCandidates = primaryCandidates is null
-                ? orderedCandidates.OrderBy(row => RequiredOrPrerequisite(row) ? 0 : 1)
-                : orderedCandidates.OrderBy(row => RequiredOrPrerequisite(row) ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
+            var prioritizedCandidates = orderedCandidates.OrderBy(row =>
+                RequiredOrPrerequisite(row) || row == sharedDeparture ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
             foreach (var candidate in prioritizedCandidates)
             {
                 var waitTicks = calendar?.RemainingWaitTicks(candidate) ?? candidate.ScheduledWaitCost ?? 0;
@@ -97,7 +101,7 @@ namespace StardewAI.Core.Training
                     : WaitSteps(candidate, waitTicks).ToArray();
                 var candidateSteps = rollingDeferred
                     ? Array.Empty<SmallModelPlanStep>()
-                    : CandidateSteps(candidate).ToArray();
+                    : CandidateSteps(candidate, nativeStoryInterrupt).ToArray();
                 var effectiveEnergyCost = Math.Max(0, candidate.EnergyCost);
                 var candidateMinutes = waitSteps
                     .Concat(candidateSteps)
@@ -121,7 +125,8 @@ namespace StardewAI.Core.Training
                         remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
-                if (!primaryScheduled && !RequiredOrPrerequisite(candidate) && !PrimaryOrPrerequisite(candidate))
+                if (!primaryScheduled && !RequiredOrPrerequisite(candidate) && !PrimaryOrPrerequisite(candidate) &&
+                    candidate != sharedDeparture)
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", new[] { "primary_goal_work_not_scheduled" }, candidateMinutes,
                         remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
@@ -184,13 +189,19 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (remainingMinutes.HasValue && candidateMinutes > remainingMinutes.Value)
+                // Recheck future hops after dispatch; admission still needs enough
+                // budget for the itinerary, not just for the first leg.
+                var followupMinutes = calendar is not null && !rollingDeferred && candidate.Kind == "route_connector_tile"
+                    ? Math.Max(0, CandidateInt(candidate, "social_route.projected_followup_minutes") ?? 0)
+                    : 0;
+                var requiredMinutes = (int)Math.Min(int.MaxValue, (long)candidateMinutes + followupMinutes);
+                if (remainingMinutes.HasValue && requiredMinutes > remainingMinutes.Value)
                 {
                     audit.Add(CandidateAudit(
                         candidate,
                         "skipped",
                         new[] { "aggregate_time_budget_exceeded" },
-                        candidateMinutes,
+                        requiredMinutes,
                         remainingMinutes,
                         remainingMinutes,
                         remainingEnergy,
@@ -239,9 +250,11 @@ namespace StardewAI.Core.Training
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
-                    rollingDeferred
-                        ? new[] { "fits_aggregate_budget", "rolling_horizon_wait_then_refresh_snapshot" }
-                        : new[] { "fits_aggregate_budget" },
+                    candidate == sharedDeparture
+                        ? new[] { "fits_aggregate_budget", "shared_route_before_primary_opening" }
+                        : rollingDeferred
+                            ? new[] { "fits_aggregate_budget", "rolling_horizon_wait_then_refresh_snapshot" }
+                            : new[] { "fits_aggregate_budget" },
                     candidateMinutes,
                     remainingMinutes,
                     nextRemainingMinutes,
@@ -260,6 +273,15 @@ namespace StardewAI.Core.Training
                 if (!rollingDeferred)
                 {
                     ReserveCandidate(candidate, reservedPlantTiles, reservedSeedCounts, reservedMachineInputCounts, reservedMachineAdditionalConsumedCounts, reservedInventorySlots, reservedInventorySlotQuantities, reservedDebrisTargets, reservedDecisionGroups);
+                    // Keep the selected objective through its own continuation, not
+                    // unrelated work based on the old map, menu or pot network.
+                    rollingHorizonReplanBarrierAccepted =
+                        candidate == sharedDeparture ||
+                        (primaryCandidates?.Contains(candidate.CandidateId) == true && ChangesCrabPotPlan(candidate)) ||
+                        (candidate.Kind is "interact_endpoint" or "route_connector_tile" &&
+                            CrabPotSupplyIdentity.Matches(candidate)) ||
+                        (candidate.Kind == "route_connector_tile" && candidate.OptionId == "mining.reach_depth" &&
+                            CandidateParameter(candidate, "grandpa_skull_key_ingress") == "true");
                 }
                 else
                 {
@@ -614,6 +636,15 @@ namespace StardewAI.Core.Training
 
         private static int? InventorySlotReservationKey(PolicyEventCandidatePrediction candidate)
         {
+            // These actions consume player inventory even when the first
+            // mechanical step is only a walk to the shop or shipping bin.
+            if (candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
+                candidate.Kind is "place_crab_pot" or "load_crab_pot_bait")
+                return CandidateInt(candidate, "inventory_slot_index");
+            if (candidate.OptionId is "economy.ship_items" or "economy.sell_items" &&
+                candidate.Kind is "route_connector_tile" or "interact_endpoint" or "sell_shop_item")
+                return CandidateInt(candidate, "continuation.slot_index") ?? candidate.SlotIndex;
+
             var playerInventoryTransfer = candidate.Kind == "transfer_inventory_item" &&
                 CandidateParameter(candidate, "source_node_id").StartsWith("player:", StringComparison.Ordinal);
             if (candidate.Kind != "ship_inventory_item_to_bin" && !playerInventoryTransfer)

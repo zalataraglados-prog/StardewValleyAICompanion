@@ -1,3 +1,4 @@
+using StardewAI.Contracts.State;
 using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Network;
@@ -89,15 +90,7 @@ public sealed partial class WorldProgressReadAdapter
         {
             return false;
         }
-        return areaId switch
-        {
-            1 => true,
-            0 or 2 => completeBundleCountAfter > 0,
-            3 => completeBundleCountAfter > 1,
-            5 => completeBundleCountAfter > 2,
-            4 => completeBundleCountAfter > 3,
-            _ => false
-        };
+        return CommunityCenterNoteRules.MeetsBundleThreshold(areaId, completeBundleCountAfter) == true;
     }
 
     private static string CommunityCenterAreaCompletionMailId(int areaId)

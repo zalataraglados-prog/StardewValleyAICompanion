@@ -67,6 +67,87 @@ public sealed class CrabPotPlacementMainlineTests
     }
 
     [Fact]
+    public void GlobalPlacementRefreshesBaitNeedsBeforeCommittingToAnOldOptionalTail()
+    {
+        var snapshot = Snapshot(stack: 1, legalTile: true, ownerId: 1234);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["fishing.collect_crab_pots"]);
+        var place = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        var tail = DailyPlanJointCalendarTests.Work("old-tail", 2, 3);
+        var compiler = new DailyPlanCompiler();
+        var plan = compiler.CompileWithPrimaryGoal([place, tail], snapshot.StateHash, 930, [], [place.CandidateId]);
+        Assert.Equal("place_crab_pot", Assert.Single(plan.Steps).Kind);
+        Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit.Single(a => a.CandidateId == "old-tail").Reasons);
+        Assert.Equal("executor.place_crab_pot", Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot).Items).OptionId);
+        Assert.Equal(2, compiler.CompileWithJointCalendar([place, tail], snapshot.StateHash, 930).Steps.Length);
+    }
+
+    [Fact]
+    public void PlacementReservesPlayerSlotBeforeShippingRoute()
+    {
+        var snapshot = Snapshot(stack: 1, legalTile: true, ownerId: 1234);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "fishing.collect_crab_pots" });
+        var place = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        var route = new PolicyEventCandidatePrediction
+        {
+            CandidateId = "ship-route", OptionId = "economy.ship_items",
+            Kind = "route_connector_tile", Available = true, Rank = 2, TimelineStatus = "ready_now",
+            LocationId = "Beach", TileX = 2, TileY = 3, SlotIndex = 2,
+            Parameters =
+            [
+                new() { Name = "connector_kind", Value = "warp" },
+                new() { Name = "expected_target_location", Value = "Town" }
+            ]
+        };
+        var compiler = new DailyPlanCompiler();
+        var conflict = compiler.Compile([place, route], snapshot.StateHash);
+        Assert.Contains(conflict.CandidateAudit, row => row.CandidateId == "ship-route" &&
+            row.Reasons.Contains("daily_plan_inventory_slot_already_reserved"));
+        route.SlotIndex = 3;
+        var independent = compiler.Compile([place, route], snapshot.StateHash);
+        Assert.Contains(independent.CandidateAudit, row => row.CandidateId == "ship-route" &&
+            row.Decision == "accepted");
+    }
+
+    [Fact]
+    public void CurrentLegalPlacementNeedsNoShopHoursButCannotUseAStaleTileOrExplicitDenial()
+    {
+        var snapshot = GrandpaDirectionDailyCandidateBindingTests.GrandpaSnapshot();
+        foreach (var section in Snapshot(2, true, 1234).State)
+        {
+            var merged = snapshot.State.TryGetValue(section.Key, out var original)
+                ? JsonNode.Parse(original.GetRawText())!.AsObject() : new JsonObject();
+            foreach (var field in section.Value.EnumerateObject())
+                merged[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+            snapshot.State[section.Key] = JsonSerializer.SerializeToElement(merged);
+        }
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "fishing.collect_crab_pots" });
+        var candidate = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        Assert.Null(candidate.AllowedNow);
+        Assert.Null(candidate.AllowedToday);
+        var request = new GrandpaDirectionBindingRequest
+        {
+            StateHash = snapshot.StateHash, DirectionId = "complete_master_angler",
+            RankedCandidates = [candidate]
+        };
+        var binding = new GrandpaDirectionDailyCandidateBinding();
+        var result = binding.Bind(request, snapshot);
+        Assert.True(result.BindingStatus == "ready", string.Join(";", result.BlockReasons));
+        var bound = Assert.Single(result.BoundCandidates);
+        Assert.Single(bound.Parameters.Where(p => p.Name == "master_angler_target_qualified_item_ids_json"));
+        Assert.Contains(bound.Parameters, p => p.Name == "grandpa_binding_stage" &&
+            p.Value == "preparation_not_realized_goal_progress");
+        candidate.AllowedNow = false;
+        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+        candidate.AllowedNow = null;
+        candidate.TileX++;
+        Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
+    }
+
+    [Fact]
     public void MasterAnglerLifecycleCraftsBeforeReusingPlacementPrimitive()
     {
         var snapshot = CraftingSnapshot();
@@ -582,6 +663,11 @@ public sealed class CrabPotPlacementMainlineTests
             ["is_sleep_prompt"] = true,
             ["event_up"] = false
         };
+        root["menus"]!["menu_specific_state"] = Field(new JsonObject
+        {
+            ["kind"] = "dialogue",
+            ["response_count"] = 2
+        });
         root["menus"]!["sleep_prompt_context"] = Field(new JsonObject
         {
             ["prompt_open"] = true,

@@ -126,6 +126,7 @@ var cropTeacherPreparedCommitmentIds = new HashSet<string>(
     StringComparer.Ordinal);
 var cropTeacherControlAttemptsStarted = 0;
 var cropTeacherFirstDayCompleted = false;
+var cropTeacherFirstDaySaveVerified = false;
 int? developerSavedSourceTotalDay = null;
 var cropTeacherRunCompleted = false;
 var cropTeacherReplanRequired = false;
@@ -203,6 +204,8 @@ var nativeSaveBoundaryVerified = false;
 ManagedCropGlobalContinuation? pendingManagedGlobalSave = null;
 var nativeSaveBoundaryInitialDayKey = string.Empty;
 var nativeSaveBoundaryCurrentDayKey = string.Empty;
+var globalNativeSaveRecoveryDayKey = string.Empty;
+var nativeSaveIngress = new NativeSaveIngressRecovery();
 var goldenWalnutSourceMilestone =
     new GoldenWalnutFreshSaveMilestoneAssessment(
         false,
@@ -413,6 +416,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
         }
         var currentDayKey = QueueReplanFilter.SnapshotDayKey(beforeSnapshot);
+        nativeSaveIngress.Refresh(currentDayKey,
+            ReadString(beforeSnapshot["state"]?["player"]?["location_id"] as JsonObject, "value"));
+        if (!string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != globalNativeSaveRecoveryDayKey)
+        {
+            globalNativeSaveRecoveryDayKey = string.Empty;
+        }
         if (pendingCropTeacherDayBoundary is not null)
         {
             var boundaryCheck = await CheckCropTeacherDayBoundaryAsync(
@@ -767,6 +776,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             {
                 if (managedOwner is not null)
                 {
+                    cropTeacherFirstDaySaveVerified = managedOwner.HasAcceptedOriginalSavedDay(
+                        developerSavedSourceTotalDay ?? activeCropTeacherRunPlan.FirstTotalDay);
                     stopReason = "crop_teacher_managed_first_day_saved_owner_retained";
                     break;
                 }
@@ -1078,7 +1089,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             decisionSourceStateHash = lastStateHash;
             executionSnapshotProfile = cropQueue.SnapshotProfile;
             executionSnapshotUrl = cropQueue.SnapshotUrl;
-            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null;
+            // Prepared transfers retain their original immutable queue, just like selected other-goal transfers.
+            useDailyPlanDecisionLease = ownedInterruptSelectionForExecution is not null &&
+                sharedSourceOperationForExecution?.SharedSourceStart?.RequiresTransferSettlement != true;
             activeObjectiveContinuation = ownedInterruptSelectionForExecution?.Lease.CandidateAt(0).ObjectiveContinuation;
             inventoryCapacityRecoveryControlActive = string.Equals(
                 cropQueue.InterruptKind,
@@ -1105,7 +1118,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
     }
     else if (options.UseDailyPlan)
     {
-        var hasDecisionLease = File.Exists(leasedDecisionModelPlanPath) &&
+        var continuingGlobalNativeSaveRecovery = !string.IsNullOrWhiteSpace(globalNativeSaveRecoveryDayKey);
+        var hasDecisionLease = !continuingGlobalNativeSaveRecovery &&
+            File.Exists(leasedDecisionModelPlanPath) &&
             File.Exists(leasedDecisionRankingPath) &&
             File.Exists(leasedDecisionCompiledQueuePath) &&
             File.Exists(leasedDecisionSnapshotPath) &&
@@ -1113,7 +1128,16 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             !string.IsNullOrWhiteSpace(leasedDecisionGoalId) &&
             !string.IsNullOrWhiteSpace(leasedSelectedCandidateId) &&
             leasedSelectedQueueIndex >= 0;
-        if (hasDecisionLease)
+        if (options.ContinueGlobalDailyPlanAfterCropTeacherRun && HasPriorityStoryEventInterrupt(beforeSnapshot))
+        {
+            // An open story choice belongs to the native event, not menu dismissal or a resumed daily candidate.
+            var story = await BuildCropTeacherStoryEventQueueAsync(
+                http, options, iteration, snapshotPath, beforeSnapshot, lastStateHash);
+            queue = story.Queue ?? throw new InvalidOperationException("priority story event queue unavailable");
+            modelPlanPath = decisionModelPlanPath = story.ModelPlanPath;
+            rankingPath = decisionRankingPath = story.RankingPath;
+        }
+        else if (hasDecisionLease)
         {
             inventoryCapacityRecoveryControlActive =
                 leasedDecisionIsInventoryCapacityRecovery;
@@ -1146,12 +1170,16 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             selectedQueueIndex = selectedCandidate.QueueIndex;
             resumedSelectedQueueDecision = true;
         }
-        else if (closingNativeSaveBoundary)
+        else if (closingNativeSaveBoundary || continuingGlobalNativeSaveRecovery)
         {
+            if (continuingGlobalNativeSaveRecovery) useDailyPlanDecisionLease = false;
             var saveBoundary = await BuildNativeSaveBoundaryQueueAsync(
                 http,
                 options,
-                lastStateHash);
+                lastStateHash,
+                nativeSaveIngress.Detour);
+            nativeSaveIngress.Observe(QueueReplanFilter.SnapshotDayKey(beforeSnapshot),
+                saveBoundary.Ranking, saveBoundary.Queue);
             modelPlanPath = Path.Combine(
                 options.SnapshotDir,
                 "native-save-boundary-plan-" + iteration.ToString("D4") + ".json");
@@ -1442,6 +1470,24 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         dailyMaintenancePreemption.ShouldPreempt
                             ? null
                             : activeObjectiveContinuation);
+                if (activeObjectiveContinuation is null)
+                    dailyPlan = WithNativeFestivalExitWait(options, snapshotJson, lastStateHash, dailyPlan);
+                if (dailyPlan.Ranking["native_festival_exit_wait"] is JsonObject festivalExit)
+                {
+                    useDailyPlanDecisionLease = false;
+                    AppendProgress(options, "native_festival_exit_wait", iteration, lastStateHash,
+                        ReadString(dailyPlan.Queue, "queue_id"), ReadString(festivalExit, "reason"));
+                }
+                if (dailyPlan.Ranking["global_primary_budget_recovery"] is JsonObject recovery)
+                {
+                    useDailyPlanDecisionLease = false;
+                    nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue);
+                    if (ReadString(dailyPlan.Queue, "status") == "pending" && !string.IsNullOrWhiteSpace(currentDayKey))
+                        globalNativeSaveRecoveryDayKey = currentDayKey;
+                    AppendProgress(options, "global_primary_budget_recovery", iteration, lastStateHash,
+                        ReadString(dailyPlan.Queue, "queue_id"),
+                        "reason=" + ReadString(recovery, "reason") + " next=original_native_save_boundary");
+                }
                 modelPlanPath = Path.Combine(options.SnapshotDir, "model-plan-" + iteration.ToString("D4") + ".json");
                 await File.WriteAllTextAsync(modelPlanPath, dailyPlan.Plan.ToJsonString(JsonOptions), Encoding.UTF8);
                 var dailyPlanPath = Path.Combine(options.SnapshotDir, "daily-plan-response-" + iteration.ToString("D4") + ".json");
@@ -1606,6 +1652,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 executableSubsetCount == 0)
             {
                 var invalidatedCandidateId = leasedSelectedCandidateId;
+                var releasedSupply = QueueReplanFilter.ReleaseUnavailableSupply(
+                    dailyPlanRanking, beforeSnapshot, suppressedObjectiveContinuations);
+                if (releasedSupply)
+                    activeObjectiveContinuation = null;
                 leasedDecisionModelPlanPath = string.Empty;
                 leasedDecisionRankingPath = string.Empty;
                 leasedDecisionCompiledQueuePath = string.Empty;
@@ -1630,6 +1680,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     lastQueueId,
                     "reason=locked_candidate_unavailable_on_fresh_snapshot candidate_id=" +
                     invalidatedCandidateId +
+                    (releasedSupply ? " unavailable_supply_suppressed_until_day_change=true" : "") +
                     " policy_model_invoked=false");
                 await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                 continue;
@@ -1666,10 +1717,14 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         attemptOrdinal);
                     continue;
                 }
+                var routeTimeExhausted = executableSubsetCount == 0 &&
+                    options.ContinueGlobalDailyPlanAfterCropTeacherRun &&
+                    options.UseJointDailyCalendar &&
+                    QueueReplanFilter.ShouldReleaseTimeBlockedRouteContinuation(activeObjectiveContinuation, dailyPlanRanking, queue);
                 if (executableSubsetCount == 0 &&
-                    QueueReplanFilter.ShouldReleaseUnavailableContinuation(
+                    (routeTimeExhausted || QueueReplanFilter.ShouldReleaseUnavailableContinuation(
                         activeObjectiveContinuation,
-                        dailyPlanRanking))
+                        dailyPlanRanking)))
                 {
                     var releasedContinuation = activeObjectiveContinuation!;
                     var releasedOptionId = ReadString(
@@ -1686,7 +1741,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         iteration,
                         lastStateHash,
                         lastQueueId,
-                        "reason=no_available_continuation_candidate option_id=" +
+                        "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
+                            "no_available_continuation_candidate") + " option_id=" +
                         releasedOptionId +
                         " suppressed_until_day_change=true suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
@@ -1782,7 +1838,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 sharedSourceOperationForExecution, completedSelection, execution).ConfigureAwait(false);
             AppendProgress(options, ownedInterruptSelectionForExecution is null ? "crop_teacher_joint_daily_other_goal_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "story.advance_event"
-                    ? "crop_teacher_owned_story_interrupt_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
+                    ? "crop_teacher_owned_story_interrupt_returned" :
+                ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "inventory.transfer_item"
+                    ? "crop_teacher_owned_tool_supply_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
                 "shared_source_return_verified=true crop_production_credit=false policy_reranked=false");
         }
         if (cropSeedSupportForExecution is not null && cropManagedOperationForExecution is null)
@@ -2023,6 +2081,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     selectedQueueResumeIndex);
             }
             WritePlanExecutionEpisode(options, iteration, snapshotPath, modelPlanPath, queuePath, queue, execution, realAppend, lastStateHash, lastQueueId);
+            if (execution["selected_shop_transaction_budget_insufficient"]?.GetValue<bool>() == true)
+            {
+                stopReason = "selected_shop_transaction_requires_two_attempts";
+                AppendProgress(options, "stopped", iteration, lastStateHash, lastQueueId, stopReason);
+                break;
+            }
             if (routeOscillation.Detected)
             {
                 stopReason =
@@ -2433,7 +2497,7 @@ catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidO
     stopReason = "managed_crop_source_provenance_invalid message=" + SanitizeProgressValue(ex.Message);
 }
 
-var ordinaryTargetMet =
+var requiredTargetsMet =
     (options.RequiredVerifiedActions <= 0 ||
         verifiedActions >= options.RequiredVerifiedActions) &&
     (!options.StopAfterObjectiveComplete || objectiveCompleted) &&
@@ -2443,12 +2507,17 @@ var ordinaryTargetMet =
          goldenWalnutSourceScheduleVerified)) &&
     (!options.RequireGourmandContinuationReady ||
         (gourmandContinuationMilestone.Ready &&
-         goldenWalnutGourmandContinuityVerified)) &&
+         goldenWalnutGourmandContinuityVerified));
+var ordinaryTargetMet = requiredTargetsMet &&
     (!options.RequireNativeSaveBoundary || nativeSaveBoundaryVerified);
 var verifiedTargetMet = string.IsNullOrWhiteSpace(stopReason) &&
     ordinaryTargetMet;
+var firstDayCheckpointMet = TrainingCompletionPolicy.IsVerifiedFirstDayCheckpoint(
+    options.StopAfterCropTeacherFirstDay, options.SkipTraining, cropTeacherFirstDayCompleted,
+    cropTeacherFirstDaySaveVerified, requiredTargetsMet, stopReason);
 var loopStatus = verifiedTargetMet ? "ok" : "incomplete";
-if (!verifiedTargetMet)
+if (firstDayCheckpointMet) loopStatus = "checkpoint_complete";
+if (!verifiedTargetMet && !firstDayCheckpointMet)
 {
     Environment.ExitCode = 2;
 }
@@ -2539,6 +2608,7 @@ var report = new LiveTrainingLoopReport
     PlanningHandoffNativeRunPlanPath =
         lastPlanningHandoffNativeRunPlanPath,
     CropTeacherFirstDayCompleted = cropTeacherFirstDayCompleted,
+    CropTeacherFirstDaySaveVerified = cropTeacherFirstDaySaveVerified,
     CropTeacherRunCompleted = cropTeacherRunCompleted,
     CropTeacherReplanRequired = cropTeacherReplanRequired,
     CropTeacherReplanReason = cropTeacherReplanReason,
@@ -2596,7 +2666,7 @@ if (options.StopAfterManagedCropSavedDay.HasValue)
     await WritePortfolioJournalFileAsync(reportPath, reportJson);
 else
     await File.WriteAllTextAsync(reportPath, reportJson, Encoding.UTF8);
-AppendProgress(options, verifiedTargetMet ? "complete" : "incomplete", attemptsStarted, lastStateHash, lastQueueId, "report=" + reportPath + " verified_actions=" + verifiedActions + " required_verified_actions=" + options.RequiredVerifiedActions + " max_attempts=" + options.MaxAttempts);
+AppendProgress(options, firstDayCheckpointMet ? "checkpoint_complete" : verifiedTargetMet ? "complete" : "incomplete", attemptsStarted, lastStateHash, lastQueueId, "report=" + reportPath + " verified_actions=" + verifiedActions + " required_verified_actions=" + options.RequiredVerifiedActions + " max_attempts=" + options.MaxAttempts);
 
 Console.WriteLine(JsonSerializer.Serialize(new
 {
@@ -2658,6 +2728,7 @@ Console.WriteLine(JsonSerializer.Serialize(new
     objective_completed = objectiveCompleted,
     social_objective_completed = socialObjectiveCompleted,
     crop_teacher_first_day_completed = cropTeacherFirstDayCompleted,
+    crop_teacher_first_day_save_verified = cropTeacherFirstDaySaveVerified,
     crop_teacher_run_completed = cropTeacherRunCompleted,
     crop_teacher_replan_required = cropTeacherReplanRequired,
     crop_teacher_replan_reason = cropTeacherReplanReason,

@@ -54,7 +54,7 @@ namespace StardewAI.Core.Training
                 "economy",
                 "grandpa.direct.earn_money",
                 new[] { "economy.sell_items", "economy.ship_items", "farm.establish_supported_machine_capacity", "rewards.claim_starter_gift" },
-                new[] { "sell_shop_item", "ship_inventory_item_to_bin", "craft_machine_item", "place_machine_item", "load_machine_input_tile", "claim_starter_gift" },
+                new[] { "sell_shop_item", "ship_inventory_item_to_bin", "craft_machine_item", "place_machine_item", "load_machine_input_tile", "claim_starter_gift", "route_connector_tile", "interact_endpoint" },
                 "Cannot bind sell/ship candidates because required transparent sell/ship fields are unavailable."),
             CreateDirect(
                 "complete_museum_collection",
@@ -67,7 +67,7 @@ namespace StardewAI.Core.Training
                 "world_progress",
                 "grandpa.direct.complete_museum_collection",
                 new[] { "museum.donate_items" },
-                new[] { "donate_museum_item" },
+                new[] { "donate_museum_item", "route_connector_tile" },
                 "Cannot bind museum donation candidates because exact collection-progress evidence is unavailable.",
                 new[] { "world_progress.museum", "player.inventory", "locations.collision_grid", "menus.active_menu" }),
             CreateDirect(
@@ -80,8 +80,8 @@ namespace StardewAI.Core.Training
                 "goal.combat_progress.obtain_skull_key",
                 "combat_progress",
                 "grandpa.direct.obtain_skull_key",
-                new[] { "mining.obtain_skull_key" },
-                new[] { "mining_obtain_skull_key_plan_envelope" },
+                new[] { "mining.obtain_skull_key", "mining.reach_depth" },
+                new[] { "mining_obtain_skull_key_plan_envelope", "route_connector_tile" },
                 "Cannot bind Skull Key candidates because the ordinary-mine floor-120 reward contract is incomplete.",
                 new[] { "player.has_skull_key", "mining.current_mine", "mining.floor_objectives" }),
             CreateDirect(
@@ -95,7 +95,7 @@ namespace StardewAI.Core.Training
                 "world_progress",
                 "grandpa.direct.complete_community_center",
                 new[] { "community_center.donate_bundle_items" },
-                new[] { "donate_community_center_item" },
+                new[] { "donate_community_center_item", "route_connector_tile", "read_first_junimo_note", "pay_community_center_vault_bundle" },
                 "Cannot bind Community Center donation candidates because route or exact bundle evidence is unavailable.",
                 new[] { "world_progress.community_center.route_state", "world_progress.community_center.bundle_rows", "player.inventory", "locations.collision_grid", "menus.active_menu" },
                 true),
@@ -138,7 +138,7 @@ namespace StardewAI.Core.Training
                 "fishing",
                 "grandpa.direct.complete_master_angler",
                 new[] { "fishing.catch_fish", "fishing.collect_crab_pots" },
-                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot" },
+                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot", "interact_endpoint", "buy_shop_item" },
                 "Cannot bind a fishing acquisition or crab-pot lifecycle candidate because no exact catch or complete production domain advances the native missing-fish denominator.",
                 new[] { "world_progress.fish_collection_progress", "fishing.rod_contexts", "fishing.fishable_tiles", "player.crab_pot_placement", "player.crab_pot_network", "current_location.objects" }),
             CreateDirect(

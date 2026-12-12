@@ -4,9 +4,12 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Goals;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.WorldModel;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -41,6 +44,10 @@ namespace StardewAI.Core.Training
         }
 
         public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot)
+            => Bind(request, snapshot, null);
+
+        public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             if (string.IsNullOrWhiteSpace(request.StateHash))
             {
@@ -297,9 +304,13 @@ namespace StardewAI.Core.Training
             var rankedCandidates = request.RankedCandidates ?? Array.Empty<PolicyEventCandidatePrediction>();
             var boundCandidates = new List<PolicyEventCandidatePrediction>();
             var rejectionDetails = new List<string>();
+            // One direction has one preparation producer. Never reuse across snapshots or ledgers.
+            EventCandidate[]? currentPreparation = null;
 
             foreach (var candidate in rankedCandidates)
             {
+                var deferredPreparation = IsPreparationCandidate(request.DirectionId, candidate) &&
+                    candidate.TimelineStatus == "deferred" && candidate.AllowedToday == true;
                 if (candidate.TimelineStatus == "blocked")
                 {
                     rejectionDetails.Add("candidate_blocked_timeline:" + candidate.CandidateId);
@@ -312,19 +323,22 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!candidate.Available)
+                if (!candidate.Available && !deferredPreparation)
                 {
                     rejectionDetails.Add("candidate_unavailable:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedNow != true)
+                var localPotWork = IsUntimedPotWork(request.DirectionId, candidate);
+                if (candidate.AllowedNow != true && !deferredPreparation && !localPotWork)
                 {
                     rejectionDetails.Add("candidate_not_allowed_now:" + candidate.CandidateId);
                     continue;
                 }
 
-                if (candidate.AllowedToday != true)
+                if (candidate.AllowedToday != true && !localPotWork &&
+                    !(candidate.AllowedToday is null && candidate.Available && candidate.AllowedNow == true &&
+                      RequiresCurrentPreparationEvidence(request.DirectionId, candidate)))
                 {
                     rejectionDetails.Add("candidate_not_allowed_today:" + candidate.CandidateId);
                     continue;
@@ -342,7 +356,11 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (!HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out var evidenceReason))
+                var hasEvidence = RequiresCurrentPreparationEvidence(request.DirectionId, candidate)
+                    ? HasCurrentPreparationEvidence(request.DirectionId, candidate, snapshot,
+                        commitmentLedger, ref currentPreparation, out var evidenceReason)
+                    : HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out evidenceReason);
+                if (!hasEvidence)
                 {
                     rejectionDetails.Add("candidate_direction_evidence_rejected:" + candidate.CandidateId + ":" + evidenceReason);
                     continue;
@@ -409,7 +427,17 @@ namespace StardewAI.Core.Training
                 }
 
                 var extendedParams = new List<SmallModelActionParameter>(bound.Parameters ?? Array.Empty<SmallModelActionParameter>());
+                if (localPotWork || CrabPotSupplyIdentity.Matches(candidate))
+                {
+                    // Producer and direction both carry the current species intersection.
+                    extendedParams.RemoveAll(p => directionEvidenceParameters.Any(e => e.Name == p.Name));
+                }
                 extendedParams.AddRange(directionEvidenceParameters);
+                if (IsPreparationCandidate(request.DirectionId, candidate))
+                {
+                    extendedParams.RemoveAll(parameter => parameter.Name == "grandpa_binding_stage");
+                    extendedParams.Add(Parameter("grandpa_binding_stage", "preparation_not_realized_goal_progress"));
+                }
 
                 if (provenanceNames.Contains("grandpa_direction_id"))
                 {
@@ -491,7 +519,11 @@ namespace StardewAI.Core.Training
             rejectionReason = string.Empty;
             if (string.Equals(directionId, "obtain_skull_key", StringComparison.Ordinal))
             {
-                return HasSkullKeyAcquisitionEvidence(candidate, out rejectionReason);
+                if (candidate.OptionId == "mining.obtain_skull_key" &&
+                    candidate.Kind == "mining_obtain_skull_key_plan_envelope")
+                    return HasSkullKeyAcquisitionEvidence(candidate, out rejectionReason);
+                rejectionReason = "skull_key_terminal_option_kind_mismatch";
+                return false;
             }
             if (string.Equals(directionId, "raise_skill_levels", StringComparison.Ordinal))
             {

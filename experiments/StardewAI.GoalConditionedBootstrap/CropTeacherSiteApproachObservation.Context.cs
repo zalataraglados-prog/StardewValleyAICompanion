@@ -36,8 +36,9 @@ public sealed partial class CropTeacherSiteApproachObservation
         var bounds = context.GetProperty("bounds");
         var minX = Int(bounds.GetProperty("min_x")); var maxX = Int(bounds.GetProperty("max_x"));
         var minY = Int(bounds.GetProperty("min_y")); var maxY = Int(bounds.GetProperty("max_y"));
-        Require(minX >= 0 && minY >= 0 && minX <= maxX && minY <= maxY && maxX < width && maxY < height &&
-                preparation.All(tile => tile.TileX >= minX && tile.TileX <= maxX && tile.TileY >= minY && tile.TileY <= maxY),
+        Require(minX >= 0 && minY >= 0 && minX <= maxX && minY <= maxY && maxX <= width && maxY <= height &&
+                preparation.All(tile => tile.TileX >= minX && tile.TileX <= maxX && tile.TileX < width &&
+                    tile.TileY >= minY && tile.TileY <= maxY && tile.TileY < height),
             "Site approach observation does not cover its original preparation layout.");
         var rows = context.GetProperty("tiles");
         Require(rows.ValueKind == JsonValueKind.Array && rows.GetArrayLength() == Int(context.GetProperty("tile_count")) &&
@@ -52,6 +53,15 @@ public sealed partial class CropTeacherSiteApproachObservation
         var tiles = rows.EnumerateArray().Select(row => new CropSiteApproachTile(Int(row.GetProperty("tile_x")),
             Int(row.GetProperty("tile_y")), Bool(row, "map_passable"), Bool(row, "native_blocked_without_characters"),
             Bool(row, "watering_refill_approach_standable"))).ToArray();
+        // The original bounded projector includes one adjacent, explicitly unusable
+        // sentinel column/row at the map edge. It is observation, never a stand.
+        Require(rows.EnumerateArray().Where(row => Int(row.GetProperty("tile_x")) >= width ||
+                Int(row.GetProperty("tile_y")) >= height).All(row =>
+                row.TryGetProperty("on_map", out var onMap) && onMap.ValueKind == JsonValueKind.False &&
+                row.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String &&
+                status.GetString() == "blocked_outside_map" && !Bool(row, "map_passable") &&
+                !Bool(row, "native_blocked_without_characters") && !Bool(row, "watering_refill_approach_standable")),
+            "Site approach map-edge padding is not explicitly unusable.");
         Require(tiles.Select(tile => (tile.TileX, tile.TileY)).Distinct().Count() == tiles.Length &&
                 tiles.All(tile => tile.TileX >= minX && tile.TileX <= maxX && tile.TileY >= minY && tile.TileY <= maxY),
             "Site approach observation repeats a tile or leaves its declared bounds.");

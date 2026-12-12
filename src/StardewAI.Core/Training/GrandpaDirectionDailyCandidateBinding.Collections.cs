@@ -33,6 +33,13 @@ namespace StardewAI.Core.Training
                 return false;
             }
 
+            if (candidate.Kind is "interact_endpoint" or "buy_shop_item" &&
+                !CrabPotSupplyIdentity.Matches(candidate))
+            {
+                rejectionReason = "master_angler_exact_supply_identity_required";
+                return false;
+            }
+
             var hasWindowIntent = candidate.Parameters.Any(parameter =>
                 parameter.Name == "master_angler_target_qualified_item_id" ||
                 parameter.Name ==

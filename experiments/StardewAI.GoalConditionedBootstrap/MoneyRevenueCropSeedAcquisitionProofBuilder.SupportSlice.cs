@@ -38,13 +38,7 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
         Require(request.TotalDay == day && ReadInt(transition.After, "time", "total_days") == day &&
                 day <= deadlineTotalDay,
             "Money Revenue crop support-slice crossed its same-day deadline boundary.");
-        var reasons = QueueExecutionReceiptValidator.ValidateContinuationSlice(
-            transition.Queue, transition.Before, transition.Receipt, transition.After,
-            transition.ReceiptPath, request.RunId, request.ExecutorVersion,
-            request.SelectedCandidateId, transition.Before.StateHash, out var effectiveItems,
-            allowAppliedVerifiedProgress: true);
-        Require(reasons.Length == 0,
-            "Money Revenue crop support-slice queue receipt rejected: " + string.Join(",", reasons));
+        var effectiveItems = VerifySeedExecutionReceipt(transition);
         var binding = ReadPurchaseBinding(transition.Queue, qualifiedItemId);
         var effectiveBinding = ReadPurchaseBinding(new ActionQueueEnvelope { Items = effectiveItems }, qualifiedItemId);
         Require(binding == effectiveBinding && binding.ShopId == shopId && binding.MaxUnitPrice <= maximumUnitPrice,
@@ -78,5 +72,8 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
             transition.Before.GameTick, transition.After.GameTick, options,
             binding.ShopId, binding.StockId, binding.OutputStack, binding.OutputQuality, binding.MaxUnitPrice,
             price, beforeQuantity, afterQuantity, afterQuantity - beforeQuantity,
-            beforeMoney, afterMoney, beforeMoney - afterMoney, true);
+            beforeMoney, afterMoney, beforeMoney - afterMoney, true)
+        {
+            NativeSourceSha256 = transition.NativeSourceSha256
+        };
 }

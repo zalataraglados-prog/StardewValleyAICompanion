@@ -360,10 +360,43 @@ public sealed partial class ModEntry : Mod
         return true;
     }
 
-    private static Point? FindConnectorActionStandTile(GameLocation location, Point startTile, Point actionTile)
+    private static Point? FindCurrentWarpStandTile(
+        GameLocation location, TrainingExecutionRequest request, Point startTile, Point actionTile)
     {
-        return Neighbors(actionTile)
-            .Where(tile => IsTileTraversableForPlan(location, tile, avoidSoftObstacles: true))
+        if (!string.Equals(request.ConnectorKind, "warp", StringComparison.OrdinalIgnoreCase)) return null;
+        var warp = location.warps.FirstOrDefault(value => value.X == actionTile.X && value.Y == actionTile.Y);
+        if (warp is null || warp.npcOnly.Value || ValidateConnectorTarget(request, actionTile) is not null) return null;
+        var playerBounds = Game1.player.GetBoundingBox();
+        var facts = new CurrentWarpStandFacts
+        {
+            ConnectorKind = "warp", ConnectorValidated = true,
+            CurrentTileX = Game1.player.TilePoint.X, CurrentTileY = Game1.player.TilePoint.Y,
+            StandTileX = startTile.X, StandTileY = startTile.Y,
+            WarpTileX = actionTile.X, WarpTileY = actionTile.Y, TileSize = Game1.tileSize,
+            StandOnMap = IsTileOnMap(location, startTile),
+            StandHardWalkable = IsTileWalkable(location, startTile),
+            WarpHardWalkable = IsTileWalkable(location, actionTile),
+            StandHasTouchAction = !string.IsNullOrWhiteSpace(location.doesTileHaveProperty(startTile.X, startTile.Y, "TouchAction", "Back")),
+            StandIsWarp = location.warps.Any(value => value.X == startTile.X && value.Y == startTile.Y),
+            PlayerBounds = new(playerBounds.X, playerBounds.Y, playerBounds.Width, playerBounds.Height),
+            CharacterBounds = location.characters.Select(character =>
+            {
+                var bounds = character.GetBoundingBox();
+                if (character.layingDown) { bounds.Y -= 64; bounds.Height += 64; }
+                return new ConnectorStandBounds(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+            }).ToArray()
+        };
+        return NativeCurrentWarpStandPolicy.CanUse(facts) ? startTile : null;
+    }
+
+    private static bool IsConnectorStandTerrainWalkable(GameLocation location, Point tile) =>
+        IsTileOnMap(location, tile) && IsTileWalkable(location, tile);
+
+    private static Point? FindConnectorActionStandTile(
+        GameLocation location, Point startTile, Point actionTile, int maxTiles, out List<Point>? path)
+    {
+        var candidates = Neighbors(actionTile)
+            .Where(tile => IsConnectorStandTerrainWalkable(location, tile))
             .Where(tile => string.IsNullOrWhiteSpace(
                 location.doesTileHaveProperty(
                     tile.X,
@@ -373,9 +406,23 @@ public sealed partial class ModEntry : Mod
             .Where(tile => !location.warps.Any(warp =>
                 warp.X == tile.X &&
                 warp.Y == tile.Y))
-            .OrderBy(tile => Math.Abs(startTile.X - tile.X) + Math.Abs(startTile.Y - tile.Y))
-            .Cast<Point?>()
-            .FirstOrDefault();
+            .OrderBy(tile => ManhattanDistance(startTile, tile))
+            .ToArray();
+        // Prefer an unobstructed approach. A character can occupy the only
+        // legal doorway tile; the existing native mover handles yielding.
+        foreach (var avoidSoftObstacles in new[] { true, false })
+        {
+            foreach (var tile in candidates)
+            {
+                if (avoidSoftObstacles && IsTileOccupiedByCharacter(location, tile)) continue;
+                path = tile == startTile ? new List<Point>() : TryBuildTilePath(
+                    location, startTile, tile, maxTiles, out _, avoidSoftObstacles, allowRemovableObstacles: false);
+                if (path is not null) return tile;
+            }
+        }
+
+        path = null;
+        return null;
     }
 
     private static bool TryResolveBoundaryWarpStandTile(GameLocation location, Point warpTile, out Point standTile, out int direction)
@@ -394,33 +441,30 @@ public sealed partial class ModEntry : Mod
         {
             standTile = new Point(0, warpTile.Y);
             direction = 3;
-            return IsTileTraversableForPlan(location, standTile, avoidSoftObstacles: true);
         }
-
-        if (warpTile.X >= width && warpTile.Y >= 0 && warpTile.Y < height)
+        else if (warpTile.X >= width && warpTile.Y >= 0 && warpTile.Y < height)
         {
             standTile = new Point(width - 1, warpTile.Y);
             direction = 1;
-            return IsTileTraversableForPlan(location, standTile, avoidSoftObstacles: true);
         }
-
-        if (warpTile.Y < 0 && warpTile.X >= 0 && warpTile.X < width)
+        else if (warpTile.Y < 0 && warpTile.X >= 0 && warpTile.X < width)
         {
             standTile = new Point(warpTile.X, 0);
             direction = 0;
-            return IsTileTraversableForPlan(location, standTile, avoidSoftObstacles: true);
         }
-
-        if (warpTile.Y >= height && warpTile.X >= 0 && warpTile.X < width)
+        else if (warpTile.Y >= height && warpTile.X >= 0 && warpTile.X < width)
         {
             standTile = new Point(warpTile.X, height - 1);
             direction = 2;
-            return IsTileTraversableForPlan(location, standTile, avoidSoftObstacles: true);
+        }
+        else
+        {
+            standTile = Point.Zero;
+            direction = 0;
+            return false;
         }
 
-        standTile = Point.Zero;
-        direction = 0;
-        return false;
+        return IsConnectorStandTerrainWalkable(location, standTile);
     }
 
     private static Point MapDimensions(GameLocation location)

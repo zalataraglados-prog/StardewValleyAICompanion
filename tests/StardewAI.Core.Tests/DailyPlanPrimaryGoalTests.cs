@@ -83,6 +83,117 @@ public sealed class DailyPlanPrimaryGoalTests
     }
 
     [Fact]
+    public void ReadyMailboxUsesOnlyTheSharedExitBeforeTheFishShopOpens()
+    {
+        var (shop, mail) = MorningRoutes();
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [shop, mail], "source", 600, [], ["shop"], availableMinutes: 400, energyBudget: 10);
+
+        Assert.Equal(["shop"], plan.PrimaryCandidateIds);
+        Assert.Equal(["mail"], Accepted(plan));
+        var exit = Assert.Single(plan.Steps);
+        Assert.Equal("traverse_connector", exit.Kind);
+        Assert.Contains(exit.Parameters, p => p.Name == "continuation.option_id" && p.Value == "mail.process_letter");
+        Assert.Equal(365, plan.CandidateAudit[^1].RemainingMinutesAfter);
+        Assert.Contains("shared_route_before_primary_opening", plan.CandidateAudit[0].Reasons);
+    }
+
+    [Theory]
+    [InlineData("different_tile")]
+    [InlineData("different_arrival")]
+    [InlineData("different_destination")]
+    [InlineData("indirect_mail")]
+    [InlineData("missing_identity")]
+    [InlineData("different_duration")]
+    [InlineData("short_window")]
+    [InlineData("entrance")]
+    [InlineData("blocked")]
+    [InlineData("extra_gate")]
+    [InlineData("late")]
+    [InlineData("budget")]
+    [InlineData("required")]
+    [InlineData("not_typed")]
+    public void MailDoesNotBypassGatesOrReplaceACommittedTrip(string fault)
+    {
+        var (shop, mail) = MorningRoutes();
+        if (fault == "different_tile") mail.TileX++;
+        if (fault == "different_arrival") mail.Parameters.Single(p => p.Name == "expected_arrival_tile_x").Value = "20";
+        if (fault == "different_destination") mail.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        if (fault == "indirect_mail") mail.Parameters.Single(p => p.Name == "continuation.target_location").Value = "Town";
+        if (fault == "missing_identity") mail.Parameters.Single(p => p.Name == "continuation.mail_id").Value = "";
+        if (fault == "different_duration") mail.Parameters.Single(p => p.Name == "estimated_minutes").Value = "1";
+        if (fault == "short_window") shop.ClosesAt = 930;
+        if (fault == "entrance") shop.Parameters.Single(p => p.Name == "continuation.target_location").Value = "Farm";
+        if (fault == "blocked") mail.AllowedNow = false;
+        if (fault == "extra_gate") shop.GateReasons = ["shop_entrance_not_open_yet", "locked"];
+        if (fault == "not_typed") shop.QualifiedItemId = "(O)390";
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [shop, mail], "source", fault == "late" ? 850 : 600, fault == "required" ? ["shop"] : [],
+            ["shop"], availableMinutes: fault == "budget" ? 214 : 400, energyBudget: 10);
+        Assert.Equal("wait_ticks", Assert.Single(plan.Steps).Kind);
+        Assert.Equal(["shop"], Accepted(plan));
+    }
+
+    [Fact]
+    public void PlacementDestinationsDoNotSpendTheSameExitFourTimes()
+    {
+        var routes = new[] { "Beach", "Marsh", "Pond", "Farm" }.Select((target, i) =>
+        {
+            var row = Connector(target, "fishing.collect_crab_pots", i + 1);
+            row.Parameters = [.. row.Parameters,
+                new() { Name = "continuation.crab_pot_route_purpose", Value = "place_for_missing_species" },
+                new() { Name = "continuation.crab_pot_target_location", Value = target }];
+            return row;
+        }).ToArray();
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            routes, "source", 930, [], routes.Select(r => r.CandidateId).ToArray(), availableMinutes: 400);
+        Assert.Equal(["Beach"], Accepted(plan));
+        Assert.Single(plan.Steps);
+        Assert.Equal(365, plan.CandidateAudit[^1].RemainingMinutesAfter);
+        Assert.All(plan.CandidateAudit.Skip(1), a => Assert.Contains("rolling_horizon_fresh_replan_barrier", a.Reasons));
+    }
+
+    private static (PolicyEventCandidatePrediction Shop, PolicyEventCandidatePrediction Mail) MorningRoutes()
+    {
+        var shop = Connector("shop", "fishing.collect_crab_pots", 1);
+        shop.ShopId = "FishShop";
+        shop.QualifiedItemId = "(O)710";
+        shop.TimelineStatus = "deferred";
+        shop.AllowedNow = false;
+        shop.NextOpenTime = 900;
+        shop.ScheduledWaitCost = 10800;
+        shop.ClosesAt = 1700;
+        shop.GateReasons = ["shop_entrance_not_open_yet"];
+        shop.Parameters = [.. shop.Parameters,
+            new() { Name = "continuation.target_location", Value = "FishShop" },
+            new() { Name = "continuation.crab_pot_supply_kind", Value = "crab_pot" },
+            new() { Name = "crab_pot_supply_route.remaining_connector_count", Value = "5" }];
+        var mail = Connector("mail", "mail.process_letter", 2);
+        mail.Parameters = [.. mail.Parameters,
+            new() { Name = "continuation.target_location", Value = "Farm" },
+            new() { Name = "continuation.mail_id", Value = "Jodi" },
+            new() { Name = "continuation.mail_data_sha256", Value = new string('a', 64) }];
+        return (shop, mail);
+    }
+
+    private static PolicyEventCandidatePrediction Connector(string id, string option, int rank) => new()
+    {
+        CandidateId = id, OptionId = option, Kind = "route_connector_tile", Rank = rank,
+        LocationId = "FarmHouse", TileX = 3, TileY = 12, EstimatedTicks = 1440,
+        Available = true, AllowedNow = true, AllowedToday = true, TimelineStatus = "ready_now",
+        Parameters =
+        [
+            new() { Name = "connector_kind", Value = "warp" },
+            new() { Name = "route.connector_resolved", Value = "true" },
+            new() { Name = "expected_target_location", Value = "Farm" },
+            new() { Name = "expected_arrival_tile_x", Value = "64" },
+            new() { Name = "expected_arrival_tile_y", Value = "15" },
+            new() { Name = "estimated_minutes", Value = "35" },
+            new() { Name = "continuation.option_id", Value = option }
+        ]
+    };
+
+    [Fact]
     public void PrimaryAndOptionalPlantingShareTheOriginalSeedReservation()
     {
         var primary = Seed("primary", 2, 2);

@@ -1,0 +1,69 @@
+using System;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace StardewAI.Contracts.State;
+
+/// <summary>Read-only native $q/$r answers, without event callbacks or extra actions.</summary>
+public sealed class NativeNpcQuestionEvidence
+{
+    public const string SourceId = "native_Dialogue.getNPCResponseOptions.pure_friendship.v1";
+    [JsonPropertyName("source")] public string Source { get; set; } = SourceId;
+    [JsonPropertyName("speaker")] public string Speaker { get; set; } = string.Empty;
+    [JsonPropertyName("ordinary_question")] public bool OrdinaryQuestion { get; set; }
+    [JsonPropertyName("responses")] public NativeNpcQuestionAnswer[] Responses { get; set; } = Array.Empty<NativeNpcQuestionAnswer>();
+
+    public NativeNpcQuestionAnswer? BestAnswer()
+    {
+        if (Source != SourceId || !OrdinaryQuestion || string.IsNullOrWhiteSpace(Speaker) ||
+            Responses is null || Responses.Length < 2 || Responses.Length > 16 ||
+            Responses.Any(row => row is null || string.IsNullOrWhiteSpace(row.Key) ||
+                string.IsNullOrWhiteSpace(row.SeenId) || row.SeenId == "-1" ||
+                !IsDisplayOnlyReply(row.Reply)))
+            return null;
+
+        // Native chooseResponse uses the first matching key's friendship
+        // change and seen ID. Later rows for that key are never reached.
+        var byKey = Responses.GroupBy(row => row.Key, StringComparer.Ordinal).ToArray();
+        if (byKey.Any(group =>
+        {
+            var first = group.First();
+            return group.Skip(1).Any(row => row.Reply != first.Reply);
+        })) return null;
+
+        return byKey.Select(group => group.First()).OrderByDescending(row => row.FriendshipChange)
+            .ThenBy(row => row.Key, StringComparer.Ordinal).First();
+    }
+
+    public string Identity()
+    {
+        using var sha = SHA256.Create();
+        var payload = JsonSerializer.Serialize(new { Speaker, Responses });
+        return "npc_question:" + BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(payload)))
+            .Replace("-", string.Empty).ToLowerInvariant();
+    }
+
+    // Response parsing can run commands. The native parser splits on '#': exact
+    // standalone $e and $b only affect display (including the page-break marker).
+    // Prefixes and arguments are not covered. The original reply binds the identity.
+    public static bool IsDisplayOnlyReply(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || text.Contains('%') || text.Contains('[') || text.Contains(']')) return false;
+        var displayOnlyText = string.Join("#", text.Split('#').Select(
+            segment => segment is "$e" or "$b" ? string.Empty : segment));
+        var stripped = Regex.Replace(displayOnlyText, @"\$(?:neutral|h|s|a|u|l|n|[0-9]+)(?=$|[^A-Za-z0-9_])", string.Empty);
+        return !stripped.Contains('$');
+    }
+}
+
+public sealed class NativeNpcQuestionAnswer
+{
+    [JsonPropertyName("key")] public string Key { get; set; } = string.Empty;
+    [JsonPropertyName("seen_id")] public string SeenId { get; set; } = string.Empty;
+    [JsonPropertyName("friendship_change")] public int FriendshipChange { get; set; }
+    [JsonPropertyName("reply")] public string Reply { get; set; } = string.Empty;
+}

@@ -38,6 +38,9 @@ public sealed class CropTeacherSharedTransferSupport : ICropTeacherSharedPortfol
                 "Partitioned sale stock requires its explicit original allocation request.");
             var canonical = CropSaleStockTransferPreparation.Create(source.Snapshot, source.Ledger,
                 MaterialTransferIntentBinder.ToParameters(request.MaterialTransferPreparation!.Intent), out var reasons);
+            if (canonical is null && inventoryLease)
+                canonical = CropSaleStockTransferPreparation.CreateInventoryLease(source.Snapshot, source.Ledger,
+                    request.MaterialTransferPreparation.Intent, out reasons);
             Require(canonical is not null && EqualJson(request, canonical.Request) &&
                     CropSaleStockTransferLeaseContract.IsLeaseRequest(request) == inventoryLease,
                 "Partitioned sale stock differs from its original conserved allocation: " + string.Join(",", reasons));

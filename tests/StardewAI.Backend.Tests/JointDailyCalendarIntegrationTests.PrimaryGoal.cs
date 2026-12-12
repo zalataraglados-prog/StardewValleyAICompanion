@@ -11,6 +11,46 @@ namespace StardewAI.Backend.Tests;
 
 public sealed partial class JointDailyCalendarIntegrationTests
 {
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("duplicate")]
+    [InlineData("wrong_goal")]
+    [InlineData("missing_hash")]
+    public async Task DirectionReselectionRejectsInvalidScope(string fault)
+    {
+        await using var app = new WebApplicationFactory<global::Program>();
+        using var http = app.CreateClient();
+        using var response = await http.PostAsJsonAsync("/api/v1/planner/baseline/rank-options",
+            new BaselinePredictionRequest
+            {
+                GoalId = fault == "wrong_goal" ? "daily.closed_loop" : "grandpa.maximum_21",
+                StateHash = fault == "missing_hash" ? null : "joint.day", TrainingReport = new(),
+                ExcludedDirectionIds = fault switch
+                {
+                    "unknown" => ["not-a-direction"],
+                    "duplicate" => ["earn_money", "earn_money"],
+                    _ => ["earn_money"]
+                }
+            });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task DirectionReselectionDoesNotUseLatestSnapshotForAnUnknownHash()
+    {
+        await using var app = new WebApplicationFactory<global::Program>();
+        using var http = app.CreateClient();
+        app.Services.GetRequiredService<StateStore>().Snapshots["joint.day"] =
+            Snapshot(new { time = new { value = 900, status = "available" } });
+        using var response = await http.PostAsJsonAsync("/api/v1/planner/baseline/rank-options",
+            new BaselinePredictionRequest
+            {
+                GoalId = "grandpa.maximum_21", StateHash = "missing", TrainingReport = new(),
+                ExcludedDirectionIds = ["earn_money"]
+            });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+    }
+
     [Fact]
     public async Task PrimaryGroupUsesTheOriginalEndpointAndSingleSharedBudget()
     {
