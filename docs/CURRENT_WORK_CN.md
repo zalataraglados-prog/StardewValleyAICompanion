@@ -1,5 +1,9 @@
 # StardewAI 当前工作
 
+## 2026-12-12T17:29:40+08:00 本体设置确认（合入后生效）
+
+按[逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)验证三种联机模式、独立角色和手动设置在没有附属 Mod 时可用。保留原定训练及二月节点顺序。
+
 <a id="core-addon-work-20261212"></a>
 
 ## 2026-12-12T17:08:29+08:00 本体与附属 Mod 分开交付（合入后生效）

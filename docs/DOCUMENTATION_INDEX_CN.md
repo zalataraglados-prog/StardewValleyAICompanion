@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-12T17:29:40+08:00 联机及设置归属确认（合入后生效）。** [逐项归属](COMPANION_PRODUCT_ROADMAP_CN.md#confirmed-core-settings-20261212)取代联机基础设施打包待定的说明。
+
 - **2026-12-12T17:08:29+08:00 产品拆分（合入后生效）。** [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)取代全部拟人和 LLM 功能必须随本体交付的旧约束。12 月 5 日提前真人纠正的顺序及原生能力标准保留。[工作接续](CURRENT_WORK_CN.md#core-addon-work-20261212)。
 
 - **2026-12-05T22:16:59+08:00 实验室计划入库（待合入）。** 12月3日用户提前真人模仿/纠正，原预实验不变；三根25行训练历史与26行共同评价分开，新增2对条件证明不等于补齐天气语义，本批0更新。[当前技术接续与证据边界](LABORATORY_PREEXPERIMENT_PLAN_CN.md)，[产品顺序局部修订](COMPANION_PRODUCT_ROADMAP_CN.md#human-guided-sequence-20261205)。相关历史下一步的当前解释被取代，旧事实保留。
