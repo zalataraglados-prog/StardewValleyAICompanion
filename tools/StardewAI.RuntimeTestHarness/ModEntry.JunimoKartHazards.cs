@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Xna.Framework;
+using StardewAI.RuntimePrimitives;
 using StardewValley.Minigames;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -88,44 +89,86 @@ public sealed partial class ModEntry
         IReadOnlyList<JunimoKartFallingBoulderProjection> boulders)
     {
         var firstHazard = float.MaxValue;
-        var playerBounds = player.GetBounds();
-        var speed = Math.Max(1f, Math.Abs(player.velocity.X));
+        var speed = JunimoKartHazardApproachSpeed(game, player);
         foreach (var boulder in boulders)
         {
-            var distance = boulder.X + boulder.LocalBoundsX - playerBounds.Right;
-            if (distance < -boulder.Width || distance > lookahead)
-            {
-                continue;
-            }
-
-            var secondsUntilContact = Math.Max(0f, distance) / speed;
-            if (!TryProjectJunimoKartFallingBoulder(
-                    boulder,
-                    secondsUntilContact,
-                    out var projectedBounds))
-            {
-                continue;
-            }
-
-            var contactX = player.position.X + speed * secondsUntilContact;
-            var contactTracks = game.GetTracksForXPosition(contactX);
-            if (contactTracks is null || contactTracks.Count == 0)
-            {
-                continue;
-            }
-
-            var groundY = contactTracks
-                .OrderBy(track => Math.Abs(track.GetYAtPoint(contactX) - player.position.Y))
-                .First()
-                .GetYAtPoint(contactX);
-            var groundedPlayerBounds = new Rectangle((int)contactX - 4, groundY - 12, 8, 12);
-            if (groundedPlayerBounds.Intersects(projectedBounds))
-            {
-                firstHazard = Math.Min(firstHazard, Math.Max(0f, distance));
-            }
+            var distance = JunimoKartHazardWindow.FirstOverlapDistance(
+                player.position.X, speed, Math.Min(lookahead, firstHazard),
+                boulder.X, 0f, boulder.LocalBoundsX, boulder.Width,
+                (seconds, x) => TryProjectJunimoKartFallingBoulder(boulder, seconds, out var bounds) &&
+                    JunimoKartGroundedVerticalOverlap(game, player, x, bounds.Top, bounds.Height));
+            firstHazard = Math.Min(firstHazard, distance);
         }
 
         return firstHazard;
+    }
+
+    private static readonly FieldInfo BubbleAgeField = typeof(MineCart.Bubble).GetField(
+        "_age", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new MissingFieldException(typeof(MineCart.Bubble).FullName, "_age");
+    private static readonly FieldInfo BubbleLifetimeField = typeof(MineCart.Bubble).GetField(
+        "_lifeTime", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new MissingFieldException(typeof(MineCart.Bubble).FullName, "_lifeTime");
+
+    private static JunimoKartBubbleProjection[] GetJunimoKartBubbleProjections(MineCart game) =>
+        GetJunimoKartBubbles(game)
+            .Select(bubble =>
+            {
+                var bounds = bubble.GetBounds();
+                return new JunimoKartBubbleProjection(
+                    bubble.position.X,
+                    bubble.position.Y,
+                    bubble._normalizedVelocity.X * bubble.moveSpeed,
+                    bubble._normalizedVelocity.Y * bubble.moveSpeed,
+                    (float)BubbleLifetimeField.GetValue(bubble)! - (float)BubbleAgeField.GetValue(bubble)!,
+                    bounds.X - (int)bubble.position.X,
+                    bounds.Y - (int)bubble.position.Y,
+                    bounds.Width,
+                    bounds.Height);
+            })
+            .ToArray();
+
+    private static float FindJunimoKartBubbleWindowDistance(
+        MineCart game,
+        MineCart.PlayerMineCartCharacter player,
+        float lookahead,
+        IReadOnlyList<JunimoKartBubbleProjection> bubbles)
+    {
+        var firstHazard = float.MaxValue;
+        var speed = JunimoKartHazardApproachSpeed(game, player);
+        foreach (var bubble in bubbles)
+        {
+            var distance = JunimoKartHazardWindow.FirstOverlapDistance(
+                player.position.X, speed, Math.Min(lookahead, firstHazard),
+                bubble.X, bubble.VelocityX, bubble.LocalBoundsX, bubble.Width,
+                (seconds, x) => seconds < bubble.RemainingSeconds &&
+                    JunimoKartGroundedVerticalOverlap(game, player, x,
+                        (int)(bubble.Y + bubble.VelocityY * seconds) + bubble.LocalBoundsY, bubble.Height));
+            firstHazard = Math.Min(firstHazard, distance);
+        }
+
+        return firstHazard;
+    }
+
+    private static float JunimoKartHazardApproachSpeed(MineCart game, MineCart.PlayerMineCartCharacter player) =>
+        Math.Abs(player.velocity.X) * ((int)MineCartThemeField.GetValue(game)! == 5
+            ? 1f
+            : (float)MineCartSpeedMultiplierField.GetValue(player)!);
+
+    private static bool JunimoKartGroundedVerticalOverlap(
+        MineCart game, MineCart.PlayerMineCartCharacter player, float x, int top, int height)
+    {
+        var tracks = game.GetTracksForXPosition(x);
+        if (tracks is null || tracks.Count == 0)
+        {
+            return false;
+        }
+
+        var groundY = tracks
+            .OrderBy(track => Math.Abs(track.GetYAtPoint(x) - player.position.Y))
+            .First()
+            .GetYAtPoint(x);
+        return groundY > top && groundY - 12 < top + height;
     }
 
     private static bool JunimoKartSimulatedFallingBoulderCollision(
