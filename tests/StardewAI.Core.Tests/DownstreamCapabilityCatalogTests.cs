@@ -161,8 +161,10 @@ public sealed class DownstreamCapabilityCatalogTests
             "StardewAI.Core",
             "Training",
             "DailyPlanCompiler.Dispatch.cs"));
+        // Expand the actual registered constant only when referenced by dispatch.
         var dispatchMatches = Regex.Matches(
-                source,
+                source.Replace("Infrastructure.NativeNpcQuestionRecovery.CandidateKind",
+                    "\"" + StardewAI.Core.Infrastructure.NativeNpcQuestionRecovery.CandidateKind + "\"", StringComparison.Ordinal),
                 "candidate\\.Kind == \"(?<kind>[^\"]+)\"",
                 RegexOptions.CultureInvariant)
             .Select(match => match.Groups["kind"].Value)
