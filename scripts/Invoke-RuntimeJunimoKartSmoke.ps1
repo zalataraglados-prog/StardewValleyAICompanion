@@ -15,11 +15,15 @@ param(
     [int] $EquivalentAcceleration = 60,
     [ValidateRange(1, 100)]
     [int] $MaxAttempts = 8,
+    [switch] $PlayUntilDeath,
     [switch] $VisibleGame,
     [switch] $KeepGameRunning
 )
 
 $ErrorActionPreference = "Stop"
+if ($PlayUntilDeath -and $ExecutionStrategy -ne "native_perfect") {
+    throw "PlayUntilDeath requires native_perfect."
+}
 
 function Invoke-JsonGet([string] $Url, [int] $TimeoutSeconds = 30) {
     Invoke-RestMethod -Method Get -Uri $Url -Headers @{ Accept = "application/json" } -TimeoutSec $TimeoutSeconds
@@ -97,6 +101,7 @@ foreach ($modName in $loadedModAllowlist) {
 }
 
 $previousEnvironment = @{
+    STARDEWAI_JUNIMO_KART_SURVIVAL = $env:STARDEWAI_JUNIMO_KART_SURVIVAL
     STARDEWAI_TEST_SAVES = $env:STARDEWAI_TEST_SAVES
     STARDEWAI_TEST_SLOT = $env:STARDEWAI_TEST_SLOT
     STARDEWAI_TEST_AUTO_LOAD = $env:STARDEWAI_TEST_AUTO_LOAD
@@ -113,6 +118,7 @@ $previousEnvironment = @{
 }
 $gameProcess = $null
 try {
+    $env:STARDEWAI_JUNIMO_KART_SURVIVAL = if ($PlayUntilDeath) { "1" } else { "0" }
     $env:STARDEWAI_TEST_SAVES = $savesPath
     $env:STARDEWAI_TEST_SLOT = $SaveSlot
     $env:STARDEWAI_TEST_AUTO_LOAD = "true"
@@ -213,6 +219,7 @@ try {
         play_status = $play.status
         play_verification = $play.primitive_verification_status
         execution_strategy = $ExecutionStrategy
+        play_until_death = [bool]$PlayUntilDeath
         equivalent_duration_ticks = if ($ExecutionStrategy -eq "timed_equivalent") { $EquivalentDurationTicks } else { $null }
         equivalent_acceleration = if ($ExecutionStrategy -eq "timed_equivalent") { $EquivalentAcceleration } else { $null }
         objective_after = $observedProgress

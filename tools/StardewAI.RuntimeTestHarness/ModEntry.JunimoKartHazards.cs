@@ -178,9 +178,19 @@ public sealed partial class ModEntry
         float playerY)
     {
         var playerBounds = new Rectangle((int)playerX - 4, (int)playerY - 12, 8, 12);
-        return boulders.Any(boulder =>
-            TryProjectJunimoKartFallingBoulder(boulder, elapsedSeconds, out var bounds) &&
-            playerBounds.Intersects(bounds));
+        foreach (var boulder in boulders)
+        {
+            // A falling rock never moves sideways. Avoid integrating its fall
+            // for the many candidate frames that cannot overlap horizontally.
+            var left = (int)boulder.X + boulder.LocalBoundsX;
+            if (left < playerBounds.Right && left + boulder.Width > playerBounds.Left &&
+                TryProjectJunimoKartFallingBoulder(boulder, elapsedSeconds, out var bounds) &&
+                playerBounds.Intersects(bounds))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool TryProjectJunimoKartFallingBoulder(

@@ -13,6 +13,9 @@ public sealed partial class ModEntry
     private static readonly FieldInfo MineCartScoreField =
         typeof(MineCart).GetField("score", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new MissingFieldException(typeof(MineCart).FullName, "score");
+    private static readonly FieldInfo MineCartLevelsBeatField =
+        typeof(MineCart).GetField("levelsBeat", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new MissingFieldException(typeof(MineCart).FullName, "levelsBeat");
     private static readonly FieldInfo MineCartModeField =
         typeof(MineCart).GetField("gameMode", BindingFlags.Instance | BindingFlags.NonPublic)
         ?? throw new MissingFieldException(typeof(MineCart).FullName, "gameMode");
@@ -65,12 +68,17 @@ public sealed partial class ModEntry
         public int ElapsedTicks { get; set; }
         public int InputTransitions { get; set; }
         public int JumpPresses { get; set; }
+        public KartPickupReceipt Pickups { get; set; } = new();
         public int PlannerFallbacks { get; set; }
         public string LastFallback { get; set; } = "none";
         public int DeathSubmissions { get; set; }
         public int JumpHoldTicksRemaining { get; set; }
         public bool DeathObserved { get; set; }
         public bool InputPressed { get; set; }
+        public bool PlayUntilDeath { get; } =
+            Environment.GetEnvironmentVariable("STARDEWAI_JUNIMO_KART_SURVIVAL") == "1";
+        public int LevelsBeat { get; set; }
+        public string LastSlime { get; set; } = "none";
         public bool AwaitingSubmissionDeath { get; set; }
         public bool SawIngame { get; set; }
         public float LastLiveX { get; set; }
@@ -242,7 +250,9 @@ public sealed partial class ModEntry
         {
             return false;
         }
-        if (!player.IsGrounded())
+        var grace = !player.IsGrounded() && !active.InputPressed && player.velocity.Y >= 0 &&
+            player.jumpGracePeriod > 1f / 60f;
+        if (!player.IsGrounded() && !grace)
         {
             if (active.JumpHoldTicksRemaining > 0 && player.velocity.Y < 0f)
             {
@@ -258,8 +268,10 @@ public sealed partial class ModEntry
         var speed = Math.Max(80f, Math.Abs(player.velocity.X));
         var triggerDistance = Math.Clamp(speed * 0.34f, 30f, 52f);
         var lookahead = Math.Clamp(speed * 0.75f, 64f, 112f);
-        var firstGap = float.MaxValue;
+        var firstGap = grace ? 0f : float.MaxValue;
         var firstObstacle = float.MaxValue;
+        var slimeCourse = (int)MineCartThemeField.GetValue(active.Game)! == 5;
+        var slowRail = float.MaxValue;
         var obstacleExitX = 0f;
         var bubbles = GetJunimoKartBubbleProjections(active.Game);
         var firstBubble = FindJunimoKartBubbleWindowDistance(active.Game, player, lookahead, bubbles);
@@ -291,6 +303,8 @@ public sealed partial class ModEntry
                 break;
             }
             pathY = trackY;
+            if (slimeCourse && nearest.trackType == MineCart.Track.TrackType.SlimeUpSlope)
+                slowRail = Math.Min(slowRail, offset);
 
             if (nearest.obstacle is not null and not MineCart.WillOWisp && nearest.obstacle.IsActive())
             {
@@ -309,18 +323,33 @@ public sealed partial class ModEntry
         // If a moving hazard may cut across the jump, preserve earlier launch windows.
         var movingNearby = bubbles.Any(b => Math.Abs(b.X - playerX) < lookahead * 2) ||
             wisps.Length > 0 || fallingBoulders.Any(b => Math.Abs(b.X - playerX) < lookahead * 2);
-        if (!approach.ShouldPlan(triggerDistance, movingNearby))
-        {
+        var optional = !approach.ShouldPlan(triggerDistance, movingNearby);
+        // Do not spend an extra jump around a moving hazard, or while approaching
+        // a known break. The mandatory planner also accounts for pickups.
+        // The pursuer advances at full speed on sticky climbs. Bypass the
+        // slow rail only on a proven landing, without forcing an emergency jump.
+        var bypass = optional && slowRail <= 16f;
+        var detour = optional && !bypass;
+        if (detour && (movingNearby || firstGap <= triggerDistance || active.ElapsedTicks % 4 != 0))
             return false;
-        }
+        var items = ReadKartPickups(active.Game, playerX);
+        if (detour && !items.Any(item => item.Bounds.Left < playerX + lookahead &&
+                item.Bounds.Bottom <= (int)playerY - 12))
+            return false;
 
         var hazards = new JunimoKartHazards(bubbles, fallingBoulders, wisps);
-        if (!TryPlanJunimoKartJump(active.Game, player, approach.MinimumLandingX, hazards, out var jumpPlan))
+        var minimumX = bypass
+            ? playerX + slowRail + active.Game.tileSize - 4f
+            : optional ? playerX : approach.MinimumLandingX;
+        if (!TryPlanJunimoKartJump(active.Game, player, minimumX,
+                hazards, items, detour, bypass, out var jumpPlan))
         {
-            // Replan on the next tick while the cart can still roll safely.
-            if (approach.CanRetry &&
-                (TryFindJunimoKartLandingTrack(active.Game, playerX, playerY, out _) ||
-                 TryFindJunimoKartLandingTrack(active.Game, playerX, playerY + 2f, out _)))
+            // A failed pickup search must not force a jump. At a bare edge
+            // the native input buffer still accepts a jump just after takeoff.
+            var contact = Math.Min(firstObstacle, Math.Min(firstBubble, Math.Min(firstWisp, firstFallingBoulder)));
+            if (optional || approach.CanRetry ||
+                JunimoKartPickupRoute.CanRetryEdge(firstGap, contact, player.IsGrounded(),
+                    player.jumpGracePeriod, JunimoKartHazardApproachSpeed(active.Game, player)))
             {
                 return false;
             }
@@ -331,6 +360,12 @@ public sealed partial class ModEntry
             active.JumpHoldTicksRemaining = 89;
             return true;
         }
+        if (detour)
+            active.Pickups.Detours++;
+        if (bypass)
+            active.Pickups.SlopeJumps++;
+        if (grace)
+            active.Pickups.GraceJumps++;
         active.LastJumpPlan = jumpPlan;
         active.AwaitingPlannedLanding = true;
         active.JumpHoldTicksRemaining = Math.Max(0, jumpPlan.HoldTicks - 1);
@@ -431,6 +466,16 @@ public sealed partial class ModEntry
 
         var score = (int)MineCartScoreField.GetValue(active.Game)!;
         active.PeakScore = Math.Max(active.PeakScore, score);
+        if (score < active.LastScore)
+            active.Pickups = new KartPickupReceipt();
+        active.Pickups.Observe(active.Game);
+        var levelsBeat = (int)MineCartLevelsBeatField.GetValue(active.Game)!;
+        var theme = (int)MineCartThemeField.GetValue(active.Game)!;
+        if (levelsBeat > active.LevelsBeat)
+        {
+            Monitor.Log($"Junimo Kart attempt {active.Attempts} cleared={levelsBeat},next_theme={theme},score={score},{active.Pickups.Trace.TrimStart(',')}", StardewModdingAPI.LogLevel.Debug);
+        }
+        active.LevelsBeat = levelsBeat;
         var player = MineCartPlayerField.GetValue(active.Game) as MineCart.PlayerMineCartCharacter;
         if (player is not null &&
             active.Game.gameState == MineCart.GameStates.Ingame &&
@@ -445,19 +490,26 @@ public sealed partial class ModEntry
             active.AttemptTrace.Add(
                 "attempt=" + active.Attempts +
                 ",score=" + score +
-                ",theme=" + MineCartThemeField.GetValue(active.Game) +
+                ",theme=" + theme +
+                ",cleared=" + levelsBeat +
+                ",survival=" + active.PlayUntilDeath +
+                ",slime=" + active.LastSlime +
                 ",x=" + Math.Round(active.LastLiveX, 1).ToString(CultureInfo.InvariantCulture) +
                 ",y=" + Math.Round(active.LastLiveY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",vy=" + Math.Round(active.LastLiveVelocityY, 1).ToString(CultureInfo.InvariantCulture) +
                 ",bubbles=" + active.LastLiveBubbleCount +
                 ",falling_boulders=" + active.LastLiveFallingBoulderCount +
+                active.Pickups.Trace +
                 ",last_fallback=" + active.LastFallback);
             Monitor.Log("Junimo Kart " + active.AttemptTrace[^1], StardewModdingAPI.LogLevel.Debug);
             active.LastFallback = "none";
+            active.LastSlime = "none";
         }
         else if (player is not null && player.enabled)
         {
             var grounded = player.IsGrounded();
+            if (player.position.X < active.LastLiveX)
+                active.AwaitingPlannedLanding = false;
             if (grounded && !active.LastObservedGrounded && active.AwaitingPlannedLanding)
             {
                 active.LandingTrace.Add(
@@ -466,11 +518,18 @@ public sealed partial class ModEntry
                     ",actual_x=" + Math.Round(player.position.X, 1).ToString(CultureInfo.InvariantCulture) +
                     ",error=" + Math.Round(player.position.X - active.LastJumpPlan.LandingX, 1).ToString(CultureInfo.InvariantCulture) +
                     ",runway=" + Math.Round(active.LastJumpPlan.ForwardRunway, 1).ToString(CultureInfo.InvariantCulture) +
-                    ",hold=" + active.LastJumpPlan.HoldTicks);
+                    ",hold=" + active.LastJumpPlan.HoldTicks +
+                    ",predicted_gain=" + active.LastJumpPlan.PickupGain);
                 active.AwaitingPlannedLanding = false;
             }
             active.LastObservedGrounded = grounded;
             active.DeathObserved = false;
+            if (theme == 5 && active.PlayUntilDeath)
+            {
+                var slime = GetJunimoKartEntities(active.Game).OfType<MineCart.HugeSlime>().FirstOrDefault();
+                if (slime != null)
+                    active.LastSlime = FormattableString.Invariant($"clearance:{player.position.X - 4 - slime.GetBounds().Right:F1}/lead:{player.position.X - active.Game.slimeBossPosition:F1}");
+            }
             active.LastLiveX = player.position.X;
             active.LastLiveY = player.position.Y;
             active.LastLiveVelocityY = player.velocity.Y;
@@ -483,7 +542,7 @@ public sealed partial class ModEntry
             active.DeathSubmissions++;
         }
         active.LastScore = score;
-        if (score >= active.TargetScore)
+        if (!active.PlayUntilDeath && score >= active.TargetScore)
         {
             active.AwaitingSubmissionDeath = true;
         }
