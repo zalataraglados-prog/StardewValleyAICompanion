@@ -474,7 +474,7 @@ namespace StardewAI.Core.OptionRegistry
                         blockReasons.AddRange(standTile.BlockReasons);
                     }
 
-                    if (!InventoryMayAcceptItem(snapshot, outputQualifiedId, outputItemId, outputQuality))
+                    if (!PickupInventoryCapacity.MayAcceptItem(snapshot, outputQualifiedId, outputItemId, outputQuality))
                     {
                         blockReasons.Add("machine_output_inventory_cannot_accept_item");
                     }

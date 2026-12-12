@@ -6,6 +6,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -1040,7 +1041,7 @@ namespace StardewAI.Core.OptionRegistry
                         blockReasons.Add("pickup_debris_item_id_unavailable");
                     }
 
-                    if (!InventoryMayAcceptItem(snapshot, qualifiedItemId, itemId, ReadInt(item, "item_quality")))
+                    if (!PickupInventoryCapacity.MayAcceptItem(snapshot, qualifiedItemId, itemId, ReadInt(item, "item_quality")))
                     {
                         blockReasons.Add("pickup_debris_inventory_cannot_accept_item");
                     }

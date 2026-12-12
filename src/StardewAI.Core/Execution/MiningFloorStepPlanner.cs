@@ -6,6 +6,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Execution
 {
@@ -528,7 +529,13 @@ namespace StardewAI.Core.Execution
             if (TryFieldValue(mining, "debris", out var opportunisticDebris) &&
                 SelectImmediateThreat(monsters, search, grid, start, objective.ThreatRadiusTiles, bombFinisherAvailable, movementTileDurationMs) is null)
             {
-                var pickup = SelectDebris(opportunisticDebris, search, grid, Array.Empty<string>(), restoreSlot, playerInventory, maximumDistance: 3);
+                // An incidental pickup must not displace progress when the queue
+                // would reject it. Explicit acquisition objectives keep their own policy.
+                var capacity = SnapshotValueReader.ReadStateFieldValue(snapshot, "player", "inventory_capacity");
+                var checkInventory = capacity is { ValueKind: JsonValueKind.Object };
+                var pickup = SelectDebris(opportunisticDebris, search, grid, Array.Empty<string>(), restoreSlot,
+                    playerInventory, maximumDistance: 3,
+                    canPickUp: checkInventory ? row => PickupInventoryCapacity.MayAcceptDebris(snapshot, row) : null);
                 if (pickup is not null)
                 {
                     pickup.Reason = "opportunistic_debris_within_three_tiles";

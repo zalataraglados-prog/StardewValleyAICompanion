@@ -403,6 +403,31 @@ public sealed partial class MiningFloorStepPlannerTests
     }
 
     [Fact]
+    public void FullBackpackCannotLetAnOptionalPickupBlockTheLadder()
+    {
+        var step = ObjectivePlan(new MiningFloorObjective { Kind = MiningObjectiveKinds.ReachDepth },
+            debris: """[{"debris_index":5,"qualified_item_id":"(O)684","chunks":[{"tile_x":2,"tile_y":2}]}]""",
+            playerInventory: """[{"qualified_item_id":"(O)390","stack":1,"maximum_stack_size":999}]""",
+            inventoryCapacity: """{"empty_slots":0,"has_empty_slot":false}""",
+            ladders: """[{"tile_x":4,"tile_y":2}]""");
+        Assert.Equal(MiningFloorStepKinds.DescendLadder, step.StepKind);
+    }
+
+    [Fact]
+    public void FullBackpackStillAllowsCompatibleStackAfterRejectingNearerWrongQuality()
+    {
+        var step = ObjectivePlan(new MiningFloorObjective { Kind = MiningObjectiveKinds.ReachDepth },
+            debris: """
+            [{"debris_index":3,"qualified_item_id":"(O)390","item_quality":1,"chunks":[{"tile_x":2,"tile_y":2}]},
+             {"debris_index":4,"qualified_item_id":"(O)390","item_quality":0,"chunks":[{"tile_x":3,"tile_y":2}]}]
+            """,
+            playerInventory: """[{"qualified_item_id":"(O)390","quality":0,"stack":998,"maximum_stack_size":999}]""",
+            inventoryCapacity: """{"empty_slots":0,"has_empty_slot":false}""");
+        Assert.Equal(MiningFloorStepKinds.PickupDebris, step.StepKind);
+        Assert.Equal(4, step.DebrisIndex);
+    }
+
+    [Fact]
     public void ReachDepthOpportunisticallyPicksOnlyNearbyDebris()
     {
         var near = ObjectivePlan(
