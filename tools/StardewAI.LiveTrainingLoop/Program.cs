@@ -1652,6 +1652,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 executableSubsetCount == 0)
             {
                 var invalidatedCandidateId = leasedSelectedCandidateId;
+                var releasedSupply = QueueReplanFilter.ReleaseUnavailableSupply(
+                    dailyPlanRanking, beforeSnapshot, suppressedObjectiveContinuations);
+                if (releasedSupply)
+                    activeObjectiveContinuation = null;
                 leasedDecisionModelPlanPath = string.Empty;
                 leasedDecisionRankingPath = string.Empty;
                 leasedDecisionCompiledQueuePath = string.Empty;
@@ -1676,6 +1680,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     lastQueueId,
                     "reason=locked_candidate_unavailable_on_fresh_snapshot candidate_id=" +
                     invalidatedCandidateId +
+                    (releasedSupply ? " unavailable_supply_suppressed_until_day_change=true" : "") +
                     " policy_model_invoked=false");
                 await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                 continue;

@@ -92,7 +92,8 @@ namespace StardewAI.Core.OptionRegistry
         public OptionAvailabilityEnvelope EvaluateForAutonomousRuntimePlanning(
             SnapshotEnvelope snapshot,
             string[] candidateOptionIds,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            StrategyCommitmentLedger? commitmentLedger = null,
+            bool prepareSkullKey = false)
         {
             if (RequiresExclusiveRecovery(snapshot))
             {
@@ -107,11 +108,11 @@ namespace StardewAI.Core.OptionRegistry
                 return Evaluate(snapshot, candidateOptionIds, commitmentLedger: commitmentLedger);
             }
 
+            var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot) : null;
             var candidates = DefaultAutonomousRuntimeOptionIds()
-                .Select(optionId => new OptionAvailabilityCandidate
-                {
-                    OptionId = optionId
-                })
+                .Select(optionId => ingress?.OptionId == optionId
+                    ? ingress
+                    : new OptionAvailabilityCandidate { OptionId = optionId })
                 .ToArray();
             return Evaluate(snapshot, candidates, commitmentLedger: commitmentLedger);
         }

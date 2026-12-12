@@ -36,6 +36,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     {
         using var handler = new PrimaryRuntimeHandler();
         var result = await BuildPrimaryRuntime(handler, global, joint, owned);
+        Assert.Equal(global && joint && !owned, handler.PreparePrerequisites);
         Assert.Equal(pool, handler.CompileRequest!.RankedEventCandidates.Length);
         Assert.Equal(primary, handler.CompileRequest.PrimaryCandidateIds is not null);
         Assert.Equal(primary, result.Plan["primary_candidate_ids"] is JsonArray);
@@ -194,6 +195,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
         internal string ResolutionState { get; init; } = "source";
         internal bool Reselect { get; init; }
         internal bool RecoveryRequested { get; private set; }
+        internal bool PreparePrerequisites { get; private set; }
         internal List<string> Paths { get; } = [];
         internal DailyPlanCompileRequest? CompileRequest { get; private set; }
 
@@ -205,6 +207,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
             if (path == "/api/v1/planner/baseline/rank-options")
             {
                 var rankRequest = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
+                PreparePrerequisites = rankRequest["prepare_grandpa_prerequisites"]?.GetValue<bool>() == true;
                 var excluded = rankRequest["excluded_direction_ids"] as JsonArray;
                 var reselected = excluded is { Count: > 0 };
                 if (reselected)

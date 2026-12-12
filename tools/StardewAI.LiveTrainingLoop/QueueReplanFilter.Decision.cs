@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
 
@@ -377,6 +378,13 @@ public static partial class QueueReplanFilter
                 StringComparison.Ordinal))
         {
             var candidateShopId = ReadString(candidate, "shop_id");
+            if (optionId == CrabPotSupplyIdentity.OptionId &&
+                (!CrabPotSupplyIdentity.Matches(
+                    optionId, candidateShopId, ReadString(candidate, "qualified_item_id"),
+                    ReadCandidateParameter(candidate, CrabPotSupplyIdentity.KindParameter)) ||
+                 !CandidateParameterMatchesContinuation(candidate, continuation, "crab_pot_supply_kind") ||
+                 !CandidateParameterMatchesContinuation(candidate, continuation, "quantity")))
+                return false;
             if (string.IsNullOrWhiteSpace(candidateShopId))
             {
                 candidateShopId = ReadCandidateParameter(

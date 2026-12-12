@@ -116,18 +116,19 @@ namespace StardewAI.Core.Infrastructure
             out HashSet<string> possible)
         {
             possible = new HashSet<string>(StringComparer.Ordinal);
-            if (!string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
+            var supply = CrabPotSupplyIdentity.Matches(candidate);
+            if (!supply && !string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
             {
                 possible.Add(candidate.QualifiedItemId);
                 return true;
             }
-            if (!string.IsNullOrWhiteSpace(candidate.ItemId))
+            if (!supply && !string.IsNullOrWhiteSpace(candidate.ItemId))
             {
                 possible.Add(candidate.ItemId.StartsWith("(O)", StringComparison.Ordinal)
                     ? candidate.ItemId
                     : "(O)" + candidate.ItemId);
             }
-            if (TryReadUniqueParameter(
+            if (!supply && TryReadUniqueParameter(
                     candidate,
                     "expected_qualified_item_id",
                     out var expected))

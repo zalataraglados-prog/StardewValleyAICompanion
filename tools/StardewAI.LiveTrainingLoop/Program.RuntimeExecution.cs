@@ -571,6 +571,8 @@ static partial class Program
                         continuationForCompletion.ToJsonString(JsonOptions))!.AsObject();
                     completedObjectiveContinuations.Add(
                         JsonNode.Parse(completedContinuation.ToJsonString(JsonOptions)));
+                    if (QueueReplanFilter.IsGlobalBaselineTeacher(options))
+                        QueueReplanFilter.RecordVerifiedPurchase(completedContinuation, execution);
                     QueueReplanFilter.AddSuppressedContinuation(
                         suppressedObjectiveContinuations,
                         completedContinuation);

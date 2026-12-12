@@ -372,7 +372,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal(35, bound.TotalValue);
     }
 
-    private static SnapshotEnvelope GrandpaSnapshot(
+    internal static SnapshotEnvelope GrandpaSnapshot(
         bool withUnplantedSeedInventory = false,
         bool withExistingCrop = false)
     {

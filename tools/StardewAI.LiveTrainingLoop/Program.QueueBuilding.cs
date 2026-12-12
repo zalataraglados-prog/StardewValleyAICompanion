@@ -113,6 +113,11 @@ static partial class Program
                     }
                 }
                 : Array.Empty<object>();
+        var scopedRequest = candidateOptionIdsOverride is not null || candidateParametersOverride is not null ||
+            candidateKindOverride is not null || candidateIdOverride is not null || maxCandidatesOverride.HasValue || goalIdOverride is not null;
+        var globalTeacher = !scopedRequest && prepareCompositionRequest is null &&
+            !priorityStoryEventInterrupt && activeObjectiveContinuation is null &&
+            QueueReplanFilter.IsGlobalBaselineTeacher(options);
         var rankRequest = JsonSerializer.Serialize(new
         {
             goal_id = requestedGoalId,
@@ -129,6 +134,7 @@ static partial class Program
                 ? candidateOptionIds
                 : Array.Empty<string>(),
             candidates = explicitCandidates,
+            prepare_grandpa_prerequisites = globalTeacher,
             priority_story_event_interrupt = nativeStoryInterrupt,
             include_blocked_options = false
         }, JsonOptions);
@@ -159,9 +165,7 @@ static partial class Program
         });
         var primaryCandidateIds = GlobalDailyPrimaryCandidates(options, goalResolution,
             prepareCompositionRequest is not null, exclusiveRecovery, priorityStoryEventInterrupt,
-            activeObjectiveContinuation is not null,
-            candidateOptionIdsOverride is not null || candidateParametersOverride is not null ||
-            candidateKindOverride is not null || candidateIdOverride is not null || maxCandidatesOverride.HasValue || goalIdOverride is not null);
+            activeObjectiveContinuation is not null, scopedRequest);
         var goalBoundCandidates = (prepareCompositionRequest is not null || primaryCandidateIds is not null) && !exclusiveRecovery && !priorityStoryEventInterrupt
             ? JsonNode.Parse(rankedCandidates.ToJsonString())!.AsArray()
             : priorityStoryEventInterrupt &&
@@ -175,6 +179,10 @@ static partial class Program
         var unsuppressedCandidates = QueueReplanFilter.FilterSuppressedContinuations(
             goalBoundCandidates,
             suppressedObjectiveContinuations);
+        var guardTrades = globalTeacher && !exclusiveRecovery;
+        if (guardTrades)
+            unsuppressedCandidates = QueueReplanFilter.FilterTeacherTrades(unsuppressedCandidates,
+                primaryCandidateIds, suppressedObjectiveContinuations, ranking);
         var allBoundPrimarySuppressed = false;
         if (primaryCandidateIds is { Length: > 0 } && suppressedObjectiveContinuations.Count > 0 &&
             ReadString(goalResolution, "source_state_hash") == stateHash)
@@ -346,7 +354,11 @@ static partial class Program
         }
         if (options.RequireNativeSaveBoundary)
         {
-            var recoveryReason = excludedDirectionIds is { Length: > 0 } &&
+            var recoveryReason = guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
+                ReadString(goalResolution, "status") == "no_actionable_direction" && selectedCandidates.Count == 0 &&
+                IsPinnedEmptyDailyCompile(stateHash, plan, queue)
+                    ? "no_goal_backed_trade_or_other_work_available"
+                    : excludedDirectionIds is { Length: > 0 } &&
                 ReadString(goalResolution, "status") == "no_actionable_direction" &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
                     ? "all_reselected_directions_and_optional_work_exhausted"

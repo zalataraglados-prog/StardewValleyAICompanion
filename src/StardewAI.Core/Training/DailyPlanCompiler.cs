@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training
 {
@@ -267,6 +268,13 @@ namespace StardewAI.Core.Training
                 if (!rollingDeferred)
                 {
                     ReserveCandidate(candidate, reservedPlantTiles, reservedSeedCounts, reservedMachineInputCounts, reservedMachineAdditionalConsumedCounts, reservedInventorySlots, reservedInventorySlotQuantities, reservedDebrisTargets, reservedDecisionGroups);
+                    // A new menu or map must be rebound before unrelated work.
+                    // The locked objective survives; alternative stands do not.
+                    rollingHorizonReplanBarrierAccepted =
+                        (candidate.Kind is "interact_endpoint" or "route_connector_tile" &&
+                            CrabPotSupplyIdentity.Matches(candidate)) ||
+                        (candidate.Kind == "route_connector_tile" && candidate.OptionId == "mining.reach_depth" &&
+                            CandidateParameter(candidate, "grandpa_skull_key_ingress") == "true");
                 }
                 else
                 {
@@ -621,6 +629,15 @@ namespace StardewAI.Core.Training
 
         private static int? InventorySlotReservationKey(PolicyEventCandidatePrediction candidate)
         {
+            // These actions consume player inventory even when the first
+            // mechanical step is only a walk to the shop or shipping bin.
+            if (candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
+                candidate.Kind is "place_crab_pot" or "load_crab_pot_bait")
+                return CandidateInt(candidate, "inventory_slot_index");
+            if (candidate.OptionId is "economy.ship_items" or "economy.sell_items" &&
+                candidate.Kind is "route_connector_tile" or "interact_endpoint" or "sell_shop_item")
+                return CandidateInt(candidate, "continuation.slot_index") ?? candidate.SlotIndex;
+
             var playerInventoryTransfer = candidate.Kind == "transfer_inventory_item" &&
                 CandidateParameter(candidate, "source_node_id").StartsWith("player:", StringComparison.Ordinal);
             if (candidate.Kind != "ship_inventory_item_to_bin" && !playerInventoryTransfer)

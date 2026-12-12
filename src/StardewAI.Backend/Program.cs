@@ -792,7 +792,12 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
             : availabilityEvaluator.EvaluateForAutonomousRuntimePlanning(
                 snapshot,
                 autonomousCandidateOptionIds,
-                commitmentLedger);
+                commitmentLedger,
+                prepareSkullKey: request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
+                    request.StateHash == snapshot.StateHash &&
+                    request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+                    GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId) &&
+                    !excludedDirections.Contains("obtain_skull_key"));
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)

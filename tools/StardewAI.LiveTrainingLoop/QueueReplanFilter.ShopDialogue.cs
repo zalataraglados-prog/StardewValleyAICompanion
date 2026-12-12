@@ -1,9 +1,34 @@
 using System.Text.Json.Nodes;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
+    // Called only after a resumed selection has no executable items. Opening
+    // the right shop is not a completed purchase. Don't reopen the same offer.
+    public static bool ReleaseUnavailableSupply(JsonObject? refresh, JsonObject snapshot,
+        ICollection<JsonObject> suppressed)
+    {
+        if (refresh?["objective"] is not JsonObject purchase ||
+            ReadString(purchase, "kind") != "economy_purchase" ||
+            !CrabPotSupplyIdentity.Matches(ReadString(purchase, "option_id"), ReadString(purchase, "shop_id"),
+                ReadString(purchase, "qualified_item_id"), ReadString(purchase, "crab_pot_supply_kind")) ||
+            ReadString(purchase, "stock_id").Length == 0 ||
+            ReadString(refresh, "state_hash").Length == 0 ||
+            ReadString(refresh, "state_hash") != ReadString(snapshot, "state_hash"))
+            return false;
+
+        var menu = snapshot["state"]?["menus"]?["menu_specific_state"] as JsonObject;
+        if (ReadString(menu, "status") != "available" || menu?["value"] is not JsonObject current ||
+            ReadString(current, "kind") != "shop" ||
+            ReadString(current, "shop_id") != ReadString(purchase, "shop_id"))
+            return false;
+
+        AddSuppressedContinuation(suppressed, purchase);
+        return true;
+    }
+
     private static bool SameSelectedShopCandidate(JsonObject first, JsonObject next)
     {
         var index = ReadAcceptedCandidateIndex(first);

@@ -253,6 +253,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? ExcludedDirectionIds { get; set; }
 
+        [JsonPropertyName("prepare_grandpa_prerequisites")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PrepareGrandpaPrerequisites { get; set; }
+
         [JsonPropertyName("priority_story_event_interrupt")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PriorityStoryEventInterrupt { get; set; }

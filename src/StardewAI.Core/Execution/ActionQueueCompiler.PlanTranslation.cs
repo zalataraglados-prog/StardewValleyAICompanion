@@ -9,6 +9,7 @@ using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
@@ -142,10 +143,13 @@ namespace StardewAI.Core.Execution
                 }
             }
 
-            return string.Equals(
-                    UniquePlanStepParameter(wait, "continuation.option_id"),
-                    "economy.buy_supplies",
-                    StringComparison.Ordinal) &&
+            var option = UniquePlanStepParameter(wait, "continuation.option_id");
+            var supplyKind = UniquePlanStepParameter(wait, CrabPotSupplyIdentity.KindParameter);
+            return (option == "economy.buy_supplies" ||
+                    (CrabPotSupplyIdentity.Matches(option,
+                        UniquePlanStepParameter(wait, "continuation.shop_id"),
+                        UniquePlanStepParameter(wait, "continuation.qualified_item_id"), supplyKind) &&
+                     supplyKind == UniquePlanStepParameter(purchase, CrabPotSupplyIdentity.KindParameter))) &&
                 int.TryParse(
                     UniquePlanStepParameter(wait, "continuation.output_stack_per_purchase"),
                     NumberStyles.Integer,
