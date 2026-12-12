@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-12T19:03:53+08:00 轮盘设计确认（待合入）。** [本体轮盘四个入口](COMPANION_PRODUCT_ROADMAP_CN.md#wheel-four-20261212)为交流、指令、待决策、管理。尚未交付界面。
+
 > **2026-12-12T18:58:16+08:00 交互设计补充（待合入）。** [轮盘里的玩家决策清单](COMPANION_PRODUCT_ROADMAP_CN.md#player-decisions-20261212)区分主动下令、等待确认和长期安排。21 类专属指令按使用目的合并统计。
 
 > **2026-12-12T18:24:36+08:00 本体交互设计（待合入）。** [交流与玩家指令共用轮盘](COMPANION_PRODUCT_ROADMAP_CN.md#interaction-wheel-20261212)，界面尚未实现。
