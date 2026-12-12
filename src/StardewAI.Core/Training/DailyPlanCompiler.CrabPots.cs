@@ -3,11 +3,18 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    private static bool ChangesCrabPotPlan(PolicyEventCandidatePrediction candidate) =>
+        candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
+        (candidate.Kind == "place_crab_pot" ||
+         candidate.Kind == "route_connector_tile" &&
+         CandidateParameter(candidate, "continuation.crab_pot_route_purpose") == "place_for_missing_species");
+
     private static IEnumerable<SmallModelPlanStep> CollectCrabPotSteps(PolicyEventCandidatePrediction candidate)
     {
         var stand = ParseCoordinate(candidate.ExpectedEffect, "crab_pot_stand_tile=");

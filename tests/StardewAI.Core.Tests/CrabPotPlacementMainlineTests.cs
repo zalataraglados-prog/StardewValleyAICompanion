@@ -67,6 +67,22 @@ public sealed class CrabPotPlacementMainlineTests
     }
 
     [Fact]
+    public void GlobalPlacementRefreshesBaitNeedsBeforeCommittingToAnOldOptionalTail()
+    {
+        var snapshot = Snapshot(stack: 1, legalTile: true, ownerId: 1234);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["fishing.collect_crab_pots"]);
+        var place = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        var tail = DailyPlanJointCalendarTests.Work("old-tail", 2, 3);
+        var compiler = new DailyPlanCompiler();
+        var plan = compiler.CompileWithPrimaryGoal([place, tail], snapshot.StateHash, 930, [], [place.CandidateId]);
+        Assert.Equal("place_crab_pot", Assert.Single(plan.Steps).Kind);
+        Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit.Single(a => a.CandidateId == "old-tail").Reasons);
+        Assert.Equal("executor.place_crab_pot", Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot).Items).OptionId);
+        Assert.Equal(2, compiler.CompileWithJointCalendar([place, tail], snapshot.StateHash, 930).Steps.Length);
+    }
+
+    [Fact]
     public void PlacementReservesPlayerSlotBeforeShippingRoute()
     {
         var snapshot = Snapshot(stack: 1, legalTile: true, ownerId: 1234);

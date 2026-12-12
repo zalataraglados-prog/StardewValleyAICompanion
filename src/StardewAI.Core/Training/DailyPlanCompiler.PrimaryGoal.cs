@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training;
 
@@ -31,4 +33,54 @@ public sealed partial class DailyPlanCompiler
         return CompileCore(rows, stateHash, goalId, executionMode, maxCandidates, availableMinutes, energyBudget,
             new JointCalendarBudget(currentTime), required, primary);
     }
+
+    // Only the ready mailbox trip owns this action. Its first hop must already
+    // be on the primary route; a closed shop is never promoted to ready.
+    private static PolicyEventCandidatePrediction? SharedDepartureBeforeOpening(
+        PolicyEventCandidatePrediction[] rows, string primaryId, JointCalendarBudget calendar, int? availableMinutes)
+    {
+        var shop = rows.FirstOrDefault(row => row.CandidateId == primaryId);
+        if (shop is not { Kind: "route_connector_tile", TimelineStatus: "deferred", Available: true,
+                AllowedToday: true, AllowedNow: false, EnergyCost: 0, BlockReasons.Length: 0,
+                GateReasons: ["shop_entrance_not_open_yet"], NextOpenTime: int opens, ClosesAt: int closes } ||
+            !CrabPotSupplyIdentity.Matches(shop) || !availableMinutes.HasValue ||
+            !shop.TileX.HasValue || !shop.TileY.HasValue || string.IsNullOrWhiteSpace(shop.LocationId) ||
+            CandidateParameter(shop, "continuation.option_id") != shop.OptionId ||
+            CandidateInt(shop, "crab_pot_supply_route.remaining_connector_count") is not > 1 ||
+            CandidateParameter(shop, "route.connector_resolved") != "true" ||
+            CandidateParameter(shop, "connector_kind") != "warp" ||
+            CandidateParameter(shop, "continuation.target_location") != shop.ShopId ||
+            (shop.ScheduledStartTime ?? opens) != opens || closes <= opens ||
+            calendar.BlockReason(shop, 0, rollingWait: true) is not null)
+            return null;
+
+        var nextMap = CandidateParameter(shop, "expected_target_location");
+        if (string.IsNullOrWhiteSpace(nextMap) || nextMap == shop.ShopId ||
+            CandidateInt(shop, "expected_arrival_tile_x") is not int x ||
+            CandidateInt(shop, "expected_arrival_tile_y") is not int y)
+            return null;
+
+        var gap = TicksToMinutes(calendar.RemainingWaitTicks(shop));
+        // Keep the original admission budget even if the early hop has to be
+        // repeated after an interrupt. Charge only the actual accepted step.
+        if (CandidateInt(shop, "estimated_minutes") is not int minutes || minutes <= 0 || minutes >= gap ||
+            minutes > availableMinutes.Value - gap || minutes > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
+            return null;
+        return rows.FirstOrDefault(row => IsReadyMailOnHop(row, shop, nextMap, x, y, minutes));
+    }
+
+    private static bool IsReadyMailOnHop(PolicyEventCandidatePrediction row, PolicyEventCandidatePrediction shop,
+        string nextMap, int x, int y, int minutes) =>
+            row is { OptionId: "mail.process_letter", Kind: "route_connector_tile", TimelineStatus: "ready_now",
+                Available: true, AllowedToday: true, AllowedNow: true, EnergyCost: 0,
+                BlockReasons.Length: 0, GateReasons.Length: 0, ScheduledWaitCost: null or 0 } &&
+            row.LocationId == shop.LocationId && row.TileX == shop.TileX && row.TileY == shop.TileY &&
+            CandidateParameter(row, "continuation.option_id") == row.OptionId &&
+            !string.IsNullOrWhiteSpace(CandidateParameter(row, "continuation.mail_id")) &&
+            CandidateParameter(row, "route.connector_resolved") == "true" &&
+            CandidateParameter(row, "connector_kind") == "warp" &&
+            CandidateParameter(row, "expected_target_location") == nextMap &&
+            CandidateParameter(row, "continuation.target_location") == nextMap &&
+            CandidateInt(row, "expected_arrival_tile_x") == x && CandidateInt(row, "expected_arrival_tile_y") == y &&
+            CandidateInt(row, "estimated_minutes") == minutes;
 }
