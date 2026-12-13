@@ -176,6 +176,12 @@ namespace StardewAI.Core.Training
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                         continue;
                     }
+                    if (PlanTileProjection.DisplacesInteraction(steps, candidateSteps))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "interaction_recheck_after_move" },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
                 }
 
                 var use = MaterialReservations.Project(candidate);

@@ -23,6 +23,8 @@ namespace StardewAI.Core.OptionRegistry
             {
                 return Array.Empty<EventCandidate>();
             }
+            if (physicalCandidates.All(candidate => candidate.TileX is null || candidate.TileY is null))
+                return physicalCandidates;
 
             var currentLocation = ReadStateFieldString(
                 snapshot,
@@ -136,6 +138,8 @@ namespace StardewAI.Core.OptionRegistry
             return CloneCandidate(
                 physical,
                 candidateId: physical.CandidateId + ":" + stage,
+                allowedNow: physical.CanShip,
+                allowedToday: physical.CanShip,
                 expectedEffect: physical.ExpectedEffect +
                     ";shipping_stage=" + stage +
                     ";fresh_snapshot_rebind_between_primitives=true",

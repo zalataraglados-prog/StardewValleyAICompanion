@@ -814,7 +814,7 @@ namespace StardewAI.Core.Execution
             var playerY = useProjection
                 ? projectedY
                 : ReadStateFieldIntOptional(snapshot, "player", "tile_y");
-            return playerX.HasValue && playerY.HasValue && Math.Abs(playerX.Value - targetX) + Math.Abs(playerY.Value - targetY) == 1;
+            return PlanTileProjection.Adjacent(playerX, playerY, targetX, targetY);
         }
 
         private static bool ActiveMenuOpen(SnapshotEnvelope snapshot)

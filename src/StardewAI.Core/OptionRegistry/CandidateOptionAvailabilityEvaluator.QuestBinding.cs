@@ -1194,6 +1194,7 @@ namespace StardewAI.Core.OptionRegistry
                 GateReasons = source.GateReasons,
                 BlockReasons = blockReasons ?? source.BlockReasons,
                 Parameters = parameters ?? source.Parameters,
+                CanShip = source.CanShip,
                 FullShipmentKnown = source.FullShipmentKnown,
                 FullShipmentEligible = source.FullShipmentEligible,
                 FullShipmentCurrentShippedCount = source.FullShipmentCurrentShippedCount,

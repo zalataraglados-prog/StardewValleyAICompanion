@@ -640,6 +640,10 @@ namespace StardewAI.Contracts.Options
         [JsonPropertyName("parameters")]
         public SmallModelActionParameter[] Parameters { get; set; } = System.Array.Empty<SmallModelActionParameter>();
 
+        [JsonPropertyName("can_ship")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CanShip { get; set; }
+
         [JsonPropertyName("full_shipment_known")]
         public bool? FullShipmentKnown { get; set; }
 
