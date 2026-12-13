@@ -86,10 +86,15 @@ public sealed partial class NativeShippingSourceGuardTests
         Assert.Contains("source_save_hash_before = $sourceSaveHashBefore", script, StringComparison.Ordinal);
         Assert.Contains("source_save_hash_after = $sourceSaveHashAfter", script, StringComparison.Ordinal);
         Assert.Contains("-ExpectedShippedCount 153", script, StringComparison.Ordinal);
-        Assert.Contains("-ExpectedShippedCount 154", script, StringComparison.Ordinal);
+        Assert.Contains("$expectedPostShippedCount = if ($NoShipment) { 153 } else { 154 }", script, StringComparison.Ordinal);
+        Assert.Contains("$expectedPostMissingCount = if ($NoShipment) { 1 } else { 0 }", script, StringComparison.Ordinal);
+        Assert.Contains("$expectedPostTerminalCount = if ($NoShipment) { 0 } else { 1 }", script, StringComparison.Ordinal);
+        Assert.Contains("-ExpectedShippedCount $expectedPostShippedCount", script, StringComparison.Ordinal);
+        Assert.Contains("-ExpectedMissingCount $expectedPostMissingCount", script, StringComparison.Ordinal);
+        Assert.Contains("-ExpectedTerminalShippedCount $expectedPostTerminalCount", script, StringComparison.Ordinal);
         Assert.Contains("-ExpectedTerminalBinCount 1", script, StringComparison.Ordinal);
         Assert.Contains("-ExpectedTerminalBinCount 0", script, StringComparison.Ordinal);
-        Assert.Contains("-ExpectedAchievement $true", script, StringComparison.Ordinal);
+        Assert.Contains("-ExpectedAchievement (-not $NoShipment)", script, StringComparison.Ordinal);
         Assert.Contains("training_label_eligible", script, StringComparison.Ordinal);
     }
 }
