@@ -51,6 +51,12 @@ public sealed partial class DailyPlanCompiler
             ? (row.LocationId, x, y, to, toX, toY, kind) : null;
     }
 
+    private static bool IsInventoryCollection(SmallModelPlanStep step) => step.Kind is
+        "catch_fish" or "collect_spawned_object" or "collect_crab_pot" or "pickup_debris" or
+        "harvest_crop" or "harvest_giant_crop" or "harvest_ginger" or "harvest_bush" or
+        "harvest_tree_product" or "harvest_fruit_tree" or "collect_machine_output" or
+        "collect_animal_product" or "collect_auto_grabber_contents" or "collect_slime_ball";
+
     private static int? ShopDepartureTime(PolicyEventCandidatePrediction row)
     {
         if (row is not { TimelineStatus: "deferred", AllowedToday: true, AllowedNow: false,

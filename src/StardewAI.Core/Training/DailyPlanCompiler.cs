@@ -105,6 +105,8 @@ namespace StardewAI.Core.Training
                 var candidateSteps = rollingDeferred
                     ? Array.Empty<SmallModelPlanStep>()
                     : CandidateSteps(candidate, nativeStoryInterrupt).ToArray();
+                if (waitSteps.Length == 0 && steps.Count > 0 && ReusesShippingStand(steps[^1], candidateSteps))
+                    candidateSteps = new[] { candidateSteps[1] };
                 var effectiveEnergyCost = Math.Max(0, candidate.EnergyCost);
                 var candidateMinutes = waitSteps
                     .Concat(candidateSteps)
@@ -173,6 +175,15 @@ namespace StardewAI.Core.Training
                     {
                         var reason = duplicate ? "shared_departure_recheck_after_arrival" : "departure_source_map_changed";
                         audit.Add(CandidateAudit(candidate, "skipped", new[] { reason },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    // Pick a discretionary destination from the actual haul, not the
+                    // inventory before fishing/collecting. Keep same-map work together.
+                    if (departure.HasValue && primaryCandidates is not null && !PrimaryOrPrerequisite(candidate) &&
+                        steps.Any(IsInventoryCollection))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "departure_recheck_after_collection" },
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                         continue;
                     }

@@ -164,6 +164,39 @@ public sealed class DailyPlanPrimaryGoalTests
     }
 
     [Fact]
+    public void FreshLootReopensOptionalDestinationsButKeepsLocalWorkAndExplicitDepartures()
+    {
+        var pickup = Work("pickup", 1, 4);
+        pickup.Kind = "collect_spawned_object";
+        pickup.OptionId = "foraging.collect_spawned_objects";
+        pickup.QualifiedItemId = "(O)723";
+        pickup.ExpectedEffect = "spawned_object_stand_tile=1,2;qualified_item_id=(O)723";
+        var exit = Connector("return", "economy.ship_items", 2);
+        exit.LocationId = "Farm";
+        exit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        var another = Connector("mail", "mail.process_letter", 3);
+        another.LocationId = "Farm";
+        another.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        var local = Work("local", 4, 2);
+        var compiler = new DailyPlanCompiler();
+
+        var plan = compiler.CompileWithPrimaryGoal([pickup, exit, another, local], "source", 930,
+            [], ["pickup"], availableMinutes: 90);
+        Assert.Equal(["pickup", "local"], Accepted(plan));
+        foreach (var row in plan.CandidateAudit.Where(row => row.CandidateId is "return" or "mail"))
+        {
+            Assert.Contains("departure_recheck_after_collection", row.Reasons);
+            Assert.Equal(row.RemainingMinutesBefore, row.RemainingMinutesAfter);
+        }
+        var committed = compiler.CompileWithPrimaryGoal([pickup, exit], "source", 930,
+            ["pickup"], ["return"], availableMinutes: 90);
+        Assert.Equal(["pickup", "return"], Accepted(committed));
+        var unchanged = compiler.CompileWithPrimaryGoal([local, exit], "source", 930,
+            [], ["local"], availableMinutes: 90);
+        Assert.Equal(["local", "return"], Accepted(unchanged));
+    }
+
+    [Fact]
     public void IndependentGoalsReserveTheSamePhysicalDepartureOnceWithoutClaimingOtherGoals()
     {
         var first = Connector("leave", "mail.process_letter", 1);

@@ -122,6 +122,35 @@ public sealed partial class FullShipmentContributionTests
     // === Evaluator snapshot tests ===
 
     [Fact]
+    public void ConsecutiveShipmentsBudgetOneWalkAndKeepEachNativeDeposit()
+    {
+        var snapshot = BuildSnapshot(Inventory(
+            InventoryItem("0", "24", "(O)24", "Parsnip", 5, 19, 17, true, -75),
+            InventoryItem("1", "60", "(O)60", "Emerald", 1, 250, 250, true, -2)), null);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "economy.ship_items" }, true);
+        var rows = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options);
+        Assert.Equal(2, rows.Length);
+        var compiler = new DailyPlanCompiler();
+        var first = compiler.Compile([rows[0]], snapshot.StateHash);
+        var budget = first.Steps.Sum(step => step.EstimatedMinutes!.Value) + 1;
+        var plan = compiler.CompileWithPrimaryGoal(rows, snapshot.StateHash, 900, [],
+            rows.Select(row => row.CandidateId).ToArray(), availableMinutes: budget);
+        Assert.Equal(["move_to_tile", "ship_inventory_item_to_bin", "ship_inventory_item_to_bin"],
+            plan.Steps.Select(step => step.Kind));
+        Assert.Equal(0, plan.CandidateAudit[^1].RemainingMinutesAfter);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal(["0", "1"], queue.Items.Skip(1).Select(item =>
+            item.NormalizedCommand.Parameters.Single(p => p.Name == "slot_index").Value).OrderBy(value => value));
+
+        var other = rows[1];
+        other.ExpectedEffect = other.ExpectedEffect.Replace("shipping_bin_tile=68,15", "shipping_bin_tile=66,15");
+        var distinct = compiler.CompileWithPrimaryGoal(rows, snapshot.StateHash, 900, [],
+            rows.Select(row => row.CandidateId).ToArray(), availableMinutes: budget);
+        Assert.Equal(1, distinct.Steps.Count(step => step.Kind == "ship_inventory_item_to_bin"));
+    }
+
+    [Fact]
     public void ShippingCapableMissingEligibleItemHasKnownTrueAndContributesTrue()
     {
         var inventory = Inventory(

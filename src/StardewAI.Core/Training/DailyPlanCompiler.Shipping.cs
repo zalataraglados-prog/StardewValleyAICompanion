@@ -8,6 +8,23 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        private static bool ReusesShippingStand(SmallModelPlanStep previous, SmallModelPlanStep[] next)
+        {
+            if (previous.Kind != "ship_inventory_item_to_bin" ||
+                next is not [{ Kind: "move_to_tile", TargetTileX: int x, TargetTileY: int y } walk,
+                             { Kind: "ship_inventory_item_to_bin", TargetTileX: int binX, TargetTileY: int binY } deposit] ||
+                previous.TargetTileX != binX || previous.TargetTileY != binY ||
+                string.IsNullOrWhiteSpace(deposit.TargetLocation) ||
+                previous.TargetLocation != deposit.TargetLocation || walk.TargetLocation != deposit.TargetLocation)
+                return false;
+
+            bool SameStand(SmallModelPlanStep step) =>
+                step.Parameters.Any(p => p.Name == "stand_tile_x" && int.TryParse(p.Value, out var sx) && sx == x) &&
+                step.Parameters.Any(p => p.Name == "stand_tile_y" && int.TryParse(p.Value, out var sy) && sy == y);
+
+            return SameStand(previous) && SameStand(deposit);
+        }
+
         private static IEnumerable<SmallModelPlanStep> ShipInventoryItemToBinSteps(PolicyEventCandidatePrediction candidate)
         {
             var shippingStage = CandidateParameter(candidate, "shipping_stage");
