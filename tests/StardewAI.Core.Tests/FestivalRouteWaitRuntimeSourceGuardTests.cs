@@ -1,3 +1,5 @@
+using StardewAI.Contracts.Training;
+
 namespace StardewAI.Core.Tests;
 
 public sealed class FestivalRouteWaitRuntimeSourceGuardTests
@@ -22,10 +24,14 @@ public sealed class FestivalRouteWaitRuntimeSourceGuardTests
             StringComparison.Ordinal);
         Assert.Contains("wait_until_time_clock_not_advanced", runtime,
             StringComparison.Ordinal);
-        Assert.Contains("route_wait_until_time", request,
+        Assert.Equal("route_wait_until_time", TrainingExecutionParameterBindings.RouteWaitUntilTime);
+        Assert.Equal("route_wait_max_slices", TrainingExecutionParameterBindings.RouteWaitMaxSlices);
+        Assert.Contains("ReadQueueParameterInt(item, TrainingExecutionParameterBindings.RouteWaitUntilTime)", request,
             StringComparison.Ordinal);
-        Assert.Contains("route_wait_max_slices", request,
+        Assert.Contains("ReadQueueParameterInt(item, TrainingExecutionParameterBindings.RouteWaitMaxSlices)", request,
             StringComparison.Ordinal);
+        Assert.Contains("executionRequest.WaitUntilTime = waitUntilTime;", request, StringComparison.Ordinal);
+        Assert.Contains("executionRequest.WaitMaxSlices = waitMaxSlices;", request, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryFile(params string[] segments)
