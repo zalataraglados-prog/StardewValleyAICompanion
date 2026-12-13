@@ -5,6 +5,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Training;
 
@@ -60,8 +61,9 @@ public sealed partial class DailyPlanCompiler
     private static int? ShopDepartureTime(PolicyEventCandidatePrediction row)
     {
         if (row is not { TimelineStatus: "deferred", AllowedToday: true, AllowedNow: false,
-                Available: true, BlockReasons.Length: 0, GateReasons: ["shop_entrance_not_open_yet"],
+                Available: true, BlockReasons.Length: 0,
                 NextOpenTime: int opens, ClosesAt: int closes } ||
+            !CandidateOptionAvailabilityEvaluator.IsShopOpeningWait(row.GateReasons) ||
             row.ScheduledStartTime != opens || opens < 600 || opens % 100 >= 60 || closes <= opens ||
             row.OptionId is not ("economy.sell_items" or "economy.buy_supplies") && !CrabPotSupplyIdentity.Matches(row) ||
             CandidateParameter(row, "shop_route.intermediate_warp_open") != "true" ||
@@ -69,7 +71,7 @@ public sealed partial class DailyPlanCompiler
             CandidateParameter(row, "continuation.shop_id") != row.ShopId || string.IsNullOrEmpty(row.ShopId) ||
             ResolvedDeparture(row) is not (_, _, _, var next, _, _, "warp") ||
             string.IsNullOrWhiteSpace(CandidateParameter(row, "continuation.target_location")) ||
-            next == CandidateParameter(row, "continuation.target_location") ||
+            string.Equals(next, CandidateParameter(row, "continuation.target_location"), StringComparison.OrdinalIgnoreCase) ||
             CandidateInt(row, "estimated_minutes") is not int travel || travel <= 0 ||
             travel > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
             return null;
@@ -87,22 +89,20 @@ public sealed partial class DailyPlanCompiler
         var shop = rows.FirstOrDefault(row => row.CandidateId == primaryId);
         if (shop is not { Kind: "route_connector_tile", TimelineStatus: "deferred", Available: true,
                 AllowedToday: true, AllowedNow: false, EnergyCost: 0, BlockReasons.Length: 0,
-                GateReasons: ["shop_entrance_not_open_yet"], NextOpenTime: int opens, ClosesAt: int closes } ||
-            !CrabPotSupplyIdentity.Matches(shop) || !availableMinutes.HasValue ||
-            !shop.TileX.HasValue || !shop.TileY.HasValue || string.IsNullOrWhiteSpace(shop.LocationId) ||
-            CandidateParameter(shop, "continuation.option_id") != shop.OptionId ||
-            CandidateInt(shop, "crab_pot_supply_route.remaining_connector_count") is not > 1 ||
-            CandidateParameter(shop, "route.connector_resolved") != "true" ||
-            CandidateParameter(shop, "connector_kind") != "warp" ||
-            CandidateParameter(shop, "continuation.target_location") != shop.ShopId ||
-            (shop.ScheduledStartTime ?? opens) != opens || closes <= opens ||
+                NextOpenTime: int opens, ClosesAt: int closes } ||
+            !availableMinutes.HasValue || (shop.ScheduledStartTime ?? opens) != opens || closes <= opens ||
+            ResolvedDeparture(shop) is not (_, _, _, var nextMap, var x, var y, "warp") ||
             calendar.BlockReason(shop, 0, rollingWait: true) is not null)
             return null;
 
-        var nextMap = CandidateParameter(shop, "expected_target_location");
-        if (string.IsNullOrWhiteSpace(nextMap) || nextMap == shop.ShopId ||
-            CandidateInt(shop, "expected_arrival_tile_x") is not int x ||
-            CandidateInt(shop, "expected_arrival_tile_y") is not int y)
+        // Older pot-supply rows prove their shared exit with a ready mail
+        // route and a typed multi-hop destination, not a shop approach flag.
+        var legacySupply = CrabPotSupplyIdentity.Matches(shop) &&
+            shop.GateReasons is ["shop_entrance_not_open_yet"] &&
+            CandidateParameter(shop, "continuation.option_id") == shop.OptionId &&
+            CandidateInt(shop, "crab_pot_supply_route.remaining_connector_count") > 1 &&
+            CandidateParameter(shop, "continuation.target_location") == shop.ShopId && nextMap != shop.ShopId;
+        if (!legacySupply && ShopDepartureTime(shop) is null)
             return null;
 
         var gap = TicksToMinutes(calendar.RemainingWaitTicks(shop));

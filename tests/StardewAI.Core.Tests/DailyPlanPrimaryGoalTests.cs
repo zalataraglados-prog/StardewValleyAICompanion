@@ -138,6 +138,11 @@ public sealed class DailyPlanPrimaryGoalTests
     [InlineData("purchase", 800, "wait_ticks", "820")]
     [InlineData("purchase", 820, "traverse_connector", null)]
     [InlineData("sale", 840, "traverse_connector", null)]
+    [InlineData("owner", 800, "wait_ticks", "820")]
+    [InlineData("owner_and_door", 820, "traverse_connector", null)]
+    [InlineData("endpoint", 840, "traverse_connector", null)]
+    [InlineData("unknown_owner", 840, "wait_ticks", "900")]
+    [InlineData("unknown_time", 840, "wait_ticks", "900")]
     [InlineData("closed_door", 840, "wait_ticks", "900")]
     [InlineData("gate_unknown", 840, "wait_ticks", "900")]
     [InlineData("last_hop", 840, "wait_ticks", "900")]
@@ -151,6 +156,11 @@ public sealed class DailyPlanPrimaryGoalTests
             new() { Name = "continuation.shop_id", Value = shop.ShopId },
             new() { Name = "shop_route.intermediate_warp_open", Value = scenario == "gate_unknown" ? "" : "true" }];
         shop.ScheduledStartTime = 900;
+        if (scenario == "owner") shop.GateReasons = ["shop_owner_service_window_not_open_yet"];
+        if (scenario == "owner_and_door") shop.GateReasons = ["shop_entrance_not_open_yet", "shop_owner_service_window_not_open_yet"];
+        if (scenario == "endpoint") shop.GateReasons = ["shop_endpoint_not_open_yet"];
+        if (scenario == "unknown_owner") shop.GateReasons = ["shop_owner_schedule_not_exact"];
+        if (scenario == "unknown_time") shop.GateReasons = [];
         if (scenario == "closed_door") shop.Parameters.Single(p => p.Name == "connector_kind").Value = "locked_door_warp";
         if (scenario == "last_hop") shop.Parameters.Single(p => p.Name == "expected_target_location").Value = shop.ShopId;
         if (scenario == "other_gate") shop.GateReasons = ["shop_entrance_not_open_yet", "shop_owner_missing"];
@@ -159,6 +169,42 @@ public sealed class DailyPlanPrimaryGoalTests
         var step = Assert.Single(plan.Steps);
         Assert.Equal(action, step.Kind);
         Assert.Equal(until, step.Parameters.SingleOrDefault(p => p.Name == "route_wait_until_time")?.Value);
+        Assert.False(shop.AllowedNow);
+        Assert.Equal(900, shop.NextOpenTime);
+    }
+
+    [Theory]
+    [InlineData("sale", "traverse_connector", "mail.process_letter")]
+    [InlineData("purchase", "traverse_connector", "mail.process_letter")]
+    [InlineData("unknown_owner", "wait_ticks", "economy.sell_items")]
+    [InlineData("unproven", "wait_ticks", "economy.sell_items")]
+    [InlineData("different_exit", "wait_ticks", "economy.sell_items")]
+    [InlineData("late", "traverse_connector", "economy.sell_items")]
+    public void SharedMailDeparturePreservesTheDeferredTradeAndItsRealLocation(string scenario, string kind, string objective)
+    {
+        var (shop, mail) = MorningRoutes();
+        var purchase = scenario == "purchase";
+        shop.OptionId = purchase ? "economy.buy_supplies" : "economy.sell_items";
+        shop.ShopId = "Carpenter";
+        shop.QualifiedItemId = "(O)390";
+        shop.ScheduledStartTime = shop.EffectiveOpenTime = 900;
+        shop.GateReasons = ["shop_entrance_not_open_yet", "shop_owner_service_window_not_open_yet"];
+        shop.Parameters.Single(p => p.Name == "continuation.option_id").Value = shop.OptionId;
+        shop.Parameters.Single(p => p.Name == "continuation.target_location").Value = "ScienceHouse";
+        shop.Parameters = [..shop.Parameters.Where(p => !p.Name.Contains("crab_pot")),
+            new() { Name = "continuation.shop_id", Value = shop.ShopId },
+            new() { Name = (purchase ? "purchase" : "sale") + "_route.remaining_connector_count", Value = "4" },
+            new() { Name = "shop_route.intermediate_warp_open", Value = scenario == "unproven" ? "" : "true" }];
+        if (scenario == "unknown_owner") shop.GateReasons = [..shop.GateReasons, "shop_owner_schedule_not_exact"];
+        if (scenario == "different_exit") mail.TileX++;
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [shop, mail], "source", scenario == "late" ? 850 : 600, [], ["shop"], availableMinutes: 400);
+
+        Assert.Equal(["shop"], plan.PrimaryCandidateIds);
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal(kind, step.Kind);
+        Assert.Equal(objective, step.Parameters.Single(p => p.Name == "continuation.option_id").Value);
+        Assert.Equal([objective == "mail.process_letter" ? "mail" : "shop"], Accepted(plan));
         Assert.False(shop.AllowedNow);
         Assert.Equal(900, shop.NextOpenTime);
     }

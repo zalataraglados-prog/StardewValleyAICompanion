@@ -446,11 +446,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             }));
     }
 
-    [Fact]
-    public void BuySuppliesDefersDialogueShopToExactFutureOwnerServiceWindow()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BuySuppliesDefersDialogueShopToExactFutureOwnerServiceWindow(bool viaFarm)
     {
-        var option = new CandidateOptionAvailabilityEvaluator()
-            .Evaluate(BuyPreviewSnapshot("""
+        var snapshot = BuyPreviewSnapshot("""
               {
                 "item_id":"178",
                 "qualified_item_id":"(O)178",
@@ -490,9 +491,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
                     "route_count":0,
                     "adjacent_route_pixel_distance":0
                   }
-                """)), new[] { "economy.buy_supplies" })
-            .Options[0];
-
+                """));
+        if (viaFarm)
+        {
+            var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+            locations["route_graph"]!["value"]!["edges"]![0]!["target_location"] = "Farm";
+            locations["route_connectors"]!["value"]!["connectors"]![0]!["target_location"] = "Farm";
+            snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        }
+        var option = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "economy.buy_supplies" }).Options[0];
         var candidate = Assert.Single(option.EventCandidates);
         Assert.True(candidate.Available);
         Assert.False(candidate.AllowedNow);
@@ -500,6 +507,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(900, candidate.NextOpenTime);
         Assert.Equal(900, candidate.EffectiveOpenTime);
         Assert.Equal(1600, candidate.ClosesAt);
+        Assert.Contains("shop_entrance_not_open_yet", candidate.GateReasons);
+        Assert.Equal(viaFarm, candidate.Parameters.Any(p => p.Name == "shop_route.intermediate_warp_open" && p.Value == "true"));
         Assert.Contains(
             "shop_owner_service_window_not_open_yet",
             candidate.GateReasons);

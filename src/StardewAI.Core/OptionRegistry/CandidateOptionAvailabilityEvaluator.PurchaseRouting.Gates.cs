@@ -9,6 +9,13 @@ namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
+        // The door, counter and exact owner window may all defer one visit.
+        // Unknown schedules and non-time restrictions cannot authorize travel.
+        internal static bool IsShopOpeningWait(string[] reasons) =>
+            reasons is { Length: > 0 } && reasons.All(reason => reason is
+                "shop_entrance_not_open_yet" or "shop_endpoint_not_open_yet" or
+                "shop_owner_service_window_not_open_yet");
+
         private PurchaseServiceGateResult PurchaseServiceGate(
             SnapshotEnvelope snapshot,
             JsonElement endpoint,

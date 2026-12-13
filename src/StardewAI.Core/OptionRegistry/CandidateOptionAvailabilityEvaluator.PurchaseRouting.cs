@@ -284,7 +284,7 @@ namespace StardewAI.Core.OptionRegistry
                 routePlan!.Path.Length > 1 && route.Kind == "route_connector_tile" &&
                 route.AllowedNow == true && route.AllowedToday == true && route.Available &&
                 route.GateReasons.Length == 0 && routeReasons.Length == 0 &&
-                gate.AllowedToday && !gate.AllowedNow && gate.GateReasons is ["shop_entrance_not_open_yet"] &&
+                gate.AllowedToday && !gate.AllowedNow && IsShopOpeningWait(gate.GateReasons) &&
                 ReadParameter(route.Parameters, "connector_kind") == "warp" &&
                 ReadParameter(route.Parameters, "route.connector_resolved") == "true" &&
                 !string.Equals(routePlan.Path[0].TargetLocation, targetLocation, StringComparison.OrdinalIgnoreCase);
