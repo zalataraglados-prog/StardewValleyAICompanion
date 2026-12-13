@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
+using StardewValley.Objects;
 using StardewValley.Tools;
 using StardewAI.RuntimePrimitives;
 
@@ -8,32 +9,28 @@ namespace StardewAI.RuntimeTestHarness;
 
 public sealed partial class ModEntry
 {
+    private NativeToolActionDecision PollNativeHeavyHitterAction(
+        NativeHeavyHitterActionState state,
+        BreakableContainer? container)
+    {
+        var releasing = state.ButtonHeld;
+        if (releasing)
+        {
+            if (!TryApplySmapiButtonOverride(HeavyHitterInputButton(state.Tool), pressed: false, out var reason))
+                return new NativeToolActionDecision(NativeToolActionCommand.Block, reason);
+            state.ButtonHeld = false;
+        }
+        return state.Progress.ObservePulse(ObserveNativeToolAction(), releasing, container is null,
+            container is null ? null : ReadBreakableContainerHealth(container));
+    }
+
     private bool TryTickNativeHeavyHitterAction(
         NativeHeavyHitterActionState state,
         Point target,
-        int? currentHealth,
         out string blockReason)
     {
         blockReason = string.Empty;
-        if (state.ButtonHeld)
-        {
-            TryApplySmapiButtonOverride(HeavyHitterInputButton(state.Tool), pressed: false, out _);
-            state.ButtonHeld = false;
-            return true;
-        }
-
-        if (state.Progress.ActionIssued)
-        {
-            if (Game1.player.UsingTool || !Game1.player.CanMove || Game1.player.FarmerSprite.PauseForSingleAnimation)
-            {
-                return true;
-            }
-
-            state.RecordCompletedSwing(currentHealth);
-            return true;
-        }
-
-        if (Game1.player.UsingTool)
+        if (!ObserveNativeToolAction().IsIdle)
         {
             return true;
         }
@@ -62,8 +59,21 @@ public sealed partial class ModEntry
 
     private void ReleaseNativeHeavyHitterAction(NativeHeavyHitterActionState state)
     {
+        if (!state.ButtonHeld)
+            return;
         TryApplySmapiButtonOverride(HeavyHitterInputButton(state.Tool), pressed: false, out _);
         state.ButtonHeld = false;
+    }
+
+    private void CancelNativeHeavyHitterAction(NativeHeavyHitterActionState state, int restoreSlot)
+    {
+        ReleaseNativeHeavyHitterAction(state);
+        if (!Context.IsWorldReady || !ReferenceEquals(Game1.player.CurrentTool, state.Tool))
+            return;
+        if (ObserveNativeToolAction().IsIdle)
+            RestoreSlot(restoreSlot);
+        else
+            deferredCombatRestoreSlotIndex ??= restoreSlot;
     }
 
     private static SButton HeavyHitterInputButton(Tool tool)
@@ -86,14 +96,5 @@ public sealed partial class ModEntry
         public bool ButtonHeld { get; set; }
         public IReadOnlyList<int> ObservedHealth => Progress.ObservedHealth;
 
-        public void RecordCompletedSwing(int? remainingHealth)
-        {
-            Progress.RecordCompletedSwing(remainingHealth);
-        }
-
-        public void RecordRemoval()
-        {
-            Progress.RecordRemoval();
-        }
     }
 }

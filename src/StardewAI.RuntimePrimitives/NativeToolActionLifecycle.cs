@@ -37,6 +37,7 @@ namespace StardewAI.RuntimePrimitives
         public bool CanMove { get; }
         public bool CanReleaseTool { get; }
         public bool PauseForSingleAnimation { get; }
+        public bool IsIdle => !UsingTool && CanMove && !PauseForSingleAnimation;
     }
 
     public readonly struct NativeToolActionDecision
@@ -76,9 +77,7 @@ namespace StardewAI.RuntimePrimitives
             switch (Phase)
             {
                 case NativeToolActionPhase.Ready:
-                    if (observation.UsingTool ||
-                        !observation.CanMove ||
-                        observation.PauseForSingleAnimation)
+                    if (!observation.IsIdle)
                     {
                         return new NativeToolActionDecision(
                             NativeToolActionCommand.None);
@@ -129,9 +128,7 @@ namespace StardewAI.RuntimePrimitives
                             "native_tool_action_never_became_releasable");
 
                 case NativeToolActionPhase.WaitingForNativeCompletion:
-                    if (observation.UsingTool ||
-                        !observation.CanMove ||
-                        observation.PauseForSingleAnimation)
+                    if (!observation.IsIdle)
                     {
                         return WaitOrBlock(
                             nativeCompletionTimeoutTicks,

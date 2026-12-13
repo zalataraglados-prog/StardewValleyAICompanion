@@ -343,7 +343,9 @@ public sealed partial class ModEntry : Mod
     {
         if (!deferredCombatRestoreSlotIndex.HasValue ||
             activeCombatMonster is not null ||
-            Game1.player.UsingTool)
+            activeVolcanoCombat is not null ||
+            !Context.IsWorldReady ||
+            !ObserveNativeToolAction().IsIdle)
         {
             return;
         }
