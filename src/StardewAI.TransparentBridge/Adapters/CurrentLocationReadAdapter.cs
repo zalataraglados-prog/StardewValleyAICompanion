@@ -593,6 +593,11 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
             blockReasons.Add("fish_shop_gone_fishing_closed");
         }
 
+        if (entranceGate?.AdventureGuildNotice == true)
+        {
+            blockReasons.Add("adventure_guild_notice");
+        }
+
         if (timeGateKnown && timeAllowed == false)
         {
             blockReasons.Add(Game1.timeOfDay < openTime!.Value ? "shop_not_open_yet" : "shop_closed_for_day");
@@ -631,6 +636,7 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
             entrance_friendship_allowed = friendshipAllowed,
             seed_shop_wednesday_closed = seedShopWednesdayClosed,
             fish_shop_gone_fishing_closed = fishShopGoneFishingClosed,
+            adventure_guild_notice = entranceGate?.AdventureGuildNotice == true,
             entrance_green_rain_override = greenRainOverride,
             time_allowed = entranceGate?.TimeAllowed ?? timeAllowed,
             allowed_now = blockReasons.Count == 0 || greenRainOverride,
@@ -722,7 +728,8 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
             && fromLocation.GetType().Name != "Forest"
             && !string.Equals(targetLocation, "AdventureGuild", StringComparison.OrdinalIgnoreCase);
         var storesClosedForFestival = fromLocation.InValleyContext() && GameLocation.AreStoresClosedForFestival();
-        var allowedNow = !storesClosedForFestival &&
+        var guildNotice = NativeShopGateRules.IsAdventureGuildNotice(fromLocation, x, y);
+        var allowedNow = !guildNotice && !storesClosedForFestival &&
             !seedShopWednesdayClosed &&
             !fishShopGoneFishingClosed &&
             ((timeAllowed && friendshipAllowed) || greenRainOverride);
@@ -742,6 +749,7 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
             storesClosedForFestival,
             seedShopWednesdayClosed,
             fishShopGoneFishingClosed,
+            guildNotice,
             timeAllowed,
             friendshipAllowed,
             greenRainOverride,
@@ -1110,6 +1118,7 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
         bool FestivalClosed,
         bool SeedShopWednesdayClosed,
         bool FishShopGoneFishingClosed,
+        bool AdventureGuildNotice,
         bool TimeAllowed,
         bool FriendshipAllowed,
         bool GreenRainOverride,

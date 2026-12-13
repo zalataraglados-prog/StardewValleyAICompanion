@@ -92,7 +92,7 @@ namespace StardewAI.Core.OptionRegistry
             if (entranceGates.Length > 0)
             {
                 var allowedEntrance = entranceGates.FirstOrDefault(gate =>
-                    ReadBool(gate, "allowed_now") == true);
+                    ReadBool(gate, "allowed_now") == true && ReadBool(gate, "adventure_guild_notice") != true);
                 var selected = allowedEntrance.ValueKind == JsonValueKind.Object
                     ? allowedEntrance
                     : entranceGates[0];
@@ -101,6 +101,7 @@ namespace StardewAI.Core.OptionRegistry
                 var dateAllowed = ReadBool(selected, "festival_closed") != true &&
                     ReadBool(selected, "seed_shop_wednesday_closed") != true &&
                     ReadBool(selected, "fish_shop_gone_fishing_closed") != true &&
+                    ReadBool(selected, "adventure_guild_notice") != true &&
                     (ReadBool(selected, "friendship_allowed") != false ||
                      ReadBool(selected, "green_rain_override") == true) &&
                     ReadBool(selected, "allowed_on_capture_date") != false &&
@@ -206,6 +207,10 @@ namespace StardewAI.Core.OptionRegistry
             if (ReadBool(gate, "fish_shop_gone_fishing_closed") == true)
             {
                 yield return "fish_shop_gone_fishing_closed";
+            }
+            if (ReadBool(gate, "adventure_guild_notice") == true)
+            {
+                yield return "adventure_guild_notice";
             }
             if (ReadBool(gate, "time_allowed") == false)
             {

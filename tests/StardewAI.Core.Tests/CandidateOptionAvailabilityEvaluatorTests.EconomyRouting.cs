@@ -275,6 +275,71 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     }
 
     [Fact]
+    public void GuildNoticeBlocksTheTripBeforeLeavingForAnOtherwiseOpenCounter()
+    {
+        var snapshot = BuyPreviewSnapshot("""
+            {"item_id":"0","qualified_item_id":"(W)0","display_name":"Rusty Sword",
+             "price":50,"stock":1,"currency_balance":500,
+             "executor_purchase_preview_enabled":true,"executor_block_reasons":[]}
+            """, currentTime: 1410, shopId: "AdventureShop");
+        var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+        var edges = locations["route_graph"]!["value"]!["edges"]!.AsArray();
+        locations["route_connectors"]!["value"]!["connectors"]![0]!["target_location"] = "Mountain";
+        edges[0]!["target_location"] = "Mountain";
+        edges[1]!["from_location"] = "AdventureGuild";
+        edges.Add(JsonNode.Parse("""
+            {"kind":"locked_door_warp","from_location":"Mountain","from_x":76,"from_y":8,
+             "target_location":"AdventureGuild","target_x":6,"target_y":19,"resolved":true,
+             "gate":{"allowed_now":false,"allowed_on_capture_date":false,"time_allowed":true,
+                     "adventure_guild_notice":true,"effective_open_time":1400,"close_time":2600}}
+            """));
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var blocked = Assert.Single(evaluator.Evaluate(snapshot, ["economy.buy_supplies"]).Options[0].EventCandidates);
+        Assert.False(blocked.AllowedToday);
+        Assert.Null(blocked.NextOpenTime);
+        Assert.Contains("adventure_guild_notice", blocked.BlockReasons);
+
+        var gate = edges[2]!["gate"]!;
+        gate["adventure_guild_notice"] = false;
+        gate["allowed_now"] = true;
+        gate["allowed_on_capture_date"] = true;
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var open = Assert.Single(evaluator.Evaluate(snapshot, ["economy.buy_supplies"]).Options[0].EventCandidates);
+        Assert.True(open.AllowedNow);
+        Assert.Equal("route_connector_tile", open.Kind);
+    }
+
+    [Theory]
+    [InlineData(600, true)]
+    [InlineData(1410, true)]
+    [InlineData(600, false)]
+    [InlineData(1410, false)]
+    public void GuildNoticeIsNotAnOpeningTimeOrATownKeyOverride(int time, bool notice)
+    {
+        var snapshot = RouteConnectorSnapshot(routeTrainingBlocked: false, targetLocation: "AdventureGuild", currentTime: time);
+        var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+        locations["route_connectors"]!["value"]!["connectors"]![0]!["kind"] = "locked_door_warp";
+        locations["route_action_branch_coverage"]!["value"]!["rows"]![0]!["branch"] = "LockedDoorWarp";
+        locations["route_gate_context"]!["value"]!["action_gates"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new
+            {
+                kind = "locked_door_warp", tile_x = 12, tile_y = 10, target_location = "AdventureGuild",
+                allowed_now = !notice && time >= 1400, time_unrestricted_on_capture_date = notice,
+                adventure_guild_notice = notice, allowed_on_capture_date = !notice, effective_open_time = 1400, close_time = 2600
+            }
+        });
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var row = Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["exploration.visit_location"]).Options[0].EventCandidates);
+        Assert.Equal(!notice, row.AllowedToday);
+        Assert.Equal(!notice && time >= 1400, row.AllowedNow);
+        Assert.Equal(!notice && time < 1400 ? 1400 : (int?)null, row.NextOpenTime);
+        Assert.Equal(notice, row.GateReasons.Contains("route_gate_adventure_guild_notice"));
+    }
+
+    [Fact]
     public void BuySuppliesExcludesFishShopGoneFishingDoorForTheWholeCaptureDate()
     {
         var option = new CandidateOptionAvailabilityEvaluator()
