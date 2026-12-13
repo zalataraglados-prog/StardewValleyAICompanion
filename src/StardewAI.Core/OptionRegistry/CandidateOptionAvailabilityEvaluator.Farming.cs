@@ -129,7 +129,8 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = blockReasons.Distinct(StringComparer.Ordinal).ToArray(),
                 Parameters = new[]
                 {
-                    Parameter("fertilizer_apply_status", ReadString(result, "apply_status"))
+                    Parameter("fertilizer_apply_status", ReadString(result, "apply_status")),
+                    Parameter("fertilizer_stack_available", ReadInt(result, "stack").ToString())
                 }
             };
         }

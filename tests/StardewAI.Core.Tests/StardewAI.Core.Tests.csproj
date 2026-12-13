@@ -195,6 +195,7 @@
     <Compile Include="WildTreeProductMainlineTests.cs" />
     <Compile Include="DailyPlanCompilerSources.cs" />
     <Compile Include="DailyPlanCompilerTests.cs" />
+    <Compile Include="DailyPlanCompilerTests.Materials.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />
     <Compile Include="DailyPlanRequiredWorkTests.cs" />

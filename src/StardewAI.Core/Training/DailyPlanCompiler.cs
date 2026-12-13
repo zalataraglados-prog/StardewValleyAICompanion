@@ -70,11 +70,7 @@ namespace StardewAI.Core.Training
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
-            var reservedSeedCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            var reservedMachineInputCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            var reservedMachineAdditionalConsumedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var reservedInventorySlots = new HashSet<int>();
-            var reservedInventorySlotQuantities = new Dictionary<int, int>();
+            var materials = new MaterialReservations();
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reservedDecisionGroups = new HashSet<string>(StringComparer.Ordinal);
             var departures = new HashSet<(string, int, int, string, int, int, string)>();
@@ -182,14 +178,12 @@ namespace StardewAI.Core.Training
                     }
                 }
 
+                var use = MaterialReservations.Project(candidate);
                 var reservationConflicts = CandidateReservationConflicts(
                     candidate,
                     reservedTargets,
-                    reservedSeedCounts,
-                    reservedMachineInputCounts,
-                    reservedMachineAdditionalConsumedCounts,
-                    reservedInventorySlots,
-                    reservedInventorySlotQuantities,
+                    materials,
+                    use,
                     reservedDebrisTargets,
                     reservedDecisionGroups);
                 if (reservationConflicts.Length > 0)
@@ -319,7 +313,8 @@ namespace StardewAI.Core.Training
 
                 if (!rollingDeferred)
                 {
-                    ReserveCandidate(candidate, reservedTargets, reservedSeedCounts, reservedMachineInputCounts, reservedMachineAdditionalConsumedCounts, reservedInventorySlots, reservedInventorySlotQuantities, reservedDebrisTargets, reservedDecisionGroups);
+                    materials.Accept(use);
+                    ReserveCandidate(candidate, reservedTargets, reservedDebrisTargets, reservedDecisionGroups);
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
@@ -474,11 +469,8 @@ namespace StardewAI.Core.Training
         private static string[] CandidateReservationConflicts(
             PolicyEventCandidatePrediction candidate,
             ISet<string> reservedTargets,
-            IReadOnlyDictionary<string, int> reservedSeedCounts,
-            IReadOnlyDictionary<string, int> reservedMachineInputCounts,
-            IReadOnlyDictionary<string, int> reservedMachineAdditionalConsumedCounts,
-            ISet<int> reservedInventorySlots,
-            IReadOnlyDictionary<int, int> reservedInventorySlotQuantities,
+            MaterialReservations materials,
+            MaterialDebit[] use,
             ISet<string> reservedDebrisTargets,
             ISet<string> reservedDecisionGroups)
         {
@@ -494,56 +486,7 @@ namespace StardewAI.Core.Training
                 reasons.Add("daily_plan_target_tile_already_reserved");
             }
 
-            var seedId = PlantSeedId(candidate);
-            if (!string.IsNullOrWhiteSpace(seedId) &&
-                candidate.Quantity > 0 &&
-                reservedSeedCounts.TryGetValue(seedId, out var reservedCount) &&
-                reservedCount >= candidate.Quantity)
-            {
-                reasons.Add("daily_plan_seed_stack_already_reserved");
-            }
-
-            var machineInputKey = MachineInputReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(machineInputKey) &&
-                candidate.Quantity > 0 &&
-                reservedMachineInputCounts.TryGetValue(machineInputKey, out var reservedInputCount) &&
-                reservedInputCount >= candidate.Quantity)
-            {
-                reasons.Add("daily_plan_machine_input_stack_already_reserved");
-            }
-
-            foreach (var consumedItem in MachineAdditionalConsumedItems(candidate))
-            {
-                if (consumedItem.Available <= 0)
-                {
-                    reasons.Add("daily_plan_machine_additional_consumed_inventory_unavailable");
-                    continue;
-                }
-
-                reservedMachineAdditionalConsumedCounts.TryGetValue(consumedItem.QualifiedItemId, out var reservedAdditionalCount);
-                if (reservedAdditionalCount + consumedItem.Amount > consumedItem.Available)
-                {
-                    reasons.Add("daily_plan_machine_additional_consumed_stack_already_reserved");
-                    break;
-                }
-            }
-
-            var inventorySlotIndex = InventorySlotReservationKey(candidate);
-            if (inventorySlotIndex.HasValue)
-            {
-                if (reservedInventorySlots.Contains(inventorySlotIndex.Value))
-                {
-                    reasons.Add("daily_plan_inventory_slot_already_reserved");
-                }
-
-                var inventoryQuantity = InventorySlotReservationQuantity(candidate);
-                if (inventoryQuantity.HasValue &&
-                    reservedInventorySlotQuantities.TryGetValue(inventorySlotIndex.Value, out var reservedQty) &&
-                    reservedQty >= inventoryQuantity.Value)
-                {
-                    reasons.Add("daily_plan_inventory_slot_quantity_already_reserved");
-                }
-            }
+            materials.Check(candidate.Kind, use, reasons);
 
             var debrisTarget = DebrisReservationKey(candidate);
             if (!string.IsNullOrWhiteSpace(debrisTarget) &&
@@ -558,11 +501,6 @@ namespace StardewAI.Core.Training
         private static void ReserveCandidate(
             PolicyEventCandidatePrediction candidate,
             ISet<string> reservedTargets,
-            IDictionary<string, int> reservedSeedCounts,
-            IDictionary<string, int> reservedMachineInputCounts,
-            IDictionary<string, int> reservedMachineAdditionalConsumedCounts,
-            ISet<int> reservedInventorySlots,
-            IDictionary<int, int> reservedInventorySlotQuantities,
             ISet<string> reservedDebrisTargets,
             ISet<string> reservedDecisionGroups)
         {
@@ -576,43 +514,6 @@ namespace StardewAI.Core.Training
             if (!string.IsNullOrWhiteSpace(target))
             {
                 reservedTargets.Add(target);
-            }
-
-            var seedId = PlantSeedId(candidate);
-            if (!string.IsNullOrWhiteSpace(seedId))
-            {
-                reservedSeedCounts[seedId] = reservedSeedCounts.TryGetValue(seedId, out var current)
-                    ? current + 1
-                    : 1;
-            }
-
-            var machineInputKey = MachineInputReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(machineInputKey))
-            {
-                reservedMachineInputCounts[machineInputKey] = reservedMachineInputCounts.TryGetValue(machineInputKey, out var current)
-                    ? current + 1
-                    : 1;
-            }
-
-            foreach (var consumedItem in MachineAdditionalConsumedItems(candidate))
-            {
-                reservedMachineAdditionalConsumedCounts[consumedItem.QualifiedItemId] =
-                    reservedMachineAdditionalConsumedCounts.TryGetValue(consumedItem.QualifiedItemId, out var current)
-                        ? current + consumedItem.Amount
-                        : consumedItem.Amount;
-            }
-
-            var inventorySlotIndex = InventorySlotReservationKey(candidate);
-            if (inventorySlotIndex.HasValue)
-            {
-                reservedInventorySlots.Add(inventorySlotIndex.Value);
-                var inventoryQuantity = InventorySlotReservationQuantity(candidate);
-                if (inventoryQuantity.HasValue)
-                {
-                    reservedInventorySlotQuantities[inventorySlotIndex.Value] = reservedInventorySlotQuantities.TryGetValue(inventorySlotIndex.Value, out var current)
-                        ? current + inventoryQuantity.Value
-                        : inventoryQuantity.Value;
-                }
             }
 
             var debrisTarget = DebrisReservationKey(candidate);
@@ -671,7 +572,7 @@ namespace StardewAI.Core.Training
         {
             // Different high-level goals can project the same one-shot action.
             // Keep e.g. collecting and reloading a machine distinct.
-            if (candidate.Kind is not ("plant_seed_tile" or "load_machine_input_tile" or
+            if (candidate.Kind is not ("plant_seed_tile" or "apply_fertilizer_tile" or "load_machine_input_tile" or
                     "collect_machine_output_tile" or "harvest_crop_tile" or "collect_spawned_object") ||
                 !candidate.TileX.HasValue || !candidate.TileY.HasValue)
             {
@@ -728,46 +629,6 @@ namespace StardewAI.Core.Training
 
             var slotStr = CandidateParameter(candidate, "slot_index");
             return int.TryParse(slotStr, out var slotIndex) ? slotIndex : null;
-        }
-
-        private static int? InventorySlotReservationQuantity(PolicyEventCandidatePrediction candidate)
-        {
-            var playerInventoryTransfer = candidate.Kind == "transfer_inventory_item" &&
-                CandidateParameter(candidate, "source_node_id").StartsWith("player:", StringComparison.Ordinal);
-            if (candidate.Kind != "ship_inventory_item_to_bin" && !playerInventoryTransfer)
-            {
-                return null;
-            }
-
-            return candidate.Quantity > 0 ? candidate.Quantity : null;
-        }
-
-        private static string MachineInputReservationKey(PolicyEventCandidatePrediction candidate)
-        {
-            if (candidate.Kind != "load_machine_input_tile")
-            {
-                return string.Empty;
-            }
-
-            var slotIndex = candidate.SlotIndex.HasValue
-                ? candidate.SlotIndex.Value.ToString()
-                : ParseValue(candidate.ExpectedEffect, "input_slot_index=");
-            if (string.IsNullOrWhiteSpace(slotIndex))
-            {
-                return string.Empty;
-            }
-
-            var itemId = !string.IsNullOrWhiteSpace(candidate.QualifiedItemId)
-                ? candidate.QualifiedItemId
-                : !string.IsNullOrWhiteSpace(candidate.ItemId)
-                    ? candidate.ItemId
-                    : ParseValue(candidate.ExpectedEffect, "qualified_item_id=");
-            if (string.IsNullOrWhiteSpace(itemId))
-            {
-                itemId = ParseValue(candidate.ExpectedEffect, "item_id=");
-            }
-
-            return string.IsNullOrWhiteSpace(itemId) ? "slot:" + slotIndex : "slot:" + slotIndex + ":" + itemId;
         }
 
         private static AdditionalConsumedReservation[] MachineAdditionalConsumedItems(PolicyEventCandidatePrediction candidate)
