@@ -44,6 +44,22 @@ public static partial class QueueReplanFilter
     private static bool Flag(JsonObject row, string name, bool expected) =>
         row[name] is JsonValue value && value.TryGetValue<bool>(out var actual) && actual == expected;
 
+    public static bool MoviePurchaseNeedsReconciliation(JsonObject item, JsonObject receipt, JsonObject snapshot, bool fresh)
+    {
+        if (ReadString(item, "option_id") != "executor.buy_shop_item" ||
+            ReadParameter(item, "continuation.option_id") != "social.watch_movie")
+            return false;
+        return !fresh || ReadParameter(item, "expected_shop_id") != "BoxOffice" ||
+            ReadParameter(item, "qualified_item_id") != "(O)809" ||
+            !int.TryParse(ReadParameter(item, "expected_unit_price"), out var price) || price is <= 0 or > 1000 ||
+            VerifiedPurchaseDelta("(O)809", receipt) != (price, 1) ||
+            !int.TryParse(ReadParameter(item, "continuation.movie_tickets_before"), out var before) ||
+            before is < 0 or > 1 || snapshot["state"]?["player"]?["movie_theater"] is not JsonObject field ||
+            ReadString(field, "status") is not ("available" or "derived") || field["value"] is not JsonObject movie ||
+            ReadString(movie, "movie_id") != ReadParameter(item, "continuation.movie_id") ||
+            !TryReadInt(movie, "movie_ticket_count", out var held) || held != before + 1;
+    }
+
     // Never turn alternative quotes into a shopping list. Only remove the
     // intermediate close; the next selected order still gets its normal rebind.
     public static bool CanShareCounter(JsonObject paid, JsonObject close, JsonObject next,

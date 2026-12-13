@@ -225,6 +225,9 @@ namespace StardewAI.Core.Training
                 var followupMinutes = calendar is not null && !rollingDeferred && candidate.Kind == "route_connector_tile"
                     ? Math.Max(0, CandidateInt(candidate, "social_route.projected_followup_minutes") ?? 0)
                     : 0;
+                if (!rollingDeferred && candidate.OptionId == "social.watch_movie" &&
+                    CandidateInt(candidate, "continuation.movie_tickets_missing") is int missing && missing is 1 or 2)
+                    followupMinutes += candidate.Kind == "buy_shop_item" ? missing - 1 : missing + 1;
                 var requiredMinutes = (int)Math.Min(int.MaxValue, (long)candidateMinutes + followupMinutes);
                 if (remainingMinutes.HasValue && requiredMinutes > remainingMinutes.Value)
                 {
@@ -321,6 +324,7 @@ namespace StardewAI.Core.Training
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
                         candidate == sharedDeparture || departAt.HasValue ||
+                        candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&
                             !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||

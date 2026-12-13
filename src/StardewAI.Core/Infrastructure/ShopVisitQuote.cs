@@ -7,11 +7,14 @@ namespace StardewAI.Core.Infrastructure;
 // and side effects keep their original individual transaction boundaries.
 public static class ShopVisitQuote
 {
-    public static int? Balance(JsonElement row, string product, int unitPrice)
+    public static int? Balance(JsonElement row, string product, int unitPrice) =>
+        Balance(row, product, unitPrice, false);
+
+    internal static int? Balance(JsonElement row, string product, int unitPrice, bool waiting)
     {
         if (row.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(product) || unitPrice <= 0 ||
             ReadString(row, "qualified_item_id") != product ||
-            ReadBool(row, "executor_purchase_enabled") != true || ReadBool(row, "can_buy_item") != true ||
+            !waiting && !ReadBool(row, "executor_purchase_enabled") || ReadBool(row, "can_buy_item") != true ||
             ReadBool(row, "could_inventory_accept") != true || ReadBool(row, "can_afford_one_with_currency") != true ||
             ReadBool(row, "infinite_stock") != true && ReadInt(row, "stock") <= 0 ||
             ReadInt(row, "stack") != 1 || NullableReadInt(row, "quality") != 0 ||

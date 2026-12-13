@@ -61,8 +61,25 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var neededTickets = alreadyInsideTheater
             ? 0
             : invitation.HasValue || objective.GuestName == MovieAloneGuest ? 1 : 2;
-        if (ReadInt(projection, "movie_ticket_count") < neededTickets)
-            return MovieTicketPurchaseCandidates(snapshot, objective);
+        var held = NullableReadInt(projection, "movie_ticket_count");
+        if (neededTickets > 0 && held is not >= 0)
+            return Array.Empty<EventCandidate>();
+        var purchasedConcession = invitation.HasValue
+            ? ReadString(invitation.Value, "purchased_concession_id")
+            : string.Empty;
+        var reserve = 0;
+        if (objective.ConcessionId.Length > 0 && purchasedConcession != objective.ConcessionId)
+        {
+            if (purchasedConcession.Length > 0 || objective.ConcessionPrice is not > 0)
+                return Array.Empty<EventCandidate>();
+            reserve = objective.ConcessionPrice.Value;
+        }
+        if (ActiveShopMenuOpen(snapshot) && !alreadyInsideTheater)
+            return MovieBoxOfficeCandidates(snapshot, objective, neededTickets, held!.Value, reserve);
+        if (held is int count && count < neededTickets)
+            return MovieTicketPurchaseCandidates(snapshot, objective, neededTickets - count, reserve);
+        if (reserve > 0 && !MovieCashCovers(snapshot, reserve))
+            return Array.Empty<EventCandidate>();
 
         if (!invitation.HasValue && objective.GuestName != MovieAloneGuest)
         {
@@ -126,9 +143,6 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             };
         }
 
-        var purchasedConcession = invitation.HasValue
-            ? ReadString(invitation.Value, "purchased_concession_id")
-            : string.Empty;
         if (!string.IsNullOrWhiteSpace(objective.ConcessionId) &&
             !string.Equals(purchasedConcession, objective.ConcessionId, StringComparison.Ordinal))
         {
@@ -160,29 +174,29 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private EventCandidate[] MovieTicketPurchaseCandidates(SnapshotEnvelope snapshot, MovieObjective objective)
+    private EventCandidate[] MovieTicketPurchaseCandidates(SnapshotEnvelope snapshot, MovieObjective objective, int missing, int reserve)
     {
-        var purchase = BuySupplyStageCandidates(snapshot, new[]
+        var request = new[]
         {
             Parameter("continuation.shop_id", "BoxOffice"),
             Parameter("continuation.qualified_item_id", "(O)809"),
             Parameter("continuation.max_unit_price", "1000")
-        });
+        };
+        var quotes = BuyCandidatesFromShopPreview(snapshot)
+            .Where(row => PurchaseIdentityMatches(row, request) && row.Available &&
+                CanFundMovieVisit(snapshot, row, missing, reserve)).Take(2).ToArray();
+        if (quotes.Length != 1)
+            return Array.Empty<EventCandidate>();
+        var purchase = ShopObjectiveStageCandidates(snapshot, quotes, "purchase", PurchaseContinuationParameters);
         var continuation = MovieContinuationParameters(objective);
         return purchase.Select(candidate => CloneCandidate(
                 candidate,
                 candidateId: "movie:" + objective.ObjectiveKey + ":ticket:" + candidate.CandidateId,
-                expectedEffect: candidate.ExpectedEffect + ";movie_ticket_acquired_for_bound_movie_objective=true",
+                expectedEffect: candidate.ExpectedEffect + ";movie_ticket_purchase_pending=true",
                 parameters: candidate.Parameters
-                    .Where(parameter => !parameter.Name.StartsWith("continuation.", StringComparison.Ordinal))
+                    .Where(parameter => parameter.Name != "continuation.option_id")
                     .Concat(continuation)
-                    .Concat(new[]
-                    {
-                        Parameter("continuation.shop_id", "BoxOffice"),
-                        Parameter("continuation.qualified_item_id", "(O)809"),
-                        Parameter("continuation.max_unit_price", "1000"),
-                        Parameter("continuation.quantity", "1")
-                    })
+                    .Append(Parameter("continuation.movie_tickets_missing", missing.ToString(CultureInfo.InvariantCulture)))
                     .ToArray(),
                 availabilityClass: "movie_ticket_" + candidate.AvailabilityClass))
             .ToArray();
@@ -270,16 +284,20 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             new(movieId, MovieAloneGuest, string.Empty, 0, 0, true, string.Empty, 0, 0,
                 common.ProjectionFingerprint, common.NativeContract)
         };
+        // The bridge describes eligibility for a NEW invitation. Only our
+        // own matching invitation can satisfy those two one-time guards.
+        var invitedGuest = projection.TryGetProperty("current_invitation", out var invitation) &&
+            invitation.ValueKind == JsonValueKind.Object ? ReadString(invitation, "guest_name") : string.Empty;
         if (projection.TryGetProperty("guest_options", out var guests) && guests.ValueKind == JsonValueKind.Array)
         {
             foreach (var guest in guests.EnumerateArray().Where(value => value.ValueKind == JsonValueKind.Object))
             {
-                var blocked = MovieReadStringArray(guest, "blocked_reasons")
-                    .Where(reason => reason != "two_movie_tickets_required_for_new_guest_objective")
-                    .ToArray();
-                if (blocked.Length > 0)
-                    continue;
                 var guestName = ReadString(guest, "guest_name");
+                var alreadyInvited = guestName.Length > 0 && guestName == invitedGuest;
+                if (guestName.Length == 0 || MovieReadStringArray(guest, "blocked_reasons").Any(reason =>
+                    reason != "two_movie_tickets_required_for_new_guest_objective" &&
+                    !(alreadyInvited && reason is "player_already_invited_movie_guest" or "movie_guest_already_invited_by_someone")))
+                    continue;
                 results.Add(new MovieObjective(movieId, guestName, ReadString(guest, "location_id"),
                     ReadInt(guest, "tile_x"), ReadInt(guest, "tile_y"), true, string.Empty,
                     ReadInt(guest, "movie_friendship_effective"), 0, common.ProjectionFingerprint, common.NativeContract));
@@ -290,7 +308,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     .Select(concession => new MovieObjective(movieId, guestName, ReadString(guest, "location_id"),
                         ReadInt(guest, "tile_x"), ReadInt(guest, "tile_y"), true,
                         ReadString(concession, "concession_id"), ReadInt(guest, "movie_friendship_effective"),
-                        ReadInt(concession, "friendship_effective"), common.ProjectionFingerprint, common.NativeContract)));
+                        ReadInt(concession, "friendship_effective"), common.ProjectionFingerprint, common.NativeContract,
+                        NullableReadInt(concession, "price"))));
             }
         }
 
@@ -378,7 +397,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         int MovieFriendship,
         int ConcessionFriendship,
         string ProjectionFingerprint,
-        string NativeContract)
+        string NativeContract,
+        int? ConcessionPrice = null)
     {
         public string ObjectiveKey => MovieId + ":" + GuestName + ":" +
             (string.IsNullOrWhiteSpace(ConcessionId) ? "none" : ConcessionId);

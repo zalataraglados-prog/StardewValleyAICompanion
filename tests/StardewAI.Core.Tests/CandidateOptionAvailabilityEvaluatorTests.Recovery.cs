@@ -802,7 +802,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         .Replace("SAFETY_TIMER", safetyTimer.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    private static SnapshotEnvelope BuyPreviewSnapshot(
+    internal static SnapshotEnvelope BuyPreviewSnapshot(
         string entryOverride,
         bool endpointAllowed = true,
         string endpointExtra = "",

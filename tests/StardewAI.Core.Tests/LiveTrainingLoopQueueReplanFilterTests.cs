@@ -697,9 +697,26 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
         var runtimeSource = File.ReadAllText(FindRepositoryFile(
             "tools", "StardewAI.LiveTrainingLoop", "Program.RuntimeExecution.cs"));
         Assert.Contains(
-            "completedContinuationThisStep);",
+            "objectiveContinuationCompleted: completedContinuationThisStep,",
             runtimeSource,
             StringComparison.Ordinal);
+        Assert.Contains("hasPendingCounterSale: counterSale is not null", runtimeSource, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("applied", true, true, true, false)]
+    [InlineData("applied", false, true, false, true)]
+    [InlineData("applied", true, false, false, true)]
+    [InlineData("no_op", true, true, false, false)]
+    public void OnlyAppliedSaleWithFreshStateAndBudgetCanRebindAtCounter(
+        string status, bool fresh, bool room, bool replan, bool stop)
+    {
+        var result = QueueReplanFilter.DecideAfterExecution(status,
+            continueAfterBlocked: true, useDailyPlan: true, hasExecutorOverride: false,
+            afterSnapshotFresh: fresh, canAttemptMoreItems: room, requiresFreshSnapshotReplan: false,
+            objectiveContinuationCompleted: true, hasPendingCounterSale: true);
+        Assert.Equal(replan, result.ShouldReplan);
+        Assert.Equal(stop, result.ShouldStop);
     }
 
     [Theory]

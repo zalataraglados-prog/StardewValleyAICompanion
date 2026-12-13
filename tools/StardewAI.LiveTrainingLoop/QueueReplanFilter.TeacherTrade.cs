@@ -27,8 +27,11 @@ public static partial class QueueReplanFilter
     }
 
     private static (long Paid, long Gained) VerifiedPurchaseDelta(string item, JsonObject execution)
+        => VerifiedTradeDelta(item, execution, "executor.buy_shop_item");
+
+    private static (long Paid, long Gained) VerifiedTradeDelta(string item, JsonObject execution, string option)
     {
-        if (item.Length == 0 || ReadString(execution, "option_id") != "executor.buy_shop_item" ||
+        if (item.Length == 0 || ReadString(execution, "option_id") != option ||
             !IsTrainingVerifiedExecution(execution) || execution["changed_facts"] is not JsonArray facts)
             return (0, 0);
 

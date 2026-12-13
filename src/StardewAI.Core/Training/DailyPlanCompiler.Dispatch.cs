@@ -48,7 +48,7 @@ namespace StardewAI.Core.Training
                 ["social.emote"] = new[] { "perform_emote" },
                 ["social.watch_movie"] = new[]
                 {
-                    "route_connector_tile", "interact_endpoint", "buy_shop_item",
+                    "route_connector_tile", "interact_endpoint", "buy_shop_item", "recovery_close_menu",
                     "watch_movie_invite_guest", "watch_movie_enter", "watch_movie_wait_guest",
                     "watch_movie_concession", "watch_movie_screening"
                 },

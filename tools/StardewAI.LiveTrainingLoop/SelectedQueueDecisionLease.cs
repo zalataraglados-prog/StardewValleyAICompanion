@@ -21,6 +21,7 @@ public sealed class SelectedQueueDecisionLease
     }
 
     public IReadOnlyList<SelectedQueueCandidateLock> Candidates { get; }
+    public IReadOnlyList<JsonObject> CounterSales { get; private init; } = Array.Empty<JsonObject>();
 
     public SelectedQueueCandidateLock CandidateAt(int queueIndex)
     {
@@ -140,7 +141,12 @@ public sealed class SelectedQueueDecisionLease
             }
         }
 
-        return new SelectedQueueDecisionLease(selected);
+        return new SelectedQueueDecisionLease(selected)
+        {
+            CounterSales = selected.Length == 1 && selected[0].OptionId == "economy.sell_items"
+                ? QueueReplanFilter.BoundCounterSales(ranking, selected[0], rankedById)
+                : Array.Empty<JsonObject>()
+        };
     }
 
     public static SelectedQueueDecisionLease CreateFromPlan(SmallModelPlanEnvelope plan, JsonObject ranking)
