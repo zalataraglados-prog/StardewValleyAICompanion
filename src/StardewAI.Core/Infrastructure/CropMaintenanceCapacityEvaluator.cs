@@ -59,12 +59,13 @@ public static class CropMaintenanceCapacityEvaluator
 
     internal static CropMaintenanceCapacityEvaluation EvaluateWateringOrder(
         SnapshotEnvelope snapshot, string locationId, IReadOnlyList<CropMaintenanceTileTarget> targets,
-        out CropMaintenanceRouteEvaluation? route)
-        => EvaluateCore(snapshot, locationId, targets, 0, true, out route);
+        out CropMaintenanceRouteEvaluation? route, (int X, int Y)? nextStand = null)
+        => EvaluateCore(snapshot, locationId, targets, 0, true, out route, nextStand);
 
     private static CropMaintenanceCapacityEvaluation EvaluateCore(
         SnapshotEnvelope snapshot, string locationId, IReadOnlyCollection<CropMaintenanceTileTarget> targets,
-        int verifiedWateringCanRefillTicks, bool preserveOrder, out CropMaintenanceRouteEvaluation? route)
+        int verifiedWateringCanRefillTicks, bool preserveOrder, out CropMaintenanceRouteEvaluation? route,
+        (int X, int Y)? nextStand = null)
     {
         route = null;
         if (snapshot is null)
@@ -167,6 +168,14 @@ public static class CropMaintenanceCapacityEvaluator
                 blocked,
                 unsupported,
                 orderedTargets, preserveOrder);
+            if (route is { } end && nextStand is { } stand)
+            {
+                var walk = RouteGridPathfinder.ShortestPathLength(
+                    end.EndTileX, end.EndTileY, stand.X, stand.Y, width, height, blocked, unsupported);
+                route = walk.HasValue
+                    ? new CropMaintenanceRouteEvaluation(checked(end.MovementTileCount + walk.Value), stand.X, stand.Y)
+                    : null;
+            }
             if (route.HasValue)
             {
                 movementTiles = route.Value.MovementTileCount;

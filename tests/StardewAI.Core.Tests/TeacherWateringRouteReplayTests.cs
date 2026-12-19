@@ -51,8 +51,44 @@ public sealed class TeacherWateringRouteReplayTests
         Assert.Throws<InvalidDataException>(() => TeacherWateringRouteReplay.Review(snapshot, plan, queue));
     }
 
-    private static (SnapshotEnvelope, SmallModelPlanEnvelope, ActionQueueEnvelope) Source(int water = 10, int time = 600)
+    [Fact]
+    public void FollowupChargesTravelFromEachActualEndAndKeepsAllWateringObligations()
     {
+        var (snapshot, plan, queue) = Source(withFollowup: true);
+        var result = TeacherWateringRouteReplay.ProjectThroughMove(
+            snapshot, plan, queue, ["water:Farm:4,2", "water:Farm:10,2"], 1, 2);
+        Assert.Equal(5 + 1 + 6, result.Alternatives.Length);
+        Assert.Equal(12, result.Alternatives.Select(a => string.Join(";", a.Route!.Order)).Distinct().Count());
+        Assert.Equal(5, result.Reference.Water);
+        Assert.Equal(10, result.Reference.Energy);
+        Assert.All(result.Alternatives, a =>
+        {
+            Assert.Equal("same_service", a.Status);
+            Assert.Equal((1, 2), (a.Route!.End.EndTileX, a.Route.End.EndTileY));
+            Assert.Equal(result.Reference.Order.Order(), a.Route.Order.Order());
+            Assert.Equal(result.Reference.Water, a.Route.Water);
+            Assert.Equal(result.Reference.Energy, a.Route.Energy);
+        });
+        Assert.Contains(result.Alternatives, a => a.MinutesSaved > 0 && a.Route!.Order.Take(3).Contains("water:Farm:4,2"));
+    }
+
+    [Theory]
+    [InlineData(4, 1, "water:Farm:4,2")]
+    [InlineData(10, 12, "water:Farm:4,2")]
+    [InlineData(10, 1, "water:Farm:6,2")]
+    [InlineData(10, 1, "water:Farm:5,2")]
+    public void FollowingLegCannotBorrowWaterRepeatTilesOrAssumeMissingAccess(int water, int x, string id)
+    {
+        var (snapshot, plan, queue) = Source(water, withFollowup: true);
+        Assert.Throws<InvalidDataException>(() => TeacherWateringRouteReplay.ProjectThroughMove(
+            snapshot, plan, queue, [id, "water:Farm:10,2"], x, 2));
+    }
+
+    private static (SnapshotEnvelope, SmallModelPlanEnvelope, ActionQueueEnvelope) Source(
+        int water = 10, int time = 600, bool withFollowup = false)
+    {
+        int[] first = [6, 2, 8];
+        int[] plots = withFollowup ? [.. first, 4, 10] : first;
         static object Field(object value) => new { value, status = "available", read_at_tick = 1, confidence = 1,
             source = new { kind = "game_object", path = "test" }, adapter = "test" };
         var state = new Dictionary<string, JsonElement>
@@ -68,7 +104,7 @@ public sealed class TeacherWateringRouteReplayTests
             }),
             ["current_location"] = JsonSerializer.SerializeToElement(new
             {
-                crops = Field(new[] { 6, 2, 8 }.Select(x => new { tile_x = x, tile_y = 2, needs_watering = true })),
+                crops = Field(plots.Select(x => new { tile_x = x, tile_y = 2, needs_watering = true })),
                 planting_context = Field(new { hoe_dirt_tiles = Array.Empty<object>() })
             }),
             ["locations"] = JsonSerializer.SerializeToElement(new { collision_grid = Field(new
@@ -78,9 +114,10 @@ public sealed class TeacherWateringRouteReplayTests
         var snapshot = new SnapshotEnvelope { State = state, StateHash = SnapshotHash.ComputeStateHash(state),
             GameTick = 1, Completeness = "complete" };
         var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["farm.maintain_crops"], true);
-        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options);
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options)
+            .Where(c => first.Contains(c.TileX!.Value)).ToArray();
         foreach (var candidate in ranked)
-            candidate.Rank = Array.IndexOf(new[] { 6, 2, 8 }, candidate.TileX!.Value) + 1;
+            candidate.Rank = Array.IndexOf(first, candidate.TileX!.Value) + 1;
         var plan = new DailyPlanCompiler().CompileWithJointCalendar(ranked, snapshot.StateHash, time);
         Assert.Equal(3, plan.Steps.Length);
         return (snapshot, plan, new ActionQueueCompiler().Compile(plan, snapshot));

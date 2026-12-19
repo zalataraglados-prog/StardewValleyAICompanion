@@ -23,6 +23,21 @@ public sealed record TeacherWateringRouteReplay(
 {
     public static TeacherWateringRouteReplay Review(
         SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan, ActionQueueEnvelope queue)
+        => Compare(snapshot, plan, queue, Array.Empty<string>(), null);
+
+    // The caller supplies obligations, never future inventory, eligibility or predicted rewards.
+    public static TeacherWateringRouteReplay ProjectThroughMove(
+        SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan, ActionQueueEnvelope queue,
+        string[] nextWateringIds, int standX, int standY)
+    {
+        if (nextWateringIds.Length is < 2 or > 4)
+            throw new InvalidDataException("watering_replay_continuation_size");
+        return Compare(snapshot, plan, queue, nextWateringIds, (standX, standY));
+    }
+
+    private static TeacherWateringRouteReplay Compare(
+        SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan, ActionQueueEnvelope queue,
+        string[] nextWateringIds, (int X, int Y)? nextStand)
     {
         var hash = snapshot.StateHash;
         if (hash != SnapshotHash.ComputeStateHash(snapshot.State) || plan.StateHash != hash ||
@@ -31,7 +46,10 @@ public sealed record TeacherWateringRouteReplay(
             string.IsNullOrWhiteSpace(plan.GoalId) || string.IsNullOrWhiteSpace(plan.PlanId))
             throw new InvalidDataException("watering_replay_source_or_scope_mismatch");
 
-        var ids = ReadBoundOrder(plan, queue);
+        var first = ReadBoundOrder(plan, queue);
+        var ids = first.Concat(nextWateringIds).ToArray();
+        if (ids.Distinct(StringComparer.Ordinal).Count() != ids.Length)
+            throw new InvalidDataException("watering_replay_duplicate_target");
         var clock = SnapshotGameClockBudgetReader.CurrentTime(snapshot)
             ?? throw new InvalidDataException("watering_replay_missing_clock");
         var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(
@@ -40,17 +58,15 @@ public sealed record TeacherWateringRouteReplay(
             .Where(c => c.Kind == "water_crop_tile" && c.Available && c.TimelineStatus == "ready_now" &&
                 c.BlockReasons.Length == 0 && c.TileX.HasValue && c.TileY.HasValue)
             .ToDictionary(c => c.CandidateId, StringComparer.Ordinal);
-        if (ids.Any(id => !rows.ContainsKey(id)))
+        if (ids.Any(id => !rows.TryGetValue(id, out var row) || row.LocationId != plan.Steps[0].TargetLocation))
             throw new InvalidDataException("watering_replay_candidate_not_visible");
 
         var compiler = new DailyPlanCompiler();
         var actions = new ActionQueueCompiler();
         var reference = Measure(ids) ?? throw new InvalidDataException("watering_replay_reference_not_feasible");
         var alternatives = new List<TeacherWateringAlternative>();
-        // Bounded to the four-action maintenance batch above, at most 23 counterfactuals.
-        foreach (var order in Permutations(ids.ToArray(), 0))
+        foreach (var order in AlternativeOrders(first, nextWateringIds))
         {
-            if (ids.SequenceEqual(order)) continue;
             var route = Measure(order);
             if (route is null)
                 alternatives.Add(new("not_feasible", null, null));
@@ -75,10 +91,28 @@ public sealed record TeacherWateringRouteReplay(
             var targets = candidates.Select(c =>
                 new CropMaintenanceTileTarget(c.TileX!.Value, c.TileY!.Value, false, true, false, false)).ToArray();
             var budget = CropMaintenanceCapacityEvaluator.EvaluateWateringOrder(
-                snapshot, candidates[0].LocationId, targets, out var end);
+                snapshot, candidates[0].LocationId, targets, out var end, nextStand);
             if (end is null || budget.BlockingReasons.Length != 0) return null;
             return new(order, end.Value, budget.RequiredGameMinutes, budget.RequiredEnergy,
                 budget.WateringCanBottomless == true ? 0 : budget.WaterActionCount);
+        }
+    }
+
+    // At most 23 + 23 within-batch changes and 16 exchanges. Do not expand to eight factorial.
+    private static IEnumerable<string[]> AlternativeOrders(string[] first, string[] second)
+    {
+        foreach (var order in Permutations(first.ToArray(), 0))
+            if (!order.SequenceEqual(first))
+                yield return order.Concat(second).ToArray();
+        foreach (var order in Permutations(second.ToArray(), 0))
+            if (!order.SequenceEqual(second))
+                yield return first.Concat(order).ToArray();
+        for (var i = 0; i < first.Length; i++)
+        for (var j = first.Length; j < first.Length + second.Length; j++)
+        {
+            var order = first.Concat(second).ToArray();
+            (order[i], order[j]) = (order[j], order[i]);
+            yield return order;
         }
     }
 
