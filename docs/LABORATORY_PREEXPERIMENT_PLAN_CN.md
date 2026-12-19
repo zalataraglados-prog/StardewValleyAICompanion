@@ -136,3 +136,25 @@
 在仓库根目录执行 `python -B -m unittest discover -s experiments/teacher_efficiency`，10 项通过。具备同批私有原件时运行 `python -B experiments/teacher_efficiency/replay.py <会话目录> <receipt.json> <含各编号排程的目录> <本地输出文件>`。接收清单 SHA-256 为 `fe44c8dd0e784672bc6175ebc690a1ec41deedadfc0174f82c8707a2e812ecec`。两次输出 SHA-256 均为 `2abc5bf6d11cc3013c7a5859c995949c11060550b65e1b4690d47dc6f871e27d`。原件、逐帧结果保留在本地。
 
 接下来优先复用已有同起点的完整替代路线，比较是否保留后续任务、时间窗口与资源。在目标选择前核对动作可见性，不能靠后置加分找回缺失动作。未改线上权重、未生成训练标签。
+
+<a id="watering-replay-20261220"></a>
+### 2026-12-20：完整维护队列的替代顺序
+
+仅限同地图、2 至 4 个不同浇水目标、无其他主项的单人维护队列。用同一动作前快照重新取得可见候选，每个顺序重新走联合日历、资源预算和动作编译。原容量评估默认仍按距离挑选下一格；离线指定顺序则按执行器的相邻站位顺序选可达点，计入移动与工具时间。静态快照无法预测后续角色移动。仅当目标完整、资源可行且终点相同才比较占用分钟。换终点不代表较差，需另算接续成本。
+
+在仓库根目录构建 Core 后，用新 PowerShell 7.4+ 进程执行：
+
+```powershell
+pwsh -NoProfile -File experiments/teacher_efficiency/Review-Watering.ps1 -SnapshotDirectory <live-snapshots目录> -Iteration 2
+```
+
+脚本读取同编号的 before-snapshot、model-plan、compiled-queue，投影完成后才用 execution 和 after-snapshot 核对原顺序。只核对原执行进展和效果，不把换序当成已实跑。逐格完成可产生多个候选完成标记，故两批均为 `queue_progress_verified=true`、`success=false`；按原分类器要求，不作为单一 Teacher 候选成功标签。
+
+| 原队列 | 浇水格数 | 移动格数 | 含移动预算（分钟） | 换序持平 | 更慢 | 终点不同 |
+|---|---:|---:|---:|---:|---:|---:|
+| 0002 | 4 | 10 | 16 | 3 | 4 | 16 |
+| 0003 | 4 | 11 | 16 | 4 | 4 | 15 |
+
+两批各耗水 4、体力约 7.6。以原状态哈希为起点，整批作为一次占用事件，每块地浇水与终点为交付条件，水和体力分别扣除；用 `efficiency.compare` 交叉核对，46 项的可比性、分钟差一致，15 项可比结果的资源余量差均为空。这是对投影计分的一致性检查，不是对分钟估算的独立校准。没有证明整天最优。
+
+另核候选可见性：制箱当前由校准选项 `farm.process_machines` 提供。首日缺采集视图与另一快照显式查询时已有可用储存空间，是不同情形。不能据持有木材认定一定需要制箱，也不应为此整体开放校准动作。

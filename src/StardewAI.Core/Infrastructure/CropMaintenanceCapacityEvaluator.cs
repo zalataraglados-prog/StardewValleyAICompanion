@@ -55,7 +55,18 @@ public static class CropMaintenanceCapacityEvaluator
         string locationId,
         IReadOnlyCollection<CropMaintenanceTileTarget> targets,
         int verifiedWateringCanRefillTicks = 0)
+        => EvaluateCore(snapshot, locationId, targets, verifiedWateringCanRefillTicks, false, out _);
+
+    internal static CropMaintenanceCapacityEvaluation EvaluateWateringOrder(
+        SnapshotEnvelope snapshot, string locationId, IReadOnlyList<CropMaintenanceTileTarget> targets,
+        out CropMaintenanceRouteEvaluation? route)
+        => EvaluateCore(snapshot, locationId, targets, 0, true, out route);
+
+    private static CropMaintenanceCapacityEvaluation EvaluateCore(
+        SnapshotEnvelope snapshot, string locationId, IReadOnlyCollection<CropMaintenanceTileTarget> targets,
+        int verifiedWateringCanRefillTicks, bool preserveOrder, out CropMaintenanceRouteEvaluation? route)
     {
+        route = null;
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
         if (targets is null)
@@ -65,7 +76,7 @@ public static class CropMaintenanceCapacityEvaluator
         if (verifiedWateringCanRefillTicks < 0)
             throw new ArgumentOutOfRangeException(
                 nameof(verifiedWateringCanRefillTicks));
-        var orderedTargets = targets
+        var orderedTargets = preserveOrder ? targets.ToArray() : targets
             .OrderBy(value => value.TileY)
             .ThenBy(value => value.TileX)
             .ToArray();
@@ -138,6 +149,8 @@ public static class CropMaintenanceCapacityEvaluator
         {
             var blocked = RouteGridPathfinder.ReadBlockedTiles(collisionGrid.Value);
             var unsupported = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+            if (preserveOrder)
+                RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
             foreach (var target in orderedTargets.Where(value =>
                          value.BlocksMovement))
             {
@@ -146,14 +159,14 @@ public static class CropMaintenanceCapacityEvaluator
                     target.TileY));
             }
 
-            var route = BuildRoute(
+            route = BuildRoute(
                 startX.Value,
                 startY.Value,
                 width,
                 height,
                 blocked,
                 unsupported,
-                orderedTargets);
+                orderedTargets, preserveOrder);
             if (route.HasValue)
             {
                 movementTiles = route.Value.MovementTileCount;
@@ -328,7 +341,8 @@ public static class CropMaintenanceCapacityEvaluator
         int height,
         ISet<string> blocked,
         ISet<string> unsupported,
-        IReadOnlyCollection<CropMaintenanceTileTarget> targets)
+        IReadOnlyCollection<CropMaintenanceTileTarget> targets,
+        bool preserveOrder = false)
     {
         var remaining = targets.ToList();
         var currentX = startX;
@@ -343,7 +357,7 @@ public static class CropMaintenanceCapacityEvaluator
                 height,
                 blocked,
                 unsupported);
-            var choices = remaining
+            var choices = (preserveOrder ? remaining.Take(1) : remaining)
                 .SelectMany(target => RouteGridPathfinder
                     .Neighbors(target.TileX, target.TileY)
                     .Select(stand => new
@@ -358,17 +372,18 @@ public static class CropMaintenanceCapacityEvaluator
                             ? distances[stand.Y * width + stand.X]
                             : -1
                     }))
-                .Where(value => value.Distance >= 0)
-                .OrderBy(value => value.Distance)
-                .ThenBy(value => value.Target.TileY)
-                .ThenBy(value => value.Target.TileX)
-                .ThenBy(value => value.Stand.Y)
-                .ThenBy(value => value.Stand.X)
-                .ToArray();
-            if (choices.Length == 0)
+                .Where(value => value.Distance >= 0);
+            // BuildAdjacentToolPath tries reachable stands by Manhattan distance, then native neighbor order.
+            // The original capacity estimate instead chooses the next nearest target as well.
+            var selected = (preserveOrder
+                ? choices.OrderBy(value => Math.Abs(currentX - value.Stand.X) + Math.Abs(currentY - value.Stand.Y))
+                : choices.OrderBy(value => value.Distance)
+                    .ThenBy(value => value.Target.TileY)
+                    .ThenBy(value => value.Target.TileX)
+                    .ThenBy(value => value.Stand.Y)
+                    .ThenBy(value => value.Stand.X)).FirstOrDefault();
+            if (selected is null)
                 return null;
-
-            var selected = choices[0];
             total = checked(total + selected.Distance);
             currentX = selected.Stand.X;
             currentY = selected.Stand.Y;
