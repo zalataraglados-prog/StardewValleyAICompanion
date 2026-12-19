@@ -24,10 +24,17 @@ public sealed class NativeToolSourceGuardTests
         Assert.DoesNotContain("Game1.player.Position =", executionSource, StringComparison.Ordinal);
         Assert.DoesNotContain("currentLocation = farm", executionSource, StringComparison.Ordinal);
         Assert.Contains("request.LocationId, location.NameOrUniqueName", executionSource, StringComparison.Ordinal);
-        Assert.Contains("BuildAdjacentToolPath(location, target", executionSource, StringComparison.Ordinal);
+        var paths = System.Text.RegularExpressions.Regex.Replace(executionSource, @"\s+", "")
+            .Split("varpath=BuildAdjacentToolPath(", StringSplitOptions.None)
+            .Skip(1).Select(call => call.Split(");", 2)[0]).ToArray();
+        Assert.Collection(paths,
+            water => Assert.StartsWith("location,target,", water),
+            refill => Assert.StartsWith("location,candidate,", refill),
+            till => Assert.StartsWith("location,target,", till),
+            resume => Assert.StartsWith("Game1.currentLocation,cropTarget,", resume));
         Assert.Contains("TryBuildWateringCanRefillPath", executionSource, StringComparison.Ordinal);
         Assert.Contains("location.CanRefillWateringCanOnTile", executionSource, StringComparison.Ordinal);
-        Assert.Equal(2, executionSource.Split("allowRemovableObstacles: false", StringSplitOptions.None).Length - 1);
+        Assert.All(paths, path => Assert.EndsWith("allowRemovableObstacles:false", path));
         Assert.Contains("ActiveNativeTool.WaterAfterRefill", executionSource, StringComparison.Ordinal);
         Assert.Contains("ContinueWaterCropAfterRefill(tool);", executionSource, StringComparison.Ordinal);
         Assert.Contains("refill_unchanged_postcondition", executionSource, StringComparison.Ordinal);
