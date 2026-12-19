@@ -275,7 +275,7 @@ static partial class Program
             ["suppressed_objective_count"] = suppressedObjectiveContinuations.Count,
             ["input_candidate_count"] = rankedCandidates.Count,
             ["selected_candidate_count"] = unsuppressedCandidates.Count,
-            ["policy"] = "same_typed_objective_suppressed_until_game_day_changes"
+            ["policy"] = "same_typed_objective_suppressed_until_game_day_changes;unreachable_farm_target_until_retry_at_or_day_change"
         };
         ranking["candidate_kind_filter"] = new JsonObject
         {

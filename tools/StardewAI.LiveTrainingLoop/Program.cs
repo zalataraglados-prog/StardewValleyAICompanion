@@ -631,6 +631,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     " day_key=" + currentDayKey);
             }
         }
+        QueueReplanFilter.ExpireFarmDeferrals(suppressedObjectiveContinuations, ReadInGameTime(beforeSnapshot));
         var snapshotJson = beforeSnapshot.ToJsonString(JsonlOptions);
         var snapshotPath = Path.Combine(options.SnapshotDir, "before-snapshot-" + iteration.ToString("D4") + ".json");
         await ContentAddressedJsonArtifactStore.WriteAsync(

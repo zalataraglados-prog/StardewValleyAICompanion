@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -120,6 +121,48 @@ public sealed class PetCareMainlineTests
         var item = Assert.Single(queue.Items);
         Assert.Equal("executor.fill_pet_bowl", item.OptionId);
         Assert.Empty(item.BlockingReasons);
+    }
+
+    [Fact]
+    public void BowlRouteAvoidsEntirePetBoundsButReopensWhenThePassageClears()
+    {
+        var state = JsonNode.Parse(PetBowlStateJson())!;
+        var tiles = state["locations"]!["collision_grid"]!["value"]!["notable_tiles"]!.AsArray();
+        // The west stand (19,20) is only reachable via (19,21). The south stand is (20,21).
+        foreach (var (x, y) in new[] { (20, 20), (21, 20), (20, 19), (19, 19), (18, 20) })
+            tiles.Add(new JsonObject { ["tile_x"] = x, ["tile_y"] = y, ["collision_blocked"] = true });
+        state["npcs"] = JsonNode.Parse("""
+            {"social_interaction":{"status":"available","value":[{
+              "current_instance_loaded":true,"location_id":"Farm","tile_x":20,"tile_y":21,
+              "bounding_box_x":1246,"bounding_box_y":1344,"bounding_box_width":96,"bounding_box_height":32
+            }]}}
+            """);
+        var npc = state["npcs"]!["social_interaction"]!["value"]![0]!;
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        StardewAI.Contracts.Options.EventCandidate Bowl()
+        {
+            var availability = evaluator.Evaluate(Snapshot(state.ToJsonString()),
+                ["farm.care_for_pets"], includeExecutorCalibrationOptions: true);
+            return Assert.Single(availability.Options.Single().EventCandidates, c => c.Kind == "fill_pet_bowl");
+        }
+
+        var blocked = Bowl();
+        Assert.False(blocked.Available);
+        Assert.Contains("pet_bowl_no_reachable_adjacent_stand_tile", blocked.BlockReasons);
+        npc["bounding_box_x"] = 1280;
+        var detour = Bowl();
+        Assert.True(detour.Available);
+        Assert.Contains(detour.Parameters, p => p.Name == "stand_tile_x" && p.Value == "19");
+        npc["current_instance_loaded"] = false;
+        Assert.True(Bowl().Available);
+        npc["current_instance_loaded"] = true;
+        npc["location_id"] = "Town";
+        npc["bounding_box_x"] = 1246;
+        Assert.True(Bowl().Available);
+        state["player"]!["tile_x"]!["value"] = 20;
+        state["player"]!["tile_y"]!["value"] = 21;
+        npc["location_id"] = "Farm";
+        Assert.True(Bowl().Available);
     }
 
     [Fact]

@@ -1056,6 +1056,12 @@ static partial class Program
                     : string.Empty;
         }
         await File.WriteAllTextAsync(aggregateExecutionPath, aggregate.ToJsonString(JsonOptions), Encoding.UTF8);
+        if (QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            QueueReplanFilter.DeferUnreachableFarmTarget(
+                suppressedObjectiveContinuations, aggregate, ReadInGameTime(finalAfterSnapshot)))
+            AppendProgress(options, "farm_target_deferred", iteration, stateHash, queueId,
+                "reason=unreachable_target candidate_id=" + ReadString(aggregate, "effective_selected_candidate_id") +
+                " retry_after_game_minutes=" + QueueReplanFilter.FarmRetryMinutes);
         return aggregate;
     }
 

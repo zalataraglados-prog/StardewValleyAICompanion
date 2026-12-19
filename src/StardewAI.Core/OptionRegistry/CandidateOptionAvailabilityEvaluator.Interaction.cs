@@ -299,9 +299,10 @@ namespace StardewAI.Core.OptionRegistry
             };
 
         private static CandidateTile? FindBestStandTile(
-            SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null)
+            SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null,
+            CurrentRouteDistanceIndex? routeIndex = null)
         {
-            var routeIndex = currentRouteDistanceBySnapshot.GetValue(
+            routeIndex ??= currentRouteDistanceBySnapshot.GetValue(
                 snapshot,
                 BuildCurrentRouteDistanceIndex);
             return new[]
@@ -831,6 +832,10 @@ namespace StardewAI.Core.OptionRegistry
 
         private static CurrentRouteDistanceIndex BuildCurrentRouteDistanceIndex(
             SnapshotEnvelope snapshot)
+            => BuildCurrentRouteDistanceIndex(snapshot, avoidCharacters: false);
+
+        private static CurrentRouteDistanceIndex BuildCurrentRouteDistanceIndex(
+            SnapshotEnvelope snapshot, bool avoidCharacters)
         {
             var grid = ReadStateFieldValue(
                 snapshot,
@@ -844,6 +849,8 @@ namespace StardewAI.Core.OptionRegistry
             var blocked = RouteGridPathfinder.ReadBlockedTiles(grid.Value);
             var unsupported =
                 RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+            if (avoidCharacters)
+                RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
             var distances = RouteGridPathfinder.DistancesFrom(
                 ReadStateFieldInt(snapshot, "player", "tile_x"),
                 ReadStateFieldInt(snapshot, "player", "tile_y"),

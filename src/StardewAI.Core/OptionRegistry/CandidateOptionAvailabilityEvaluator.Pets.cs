@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
@@ -90,6 +91,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .ToArray();
     }
 
+    // Only tool paths which explicitly avoid soft obstacles need this stricter distance field.
+    private static readonly SnapshotStateCache<CurrentRouteDistanceIndex> characterSafeRoutes = new();
+
     private EventCandidate[] PetBowlCandidates(SnapshotEnvelope snapshot)
     {
         var bowls = ReadStateFieldValue(snapshot, "farm", "pet_bowls");
@@ -109,9 +113,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 var x = NullableReadInt(bowl, "action_tile_x");
                 var y = NullableReadInt(bowl, "action_tile_y");
                 var sameLocation = string.Equals(locationId, currentLocation, StringComparison.OrdinalIgnoreCase);
-                var stand = sameLocation && x.HasValue && y.HasValue ? FindBestStandTile(snapshot, x.Value, y.Value) : null;
-                var reasons = new List<string>();
                 var status = ReadString(bowl, "action_status");
+                var stand = sameLocation && x.HasValue && y.HasValue
+                    ? FindBestStandTile(snapshot, x.Value, y.Value, routeIndex: status == "ready"
+                        ? characterSafeRoutes.GetValue(snapshot, static s => BuildCurrentRouteDistanceIndex(s, avoidCharacters: true))
+                        : null)
+                    : null;
+                var reasons = new List<string>();
                 if (status != "ready")
                 {
                     reasons.Add(string.IsNullOrWhiteSpace(status) ? "pet_bowl_projection_unavailable" : status);

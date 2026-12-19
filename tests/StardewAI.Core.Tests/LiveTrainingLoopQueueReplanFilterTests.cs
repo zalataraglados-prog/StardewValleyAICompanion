@@ -5,6 +5,39 @@ namespace StardewAI.Core.Tests;
 
 public sealed class LiveTrainingLoopQueueReplanFilterTests
 {
+    [Fact]
+    public void UnreachableQueueTailDefersOnlyThatFarmTargetAcrossOtherSuccesses()
+    {
+        var suppressed = new List<JsonObject>();
+        var failed = JsonNode.Parse("""
+            {"status":"blocked","primitive_verification_status":"blocked",
+             "source_planning_option_id":"farm.care_for_pets",
+             "effective_selected_candidate_id":"fill-pet-bowl:Farm:53,7","block_reasons":["unreachable_target"]}
+            """)!.AsObject();
+        var other = new JsonObject { ["status"] = "applied", ["primitive_verification_status"] = "verified" };
+        var execution = new JsonObject { ["step_results"] = new JsonArray(other, failed) };
+        var ranked = JsonNode.Parse("""
+            [{"option_id":"farm.care_for_pets","candidate_id":"fill-pet-bowl:Farm:53,7"},
+             {"option_id":"farm.care_for_pets","candidate_id":"fill-pet-bowl:Farm:54,7"},
+             {"option_id":"farm.care_for_pets","candidate_id":"pet-daily-interaction:test"},
+             {"option_id":"other","candidate_id":"fill-pet-bowl:Farm:53,7"}]
+            """)!.AsArray();
+        Assert.True(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, execution, 1050));
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, other, 1100));
+        QueueReplanFilter.ExpireFarmDeferrals(suppressed, 1110);
+        var available = QueueReplanFilter.FilterSuppressedContinuations(ranked, suppressed);
+        Assert.Equal(3, available.Count);
+        Assert.Equal("fill-pet-bowl:Farm:54,7", available[0]!["candidate_id"]!.GetValue<string>());
+        QueueReplanFilter.ExpireFarmDeferrals(suppressed, 1120);
+        Assert.Equal(4, QueueReplanFilter.FilterSuppressedContinuations(ranked, suppressed).Count);
+        failed["source_planning_option_id"] = "recovery.stabilize_day";
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, failed, 1120));
+        failed["source_planning_option_id"] = "farm.care_for_pets";
+        failed["block_reasons"] = new JsonArray("stale_snapshot");
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, failed, 1120));
+        Assert.Empty(suppressed);
+    }
+
     [Theory]
     [InlineData(18, "social:talk:Caroline", true, true)]
     [InlineData(31, "social:talk:Caroline", true, false)]

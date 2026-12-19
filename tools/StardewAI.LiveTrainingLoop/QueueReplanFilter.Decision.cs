@@ -186,6 +186,9 @@ public static partial class QueueReplanFilter
             return false;
         }
 
+        if (ReadString(continuation, "kind") == UnreachableFarmTarget)
+            return ReadString(candidate, "candidate_id") == ReadString(continuation, "candidate_id");
+
         if (string.Equals(
                 ReadString(continuation, "kind"),
                 "master_angler",
