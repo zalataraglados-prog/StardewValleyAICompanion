@@ -185,7 +185,9 @@ public sealed class WarpTotemMainlineTests
         Assert.Contains("UseInventoryObjectNative", runtime, StringComparison.Ordinal);
         Assert.Contains("TryGetMapPropertyAs(\"WarpTotemEntry\"", projection, StringComparison.Ordinal);
         Assert.Contains("ActivePassiveFestivals", projection, StringComparison.Ordinal);
-        Assert.Contains(@"Data\\Festivals", projection, StringComparison.Ordinal);
+        Assert.Contains("ActiveFestivalTransitReader.Read(destinationLocation)", projection, StringComparison.Ordinal);
+        var festivalReader = Path.Combine(Path.GetDirectoryName(projectionPath)!, "ActiveFestivalTransitReader.cs");
+        Assert.Contains(@"Data\\Festivals", File.ReadAllText(festivalReader), StringComparison.Ordinal);
         Assert.DoesNotContain("Game1.warpFarmer(", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("Game1.player.Position =", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("reduceActiveItemByOne", runtime, StringComparison.Ordinal);
