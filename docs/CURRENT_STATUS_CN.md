@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-19T19:19:28+08:00 实验室（待合入）。** [本体实验决策引擎](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)已通过[双模型后端切换](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。尚无游戏内选择器，未完成正式定型或原生验收。
+
 > **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
 
 > **2026-12-12T19:49:35+08:00 实验室（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)保留原输入与去六列对照，未选出架构冠军。10 条 Product 记录复现，未重跑全局日历。

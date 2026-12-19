@@ -1,5 +1,13 @@
 # 实验室预实验计划与真人数据接续（2026-12-05）
 
+<a id="student-switch-20261219"></a>
+
+## 2026-12-19T19:19:28+08:00 可选动作评分引擎（待合入）
+
+基线 `d1fd8fbe`。[切换记录](../experiments/r2-lab-evidence/20261219/student-switch-probe.json)使用[合成快照与回归测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ExperimentalStudents.cs)中的同物采集场景。目标为提升技能，两项预计耗时为 150 和 570 tick。官方 Qwen3-8B Q4_K_M 和社区 Huihui Qwen3-30B-A3B-Instruct-2507-abliterated IQ4_XS 各自配套一个混合评分头。两者均将 150 排在第一。独立后端连续两次请求同一模型复用进程，切换前一进程树退出，恢复默认无模型分数，释放显存。单机单次观测含加载与校验，不能用于估算帧率或判定模型优劣。
+
+当前评分头仅见过技能、婚姻与房屋、好感、爷爷总目标四种目标标识及十种动作。总目标解析后的子目标仍须单独支持。坐标留给确定性执行器，相同局部收益与耗时可能掩盖后续顺路价值。后续在真实独立存档日复核这些差异和尾延迟。未运行游戏、未增加训练样本、未替换默认 Student，保留既有正式验收要求。接口说明见[实验接入](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)。
+
 记录：2026-12-05T22:16:59+08:00；实验结果截止2026-12-03。本次同步已确定的技术计划和结果，未新增训练或原生实跑。文档基线`e6d52d014eec09792ed68e49d4a02effa447256a`；冻结采样来源代码`53de24c3aed1b0cc7d7ae7e41fb54e751f9c4eb7`见[#600](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/600)，本修订不合入其代码。
 
 <!-- audit_invalidation: scope=将原产品阶段接续理解为本体须等第三第四层及LLM全部完成; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->

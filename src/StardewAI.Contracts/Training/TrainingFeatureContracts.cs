@@ -273,6 +273,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("training_report")]
         public BaselineTrainingReport? TrainingReport { get; set; }
 
+        [JsonPropertyName("experimental_student_id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ExperimentalStudentId { get; set; }
+
         [JsonPropertyName("policy_checkpoint_path")]
         public string? PolicyCheckpointPath { get; set; }
 

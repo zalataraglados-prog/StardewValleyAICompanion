@@ -7,6 +7,8 @@ using StardewAI.Contracts.Training;
 
 namespace StardewAI.Core.Training;
 
+public sealed record StudentAction(string Option, Dictionary<string, double> Features);
+
 internal static class StructuredPolicyFeatureEncoder
 {
     public static string[] DiscoverFeatureNames(
@@ -103,6 +105,24 @@ internal static class StructuredPolicyFeatureEncoder
             result[index] = (value - model.FeatureMeans[index]) / model.FeatureScales[index];
         }
         return result;
+    }
+
+    // Decision-time allowlist. Never pass rank, candidate identity, coordinates or reward to a worker.
+    internal static StudentAction ProjectAction(FeatureVector state, PolicyEventCandidatePrediction candidate)
+    {
+        var raw = Raw(state, CandidateView.From(candidate));
+        return new StudentAction(candidate.OptionId, new Dictionary<string, double>
+        {
+            ["ticks"] = raw["candidate.numeric:estimated_ticks"],
+            ["energy"] = raw["candidate.numeric:energy_cost"],
+            ["friendship"] = raw.GetValueOrDefault("candidate.parameter.numeric:expected_friendship_delta"),
+            ["xp"] = raw.GetValueOrDefault("candidate.effect.numeric:expected_skill_experience_delta"),
+            ["fishCollection"] = raw.GetValueOrDefault("candidate.effect.numeric:expected_fish_collection_eligible"),
+            ["shipping"] = raw.GetValueOrDefault("candidate.effect.numeric:total_shipping_value"),
+            ["giftCost"] = raw.GetValueOrDefault("candidate.policy.numeric:marriage.preparation.current_sale_value"),
+            ["castBefore"] = candidate.OptionId == "fishing.catch_fish"
+                ? raw.GetValueOrDefault("candidate.parameter.numeric:master_angler_last_cast_time_exclusive") : 0
+        });
     }
 
     private static Dictionary<string, double> Raw(FeatureVector state, CandidateView candidate)

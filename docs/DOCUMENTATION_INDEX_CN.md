@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-19T19:19:28+08:00 实验决策引擎（待合入）。** [用途边界](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)细化 12 月 12 日的 LLM 归属，配套[接入说明](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)和[切换证据](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。
+
 - **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
 
 - **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
