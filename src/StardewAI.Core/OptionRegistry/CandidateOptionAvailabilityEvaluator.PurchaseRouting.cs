@@ -251,11 +251,8 @@ namespace StardewAI.Core.OptionRegistry
                 };
             }
 
-            var routePlan = FindResolvedRoutePlan(
-                snapshot,
-                currentLocation,
-                targetLocation,
-                routeCandidates);
+            var routePlan = SelectShopEntrance(
+                FindResolvedRoutePlans(snapshot, currentLocation, targetLocation, routeCandidates));
             var route = routePlan?.FirstActionCandidate;
             if (route is null)
             {
@@ -355,5 +352,31 @@ namespace StardewAI.Core.OptionRegistry
             };
         }
 
+        // A resident's entrance can lead to a separate room on the same map.
+        // Break only direct, equally usable shop-door ties, never an NPC route.
+        private static ResolvedRoutePlan? SelectShopEntrance(IEnumerable<ResolvedRoutePlan> routes)
+        {
+            using var iterator = routes.GetEnumerator();
+            if (!iterator.MoveNext())
+                return null;
+            var first = iterator.Current;
+            var original = first.FirstConnectorCandidate;
+            if (original is null || original.AllowedToday != true || !IsDoor(first, true))
+                return first;
+            while (iterator.MoveNext())
+            {
+                var plan = iterator.Current;
+                if (IsDoor(plan, false) && plan.FirstConnectorCandidate is { } other &&
+                    other.Available == original.Available && other.AllowedToday == true &&
+                    other.AllowedNow == original.AllowedNow && other.EffectiveOpenTime == original.EffectiveOpenTime &&
+                    other.NextOpenTime == original.NextOpenTime && other.ClosesAt == original.ClosesAt)
+                    return plan;
+            }
+            return first;
+
+            static bool IsDoor(ResolvedRoutePlan plan, bool personal) => plan.Path.Length == 1 &&
+                plan.Path[0].Kind == "locked_door_warp" && plan.Path[0].RequiresFriendship == personal &&
+                plan.FirstActionCandidate == plan.FirstConnectorCandidate;
+        }
     }
 }

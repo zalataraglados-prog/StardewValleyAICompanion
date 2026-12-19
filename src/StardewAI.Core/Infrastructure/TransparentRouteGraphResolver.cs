@@ -39,6 +39,8 @@ namespace StardewAI.Core.Infrastructure
 
         public int? TargetY { get; }
 
+        internal bool? RequiresFriendship { get; set; }
+
         public bool Matches(TransparentRouteEdge candidate) =>
             string.Equals(Kind, candidate.Kind, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(FromLocation, candidate.FromLocation, StringComparison.OrdinalIgnoreCase) &&
@@ -80,7 +82,10 @@ namespace StardewAI.Core.Infrastructure
                     ReadNullableInt(edge, "from_x"),
                     ReadNullableInt(edge, "from_y"),
                     ReadNullableInt(edge, "target_x"),
-                    ReadNullableInt(edge, "target_y")))
+                    ReadNullableInt(edge, "target_y"))
+                {
+                    RequiresFriendship = ReadFriendshipGate(edge)
+                })
                 .Where(edge =>
                     !string.IsNullOrWhiteSpace(edge.Kind) &&
                     !string.IsNullOrWhiteSpace(edge.FromLocation) &&
@@ -209,6 +214,20 @@ namespace StardewAI.Core.Infrastructure
                         queue.Enqueue((edge.TargetLocation, path));
                 }
             }
+            return null;
+        }
+
+        private static bool? ReadFriendshipGate(JsonElement edge)
+        {
+            if (!edge.TryGetProperty("gate", out var gate) || gate.ValueKind != JsonValueKind.Object ||
+                !gate.TryGetProperty("npc_name", out var npc))
+                return null;
+            var minimum = ReadNullableInt(gate, "min_friendship");
+            if (minimum > 0 && !string.IsNullOrWhiteSpace(ReadString(gate, "npc_name")))
+                return true;
+            if (minimum == 0 && (npc.ValueKind == JsonValueKind.Null ||
+                npc.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(npc.GetString())))
+                return false;
             return null;
         }
 

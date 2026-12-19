@@ -792,6 +792,49 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             parameter.Value == "35");
     }
 
+    [Theory]
+    [InlineData(0, 900, 6)]
+    [InlineData(0, 1000, 2)]
+    [InlineData(null, 900, 2)]
+    [InlineData(500, 900, 2)]
+    public void ShopPrefersEquivalentPublicDoorButDoesNotInferAccess(int? secondMinimum, int secondOpen, int expectedX)
+    {
+        var snapshot = SellPreviewSnapshot("""
+            {"slot_index":0,"item_id":"24","qualified_item_id":"(O)24","stack":3,"category":-75,
+             "context_tags":["category_vegetable"],"sell_to_store_price":35,
+             "protected_from_auto_sell":false,"auto_sell_protection_reasons":[],"is_empty":false}
+            """);
+        var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+        var edges = locations["route_graph"]!["value"]!["edges"]!.AsArray();
+        edges.RemoveAt(0);
+        var connectors = locations["route_connectors"]!["value"]!["connectors"]!.AsArray();
+        connectors.Clear();
+        var gates = new JsonArray();
+        foreach (var x in new[] { 2, 6 })
+        {
+            var minimum = x == 2 ? 500 : secondMinimum;
+            var open = x == 2 ? 900 : secondOpen;
+            var gate = new
+            {
+                kind = "locked_door_warp", tile_x = x, tile_y = 3, target_location = "SeedShop",
+                target_x = x, target_y = 4, npc_name = minimum > 0 ? "Resident" : null, min_friendship = minimum,
+                effective_open_time = open, close_time = 2000, allowed_now = open == 900, time_allowed = open == 900,
+                friendship_allowed = true, allowed_on_capture_date = true, festival_closed = false
+            };
+            gates.Add(JsonSerializer.SerializeToNode(gate));
+            connectors.Add(JsonSerializer.SerializeToNode(new { gate.kind, gate.tile_x, gate.tile_y,
+                gate.target_location, gate.target_x, gate.target_y, resolved = true }));
+            edges.Add(JsonSerializer.SerializeToNode(new { gate.kind, from_location = "FarmHouse",
+                from_x = x, from_y = 3, gate.target_location, gate.target_x, gate.target_y, resolved = true, gate }));
+        }
+        locations["route_gate_context"] = new JsonObject { ["value"] = new JsonObject { ["action_gates"] = gates } };
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var route = Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "economy.sell_items" }).Options[0].EventCandidates);
+        Assert.Equal(expectedX, route.TileX);
+        Assert.Contains(route.Parameters, p => p.Name == "expected_arrival_tile_x" && p.Value == expectedX.ToString());
+    }
+
     [Fact]
     public void SellItemsExcludesClosedShopBeforeRouteRanking()
     {
