@@ -388,6 +388,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
                 x,
                 y,
                 locationName);
+        var guildNotice = NativeShopGateRules.IsAdventureGuildNotice(location, x, y);
         var friendPoints = ReadFriendshipPoints(npcName);
         var friendshipAllowed = minFriendship <= 0 || location.IsWinterHere() || (friendPoints.HasValue && friendPoints.Value >= minFriendship);
         var timeAllowed = hasTownKey || (effectiveOpenTime.HasValue && closeTime.HasValue && Game1.timeOfDay >= effectiveOpenTime.Value && Game1.timeOfDay < closeTime.Value);
@@ -397,12 +398,12 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             && location.GetType().Name != "Forest"
             && !string.Equals(locationName, "AdventureGuild", StringComparison.OrdinalIgnoreCase);
         var parsed = targetX.HasValue && targetY.HasValue && !string.IsNullOrWhiteSpace(locationName) && openTime.HasValue && closeTime.HasValue;
-        var allowed = parsed &&
+        var allowed = parsed && !guildNotice &&
             !festivalClosed &&
             !seedShopWednesdayClosed &&
             !fishShopGoneFishingClosed &&
             ((timeAllowed && friendshipAllowed) || greenRainOverride);
-        var allowedOnCaptureDate = parsed &&
+        var allowedOnCaptureDate = parsed && !guildNotice &&
             !festivalClosed &&
             !seedShopWednesdayClosed &&
             !fishShopGoneFishingClosed &&
@@ -430,6 +431,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             festival_closed = festivalClosed,
             seed_shop_wednesday_closed = seedShopWednesdayClosed,
             fish_shop_gone_fishing_closed = fishShopGoneFishingClosed,
+            adventure_guild_notice = guildNotice,
             time_allowed = timeAllowed,
             friendship_allowed = friendshipAllowed,
             green_rain_override = greenRainOverride,

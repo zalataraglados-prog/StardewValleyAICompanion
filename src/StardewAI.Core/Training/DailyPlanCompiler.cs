@@ -69,14 +69,12 @@ namespace StardewAI.Core.Training
             var selected = 0;
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
-            var reservedPlantTiles = new HashSet<string>(StringComparer.Ordinal);
-            var reservedSeedCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            var reservedMachineInputCounts = new Dictionary<string, int>(StringComparer.Ordinal);
-            var reservedMachineAdditionalConsumedCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            var reservedInventorySlots = new HashSet<int>();
-            var reservedInventorySlotQuantities = new Dictionary<int, int>();
+            var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
+            var materials = new MaterialReservations();
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reservedDecisionGroups = new HashSet<string>(StringComparer.Ordinal);
+            var departures = new HashSet<(string, int, int, string, int, int, string)>();
+            string? arrivalMap = null;
             var orderedCandidates = OrderedCandidates(candidates).ToArray();
             var pendingRequired = new HashSet<string>(requiredCandidates ?? new HashSet<string>(), StringComparer.Ordinal);
             var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
@@ -95,18 +93,32 @@ namespace StardewAI.Core.Training
                 RequiredOrPrerequisite(row) || row == sharedDeparture ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
             foreach (var candidate in prioritizedCandidates)
             {
-                var waitTicks = calendar?.RemainingWaitTicks(candidate) ?? candidate.ScheduledWaitCost ?? 0;
+                var departAt = calendar is not null && sharedDeparture is null &&
+                    (orderedCandidates.Length == 1 || RequiredOrPrerequisite(candidate) ||
+                     primaryCandidates?.Contains(candidate.CandidateId) == true)
+                    ? ShopDepartureTime(candidate) : null;
+                var waitTicks = calendar?.RemainingWaitTicks(candidate, departAt) ?? candidate.ScheduledWaitCost ?? 0;
                 var rollingDeferred = string.Equals(candidate.TimelineStatus, "deferred", StringComparison.Ordinal) && waitTicks > 0;
                 var waitSteps = rollingDeferred
-                    ? WaitSteps(candidate, waitTicks).Take(1).ToArray()
+                    ? WaitSteps(candidate, waitTicks, departAt).Take(1).ToArray()
                     : WaitSteps(candidate, waitTicks).ToArray();
                 var candidateSteps = rollingDeferred
                     ? Array.Empty<SmallModelPlanStep>()
                     : CandidateSteps(candidate, nativeStoryInterrupt).ToArray();
+                if (waitSteps.Length == 0 && steps.Count > 0 && ReusesShippingStand(steps[^1], candidateSteps))
+                    candidateSteps = new[] { candidateSteps[1] };
                 var effectiveEnergyCost = Math.Max(0, candidate.EnergyCost);
                 var candidateMinutes = waitSteps
                     .Concat(candidateSteps)
                     .Sum(step => step.EstimatedMinutes ?? TicksToMinutes(step.WaitTicks ?? candidate.EstimatedTicks));
+                if (candidateSteps.Length == 3 && candidateSteps[1].Kind == "buy_shop_item" &&
+                    candidateSteps[0].Kind == "buy_shop_item" && candidateSteps[2].Kind == "close_menu" &&
+                    (remainingMinutes < candidateMinutes ||
+                     calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred) is not null))
+                {
+                    candidateMinutes -= candidateSteps[1].EstimatedMinutes!.Value;
+                    candidateSteps = new[] { candidateSteps[0], candidateSteps[2] };
+                }
                 if (rollingHorizonReplanBarrierAccepted)
                 {
                     audit.Add(CandidateAudit(
@@ -152,14 +164,43 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                if (!RequiredOrPrerequisite(candidate) && primaryScheduled)
+                {
+                    // An alternative exit or a local errand is not reachable just
+                    // because deduplicating the first hop freed a calendar slot.
+                    var duplicate = departure.HasValue && departures.Contains(departure.Value);
+                    if (duplicate || arrivalMap is not null && !string.IsNullOrWhiteSpace(candidate.LocationId) &&
+                        !string.Equals(arrivalMap, candidate.LocationId, StringComparison.Ordinal))
+                    {
+                        var reason = duplicate ? "shared_departure_recheck_after_arrival" : "departure_source_map_changed";
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { reason },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    // Fresh inventory can change which trip is useful. Keep same-map
+                    // work and committed departures, but reconsider optional exits.
+                    if (departure.HasValue && primaryCandidates is not null && !PrimaryOrPrerequisite(candidate) &&
+                        InventoryDepartureRecheck(steps) is { } recheck)
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { recheck },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    if (PlanTileProjection.DisplacesInteraction(steps, candidateSteps))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "interaction_recheck_after_move" },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                }
+
+                var use = MaterialReservations.Project(candidate);
                 var reservationConflicts = CandidateReservationConflicts(
                     candidate,
-                    reservedPlantTiles,
-                    reservedSeedCounts,
-                    reservedMachineInputCounts,
-                    reservedMachineAdditionalConsumedCounts,
-                    reservedInventorySlots,
-                    reservedInventorySlotQuantities,
+                    reservedTargets,
+                    materials,
+                    use,
                     reservedDebrisTargets,
                     reservedDecisionGroups);
                 if (reservationConflicts.Length > 0)
@@ -195,6 +236,9 @@ namespace StardewAI.Core.Training
                 var followupMinutes = calendar is not null && !rollingDeferred && candidate.Kind == "route_connector_tile"
                     ? Math.Max(0, CandidateInt(candidate, "social_route.projected_followup_minutes") ?? 0)
                     : 0;
+                if (!rollingDeferred && candidate.OptionId == "social.watch_movie" &&
+                    CandidateInt(candidate, "continuation.movie_tickets_missing") is int missing && missing is 1 or 2)
+                    followupMinutes += candidate.Kind == "buy_shop_item" ? missing - 1 : missing + 1;
                 var requiredMinutes = (int)Math.Min(int.MaxValue, (long)candidateMinutes + followupMinutes);
                 if (remainingMinutes.HasValue && requiredMinutes > remainingMinutes.Value)
                 {
@@ -227,7 +271,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred);
+                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred, departAt);
                 if (calendarBlock is not null)
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", new[] { calendarBlock }, candidateMinutes,
@@ -250,7 +294,17 @@ namespace StardewAI.Core.Training
                         nextRemainingEnergy))
                     .Select(step => calendar?.Annotate(step, candidateMinutes) ?? step)
                     .ToArray();
+                if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
+                    candidate.OptionId == "economy.buy_supplies" &&
+                    (pendingRequired.Contains(candidate.CandidateId) ||
+                     primaryCandidates?.Count == 1 && primaryCandidates.Contains(candidate.CandidateId)))
+                    buy.Parameters = buy.Parameters.Append(Parameter("visit.explicit_order", "true")).ToArray();
                 steps.AddRange(acceptedSteps);
+                if (departure is { } hop)
+                {
+                    departures.Add(hop);
+                    arrivalMap = hop.Destination;
+                }
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
@@ -276,11 +330,13 @@ namespace StardewAI.Core.Training
 
                 if (!rollingDeferred)
                 {
-                    ReserveCandidate(candidate, reservedPlantTiles, reservedSeedCounts, reservedMachineInputCounts, reservedMachineAdditionalConsumedCounts, reservedInventorySlots, reservedInventorySlotQuantities, reservedDebrisTargets, reservedDecisionGroups);
+                    materials.Accept(use);
+                    ReserveCandidate(candidate, reservedTargets, reservedDebrisTargets, reservedDecisionGroups);
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
-                        candidate == sharedDeparture ||
+                        candidate == sharedDeparture || departAt.HasValue ||
+                        candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&
                             !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||
@@ -429,12 +485,9 @@ namespace StardewAI.Core.Training
 
         private static string[] CandidateReservationConflicts(
             PolicyEventCandidatePrediction candidate,
-            ISet<string> reservedPlantTiles,
-            IReadOnlyDictionary<string, int> reservedSeedCounts,
-            IReadOnlyDictionary<string, int> reservedMachineInputCounts,
-            IReadOnlyDictionary<string, int> reservedMachineAdditionalConsumedCounts,
-            ISet<int> reservedInventorySlots,
-            IReadOnlyDictionary<int, int> reservedInventorySlotQuantities,
+            ISet<string> reservedTargets,
+            MaterialReservations materials,
+            MaterialDebit[] use,
             ISet<string> reservedDebrisTargets,
             ISet<string> reservedDecisionGroups)
         {
@@ -444,62 +497,13 @@ namespace StardewAI.Core.Training
             {
                 reasons.Add("daily_plan_mutually_exclusive_decision_already_reserved");
             }
-            var plantTileKey = PlantTileReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(plantTileKey) && reservedPlantTiles.Contains(plantTileKey))
+            var target = SingleUseTargetKey(candidate);
+            if (!string.IsNullOrWhiteSpace(target) && reservedTargets.Contains(target))
             {
                 reasons.Add("daily_plan_target_tile_already_reserved");
             }
 
-            var seedId = PlantSeedId(candidate);
-            if (!string.IsNullOrWhiteSpace(seedId) &&
-                candidate.Quantity > 0 &&
-                reservedSeedCounts.TryGetValue(seedId, out var reservedCount) &&
-                reservedCount >= candidate.Quantity)
-            {
-                reasons.Add("daily_plan_seed_stack_already_reserved");
-            }
-
-            var machineInputKey = MachineInputReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(machineInputKey) &&
-                candidate.Quantity > 0 &&
-                reservedMachineInputCounts.TryGetValue(machineInputKey, out var reservedInputCount) &&
-                reservedInputCount >= candidate.Quantity)
-            {
-                reasons.Add("daily_plan_machine_input_stack_already_reserved");
-            }
-
-            foreach (var consumedItem in MachineAdditionalConsumedItems(candidate))
-            {
-                if (consumedItem.Available <= 0)
-                {
-                    reasons.Add("daily_plan_machine_additional_consumed_inventory_unavailable");
-                    continue;
-                }
-
-                reservedMachineAdditionalConsumedCounts.TryGetValue(consumedItem.QualifiedItemId, out var reservedAdditionalCount);
-                if (reservedAdditionalCount + consumedItem.Amount > consumedItem.Available)
-                {
-                    reasons.Add("daily_plan_machine_additional_consumed_stack_already_reserved");
-                    break;
-                }
-            }
-
-            var inventorySlotIndex = InventorySlotReservationKey(candidate);
-            if (inventorySlotIndex.HasValue)
-            {
-                if (reservedInventorySlots.Contains(inventorySlotIndex.Value))
-                {
-                    reasons.Add("daily_plan_inventory_slot_already_reserved");
-                }
-
-                var inventoryQuantity = InventorySlotReservationQuantity(candidate);
-                if (inventoryQuantity.HasValue &&
-                    reservedInventorySlotQuantities.TryGetValue(inventorySlotIndex.Value, out var reservedQty) &&
-                    reservedQty >= inventoryQuantity.Value)
-                {
-                    reasons.Add("daily_plan_inventory_slot_quantity_already_reserved");
-                }
-            }
+            materials.Check(candidate.Kind, use, reasons);
 
             var debrisTarget = DebrisReservationKey(candidate);
             if (!string.IsNullOrWhiteSpace(debrisTarget) &&
@@ -513,12 +517,7 @@ namespace StardewAI.Core.Training
 
         private static void ReserveCandidate(
             PolicyEventCandidatePrediction candidate,
-            ISet<string> reservedPlantTiles,
-            IDictionary<string, int> reservedSeedCounts,
-            IDictionary<string, int> reservedMachineInputCounts,
-            IDictionary<string, int> reservedMachineAdditionalConsumedCounts,
-            ISet<int> reservedInventorySlots,
-            IDictionary<int, int> reservedInventorySlotQuantities,
+            ISet<string> reservedTargets,
             ISet<string> reservedDebrisTargets,
             ISet<string> reservedDecisionGroups)
         {
@@ -528,47 +527,10 @@ namespace StardewAI.Core.Training
                 reservedDecisionGroups.Add(decisionGroup);
             }
 
-            var plantTileKey = PlantTileReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(plantTileKey))
+            var target = SingleUseTargetKey(candidate);
+            if (!string.IsNullOrWhiteSpace(target))
             {
-                reservedPlantTiles.Add(plantTileKey);
-            }
-
-            var seedId = PlantSeedId(candidate);
-            if (!string.IsNullOrWhiteSpace(seedId))
-            {
-                reservedSeedCounts[seedId] = reservedSeedCounts.TryGetValue(seedId, out var current)
-                    ? current + 1
-                    : 1;
-            }
-
-            var machineInputKey = MachineInputReservationKey(candidate);
-            if (!string.IsNullOrWhiteSpace(machineInputKey))
-            {
-                reservedMachineInputCounts[machineInputKey] = reservedMachineInputCounts.TryGetValue(machineInputKey, out var current)
-                    ? current + 1
-                    : 1;
-            }
-
-            foreach (var consumedItem in MachineAdditionalConsumedItems(candidate))
-            {
-                reservedMachineAdditionalConsumedCounts[consumedItem.QualifiedItemId] =
-                    reservedMachineAdditionalConsumedCounts.TryGetValue(consumedItem.QualifiedItemId, out var current)
-                        ? current + consumedItem.Amount
-                        : consumedItem.Amount;
-            }
-
-            var inventorySlotIndex = InventorySlotReservationKey(candidate);
-            if (inventorySlotIndex.HasValue)
-            {
-                reservedInventorySlots.Add(inventorySlotIndex.Value);
-                var inventoryQuantity = InventorySlotReservationQuantity(candidate);
-                if (inventoryQuantity.HasValue)
-                {
-                    reservedInventorySlotQuantities[inventorySlotIndex.Value] = reservedInventorySlotQuantities.TryGetValue(inventorySlotIndex.Value, out var current)
-                        ? current + inventoryQuantity.Value
-                        : inventoryQuantity.Value;
-                }
+                reservedTargets.Add(target);
             }
 
             var debrisTarget = DebrisReservationKey(candidate);
@@ -623,15 +585,19 @@ namespace StardewAI.Core.Training
                 targetX + "," + targetY + "|" + itemId;
         }
 
-        private static string PlantTileReservationKey(PolicyEventCandidatePrediction candidate)
+        private static string SingleUseTargetKey(PolicyEventCandidatePrediction candidate)
         {
-            if (candidate.Kind != "plant_seed_tile" || !candidate.TileX.HasValue || !candidate.TileY.HasValue)
+            // Different high-level goals can project the same one-shot action.
+            // Keep e.g. collecting and reloading a machine distinct.
+            if (candidate.Kind is not ("plant_seed_tile" or "apply_fertilizer_tile" or "load_machine_input_tile" or
+                    "collect_machine_output_tile" or "harvest_crop_tile" or "collect_spawned_object") ||
+                !candidate.TileX.HasValue || !candidate.TileY.HasValue)
             {
                 return string.Empty;
             }
 
             var location = string.IsNullOrWhiteSpace(candidate.LocationId) ? "current_location" : candidate.LocationId;
-            return location + ":" + candidate.TileX.Value + "," + candidate.TileY.Value;
+            return candidate.Kind + ":" + location + ":" + candidate.TileX.Value + "," + candidate.TileY.Value;
         }
 
         private static string PlantSeedId(PolicyEventCandidatePrediction candidate)
@@ -643,6 +609,20 @@ namespace StardewAI.Core.Training
 
         private static int? InventorySlotReservationKey(PolicyEventCandidatePrediction candidate)
         {
+            // These are source slots, not destination, tool, safe or restore slots.
+            if (candidate.Kind == "route_connector_tile" &&
+                candidate.OptionId is "community_center.donate_bundle_items" or "museum.donate_items" or
+                    "island.field_office_donate" or "quest.advance" or "social.gift_npc")
+                return CandidateInt(candidate, "continuation.inventory_slot_index") ??
+                    CandidateInt(candidate, "continuation.slot_index");
+            if (candidate.Kind is "donate_community_center_item" or "donate_museum_item" or
+                "donate_field_office_piece" or "place_machine_item" or "place_storage_item")
+                return CandidateInt(candidate, "inventory_slot_index") ?? candidate.SlotIndex;
+            if (candidate.Kind is "social_gift_current" or "quest_drop_box_donation" or "quest_npc_interaction")
+                return CandidateInt(candidate, "slot_index");
+            if (candidate.Kind == "crack_geode")
+                return CandidateInt(candidate, "geode_slot_index");
+
             // These actions consume player inventory even when the first
             // mechanical step is only a walk to the shop or shipping bin.
             if (candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
@@ -666,46 +646,6 @@ namespace StardewAI.Core.Training
 
             var slotStr = CandidateParameter(candidate, "slot_index");
             return int.TryParse(slotStr, out var slotIndex) ? slotIndex : null;
-        }
-
-        private static int? InventorySlotReservationQuantity(PolicyEventCandidatePrediction candidate)
-        {
-            var playerInventoryTransfer = candidate.Kind == "transfer_inventory_item" &&
-                CandidateParameter(candidate, "source_node_id").StartsWith("player:", StringComparison.Ordinal);
-            if (candidate.Kind != "ship_inventory_item_to_bin" && !playerInventoryTransfer)
-            {
-                return null;
-            }
-
-            return candidate.Quantity > 0 ? candidate.Quantity : null;
-        }
-
-        private static string MachineInputReservationKey(PolicyEventCandidatePrediction candidate)
-        {
-            if (candidate.Kind != "load_machine_input_tile")
-            {
-                return string.Empty;
-            }
-
-            var slotIndex = candidate.SlotIndex.HasValue
-                ? candidate.SlotIndex.Value.ToString()
-                : ParseValue(candidate.ExpectedEffect, "input_slot_index=");
-            if (string.IsNullOrWhiteSpace(slotIndex))
-            {
-                return string.Empty;
-            }
-
-            var itemId = !string.IsNullOrWhiteSpace(candidate.QualifiedItemId)
-                ? candidate.QualifiedItemId
-                : !string.IsNullOrWhiteSpace(candidate.ItemId)
-                    ? candidate.ItemId
-                    : ParseValue(candidate.ExpectedEffect, "qualified_item_id=");
-            if (string.IsNullOrWhiteSpace(itemId))
-            {
-                itemId = ParseValue(candidate.ExpectedEffect, "item_id=");
-            }
-
-            return string.IsNullOrWhiteSpace(itemId) ? "slot:" + slotIndex : "slot:" + slotIndex + ":" + itemId;
         }
 
         private static AdditionalConsumedReservation[] MachineAdditionalConsumedItems(PolicyEventCandidatePrediction candidate)
@@ -782,14 +722,15 @@ namespace StardewAI.Core.Training
             }
         }
 
-        private static IEnumerable<SmallModelPlanStep> WaitSteps(PolicyEventCandidatePrediction candidate, int? scheduledTicks = null)
+        private static IEnumerable<SmallModelPlanStep> WaitSteps(PolicyEventCandidatePrediction candidate,
+            int? scheduledTicks = null, int? departAt = null)
         {
             var remaining = scheduledTicks ?? candidate.ScheduledWaitCost ?? 0;
             var index = 0;
             while (remaining > 0)
             {
                 var ticks = Math.Min(MaxWaitTicksPerStep, remaining);
-                var routeWaitUntilTime = BoundedRouteWaitUntilTime(candidate);
+                var routeWaitUntilTime = departAt ?? BoundedRouteWaitUntilTime(candidate);
                 var waitMaxSlices = routeWaitUntilTime.HasValue ? 3 : 1;
                 yield return new SmallModelPlanStep
                 {

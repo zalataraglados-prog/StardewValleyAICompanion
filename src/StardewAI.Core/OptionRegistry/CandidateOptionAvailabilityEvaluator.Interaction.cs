@@ -55,8 +55,8 @@ namespace StardewAI.Core.OptionRegistry
                 expectedActionType = "OpenShop";
             }
 
-            // GameLocation.performAction rejects Buy from above its action tile.
-            var standTile = FindBestStandTile(snapshot, x, y, legacyBuy: expectedActionType == "Buy");
+            var standTile = FindBestStandTile(snapshot, x, y, expectedActionType,
+                parsedKind == "open_shop" ? ReadString(parsed, "required_direction") : null);
             var reasons = new List<string>();
             if (ActiveMenuOpenForCandidate(snapshot))
             {
@@ -281,7 +281,25 @@ namespace StardewAI.Core.OptionRegistry
             return distance <= 2 && npcY <= actionTileY;
         }
 
-        private static CandidateTile? FindBestStandTile(SnapshotEnvelope snapshot, int targetX, int targetY, bool legacyBuy = false)
+        // GameLocation.performAction tests the player's side of the action tile, not facing.
+        private static bool AllowsStandOffset(string? action, string? direction, int dx, int dy) =>
+            action switch
+            {
+                "Carpenter" or "AnimalShop" or "Blacksmith" or "Saloon" => dy > 0,
+                "Buy" => dy >= 0,
+                "OpenShop" => direction switch
+                {
+                    "down" => dy >= 0,
+                    "up" => dy <= 0,
+                    "left" => dx <= 0,
+                    "right" => dx >= 0,
+                    _ => true
+                },
+                _ => true
+            };
+
+        private static CandidateTile? FindBestStandTile(
+            SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null)
         {
             var routeIndex = currentRouteDistanceBySnapshot.GetValue(
                 snapshot,
@@ -293,7 +311,7 @@ namespace StardewAI.Core.OptionRegistry
                     new CandidateTile(targetX, targetY + 1),
                     new CandidateTile(targetX, targetY - 1)
                 }
-                .Where(tile => !legacyBuy || tile.Y >= targetY)
+                .Where(tile => AllowsStandOffset(action, direction, tile.X - targetX, tile.Y - targetY))
                 .Select(tile => routeIndex.TryGetDistance(
                         tile.X,
                         tile.Y,

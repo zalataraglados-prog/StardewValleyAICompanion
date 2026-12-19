@@ -21,6 +21,7 @@ public sealed class SelectedQueueDecisionLease
     }
 
     public IReadOnlyList<SelectedQueueCandidateLock> Candidates { get; }
+    public IReadOnlyList<JsonObject> CounterSales { get; private init; } = Array.Empty<JsonObject>();
 
     public SelectedQueueCandidateLock CandidateAt(int queueIndex)
     {
@@ -111,8 +112,10 @@ public sealed class SelectedQueueDecisionLease
                     .ToArray();
                 if (objectiveContinuations.Length > 1)
                 {
-                    throw new InvalidOperationException(
-                        "selected queue index maps to multiple objective continuations");
+                    if (!QueueReplanFilter.IsBoundShopVisit(group.Select(row => row.Item).ToArray(), matches[0]))
+                        throw new InvalidOperationException(
+                            "selected queue index maps to multiple objective continuations");
+                    objectiveContinuations = [objectiveContinuations[0]];
                 }
                 return new SelectedQueueCandidateLock(
                     group.Key,
@@ -138,7 +141,12 @@ public sealed class SelectedQueueDecisionLease
             }
         }
 
-        return new SelectedQueueDecisionLease(selected);
+        return new SelectedQueueDecisionLease(selected)
+        {
+            CounterSales = selected.Length == 1 && selected[0].OptionId == "economy.sell_items"
+                ? QueueReplanFilter.BoundCounterSales(ranking, selected[0], rankedById)
+                : Array.Empty<JsonObject>()
+        };
     }
 
     public static SelectedQueueDecisionLease CreateFromPlan(SmallModelPlanEnvelope plan, JsonObject ranking)
@@ -148,6 +156,7 @@ public sealed class SelectedQueueDecisionLease
         // Adapt only selection annotations to the existing readers; this is not an executable queue.
         var items = new JsonArray(plan.Steps.Select(step => (JsonNode)new JsonObject
         {
+            ["option_id"] = step.Kind is "buy_shop_item" or "close_menu" ? "executor." + step.Kind : null,
             ["normalized_command"] = new JsonObject
             {
                 ["parameters"] = new JsonArray(step.Parameters.Select(parameter => (JsonNode)new JsonObject

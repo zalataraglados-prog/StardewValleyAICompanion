@@ -60,7 +60,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var actionX = NullableReadInt(row.Value, "service_action_tile_x");
         var actionY = NullableReadInt(row.Value, "service_action_tile_y");
-        var stand = actionX.HasValue && actionY.HasValue ? FindBestStandTile(snapshot, actionX.Value, actionY.Value) : null;
+        var stand = actionX.HasValue && actionY.HasValue
+            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(row.Value, "service_action_raw"))
+            : null;
         if (ReadString(row.Value, "action_status") != "ready_for_native_building_paint" || !actionX.HasValue || !actionY.HasValue || stand is null)
             return Array.Empty<EventCandidate>();
         return new[]

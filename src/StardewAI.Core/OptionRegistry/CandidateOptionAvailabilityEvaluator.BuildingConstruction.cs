@@ -67,7 +67,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var placementX = NullableReadInt(row, "placement_tile_x");
         var placementY = NullableReadInt(row, "placement_tile_y");
         var stand = actionX.HasValue && actionY.HasValue
-            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value)
+            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(row, "service_action_raw"))
             : null;
         var materials = row.TryGetProperty("build_materials", out var materialRows) && materialRows.ValueKind == JsonValueKind.Array
             ? materialRows.GetRawText()

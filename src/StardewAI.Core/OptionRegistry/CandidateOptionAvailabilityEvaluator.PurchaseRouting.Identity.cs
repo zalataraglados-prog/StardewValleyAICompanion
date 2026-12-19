@@ -60,7 +60,7 @@ namespace StardewAI.Core.OptionRegistry
                 targetLocation,
                 Array.Empty<SmallModelActionParameter>());
 
-        private static SmallModelActionParameter[] PurchaseContinuationParameters(
+        internal static SmallModelActionParameter[] PurchaseContinuationParameters(
             EconomicCandidate candidate,
             string targetLocation,
             SmallModelActionParameter[] boundParameters)

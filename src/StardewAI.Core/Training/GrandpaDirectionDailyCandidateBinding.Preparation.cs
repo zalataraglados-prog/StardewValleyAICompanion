@@ -72,6 +72,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
              (current.AllowedToday is not null || current.GateReasons is not { Length: 0 })) ||
             current.ShopId != candidate.ShopId || current.UnitPrice != candidate.UnitPrice ||
             current.QualifiedItemId != candidate.QualifiedItemId || current.Quantity != candidate.Quantity ||
+            (CrabPotSupplyIdentity.Matches(candidate) &&
+             candidate.Parameters.Any(p => p.Name.StartsWith("visit.", StringComparison.Ordinal) &&
+                 !current.Parameters.Any(proof => proof.Name == p.Name && proof.Value == p.Value))) ||
             current.Parameters.Any(parameter =>
                 !MatchesPreparationParameter(candidate, parameter.Name, parameter.Value)))
             return false;

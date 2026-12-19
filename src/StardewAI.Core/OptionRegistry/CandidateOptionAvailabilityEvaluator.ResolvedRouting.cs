@@ -39,7 +39,13 @@ namespace StardewAI.Core.OptionRegistry
             {
                 return Array.Empty<ResolvedRoutePlan>();
             }
-            if (!TransparentRouteGraphResolver.TryCreateFiltered(graph.Value, includeEdge, out var resolver))
+            // The guild sign consumes the action before the door can warp.
+            // Exclude it from this snapshot's plans, not the structural graph.
+            bool CanTraverse(JsonElement edge) =>
+                !(edge.TryGetProperty("gate", out var gate) && gate.ValueKind == JsonValueKind.Object &&
+                  ReadBool(gate, "adventure_guild_notice") == true) &&
+                (includeEdge is null || includeEdge(edge));
+            if (!TransparentRouteGraphResolver.TryCreateFiltered(graph.Value, CanTraverse, out var resolver))
                 return Array.Empty<ResolvedRoutePlan>();
 
             var plans = new List<ResolvedRoutePlan>();

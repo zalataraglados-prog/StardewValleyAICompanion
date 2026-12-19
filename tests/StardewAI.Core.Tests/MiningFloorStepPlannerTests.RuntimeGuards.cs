@@ -704,15 +704,18 @@ public sealed partial class MiningFloorStepPlannerTests
         string debris = "[]",
         string resources = "{\"health\":100,\"max_health\":100,\"selected_slot_index\":4,\"food_slots\":[]}",
         string dropCatalogs = "[]",
-        string playerInventory = "[]")
+        string playerInventory = "[]",
+        string inventoryCapacity = "null",
+        string ladders = "[]")
     {
         var json = """
         {
           "player": {
-            "inventory": {"status":"available","value":PLAYER_INVENTORY}
+            "inventory": {"status":"available","value":PLAYER_INVENTORY},
+            "inventory_capacity": {"status":"available","value":INVENTORY_CAPACITY}
           },
           "mining": {
-            "tiles": {"status":"available","value":{"player_tile":{"tile_x":1,"tile_y":2},"ladders":[],"collision_context":{"status":"available","encoding":"row_major_strings_1_blocked_0_passable","width":8,"height":5,"blocked_rows":["11111111","10000001","10000001","10000001","11111111"]}}},
+            "tiles": {"status":"available","value":{"player_tile":{"tile_x":1,"tile_y":2},"ladders":LADDERS,"collision_context":{"status":"available","encoding":"row_major_strings_1_blocked_0_passable","width":8,"height":5,"blocked_rows":["11111111","10000001","10000001","10000001","11111111"]}}},
             "objects": {"status":"available","value":OBJECTS},
             "resource_clumps": {"status":"available","value":[]},
             "monsters": {"status":"available","value":MONSTERS},
@@ -729,6 +732,8 @@ public sealed partial class MiningFloorStepPlannerTests
             .Replace("DROP_CATALOGS", dropCatalogs, StringComparison.Ordinal)
             .Replace("DEBRIS", debris, StringComparison.Ordinal)
             .Replace("PLAYER_INVENTORY", playerInventory, StringComparison.Ordinal)
+            .Replace("INVENTORY_CAPACITY", inventoryCapacity, StringComparison.Ordinal)
+            .Replace("LADDERS", ladders, StringComparison.Ordinal)
             .Replace("RESOURCES", resources, StringComparison.Ordinal);
         return new MiningFloorStepPlanner().Plan(Snapshot(json), objective);
     }

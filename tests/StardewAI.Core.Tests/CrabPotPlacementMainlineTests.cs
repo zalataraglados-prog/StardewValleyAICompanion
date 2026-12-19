@@ -255,10 +255,12 @@ public sealed class CrabPotPlacementMainlineTests
         Assert.Empty(item.BlockingReasons);
     }
 
-    [Fact]
-    public void RemoteExistingPotSuppressesDuplicatePlacementAndRoutesToService()
+    [Theory]
+    [InlineData("(O)685")]
+    [InlineData("(O)774")]
+    public void RemoteExistingPotSuppressesDuplicatePlacementAndRoutesToService(string baitId)
     {
-        var snapshot = RemoteSnapshot(hasExistingPot: true);
+        var snapshot = RemoteSnapshot(hasExistingPot: true, carriedItem: Bait(baitId));
         var availability = new CandidateOptionAvailabilityEvaluator()
             .Evaluate(snapshot, new[] { "fishing.collect_crab_pots" });
         var candidate = Assert.Single(
@@ -277,12 +279,58 @@ public sealed class CrabPotPlacementMainlineTests
             row => row.Kind == "place_crab_pot");
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void RemoteUnbaitedPotWithoutUsableBaitIsNotAServiceDestination(int? stack)
+    {
+        var snapshot = RemoteSnapshot(hasExistingPot: true,
+            carriedItem: stack.HasValue ? Bait("(O)685", stack.Value) : null);
+
+        Assert.False(HasRemoteServiceRoute(snapshot));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0, true)]
+    [InlineData(0, 0, 0, false)]
+    [InlineData(0, 998, 0, false)]
+    [InlineData(0, 997, 0, true)]
+    [InlineData(0, 997, 2, false)]
+    public void RemoteCatchNeedsRoomForBaseStackButNotBait(
+        int emptySlots, int stack, int quality, bool expected)
+    {
+        var snapshot = RemoteSnapshot(hasExistingPot: true,
+            existingPotServiceStatus: "ready_for_collection",
+            emptySlots: emptySlots,
+            carriedItem: stack == 0 ? null : new JsonObject
+            {
+                ["slot_index"] = 1, ["qualified_item_id"] = "(O)372",
+                ["quality"] = quality, ["stack"] = stack, ["maximum_stack_size"] = 999
+            });
+
+        Assert.Equal(expected, HasRemoteServiceRoute(snapshot));
+    }
+
+    private static bool HasRemoteServiceRoute(SnapshotEnvelope snapshot) =>
+        new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "fishing.collect_crab_pots" })
+            .Options.Single().EventCandidates.Any(candidate => candidate.Available &&
+                candidate.Parameters.Any(parameter =>
+                    parameter.Name == "crab_pot_route_purpose" &&
+                    parameter.Value == "service_existing_crab_pot"));
+
+    private static JsonObject Bait(string id, int stack = 1) => new()
+    {
+        ["slot_index"] = 1, ["qualified_item_id"] = id, ["category"] = -21, ["stack"] = stack
+    };
+
     [Fact]
     public void NearDeadlineExistingPotDoesNotSuppressAdditionalCapacity()
     {
         var serviceSnapshot = RemoteSnapshot(
             hasExistingPot: true,
-            totalDays: 222);
+            totalDays: 222,
+            carriedItem: Bait("(O)685"));
         var service = Assert.Single(Assert.Single(
                 new CandidateOptionAvailabilityEvaluator()
                     .Evaluate(
@@ -492,12 +540,17 @@ public sealed class CrabPotPlacementMainlineTests
     private static SnapshotEnvelope RemoteSnapshot(
         bool hasExistingPot,
         int totalDays = 0,
-        string existingPotServiceStatus = "bait_required")
+        string existingPotServiceStatus = "bait_required",
+        JsonObject? carriedItem = null,
+        int emptySlots = 0)
     {
         var local = Snapshot(stack: 2, legalTile: true, ownerId: 1234);
         var root = JsonNode.Parse(JsonSerializer.Serialize(local.State))!
             .AsObject();
         root["player"]!["location_id"]!["value"] = "Farm";
+        if (carriedItem is not null)
+            root["player"]!["inventory"]!["value"]!.AsArray().Add(carriedItem);
+        root["player"]!["inventory_capacity"] = Field(new JsonObject { ["empty_slots"] = emptySlots });
         root["time"]!["total_days"]!["value"] = totalDays;
         root["player"]!["tile_x"]!["value"] = 1;
         root["player"]!["tile_y"]!["value"] = 5;
@@ -549,6 +602,7 @@ public sealed class CrabPotPlacementMainlineTests
         var networkRows = new JsonArray();
         if (hasExistingPot)
         {
+            var ready = existingPotServiceStatus == "ready_for_collection";
             networkRows.Add(new JsonObject
             {
                 ["location_id"] = "Beach",
@@ -556,8 +610,10 @@ public sealed class CrabPotPlacementMainlineTests
                 ["tile_y"] = 10,
                 ["exact_base_crab_pot"] = true,
                 ["service_status"] = existingPotServiceStatus,
-                ["current_output_collection_eligible"] = false,
-                ["current_output_qualified_item_id"] = string.Empty,
+                ["current_output_collection_eligible"] = ready,
+                ["current_output_qualified_item_id"] = ready ? "(O)372" : string.Empty,
+                ["current_output_stack"] = ready ? 2 : 0,
+                ["current_output_quality"] = 0,
                 ["production_signature"] = ProductionSignature,
                 ["possible_qualified_item_ids"] = new JsonArray("(O)372"),
                 ["conservative_serviced_probability_status"] =

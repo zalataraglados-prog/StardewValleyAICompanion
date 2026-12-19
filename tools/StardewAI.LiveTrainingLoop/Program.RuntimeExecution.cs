@@ -110,6 +110,7 @@ static partial class Program
         var deferredShopTransaction = false;
         var dispatchGateReplanCount = 0;
         var attemptedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
+        var failedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
         var activeObjectiveContinuation = objectiveContinuation is null
             ? null
             : JsonNode.Parse(objectiveContinuation.ToJsonString(JsonOptions))?.AsObject();
@@ -330,7 +331,9 @@ static partial class Program
                 {
                     finalExecution = DispatchRejectedExecution(
                         item, new JsonObject { ["ready"] = false }, itemQueueId, currentStateHash,
-                        "selected_shop_transaction_requires_two_attempts");
+                        QueueReplanFilter.IsFirstUseSupply(queueItems[itemIndex + 1])
+                            ? "selected_shop_transaction_requires_three_attempts"
+                            : "selected_shop_transaction_requires_two_attempts");
                     finalExecution["selected_shop_transaction_budget_insufficient"] = true;
                     effectiveDecisionArtifacts.Stamp(finalExecution);
                     stepResults.Add(finalExecution.DeepClone());
@@ -515,6 +518,8 @@ static partial class Program
             currentBeforeSnapshotPath = afterPath;
             currentStateHash = ReadString(afterSnapshot.Snapshot, "state_hash");
             attemptedSemanticKeys.Add(itemSemanticKey);
+            if (!QueueReplanFilter.IsTrainingVerifiedExecution(execution))
+                failedSemanticKeys.Add(itemSemanticKey);
 
             var executionStatus = ReadString(execution, "status");
             if (seedPrefix is not null)
@@ -535,6 +540,17 @@ static partial class Program
                     finalExecution = execution;
                     break;
                 }
+            }
+            if (useDailyPlan && executionStatus == "applied" &&
+                QueueReplanFilter.MoviePurchaseNeedsReconciliation(item, execution, currentBeforeSnapshot, afterSnapshot.Fresh))
+            {
+                execution["selected_queue_candidate_completed"] = false;
+                execution["selected_queue_redecision_required"] = true;
+                execution["queue_replan_stop_reason"] = "movie_ticket_receipt_not_reconciled";
+                await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
+                stepResults.Add(execution.DeepClone());
+                finalExecution = execution;
+                break;
             }
             var completedContinuationThisStep = false;
             var continuationForCompletion = activeObjectiveContinuation;
@@ -591,6 +607,26 @@ static partial class Program
                     "kind");
             }
 
+            if (itemIndex + 1 < queueItems.Length && QueueReplanFilter.IsFirstUseSupply(queueItems[itemIndex + 1]) &&
+                (!afterSnapshot.Fresh || !completedContinuationThisStep ||
+                 !QueueReplanFilter.CanContinueFirstUse(item, queueItems[itemIndex + 1], execution, currentBeforeSnapshot)))
+            {
+                // Only drop the dependent line. Keep the native close and any
+                // subsequent candidate boundaries; never retry an already paid order.
+                execution["shop_visit_supply_skipped"] = "first_use_not_confirmed_after_purchase";
+                queueItems = queueItems.Where((_, index) => index != itemIndex + 1).ToArray();
+            }
+            else if (useDailyPlan && completedContinuationThisStep && afterSnapshot.Fresh &&
+                seedPrefix is null && !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue &&
+                !options.UseOwnedSupportingQueueBoundary && options.MaxQueueItemAttempts - attemptedCount >= 2 &&
+                itemIndex + 3 < queueItems.Length && QueueReplanFilter.CanShareCounter(
+                    item, queueItems[itemIndex + 1], queueItems[itemIndex + 2], queueItems[itemIndex + 3],
+                    execution, currentBeforeSnapshot))
+            {
+                execution["shop_visit_retained_for_next_order"] = true;
+                queueItems = queueItems.Where((_, index) => index != itemIndex + 1).ToArray();
+            }
+
             var rebindMovedNpc = useDailyPlan && options.ContinueGlobalDailyPlanAfterCropTeacherRun &&
                 seedPrefix is null && string.IsNullOrWhiteSpace(options.ExecutorOptionId) &&
                 afterSnapshot.Fresh && QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
@@ -607,6 +643,16 @@ static partial class Program
             if (continueShopResponse)
                 execution["queue_replan_skip_reason"] = "continue_exact_planned_shop_dialogue_response";
 
+            // An additional sale is optional. Keep the original close until
+            // the same counter can produce an exact, executable replacement.
+            var counterSale = useDailyPlan && completedContinuationThisStep && afterSnapshot.Fresh &&
+                seedPrefix is null && !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue &&
+                !options.UseOwnedSupportingQueueBoundary && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                options.MaxQueueItemAttempts - attemptedCount >= 2 && itemIndex + 2 == queueItems.Length &&
+                selectedQueueDecision!.CounterSales.Count > 1 && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot)
+                ? QueueReplanFilter.NextCounterSale(selectedQueueDecision.CounterSales, item, queueItems[itemIndex + 1],
+                    execution, currentBeforeSnapshot, ReadInGameTime(currentBeforeSnapshot))
+                : null;
             var replanDecision = QueueReplanFilter.DecideAfterExecution(
                 executionStatus,
                 options.ContinueAfterBlockedQueueItems,
@@ -616,7 +662,8 @@ static partial class Program
                 attemptedCount < options.MaxQueueItemAttempts,
                 !continueShopResponse && (rebindMovedNpc || activeObjectiveContinuation is not null ||
                     QueueReplanFilter.RequiresFreshSnapshotReplan(item)),
-                completedContinuationThisStep);
+                objectiveContinuationCompleted: completedContinuationThisStep,
+                hasPendingCounterSale: counterSale is not null);
 
             if (replanDecision.ShouldStop)
             {
@@ -647,6 +694,7 @@ static partial class Program
                         // attempt. Allow the selected objective to compile the same
                         // native action again after the interrupt completes.
                         attemptedSemanticKeys.Remove(itemSemanticKey);
+                        failedSemanticKeys.Remove(itemSemanticKey);
                         execution[
                             "priority_interrupt_released_interrupted_semantic_key"] =
                             true;
@@ -759,7 +807,7 @@ static partial class Program
                             "priority_story_event_interrupt_unavailable";
                     }
                 }
-                else if (activeObjectiveContinuation is null && !rebindMovedNpc)
+                else if (activeObjectiveContinuation is null && !rebindMovedNpc && counterSale is null)
                 {
                     execution["queue_replan_applied"] = false;
                     if (!QueueReplanFilter.IsContinuableExecutionStatus(
@@ -785,7 +833,9 @@ static partial class Program
                         currentStateHash,
                         selectedQueueGoalId,
                         selectedCandidate,
-                        activeObjectiveContinuation);
+                        counterSale?["objective"]?.AsObject() ?? activeObjectiveContinuation);
+                    if (counterSale is not null)
+                        refresh.Evidence["counter_sale_candidate_id"] = ReadString(counterSale, "id");
                     var refreshSuffix = "-item-" + (attemptedCount + 1).ToString("D4");
                     var refreshPlanPath = Path.Combine(options.SnapshotDir, "continuation-compiled-plan-" + iteration.ToString("D4") + refreshSuffix + ".json");
                     var refreshResponsePath = Path.Combine(options.SnapshotDir, "continuation-compile-response-" + iteration.ToString("D4") + refreshSuffix + ".json");
@@ -797,9 +847,17 @@ static partial class Program
                     await File.WriteAllTextAsync(refreshEvidencePath, refresh.Evidence.ToJsonString(JsonOptions), Encoding.UTF8);
 
                     var refreshQueueId = ReadString(refresh.Queue, "queue_id");
-                    var refreshedItems = QueueReplanFilter.FilterUnattempted(
+                    var refreshedItems = QueueReplanFilter.FilterContinuation(
                         ExecutableQueueItems(refresh.Queue),
-                        attemptedSemanticKeys);
+                        attemptedSemanticKeys, failedSemanticKeys);
+                    if (counterSale is not null)
+                    {
+                        var useCounter = ReadString(refresh.Queue, "status") == "pending" &&
+                            QueueReplanFilter.IsExactCounterSale(refreshedItems, counterSale);
+                        execution["counter_sale_candidate_id"] = ReadString(counterSale, "id");
+                        execution["shop_visit_retained_for_next_order"] = useCounter;
+                        if (!useCounter) refreshedItems = [];
+                    }
                     foreach (var refreshedItem in refreshedItems)
                     {
                         refreshedItem["runtime_queue_id"] = refreshQueueId;
@@ -810,10 +868,11 @@ static partial class Program
                             selectedQueueIndex);
                     }
 
+                    var keepCleanup = counterSale is not null && refreshedItems.Length == 0;
                     var retainedSuffix = queueItems
                         .Skip(itemIndex + 1)
                         .Where(candidateItem =>
-                            QueueReplanFilter.ReadAcceptedCandidateIndex(candidateItem) !=
+                            keepCleanup || QueueReplanFilter.ReadAcceptedCandidateIndex(candidateItem) !=
                             selectedQueueIndex)
                         .ToArray();
                     queueItems = queueItems
@@ -821,7 +880,7 @@ static partial class Program
                         .Concat(refreshedItems)
                         .Concat(retainedSuffix)
                         .ToArray();
-                    queueId = refreshQueueId;
+                    if (!keepCleanup) queueId = refreshQueueId;
                     execution["queue_replan_applied"] = refreshedItems.Length > 0;
                     execution["queue_replan_kind"] = "selected_queue_mechanical_continuation";
                     execution["policy_model_invoked"] = false;

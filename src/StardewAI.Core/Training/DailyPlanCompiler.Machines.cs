@@ -92,6 +92,19 @@ namespace StardewAI.Core.Training
             return steps;
         }
 
+        private static int? MachineInputSlot(PolicyEventCandidatePrediction candidate) =>
+            candidate.SlotIndex is >= 0 ? candidate.SlotIndex :
+                int.TryParse(ParseValue(candidate.ExpectedEffect, "input_slot_index="), out var index) ? index : null;
+
+        private static int? MachineInputCount(PolicyEventCandidatePrediction candidate)
+        {
+            var count = CandidateInt(candidate, "machine_input_required_count");
+            if (!int.TryParse(ParseValue(candidate.ExpectedEffect, "machine_input_required_count="), out var projected))
+                return count;
+            // Inconsistent projections cannot be used to authorize a smaller load.
+            return count.HasValue && count != projected ? 0 : projected;
+        }
+
         private static IEnumerable<SmallModelPlanStep> LoadMachineInputSteps(PolicyEventCandidatePrediction candidate)
         {
             if (!candidate.TileX.HasValue || !candidate.TileY.HasValue)
@@ -118,14 +131,12 @@ namespace StardewAI.Core.Training
                 });
             }
 
-            var slotIndex = candidate.SlotIndex >= 0
-                ? candidate.SlotIndex.ToString()
-                : ParseValue(candidate.ExpectedEffect, "input_slot_index=");
+            var slotIndex = MachineInputSlot(candidate);
             var parameters = new List<SmallModelActionParameter>();
             parameters.Add(Parameter("machine_location_id", string.IsNullOrWhiteSpace(candidate.LocationId) ? "Farm" : candidate.LocationId));
-            if (!string.IsNullOrWhiteSpace(slotIndex))
+            if (slotIndex.HasValue)
             {
-                parameters.Add(Parameter("input_slot_index", slotIndex));
+                parameters.Add(Parameter("input_slot_index", slotIndex.Value.ToString()));
             }
 
             var qualifiedItemId = !string.IsNullOrWhiteSpace(candidate.QualifiedItemId)
@@ -212,9 +223,10 @@ namespace StardewAI.Core.Training
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_final_quality");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_aging_rate_per_day");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "machine_input_probe_source");
+            if (MachineInputCount(candidate) is int required)
+                parameters.Add(Parameter("machine_input_required_count", required.ToString()));
             foreach (var name in new[]
             {
-                "machine_input_required_count",
                 "commitment_ledger_id",
                 "commitment_ledger_revision",
                 "material_reservation_guard_status",

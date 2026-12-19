@@ -162,29 +162,31 @@ public sealed partial class ModEntry : Mod
         }
 
         var targetVector = active.Target.ToVector2();
-        if (!volcano.objects.TryGetValue(targetVector, out var current))
+        var present = volcano.objects.TryGetValue(targetVector, out var current);
+        if (!present && active.IsStone)
         {
-            if (active.IsStone)
-            {
-                TickRemovedVolcanoStone(active);
-                return;
-            }
-            else
-            {
-                active.HeavyHitterAction!.RecordRemoval();
-            }
-            CompleteVolcanoObstacle(active);
+            TickRemovedVolcanoStone(active);
             return;
         }
-        if (!ReferenceEquals(current, active.TargetObject) ||
+        if (present && (!ReferenceEquals(current, active.TargetObject) ||
             (active.IsStone && !current.IsBreakableStone()) ||
-            (!active.IsStone && current is not BreakableContainer))
+            (!active.IsStone && current is not BreakableContainer)))
         {
             CompleteVolcanoObstacleBlocked(active, "volcano_obstacle_runtime_target_drift");
             return;
         }
 
-        if ((active.IsStone || !active.HeavyHitterAction!.ButtonHeld) && ImmediateVolcanoThreat(volcano))
+        if (active.HeavyHitterAction is { } hammer && (!present || hammer.Progress.ActionIssued))
+        {
+            var pulse = PollNativeHeavyHitterAction(hammer, current as BreakableContainer);
+            if (pulse.Command == NativeToolActionCommand.Block)
+                CompleteVolcanoObstacleBlocked(active, "volcano_obstacle_" + pulse.Reason);
+            else if (!present && pulse.Command == NativeToolActionCommand.CycleCompleted)
+                CompleteVolcanoObstacle(active);
+            return;
+        }
+
+        if (ImmediateVolcanoThreat(volcano))
         {
             if (!TryStartReactiveVolcanoCombat(
                     volcano,
@@ -251,7 +253,7 @@ public sealed partial class ModEntry : Mod
                     return;
 
                 case NativeToolActionCommand.CycleCompleted:
-                    RecordVolcanoObstacleSwing(active, current);
+                    RecordVolcanoObstacleSwing(active, current!);
                     return;
 
                 case NativeToolActionCommand.Block:
@@ -267,7 +269,6 @@ public sealed partial class ModEntry : Mod
         if (!TryTickNativeHeavyHitterAction(
                 active.HeavyHitterAction!,
                 active.Target,
-                current is BreakableContainer container ? ReadBreakableContainerHealth(container) : null,
                 out var heavyHitterReason))
         {
             CompleteVolcanoObstacleBlocked(active, "volcano_obstacle_" + heavyHitterReason);
@@ -339,17 +340,8 @@ public sealed partial class ModEntry : Mod
         RestoreSlot(active.RestoreSlotIndex);
         activeVolcanoObstacle = null;
         var swingCount = active.EffectiveSwingCount;
-        if (active.EffectiveObservedHealth.Count == 0 || active.EffectiveObservedHealth[^1] != 0)
-        {
-            if (active.HeavyHitterAction is not null)
-            {
-                active.HeavyHitterAction.RecordRemoval();
-            }
-            else
-            {
-                active.ObservedHealth.Add(0);
-            }
-        }
+        if (active.IsStone && (active.ObservedHealth.Count == 0 || active.ObservedHealth[^1] != 0))
+            active.ObservedHealth.Add(0);
         var observedHealth = active.EffectiveObservedHealth;
         var request = active.Pending.Request;
         var primitiveKind = active.IsStone ? "break_volcano_stone" : "break_volcano_container";
@@ -392,17 +384,20 @@ public sealed partial class ModEntry : Mod
 
     private void CompleteVolcanoObstacleBlocked(ActiveVolcanoObstacle active, string reason)
     {
+        StopAllMovement();
         if (active.HeavyHitterAction is not null)
         {
-            ReleaseNativeHeavyHitterAction(active.HeavyHitterAction);
+            CancelNativeHeavyHitterAction(active.HeavyHitterAction, active.RestoreSlotIndex);
         }
-        StopAllMovement();
-        if (active.Lifecycle.Phase != NativeToolActionPhase.Ready &&
-            ReferenceEquals(Game1.player.CurrentTool, active.Tool))
+        else
         {
-            Game1.player.completelyStopAnimatingOrDoingAction();
+            if (active.Lifecycle.Phase != NativeToolActionPhase.Ready &&
+                ReferenceEquals(Game1.player.CurrentTool, active.Tool))
+            {
+                Game1.player.completelyStopAnimatingOrDoingAction();
+            }
+            RestoreSlot(active.RestoreSlotIndex);
         }
-        RestoreSlot(active.RestoreSlotIndex);
         activeVolcanoObstacle = null;
         var primitiveKind = active.IsStone ? "break_volcano_stone" : "break_volcano_container";
         var swingCount = active.EffectiveSwingCount;

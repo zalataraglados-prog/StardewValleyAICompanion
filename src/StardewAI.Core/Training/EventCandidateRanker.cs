@@ -362,6 +362,7 @@ namespace StardewAI.Core.Training
                         GateReasons = candidate.GateReasons,
                         BlockReasons = candidate.BlockReasons,
                         Parameters = parameters,
+                        CanShip = candidate.CanShip,
                         FullShipmentKnown = candidate.FullShipmentKnown,
                         FullShipmentEligible = candidate.FullShipmentEligible,
                         FullShipmentCurrentShippedCount = candidate.FullShipmentCurrentShippedCount,

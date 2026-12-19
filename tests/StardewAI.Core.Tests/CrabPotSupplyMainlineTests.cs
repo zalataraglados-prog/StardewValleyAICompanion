@@ -178,6 +178,177 @@ public sealed class CrabPotSupplyMainlineTests
         Assert.Single(QueueReplanFilter.FilterSuppressedContinuations(menu, released));
     }
 
+    [Fact]
+    public void UnavailableInventoryBlocksTheEntireVisitUpstream()
+    {
+        var options = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(VisitSnapshot("stale_inventory"), ["fishing.collect_crab_pots"]);
+        var option = Assert.Single(options.Options);
+        Assert.False(option.Available);
+        Assert.Contains("missing_required_state", option.BlockingReasons);
+        Assert.Contains("required_fact_status_denied", option.BlockingReasons);
+        Assert.Empty(option.EventCandidates);
+    }
+
+    [Theory]
+    [InlineData("ready", 3)]
+    [InlineData("one_slot", 2)]
+    [InlineData("cash_short", 2)]
+    [InlineData("unknown_need", 2)]
+    [InlineData("free_bait", 2)]
+    [InlineData("already_held", 2)]
+    [InlineData("ambiguous", 2)]
+    [InlineData("trade", 2)]
+    [InlineData("cost_changed", 2)]
+    [InlineData("short_window", 2)]
+    [InlineData("no_close_budget", 0)]
+    public void ShopVisitChargesBothOrdersAndOneCloseOnlyForAConfirmedFirstUse(string scenario, int expected)
+    {
+        var snapshot = VisitSnapshot(scenario);
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["fishing.collect_crab_pots"]);
+        var candidate = Assert.Single(new EventCandidateRanker().Rank(
+            new BaselineTrainingReport(), availability, "goal.fishing.complete_master_angler"));
+        var minutes = scenario switch { "no_close_budget" => 1, "short_window" => 2, _ => 3 };
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal([candidate], snapshot.StateHash,
+            1000, [], [candidate.CandidateId], availableMinutes: minutes);
+        Assert.Equal(expected, plan.Steps.Length);
+        if (expected == 0) return;
+        Assert.Equal("close_menu", plan.Steps[^1].Kind);
+        Assert.Equal(minutes - expected, Assert.Single(plan.CandidateAudit).RemainingMinutesAfter);
+        AssertParameter(plan.Steps[0].Parameters, "expected_stock_id", "(O)710");
+        if (expected != 3) return;
+        AssertParameter(plan.Steps[1].Parameters, "expected_stock_id", "(O)685");
+        AssertParameter(plan.Steps[1].Parameters, "continuation.crab_pot_supply_kind", "bait");
+        Assert.Equal(3, plan.Steps.Select(step => step.StepId).Distinct().Count());
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal(["executor.buy_shop_item", "executor.buy_shop_item", "executor.close_menu"],
+            queue.Items.Select(item => item.OptionId));
+    }
+
+    [Fact]
+    public void OneSelectionHasTwoReceiptsAndCannotPayAgainToResumeClose()
+    {
+        var snapshot = VisitSnapshot("ready");
+        var options = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["fishing.collect_crab_pots"]);
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options,
+            "goal.fishing.complete_master_angler");
+        var plan = new DailyPlanCompiler().Compile(ranked, snapshot.StateHash);
+        var queue = JsonSerializer.SerializeToNode(new ActionQueueCompiler().Compile(plan, snapshot))!.AsObject();
+        var ranking = new JsonObject { ["ranked_event_candidates"] = JsonSerializer.SerializeToNode(ranked) };
+        var items = queue["items"]!.AsArray().Select(node => node!.AsObject()).ToArray();
+        var root = items[0];
+        var extra = items[1];
+        var close = items[2];
+        foreach (var lease in new[] { SelectedQueueDecisionLease.Create(queue, ranking),
+                     SelectedQueueDecisionLease.CreateFromPlan(plan, ranking) })
+            Assert.Equal("(O)710", Assert.Single(lease.Candidates).ObjectiveContinuation!["qualified_item_id"]!.GetValue<string>());
+        Assert.True(QueueReplanFilter.WouldSplitShopTransaction(root, extra, 2));
+        Assert.False(QueueReplanFilter.WouldSplitShopTransaction(root, extra, 3));
+        Assert.True(QueueReplanFilter.WouldSplitShopTransaction(extra, close, 1));
+        Assert.Null(QueueReplanFilter.ReadContinuationToStartAfterAppliedStep(close));
+        foreach (var item in new[] { root, extra })
+            Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(item,
+                QueueReplanFilter.ReadContinuationToStartAfterAppliedStep(item), "applied", null, true));
+
+        var receipt = JsonNode.Parse("""
+            {"option_id":"executor.buy_shop_item","status":"applied","primitive_verification_status":"verified",
+             "changed_facts":[{"path":"player.money","before":1505,"after":5},
+                              {"path":"player.inventory.(O)710.count","before":0,"after":1}]}
+            """)!.AsObject();
+        var after = JsonSerializer.SerializeToNode(snapshot)!.AsObject();
+        var player = after["state"]!["player"]!;
+        player["crab_pot_placement"]!["value"]!["inventory_crab_pot_count"] = 1;
+        player["inventory"]!["value"]!.AsArray().Add(new JsonObject { ["qualified_item_id"] = "(O)710", ["stack"] = 1 });
+        player["money"]!["value"] = 5;
+        var bait = after["state"]!["menus"]!["shop_stock"]!["value"]!["entries"]![1]!;
+        bait["currency_balance"] = 5;
+        Assert.True(QueueReplanFilter.CanContinueFirstUse(root, extra, receipt, after));
+        receipt["primitive_verification_status"] = "unverified";
+        Assert.False(QueueReplanFilter.CanContinueFirstUse(root, extra, receipt, after));
+        receipt["primitive_verification_status"] = "verified";
+        bait["price"] = 6;
+        Assert.False(QueueReplanFilter.CanContinueFirstUse(root, extra, receipt, after));
+        bait["price"] = 5;
+        player["inventory"]!["value"]!.AsArray().Add(new JsonObject { ["category"] = -21, ["stack"] = 1 });
+        Assert.False(QueueReplanFilter.CanContinueFirstUse(root, extra, receipt, after));
+        ranking["ranked_event_candidates"]![0]!["parameters"] = new JsonArray();
+        Assert.Throws<InvalidOperationException>(() => SelectedQueueDecisionLease.Create(queue, ranking));
+    }
+
+    [Theory]
+    [InlineData("required", true)]
+    [InlineData("alternatives", false)]
+    [InlineData("balance_changed", false)]
+    [InlineData("bag_full", false)]
+    [InlineData("other_counter", false)]
+    [InlineData("stock_gone", false)]
+    public void AdjacentIndependentOrdersShareACounterOnlyWhileTheSecondOrderIsStillValid(
+        string scenario, bool keepOpen)
+    {
+        var snapshot = VisitSnapshot("ready");
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["economy.buy_supplies"]);
+        var orders = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options, "daily.closed_loop")
+            .OrderByDescending(row => row.UnitPrice).ToArray();
+        Assert.Equal(2, orders.Length);
+        orders[0].Rank = 1;
+        orders[1].Rank = 2;
+        var ids = orders.Select(row => row.CandidateId).ToArray();
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(orders, snapshot.StateHash, 1000,
+            scenario == "alternatives" ? [] : [ids[0]], scenario == "alternatives" ? ids : [ids[1]]);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        var items = queue.Items.Select(row => JsonSerializer.SerializeToNode(row)!.AsObject()).ToArray();
+        Assert.Equal(4, items.Length);
+        var receipt = JsonNode.Parse("""
+            {"option_id":"executor.buy_shop_item","status":"applied","primitive_verification_status":"verified",
+             "changed_facts":[{"path":"player.money","before":1505,"after":5},
+                              {"path":"player.inventory.(O)710.count","before":0,"after":1}]}
+            """)!.AsObject();
+        var after = JsonSerializer.SerializeToNode(snapshot)!.AsObject();
+        var shop = after["state"]!["menus"]!["shop_stock"]!["value"]!;
+        if (scenario == "other_counter") shop["shop_id"] = "different";
+        var second = shop["entries"]![1]!;
+        second["currency_balance"] = scenario == "balance_changed" ? 4 : 5;
+        if (scenario == "bag_full") second["could_inventory_accept"] = false;
+        if (scenario == "stock_gone") shop["entries"]!.AsArray().RemoveAt(1);
+        Assert.Equal(keepOpen, QueueReplanFilter.CanShareCounter(items[0], items[1], items[2], items[3], receipt, after));
+    }
+
+    private static SnapshotEnvelope VisitSnapshot(string scenario)
+    {
+        var snapshot = Snapshot("(O)710", false, true);
+        var state = JsonSerializer.SerializeToNode(snapshot.State)!.AsObject();
+        var player = state["player"]!;
+        player["inventory_capacity"] = Field(new JsonObject { ["empty_slots"] = scenario == "one_slot" ? 1 : 2 });
+        var placement = player["crab_pot_placement"]!["value"]!;
+        if (scenario != "unknown_need") placement["initial_needs_bait"] = true;
+        if (scenario == "stale_inventory") player["inventory"]!["status"] = "unavailable";
+        placement["owner_has_luremaster"] = scenario == "free_bait";
+        if (scenario == "already_held")
+            player["inventory"]!["value"]!.AsArray().Add(new JsonObject
+                { ["qualified_item_id"] = "(O)BaitDeluxe", ["category"] = -21, ["stack"] = 1 });
+        var entries = state["menus"]!["shop_stock"]!["value"]!["entries"]!.AsArray();
+        entries.Add(ShopEntry("(O)685"));
+        var cash = scenario == "cash_short" ? 1504 : 1505;
+        player["money"] = Field(cash);
+        foreach (var entry in entries.OfType<JsonObject>())
+        {
+            entry["currency_balance"] = cash;
+            entry["total_price_for_one_purchase"] = entry["price"]!.DeepClone();
+            entry["trade_item"] = null;
+            entry["is_recipe"] = false;
+            entry["action_when_purchased_may_discard_or_mutate"] = false;
+        }
+        if (scenario == "ambiguous") entries.Add(entries[1]!.DeepClone());
+        if (scenario == "trade") entries[1]!["trade_item"] = "(O)390";
+        if (scenario == "cost_changed") entries[1]!["price"] = 6;
+        snapshot.State = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
+    }
+
     private static SnapshotEnvelope Snapshot(
         string supplyQualifiedItemId,
         bool baitRequired,

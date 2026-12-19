@@ -328,6 +328,10 @@ public sealed partial class FullShipmentContributionTests
         var candidate = FindShipCandidate(availability, "24");
         Assert.NotNull(candidate);
         Assert.False(candidate.Available);
+        Assert.False(candidate.CanShip);
+        Assert.False(candidate.FullShipmentContributes);
+        Assert.Null(candidate.TileX);
+        Assert.Null(candidate.TileY);
         Assert.Contains("shipping_bin_no_transparent_interaction_stand_tile", candidate.BlockReasons);
     }
 

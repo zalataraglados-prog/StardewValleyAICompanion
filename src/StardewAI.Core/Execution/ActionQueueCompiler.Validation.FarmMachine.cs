@@ -834,7 +834,7 @@ namespace StardewAI.Core.Execution
             }
 
             if (targetDebris.HasValue &&
-                !InventoryMayAcceptDebrisItem(snapshot, targetDebris.Value))
+                !PickupInventoryCapacity.MayAcceptDebris(snapshot, targetDebris.Value))
             {
                 reasons.Add("pickup_debris_inventory_cannot_accept_item");
             }
@@ -1081,60 +1081,6 @@ namespace StardewAI.Core.Execution
                 if (chunk.ValueKind == JsonValueKind.Object &&
                     ReadInt(chunk, "tile_x") == targetX &&
                     ReadInt(chunk, "tile_y") == targetY)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool InventoryMayAcceptDebrisItem(SnapshotEnvelope snapshot, JsonElement debris)
-        {
-            var qualifiedItemId = ReadString(debris, "qualified_item_id");
-            var itemId = ReadString(debris, "item_id");
-            var normalizedQualifiedId = !string.IsNullOrWhiteSpace(qualifiedItemId)
-                ? qualifiedItemId
-                : string.IsNullOrWhiteSpace(itemId)
-                    ? string.Empty
-                    : itemId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? itemId : "(O)" + itemId;
-            if (string.IsNullOrWhiteSpace(normalizedQualifiedId))
-            {
-                return false;
-            }
-
-            var capacity = ReadStateFieldValue(snapshot, "player", "inventory_capacity");
-            if (capacity.HasValue && capacity.Value.ValueKind == JsonValueKind.Object)
-            {
-                if (ReadBool(capacity.Value, "has_empty_slot") == true ||
-                    ReadInt(capacity.Value, "empty_slots") > 0)
-                {
-                    return true;
-                }
-            }
-
-            var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
-            if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-
-            var quality = ReadInt(debris, "item_quality");
-            foreach (var item in inventory.Value.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                if (ReadBool(item, "is_empty") == true || string.IsNullOrWhiteSpace(ReadString(item, "qualified_item_id")))
-                {
-                    return true;
-                }
-
-                if (string.Equals(ReadString(item, "qualified_item_id"), normalizedQualifiedId, StringComparison.OrdinalIgnoreCase) &&
-                    ReadInt(item, "quality") == quality &&
-                    ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
                 {
                     return true;
                 }

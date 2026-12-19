@@ -5,6 +5,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Training;
 
@@ -34,6 +35,68 @@ public sealed partial class DailyPlanCompiler
             new JointCalendarBudget(currentTime), required, primary);
     }
 
+    // Several independent goals may be projected onto the same physical exit.
+    // Reserve it only after admission. The arrival is not proof of any other goal.
+    private static (string Source, int X, int Y, string Destination, int ToX, int ToY, string Kind)? ResolvedDeparture(
+        PolicyEventCandidatePrediction row)
+    {
+        if (row.Kind != "route_connector_tile" || string.IsNullOrWhiteSpace(row.LocationId) ||
+            row.TileX is not int x || row.TileY is not int y ||
+            CandidateParameter(row, "route.connector_resolved") != "true" ||
+            CandidateInt(row, "expected_arrival_tile_x") is not int toX ||
+            CandidateInt(row, "expected_arrival_tile_y") is not int toY)
+            return null;
+        var to = CandidateParameter(row, "expected_target_location");
+        var kind = CandidateParameter(row, "connector_kind");
+        return !string.IsNullOrWhiteSpace(to) && !string.IsNullOrWhiteSpace(kind)
+            ? (row.LocationId, x, y, to, toX, toY, kind) : null;
+    }
+
+    private static string? InventoryDepartureRecheck(IReadOnlyList<SmallModelPlanStep> steps)
+    {
+        if (steps.Any(IsInventoryCollection))
+            return "departure_recheck_after_collection";
+
+        // A pot consumes one bait. Donations instead expose the exact remaining stack.
+        return steps.Any(step => step.Kind switch
+        {
+            "load_crab_pot_bait" =>
+                step.Parameters.Any(p => p.Name == "expected_stack_before" && p.Value == "1"),
+            "donate_community_center_item" or "donate_museum_item" or "donate_field_office_piece" =>
+                step.Parameters.Any(p => p.Name == "expected_stack_after" && p.Value == "0"),
+            _ => false
+        }) ? "departure_recheck_after_slot_release" : null;
+    }
+
+    private static bool IsInventoryCollection(SmallModelPlanStep step) => step.Kind is
+        "catch_fish" or "collect_spawned_object" or "collect_crab_pot" or "pickup_debris" or
+        "harvest_crop" or "harvest_giant_crop" or "harvest_ginger" or "harvest_bush" or
+        "harvest_tree_product" or "harvest_fruit_tree" or "collect_machine_output" or
+        "collect_animal_product" or "collect_auto_grabber_contents" or "collect_slime_ball";
+
+    private static int? ShopDepartureTime(PolicyEventCandidatePrediction row)
+    {
+        if (row is not { TimelineStatus: "deferred", AllowedToday: true, AllowedNow: false,
+                Available: true, BlockReasons.Length: 0,
+                NextOpenTime: int opens, ClosesAt: int closes } ||
+            !CandidateOptionAvailabilityEvaluator.IsShopOpeningWait(row.GateReasons) ||
+            row.ScheduledStartTime != opens || opens < 600 || opens % 100 >= 60 || closes <= opens ||
+            row.OptionId is not ("economy.sell_items" or "economy.buy_supplies") && !CrabPotSupplyIdentity.Matches(row) ||
+            CandidateParameter(row, "shop_route.intermediate_warp_open") != "true" ||
+            CandidateParameter(row, "continuation.option_id") != row.OptionId ||
+            CandidateParameter(row, "continuation.shop_id") != row.ShopId || string.IsNullOrEmpty(row.ShopId) ||
+            ResolvedDeparture(row) is not (_, _, _, var next, _, _, "warp") ||
+            string.IsNullOrWhiteSpace(CandidateParameter(row, "continuation.target_location")) ||
+            string.Equals(next, CandidateParameter(row, "continuation.target_location"), StringComparison.OrdinalIgnoreCase) ||
+            CandidateInt(row, "estimated_minutes") is not int travel || travel <= 0 ||
+            travel > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
+            return null;
+        // Only count the measured first leg. Rebind on arrival; never assume
+        // the next map, the actual door or the counter can already be used.
+        var lead = GameClockBudgetPolicy.ClockMinutesBetween(600, opens) - travel;
+        return GameClockBudgetPolicy.AddClockMinutes(600, Math.Max(0, lead / 10 * 10));
+    }
+
     // Only the ready mailbox trip owns this action. Its first hop must already
     // be on the primary route; a closed shop is never promoted to ready.
     private static PolicyEventCandidatePrediction? SharedDepartureBeforeOpening(
@@ -42,22 +105,20 @@ public sealed partial class DailyPlanCompiler
         var shop = rows.FirstOrDefault(row => row.CandidateId == primaryId);
         if (shop is not { Kind: "route_connector_tile", TimelineStatus: "deferred", Available: true,
                 AllowedToday: true, AllowedNow: false, EnergyCost: 0, BlockReasons.Length: 0,
-                GateReasons: ["shop_entrance_not_open_yet"], NextOpenTime: int opens, ClosesAt: int closes } ||
-            !CrabPotSupplyIdentity.Matches(shop) || !availableMinutes.HasValue ||
-            !shop.TileX.HasValue || !shop.TileY.HasValue || string.IsNullOrWhiteSpace(shop.LocationId) ||
-            CandidateParameter(shop, "continuation.option_id") != shop.OptionId ||
-            CandidateInt(shop, "crab_pot_supply_route.remaining_connector_count") is not > 1 ||
-            CandidateParameter(shop, "route.connector_resolved") != "true" ||
-            CandidateParameter(shop, "connector_kind") != "warp" ||
-            CandidateParameter(shop, "continuation.target_location") != shop.ShopId ||
-            (shop.ScheduledStartTime ?? opens) != opens || closes <= opens ||
+                NextOpenTime: int opens, ClosesAt: int closes } ||
+            !availableMinutes.HasValue || (shop.ScheduledStartTime ?? opens) != opens || closes <= opens ||
+            ResolvedDeparture(shop) is not (_, _, _, var nextMap, var x, var y, "warp") ||
             calendar.BlockReason(shop, 0, rollingWait: true) is not null)
             return null;
 
-        var nextMap = CandidateParameter(shop, "expected_target_location");
-        if (string.IsNullOrWhiteSpace(nextMap) || nextMap == shop.ShopId ||
-            CandidateInt(shop, "expected_arrival_tile_x") is not int x ||
-            CandidateInt(shop, "expected_arrival_tile_y") is not int y)
+        // Older pot-supply rows prove their shared exit with a ready mail
+        // route and a typed multi-hop destination, not a shop approach flag.
+        var legacySupply = CrabPotSupplyIdentity.Matches(shop) &&
+            shop.GateReasons is ["shop_entrance_not_open_yet"] &&
+            CandidateParameter(shop, "continuation.option_id") == shop.OptionId &&
+            CandidateInt(shop, "crab_pot_supply_route.remaining_connector_count") > 1 &&
+            CandidateParameter(shop, "continuation.target_location") == shop.ShopId && nextMap != shop.ShopId;
+        if (!legacySupply && ShopDepartureTime(shop) is null)
             return null;
 
         var gap = TicksToMinutes(calendar.RemainingWaitTicks(shop));

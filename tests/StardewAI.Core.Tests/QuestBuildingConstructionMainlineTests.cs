@@ -104,7 +104,8 @@ public sealed class QuestBuildingConstructionMainlineTests
             "machine_recipe_material_reserved_for_other_goal:player:123#0",
             candidate.BlockReasons);
         Assert.Equal("blocked", Parameter(candidate, "material_reservation_guard_status"));
-        Assert.Contains("reserved-wood", Parameter(candidate, "material_reservation_ids_json"));
+        // A competitor blocks consumption but cannot authorize its settlement.
+        Assert.Equal("[]", Parameter(candidate, "material_reservation_ids_json"));
     }
 
     private static SnapshotEnvelope Snapshot(string actionStatus, int daysLeft)

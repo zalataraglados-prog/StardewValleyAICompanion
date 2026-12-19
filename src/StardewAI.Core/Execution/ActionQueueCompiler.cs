@@ -136,17 +136,7 @@ namespace StardewAI.Core.Execution
                     playerLocationBeforeStep,
                     playerTileXBeforeStep,
                     playerTileYBeforeStep));
-                if (string.Equals(
-                        step.Kind,
-                        "move_to_tile",
-                        StringComparison.Ordinal) &&
-                    step.TargetTileX.HasValue &&
-                    step.TargetTileY.HasValue &&
-                    (string.IsNullOrWhiteSpace(step.TargetLocation) ||
-                     string.Equals(
-                         step.TargetLocation,
-                         playerLocationBeforeStep,
-                         StringComparison.OrdinalIgnoreCase)))
+                if (PlanTileProjection.MovesOnMap(step, playerLocationBeforeStep))
                 {
                     playerTileXBeforeStep = step.TargetTileX;
                     playerTileYBeforeStep = step.TargetTileY;

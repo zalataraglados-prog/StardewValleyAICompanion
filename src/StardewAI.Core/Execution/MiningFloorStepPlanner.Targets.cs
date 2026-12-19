@@ -104,7 +104,8 @@ namespace StardewAI.Core.Execution
             string[] targetIds,
             int? restoreSlot,
             JsonElement? playerInventory,
-            int? maximumDistance = null)
+            int? maximumDistance = null,
+            Func<JsonElement, bool>? canPickUp = null)
         {
             var targets = new HashSet<string>(targetIds, StringComparer.OrdinalIgnoreCase);
             MiningFloorStepPlan? best = null;
@@ -114,6 +115,7 @@ namespace StardewAI.Core.Execution
                 if (string.IsNullOrWhiteSpace(qualifiedItemId) ||
                     row.TryGetProperty("is_collectible_item_debris", out var collectible) && collectible.ValueKind == JsonValueKind.False ||
                     targets.Count > 0 && !targets.Contains(qualifiedItemId) ||
+                    canPickUp is not null && !canPickUp(row) ||
                     !row.TryGetProperty("chunks", out var chunks) || chunks.ValueKind != JsonValueKind.Array)
                 {
                     continue;

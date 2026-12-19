@@ -2,6 +2,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Tests;
@@ -145,7 +146,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(1, candidate.TileX);
         Assert.Equal(2, candidate.TileY);
         Assert.Equal("current_location.crops[1,2].needs_watering=false", candidate.ExpectedEffect);
-        Assert.Equal(60, candidate.EstimatedTicks);
+        Assert.Equal(CropMaintenanceBudgetPolicy.WateringTicks(1), candidate.EstimatedTicks);
         Assert.Equal(2, candidate.EnergyCost);
     }
 
@@ -846,6 +847,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     {
         var snapshot = Snapshot("""
         {
+          "locations": {
+            "collision_grid": {"value":{"location_id":"Farm","width":80,"height":65,"notable_tiles":[]},"status":"available"}
+          },
           "player": {
             "location_id": {"value":"Farm","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "tile_x": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
@@ -890,6 +894,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     {
         var snapshot = Snapshot("""
         {
+          "locations": {
+            "collision_grid": {"value":{"location_id":"Farm","width":80,"height":65,"notable_tiles":[]},"status":"available"}
+          },
           "player": {
             "location_id": {"value":"Farm","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "tile_x": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},

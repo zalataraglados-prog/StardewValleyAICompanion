@@ -65,6 +65,33 @@ public static partial class QueueReplanFilter
             .ToArray();
     }
 
+    public static JsonObject[] FilterContinuation(
+        JsonObject[] queueItems, ISet<string> attemptedSemanticKeys, ISet<string> failedSemanticKeys)
+    {
+        var remaining = new List<JsonObject>(queueItems.Length);
+        var blocked = new HashSet<(int, string)>();
+        foreach (var item in queueItems)
+        {
+            var candidate = (ReadAcceptedCandidateIndex(item),
+                EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(item));
+            if (blocked.Contains(candidate))
+                continue;
+
+            var key = SemanticQueueItemKey(item);
+            if (!attemptedSemanticKeys.Contains(key))
+            {
+                remaining.Add(item);
+                continue;
+            }
+
+            // A fresh plan that still requires a failed step cannot skip ahead to
+            // its dependents. A verified open question uses CanContinuePlannedShopResponse.
+            if (failedSemanticKeys.Contains(key) || ReadString(item, "option_id") == "executor.interact")
+                blocked.Add(candidate);
+        }
+        return remaining.ToArray();
+    }
+
     public static int ReadAcceptedCandidateIndex(JsonObject? queueItem)
     {
         if (queueItem?["selected_queue_index"] is JsonValue explicitIndex &&

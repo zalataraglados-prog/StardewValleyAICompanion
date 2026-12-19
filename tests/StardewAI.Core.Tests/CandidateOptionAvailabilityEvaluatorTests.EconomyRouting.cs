@@ -275,6 +275,71 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     }
 
     [Fact]
+    public void GuildNoticeBlocksTheTripBeforeLeavingForAnOtherwiseOpenCounter()
+    {
+        var snapshot = BuyPreviewSnapshot("""
+            {"item_id":"0","qualified_item_id":"(W)0","display_name":"Rusty Sword",
+             "price":50,"stock":1,"currency_balance":500,
+             "executor_purchase_preview_enabled":true,"executor_block_reasons":[]}
+            """, currentTime: 1410, shopId: "AdventureShop");
+        var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+        var edges = locations["route_graph"]!["value"]!["edges"]!.AsArray();
+        locations["route_connectors"]!["value"]!["connectors"]![0]!["target_location"] = "Mountain";
+        edges[0]!["target_location"] = "Mountain";
+        edges[1]!["from_location"] = "AdventureGuild";
+        edges.Add(JsonNode.Parse("""
+            {"kind":"locked_door_warp","from_location":"Mountain","from_x":76,"from_y":8,
+             "target_location":"AdventureGuild","target_x":6,"target_y":19,"resolved":true,
+             "gate":{"allowed_now":false,"allowed_on_capture_date":false,"time_allowed":true,
+                     "adventure_guild_notice":true,"effective_open_time":1400,"close_time":2600}}
+            """));
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var blocked = Assert.Single(evaluator.Evaluate(snapshot, ["economy.buy_supplies"]).Options[0].EventCandidates);
+        Assert.False(blocked.AllowedToday);
+        Assert.Null(blocked.NextOpenTime);
+        Assert.Contains("adventure_guild_notice", blocked.BlockReasons);
+
+        var gate = edges[2]!["gate"]!;
+        gate["adventure_guild_notice"] = false;
+        gate["allowed_now"] = true;
+        gate["allowed_on_capture_date"] = true;
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var open = Assert.Single(evaluator.Evaluate(snapshot, ["economy.buy_supplies"]).Options[0].EventCandidates);
+        Assert.True(open.AllowedNow);
+        Assert.Equal("route_connector_tile", open.Kind);
+    }
+
+    [Theory]
+    [InlineData(600, true)]
+    [InlineData(1410, true)]
+    [InlineData(600, false)]
+    [InlineData(1410, false)]
+    public void GuildNoticeIsNotAnOpeningTimeOrATownKeyOverride(int time, bool notice)
+    {
+        var snapshot = RouteConnectorSnapshot(routeTrainingBlocked: false, targetLocation: "AdventureGuild", currentTime: time);
+        var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+        locations["route_connectors"]!["value"]!["connectors"]![0]!["kind"] = "locked_door_warp";
+        locations["route_action_branch_coverage"]!["value"]!["rows"]![0]!["branch"] = "LockedDoorWarp";
+        locations["route_gate_context"]!["value"]!["action_gates"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new
+            {
+                kind = "locked_door_warp", tile_x = 12, tile_y = 10, target_location = "AdventureGuild",
+                allowed_now = !notice && time >= 1400, time_unrestricted_on_capture_date = notice,
+                adventure_guild_notice = notice, allowed_on_capture_date = !notice, effective_open_time = 1400, close_time = 2600
+            }
+        });
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var row = Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["exploration.visit_location"]).Options[0].EventCandidates);
+        Assert.Equal(!notice, row.AllowedToday);
+        Assert.Equal(!notice && time >= 1400, row.AllowedNow);
+        Assert.Equal(!notice && time < 1400 ? 1400 : (int?)null, row.NextOpenTime);
+        Assert.Equal(notice, row.GateReasons.Contains("route_gate_adventure_guild_notice"));
+    }
+
+    [Fact]
     public void BuySuppliesExcludesFishShopGoneFishingDoorForTheWholeCaptureDate()
     {
         var option = new CandidateOptionAvailabilityEvaluator()
@@ -446,11 +511,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             }));
     }
 
-    [Fact]
-    public void BuySuppliesDefersDialogueShopToExactFutureOwnerServiceWindow()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BuySuppliesDefersDialogueShopToExactFutureOwnerServiceWindow(bool viaFarm)
     {
-        var option = new CandidateOptionAvailabilityEvaluator()
-            .Evaluate(BuyPreviewSnapshot("""
+        var snapshot = BuyPreviewSnapshot("""
               {
                 "item_id":"178",
                 "qualified_item_id":"(O)178",
@@ -490,9 +556,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
                     "route_count":0,
                     "adjacent_route_pixel_distance":0
                   }
-                """)), new[] { "economy.buy_supplies" })
-            .Options[0];
-
+                """));
+        if (viaFarm)
+        {
+            var locations = JsonNode.Parse(snapshot.State["locations"].GetRawText())!.AsObject();
+            locations["route_graph"]!["value"]!["edges"]![0]!["target_location"] = "Farm";
+            locations["route_connectors"]!["value"]!["connectors"]![0]!["target_location"] = "Farm";
+            snapshot.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        }
+        var option = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "economy.buy_supplies" }).Options[0];
         var candidate = Assert.Single(option.EventCandidates);
         Assert.True(candidate.Available);
         Assert.False(candidate.AllowedNow);
@@ -500,6 +572,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(900, candidate.NextOpenTime);
         Assert.Equal(900, candidate.EffectiveOpenTime);
         Assert.Equal(1600, candidate.ClosesAt);
+        Assert.Contains("shop_entrance_not_open_yet", candidate.GateReasons);
+        Assert.Equal(viaFarm, candidate.Parameters.Any(p => p.Name == "shop_route.intermediate_warp_open" && p.Value == "true"));
         Assert.Contains(
             "shop_owner_service_window_not_open_yet",
             candidate.GateReasons);
@@ -1527,6 +1601,55 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(30, candidate.EstimatedTicks);
     }
 
+    [Theory]
+    [InlineData("Carpenter", 11, 9)]
+    [InlineData("Carpenter", 10, 10)]
+    [InlineData("AnimalShop", 12, 10)]
+    [InlineData("Blacksmith", 11, 9)]
+    public void DialogueCounterRequiresCustomerSideEvenWhenOtherSideIsCloser(
+        string branch, int playerX, int playerY)
+    {
+        var snapshot = InteractEndpointSnapshot(false, branch, false, branch,
+            parsed: "\"parsed\":{\"kind\":\"dialogue_shop\",\"shop_id\":\"" + branch + "\"}",
+            playerX: playerX, playerY: playerY);
+        var candidate = CounterInteraction(snapshot);
+        Assert.True(candidate.Available);
+        Assert.Equal("move_to_adjacent=11,11;preview_interact=" + branch, candidate.ExpectedEffect);
+    }
+
+    [Fact]
+    public void CounterWithOnlyWrongSidesReachableHasNoCandidateStand()
+    {
+        var snapshot = InteractEndpointSnapshot(false, "Carpenter", false, "Carpenter",
+            parsed: "\"parsed\":{\"kind\":\"dialogue_shop\",\"shop_id\":\"Carpenter\"}",
+            notableTiles: """[{"tile_x":11,"tile_y":11,"collision_blocked":true,"native_collision_blocked":true}]""");
+        var candidate = CounterInteraction(snapshot);
+        Assert.False(candidate.Available);
+        Assert.Contains("interact_no_adjacent_route_stand_tile", candidate.BlockReasons);
+    }
+
+    [Theory]
+    [InlineData("down", 11, 9, "10,10")]
+    [InlineData("up", 11, 11, "10,10")]
+    [InlineData("right", 10, 10, "11,9")]
+    [InlineData("left", 12, 10, "11,9")]
+    [InlineData("down", 10, 10, "10,10")]
+    [InlineData("", 11, 9, "11,9")]
+    public void OpenShopUsesNativeDirectionalHalfPlane(string direction, int x, int y, string expected)
+    {
+        var snapshot = InteractEndpointSnapshot(false, "OpenShop", false, "OpenShop SeedShop " + direction,
+            parsed: "\"parsed\":{\"kind\":\"open_shop\",\"shop_id\":\"SeedShop\",\"required_direction\":\"" + direction + "\"}",
+            playerX: x, playerY: y,
+            notableTiles: """[{"tile_x":11,"tile_y":10,"collision_blocked":true,"native_collision_blocked":true}]""");
+        Assert.Equal("move_to_adjacent=" + expected + ";preview_interact=OpenShop",
+            CounterInteraction(snapshot).ExpectedEffect);
+    }
+
+    private static EventCandidate CounterInteraction(SnapshotEnvelope snapshot) =>
+        Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "executor.interact" }, includeExecutorCalibrationOptions: true)
+            .Options[0].EventCandidates);
+
     [Fact]
     public void LegacyBuyEndpointRoutesFromAboveToANativeLegalStand()
     {
@@ -1587,7 +1710,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         var candidate = Assert.Single(option.EventCandidates);
         Assert.True(candidate.Available);
         Assert.Equal("interact:Town:11,10:AnimalShop:AnimalShop", candidate.CandidateId);
-        Assert.Equal("move_to_adjacent=10,10;preview_interact=AnimalShop", candidate.ExpectedEffect);
+        Assert.Equal("move_to_adjacent=11,11;preview_interact=AnimalShop", candidate.ExpectedEffect);
         Assert.DoesNotContain("interact_expected_action_type_mismatch", candidate.BlockReasons);
         Assert.DoesNotContain("interact_shop_owner_npc_not_at_service_counter", candidate.BlockReasons);
     }
