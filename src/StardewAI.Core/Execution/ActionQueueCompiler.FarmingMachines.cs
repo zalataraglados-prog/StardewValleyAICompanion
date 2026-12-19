@@ -44,7 +44,7 @@ namespace StardewAI.Core.Execution
             return null;
         }
 
-        private static bool PlantingContextAllows(SnapshotEnvelope snapshot, int targetX, int targetY, string seedId)
+        private static bool PlantingContextAllows(SnapshotEnvelope snapshot, int targetX, int targetY, string seedId, int? slot)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -69,12 +69,18 @@ namespace StardewAI.Core.Execution
 
                 foreach (var result in seedResults.EnumerateArray())
                 {
-                    if (result.ValueKind == JsonValueKind.Object &&
-                        string.Equals(ReadString(result, "seed_id"), seedId, StringComparison.OrdinalIgnoreCase) &&
-                        ReadBool(result, "hard_rule_allows_planting") == true)
+                    if (result.ValueKind != JsonValueKind.Object || ReadBool(result, "hard_rule_allows_planting") != true)
+                        continue;
+                    var resultSlot = NullableReadInt(result, "slot_index");
+                    if (resultSlot.HasValue && slot.HasValue && resultSlot != slot) continue;
+                    if (!resultSlot.HasValue && !MixedSeedOutcomes.IsMixed(seedId))
                     {
-                        return true;
+                        if (ReadString(result, "seed_id") == seedId) return true;
+                        continue;
                     }
+                    var packet = Infrastructure.PlantingPacket.Read(snapshot, result);
+                    if (packet.Id == seedId && packet.Stack > 0 && (!packet.Mixed || packet.Mature))
+                        return true;
                 }
             }
 

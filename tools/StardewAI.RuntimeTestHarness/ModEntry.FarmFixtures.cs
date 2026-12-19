@@ -155,7 +155,7 @@ public sealed partial class ModEntry : Mod
         var verified = farm.terrainFeatures.TryGetValue(tile, out var feature) &&
             feature is HoeDirt dirt &&
             dirt.crop is null &&
-            FindSeedInventoryIndex(seedId, farm) >= 0 &&
+            FindSeedInventoryIndex(seedId) >= 0 &&
             farm.CanPlantSeedsHere(seedId, request.TargetTileX.Value, request.TargetTileY.Value, false, out _) &&
             Game1.cropData.TryGetValue(seedId, out var cropData) &&
             cropData.Seasons.Contains(farm.GetSeason());
@@ -222,26 +222,29 @@ public sealed partial class ModEntry : Mod
         }
 
         var isGardenPot = location.objects.TryGetValue(tile, out var tileObject) && tileObject is IndoorPot;
-        if (!Game1.cropData.TryGetValue(seedId, out var cropData) ||
-            (!location.SeedsIgnoreSeasonsHere() && !(isGardenPot && !location.IsOutdoors) && !cropData.Seasons.Contains(location.GetSeason())))
+        var outcomes = MixedSeedOutcomes.Possible(seedId, location.GetSeason().ToString(), location is IslandLocation);
+        var indoorPot = isGardenPot && !location.IsOutdoors;
+        if (outcomes.Length == 0 || outcomes.Any(id => !Game1.cropData.TryGetValue(id, out var cropData) ||
+            cropData.Seasons.Count == 0 || (!location.SeedsIgnoreSeasonsHere() && !indoorPot && !cropData.Seasons.Contains(location.GetSeason()))))
         {
             return BlockedWithPrimitive(request, "plant_seed", PlantSeedRequestedEffect(request, seedId), PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId), "plant_seed_crop_catalog_or_season_blocked");
         }
 
-        if (!(isGardenPot && !location.IsOutdoors) &&
-            !location.CanPlantSeedsHere(seedId, request.TargetTileX.Value, request.TargetTileY.Value, isGardenPot, out _))
+        if (!indoorPot && outcomes.Any(id =>
+            !location.CanPlantSeedsHere(id, request.TargetTileX.Value, request.TargetTileY.Value, isGardenPot, out _)))
         {
             return BlockedWithPrimitive(request, "plant_seed", PlantSeedRequestedEffect(request, seedId), PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId), "plant_seed_location_rule_blocked");
         }
 
         var ownedSeed = CropSeedPlantingInventoryContract.IsPresent(request);
-        var seedIndex = ownedSeed ? request.InventorySlotIndex.GetValueOrDefault(-1) : FindSeedInventoryIndex(seedId, location);
+        var seedIndex = request.InventorySlotIndex ?? (ownedSeed ? -1 : FindSeedInventoryIndex(seedId));
         if (ownedSeed && (seedIndex < 0 || seedIndex >= Game1.player.Items.Count || Game1.player.Items[seedIndex] is not { } selectedSeed ||
             !CropSeedPlantingInventoryContract.MatchesNativeSlot(request, seedIndex,
-                selectedSeed.QualifiedItemId, selectedSeed.ItemId, Crop.ResolveSeedId(selectedSeed.ItemId, location), selectedSeed.Quality, selectedSeed.Stack)))
+                selectedSeed.QualifiedItemId, selectedSeed.ItemId, selectedSeed.ItemId, selectedSeed.Quality, selectedSeed.Stack)))
             return BlockedWithPrimitive(request, "plant_seed", PlantSeedRequestedEffect(request, seedId),
                 PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId), "plant_seed_owned_inventory_drifted");
-        if (seedIndex < 0)
+        if (seedIndex < 0 || seedIndex >= Game1.player.Items.Count ||
+            !MatchesSeedPacket(Game1.player.Items[seedIndex], seedId))
         {
             return BlockedWithPrimitive(request, "plant_seed", PlantSeedRequestedEffect(request, seedId), PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId), "plant_seed_inventory_seed_missing");
         }
@@ -273,7 +276,7 @@ public sealed partial class ModEntry : Mod
                     : new[] { "target_tile_crop_created", "seed_stack_decreased" }
                 : new[] { "plant_seed_post_state_mismatch" },
             RequestedEffect = PlantSeedRequestedEffect(request, seedId),
-            ObservedEffect = PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId, ownedSeed ? seedIndex : null),
+            ObservedEffect = PlantSeedObservedEffect(request.TargetTileX.Value, request.TargetTileY.Value, seedId, request.InventorySlotIndex),
             BlockReasons = verified ? Array.Empty<string>() : new[] { "plant_seed_post_state_mismatch" },
             ChangedFacts = verified
                 ? new[]
@@ -408,30 +411,20 @@ public sealed partial class ModEntry : Mod
         return raw.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? raw[3..] : raw;
     }
 
-    private static int FindSeedInventoryIndex(string seedId, GameLocation location)
+    private static bool MatchesSeedPacket(Item? item, string seedId) =>
+        item is { Stack: > 0 } && item.ItemId == seedId && item.QualifiedItemId == "(O)" + seedId;
+
+    private static int FindSeedInventoryIndex(string seedId)
     {
         for (var index = 0; index < Game1.player.Items.Count; index++)
-        {
-            var item = Game1.player.Items[index];
-            if (item is null)
-            {
-                continue;
-            }
-
-            if (string.Equals(Crop.ResolveSeedId(item.ItemId, location), seedId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(item.ItemId, seedId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(item.QualifiedItemId, "(O)" + seedId, StringComparison.OrdinalIgnoreCase))
-            {
+            if (MatchesSeedPacket(Game1.player.Items[index], seedId))
                 return index;
-            }
-        }
-
         return -1;
     }
 
     private static void EnsureSeedInInventory(string seedId)
     {
-        if (FindSeedInventoryIndex(seedId, Game1.getFarm()) >= 0)
+        if (FindSeedInventoryIndex(seedId) >= 0)
         {
             return;
         }
@@ -465,7 +458,7 @@ public sealed partial class ModEntry : Mod
         var location = Game1.currentLocation;
         var tile = new Vector2(x, y);
         var hasCrop = location.GetHoeDirtAtTile(tile)?.crop is not null;
-        var seedIndex = inventorySlotIndex ?? FindSeedInventoryIndex(seedId, location);
+        var seedIndex = inventorySlotIndex ?? FindSeedInventoryIndex(seedId);
         var stack = seedIndex >= 0 ? Game1.player.Items[seedIndex]?.Stack ?? 0 : 0;
         return "has_crop=" + hasCrop.ToString().ToLowerInvariant() + ";seed_id=" + seedId + ";seed_stack=" + stack +
             (inventorySlotIndex.HasValue ? ";seed_inventory_slot=" + seedIndex : string.Empty);

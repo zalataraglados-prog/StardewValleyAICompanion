@@ -198,6 +198,8 @@ static partial class Program
         var expectedNextDayMarniePetAdoptionMail = ReadNullableBoolQueueParameter(item, "expected_next_day_marnie_pet_adoption_mail");
         var delayedSettlement = ReadQueueParameterString(item, "delayed_settlement");
         var inventorySlotIndex = ReadQueueParameterInt(item, "inventory_slot_index");
+        if (optionId == "executor.plant_seed")
+            inventorySlotIndex ??= ReadQueueParameterInt(item, "slot_index");
         var donationTileX = ReadQueueParameterInt(item, "donation_tile_x");
         var donationTileY = ReadQueueParameterInt(item, "donation_tile_y");
         var expectedStackBefore = ReadQueueParameterInt(item, "expected_stack_before");

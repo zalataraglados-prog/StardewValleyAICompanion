@@ -1,3 +1,5 @@
+using StardewAI.Contracts.Training;
+using StardewValley.Locations;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Objects;
@@ -13,7 +15,7 @@ public sealed partial class CurrentLocationReadAdapter
     {
         var seedCandidates = Game1.player?.Items
             .Select((item, index) =>
-                ReadSeedCandidate(item, index, location))
+                ReadSeedCandidate(item, index))
             .Where(item => item is not null)
             .Cast<object>()
             .ToArray() ?? Array.Empty<object>();
@@ -63,17 +65,15 @@ public sealed partial class CurrentLocationReadAdapter
 
     private static object? ReadSeedCandidate(
         Item? item,
-        int index,
-        GameLocation location)
+        int index)
     {
         if (item is null)
         {
             return null;
         }
 
-        var seedId = Crop.ResolveSeedId(
-            item.ItemId,
-            location);
+        // Resolving mixed packets advances Game1.random. Reading a snapshot must not roll a crop.
+        var seedId = item.ItemId;
         var cropCatalogMatch =
             Game1.cropData.TryGetValue(
                 seedId,
@@ -242,56 +242,45 @@ public sealed partial class CurrentLocationReadAdapter
                 .GetProperty("slot_index")
                 ?.GetValue(seedCandidate);
         var season = location.GetSeason();
-        var cropDataFound =
-            Game1.cropData.TryGetValue(
-                seedId,
-                out var cropData);
-        var seasonAllowed =
-            indoorPotBypass ||
-            location.SeedsIgnoreSeasonsHere() ||
-            (cropData?.Seasons?.Contains(season) ??
-                false);
-        string? deniedMessage = null;
-        var canPlantSeedsHere =
-            indoorPotBypass ||
-            location.CanPlantSeedsHere(
-                seedId,
-                (int)tile.X,
-                (int)tile.Y,
-                isGardenPot,
-                out deniedMessage);
-        var baseGrowDays = cropData?.DaysInPhase?
-            .Where(day => day < 99999)
-            .Sum();
-        var isPaddyCrop =
-            cropData is not null &&
-            ReadBool(cropData, "IsPaddyCrop") == true;
-        var paddyEligible =
-            isPaddyCrop &&
-            PaddyWaterEligible(
-                location,
-                tile,
-                isGardenPot);
+        var possible = MixedSeedOutcomes.Possible(seedId, season.ToString(), location is IslandLocation);
+        var seasonBypass = indoorPotBypass || location.SeedsIgnoreSeasonsHere();
+        var cropDataFound = possible.Length > 0;
+        var seasonAllowed = true;
+        var canPlantSeedsHere = true;
+        var denied = false;
+        var isPaddyCrop = false;
+        var paddyEligible = false;
+        int? baseGrowDays = null;
+        int? adjustedGrowDays = null;
         var speedBoostWithoutPaddy =
             dirt.GetFertilizerSpeedBoost() +
             (Game1.player?.professions.Contains(
                 Farmer.agriculturist) == true
                 ? 0.1f
                 : 0f);
-        var speedBoostWithPaddy =
-            speedBoostWithoutPaddy +
-            (paddyEligible ? 0.25f : 0f);
-        int? adjustedGrowDays =
-            cropData is null
-                ? null
-                : AdjustedGrowDays(
-                    cropData.DaysInPhase,
-                    speedBoostWithPaddy);
-        var daysRemainingInSeason =
-            Math.Max(0, 28 - Game1.dayOfMonth);
-        var seasonBypass =
-            indoorPotBypass ||
-            location.SeedsIgnoreSeasonsHere();
+        foreach (var id in possible)
+        {
+            if (!Game1.cropData.TryGetValue(id, out var cropData))
+            {
+                cropDataFound = false;
+                continue;
+            }
+            seasonAllowed &= cropData.Seasons.Count > 0 && (seasonBypass || cropData.Seasons.Contains(season));
+            if (!indoorPotBypass && !location.CanPlantSeedsHere(id, (int)tile.X, (int)tile.Y, isGardenPot, out var message))
+            {
+                canPlantSeedsHere = false;
+                denied |= !string.IsNullOrWhiteSpace(message);
+            }
+            var paddy = ReadBool(cropData, "IsPaddyCrop") == true;
+            isPaddyCrop |= paddy;
+            if (paddy) paddyEligible = PaddyWaterEligible(location, tile, isGardenPot);
+            var boost = speedBoostWithoutPaddy + (paddy && paddyEligible ? 0.25f : 0f);
+            baseGrowDays = Math.Max(baseGrowDays ?? 0, cropData.DaysInPhase.Where(day => day < 99999).Sum());
+            adjustedGrowDays = Math.Max(adjustedGrowDays ?? 0, AdjustedGrowDays(cropData.DaysInPhase, boost));
+        }
+        var speedBoostWithPaddy = speedBoostWithoutPaddy + (paddyEligible ? 0.25f : 0f);
+        var daysRemainingInSeason = Math.Max(0, 28 - Game1.dayOfMonth);
+        var mixed = MixedSeedOutcomes.IsMixed(seedId);
 
         return new
         {
@@ -300,9 +289,7 @@ public sealed partial class CurrentLocationReadAdapter
             crop_catalog_match = cropDataFound,
             can_plant_seeds_here =
                 canPlantSeedsHere,
-            denied_message_present =
-                !string.IsNullOrWhiteSpace(
-                    deniedMessage),
+            denied_message_present = denied,
             season_allowed = seasonAllowed,
             current_day_of_month =
                 Game1.dayOfMonth,
@@ -314,9 +301,8 @@ public sealed partial class CurrentLocationReadAdapter
                 speedBoostWithoutPaddy,
             speed_boost_with_paddy =
                 speedBoostWithPaddy,
-            base_grow_days = baseGrowDays,
-            adjusted_grow_days_with_paddy_if_eligible =
-                adjustedGrowDays,
+            base_grow_days = mixed ? null : baseGrowDays,
+            adjusted_grow_days_with_paddy_if_eligible = mixed ? null : adjustedGrowDays,
             can_mature_before_season_end_with_paddy_if_eligible =
                 seasonBypass ||
                 (adjustedGrowDays.HasValue &&

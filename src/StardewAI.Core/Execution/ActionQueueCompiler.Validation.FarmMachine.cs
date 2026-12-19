@@ -598,6 +598,11 @@ namespace StardewAI.Core.Execution
                 reasons.Add("plant_seed_seed_id_required");
             }
 
+            var inventorySlot = ReadIntParameter(action, "inventory_slot_index");
+            var legacySlot = ReadIntParameter(action, "slot_index");
+            if (inventorySlot.HasValue && legacySlot.HasValue && inventorySlot != legacySlot)
+                reasons.Add("plant_seed_inventory_slot_mismatch");
+
             if (ActionSeesActiveMenuOpen(action, snapshot))
             {
                 reasons.Add("plant_seed_menu_must_be_clear");
@@ -606,7 +611,8 @@ namespace StardewAI.Core.Execution
             if (targetX.HasValue &&
                 targetY.HasValue &&
                 !string.IsNullOrWhiteSpace(seedId) &&
-                !PlantingContextAllows(snapshot, targetX.Value, targetY.Value, seedId))
+                !PlantingContextAllows(snapshot, targetX.Value, targetY.Value, seedId,
+                    inventorySlot ?? legacySlot))
             {
                 reasons.Add("plant_seed_not_allowed_by_transparent_context");
             }

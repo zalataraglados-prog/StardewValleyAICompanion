@@ -152,14 +152,13 @@ namespace StardewAI.Core.OptionRegistry
                 locationId = ReadString(context.Value, "location_id");
             }
 
-            var seedStacks = SeedInventoryStacks(snapshot);
             var cropCatalog = CropCatalogBySeed(snapshot);
             var seedCosts = SeedUnitCosts(snapshot);
             return tiles.EnumerateArray()
                 .Where(tile => tile.ValueKind == JsonValueKind.Object && HasNumber(tile, "tile_x") && HasNumber(tile, "tile_y"))
-                .SelectMany(tile => PlantSeedCandidatesForTile(snapshot, tile, string.IsNullOrWhiteSpace(locationId) ? "current_location" : locationId, seedStacks, cropCatalog, seedCosts))
+                .SelectMany(tile => PlantSeedCandidatesForTile(snapshot, tile, string.IsNullOrWhiteSpace(locationId) ? "current_location" : locationId, cropCatalog, seedCosts))
                 .GroupBy(candidate => candidate.CandidateId, StringComparer.Ordinal)
-                .Select(group => group.First())
+                .Select(group => group.FirstOrDefault(candidate => candidate.Available) ?? group.First())
                 .OrderBy(candidate => candidate.TileY)
                 .ThenBy(candidate => candidate.TileX)
                 .ThenBy(candidate => candidate.ItemId, StringComparer.Ordinal)
@@ -171,7 +170,6 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             JsonElement tile,
             string locationId,
-            IReadOnlyDictionary<string, int> seedStacks,
             IReadOnlyDictionary<string, CropCatalogEntry> cropCatalog,
             IReadOnlyDictionary<string, int> seedCosts)
         {
@@ -186,7 +184,8 @@ namespace StardewAI.Core.OptionRegistry
             var hasCrop = ReadBool(tile, "has_crop") == true;
             foreach (var result in seedResults.EnumerateArray().Where(result => result.ValueKind == JsonValueKind.Object))
             {
-                var seedId = ReadString(result, "seed_id");
+                var packet = PlantingPacket.Read(snapshot, result);
+                var seedId = packet.Id;
                 if (string.IsNullOrWhiteSpace(seedId))
                 {
                     continue;
@@ -203,13 +202,13 @@ namespace StardewAI.Core.OptionRegistry
                     blockReasons.Add("plant_seed_not_allowed_by_transparent_context");
                 }
 
-                var seedStack = seedStacks.TryGetValue(seedId, out var stack) ? stack : 0;
+                var seedStack = packet.Stack;
                 if (seedStack <= 0)
                 {
                     blockReasons.Add("plant_seed_inventory_seed_missing");
                 }
 
-                if (ReadBool(result, "can_mature_before_season_end_with_paddy_if_eligible") == false)
+                if (seedStack > 0 && !packet.Mature)
                 {
                     blockReasons.Add("seed_would_not_mature_before_season_end");
                 }
@@ -226,9 +225,10 @@ namespace StardewAI.Core.OptionRegistry
                 }));
 
                 var qualifiedItemId = "(O)" + seedId;
-                var adjustedGrowDays = NullableReadInt(result, "adjusted_grow_days_with_paddy_if_eligible");
+                var adjustedGrowDays = packet.Mixed ? null : NullableReadInt(result, "adjusted_grow_days_with_paddy_if_eligible");
                 var daysRemaining = NullableReadInt(result, "days_remaining_in_season");
-                cropCatalog.TryGetValue(seedId, out var crop);
+                CropCatalogEntry crop = default;
+                if (!packet.Mixed) cropCatalog.TryGetValue(seedId, out crop);
                 var expectedFirstHarvestValue = crop.HarvestUnitSalePrice > 0
                     ? crop.HarvestUnitSalePrice.Value * Math.Max(1, crop.HarvestMinStack ?? 1)
                     : (int?)null;
@@ -304,7 +304,11 @@ namespace StardewAI.Core.OptionRegistry
                     EstimatedTicks = CropMaintenanceBudgetPolicy.PlantTicksPerTile,
                     EnergyCost = 0,
                     AvailabilityClass = "transparent_planting_context",
-                    Parameters = new[]
+                    Parameters = packet.Mixed ? new[]
+                    {
+                        Parameter("seed_id", seedId),
+                        Parameter("inventory_slot_index", ReadInt(result, "slot_index", -1).ToString())
+                    } : new[]
                     {
                         Parameter("seed_id", seedId),
                         Parameter("harvest_source_seed_id", seedId),
@@ -320,24 +324,6 @@ namespace StardewAI.Core.OptionRegistry
                     BlockReasons = blockReasons.Distinct(StringComparer.Ordinal).ToArray()
                 };
             }
-        }
-
-        private static IReadOnlyDictionary<string, int> SeedInventoryStacks(SnapshotEnvelope snapshot)
-        {
-            var seedInventory = ReadStateFieldValue(snapshot, "player", "seed_inventory");
-            if (!seedInventory.HasValue || seedInventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return new Dictionary<string, int>(StringComparer.Ordinal);
-            }
-
-            return seedInventory.Value.EnumerateArray()
-                .Where(item => item.ValueKind == JsonValueKind.Object)
-                .GroupBy(item => ReadString(item, "item_id"), StringComparer.Ordinal)
-                .Where(group => !string.IsNullOrWhiteSpace(group.Key))
-                .ToDictionary(
-                    group => group.Key,
-                    group => group.Sum(item => Math.Max(0, ReadInt(item, "stack"))),
-                    StringComparer.Ordinal);
         }
 
         private static IReadOnlyDictionary<string, int> InventoryStacksByQualifiedId(SnapshotEnvelope snapshot)

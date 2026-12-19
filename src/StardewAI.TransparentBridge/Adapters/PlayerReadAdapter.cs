@@ -20,9 +20,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
         var inventory = player?.Items
             .Select((item, index) =>
             {
-                var protectionReasons = SellProtectionReasons(
-                    item,
-                    player.currentLocation);
+                var protectionReasons = SellProtectionReasons(item);
                 return new
                 {
                     slot_index = index,
@@ -59,7 +57,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
             })
             .ToArray();
         var seedInventory = player?.Items
-            .Select((item, index) => ReadSeedInventoryItem(item, index, player.currentLocation))
+            .Select((item, index) => ReadSeedInventoryItem(item, index))
             .Where(item => item is not null)
             .ToArray();
 
@@ -252,16 +250,15 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
         };
     }
 
-    private static object? ReadSeedInventoryItem(Item? item, int index, GameLocation? location)
+    private static object? ReadSeedInventoryItem(Item? item, int index)
     {
         if (item is null)
         {
             return null;
         }
 
-        var resolvedSeedId = Crop.ResolveSeedId(item.ItemId, location);
-        var cropCatalogMatch = Game1.cropData.ContainsKey(resolvedSeedId);
-        if (!IsPlantableSeed(item, location))
+        var cropCatalogMatch = Game1.cropData.ContainsKey(item.ItemId);
+        if (!IsPlantableSeed(item))
         {
             return null;
         }
@@ -275,7 +272,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
             stack = item.Stack,
             quality = item.Quality,
             category = item.Category,
-            seed_id = resolvedSeedId,
+            seed_id = item.ItemId,
             crop_catalog_match = cropCatalogMatch
         };
     }
@@ -355,9 +352,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
         };
     }
 
-    private static string[] SellProtectionReasons(
-        Item? item,
-        GameLocation? location)
+    private static string[] SellProtectionReasons(Item? item)
     {
         if (item is null)
         {
@@ -365,7 +360,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
         }
 
         var reasons = new List<string>();
-        if (IsPlantableSeed(item, location))
+        if (IsPlantableSeed(item))
         {
             reasons.Add("plantable_seed_requires_explicit_surplus_authorization");
         }
@@ -416,11 +411,10 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 
-    private static bool IsPlantableSeed(Item item, GameLocation? location)
+    private static bool IsPlantableSeed(Item item)
     {
-        var resolvedSeedId = Crop.ResolveSeedId(item.ItemId, location);
         return item.Category == StardewValley.Object.SeedsCategory ||
-            Game1.cropData.ContainsKey(resolvedSeedId);
+            Game1.cropData.ContainsKey(item.ItemId);
     }
 
     private static int? ReadFarmhouseUpgradeLevel(Farmer? player)

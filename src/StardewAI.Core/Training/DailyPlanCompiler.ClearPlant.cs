@@ -251,6 +251,7 @@ namespace StardewAI.Core.Training
             }
             if (candidate.SlotIndex.HasValue)
             {
+                parameters.Add(Parameter("inventory_slot_index", candidate.SlotIndex.Value.ToString()));
                 parameters.Add(Parameter("slot_index", candidate.SlotIndex.Value.ToString()));
             }
             if (candidate.Quantity > 0)

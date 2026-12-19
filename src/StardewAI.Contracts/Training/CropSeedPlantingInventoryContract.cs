@@ -12,13 +12,12 @@ public static class CropSeedPlantingInventoryContract
         request.CropSeedPlantingVersion == 1 && request.InventorySlotIndex >= 0 &&
         request.SeedInventoryQuality >= 0 && request.ExpectedStackBefore > 0 &&
         request.ExpectedStackAfter == request.ExpectedStackBefore - 1 &&
-        !string.IsNullOrWhiteSpace(request.QualifiedItemId) && !string.IsNullOrWhiteSpace(request.SeedId);
+        !string.IsNullOrWhiteSpace(request.SeedId) && request.QualifiedItemId == "(O)" + request.SeedId;
 
     public static bool MatchesNativeSlot(TrainingExecutionRequest request, int index, string qualifiedItemId,
         string itemId, string resolvedSeedId, int quality, int stack) => ValidShape(request) &&
         request.InventorySlotIndex == index && request.QualifiedItemId == qualifiedItemId &&
         request.SeedInventoryQuality == quality && request.ExpectedStackBefore == stack &&
-        (string.Equals(resolvedSeedId, request.SeedId, StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(itemId, request.SeedId, StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(qualifiedItemId, "(O)" + request.SeedId, StringComparison.OrdinalIgnoreCase));
+        string.Equals(itemId, request.SeedId, StringComparison.Ordinal) &&
+        string.Equals(qualifiedItemId, "(O)" + itemId, StringComparison.Ordinal);
 }

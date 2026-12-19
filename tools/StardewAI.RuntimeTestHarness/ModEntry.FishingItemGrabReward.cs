@@ -292,8 +292,7 @@ public sealed partial class ModEntry
     {
         var reasons = new List<string>();
         if (item.Category == StardewValley.Object.SeedsCategory ||
-            Game1.cropData.ContainsKey(
-                Crop.ResolveSeedId(item.ItemId, Game1.player.currentLocation)))
+            Game1.cropData.ContainsKey(item.ItemId))
         {
             reasons.Add("plantable_seed");
         }
