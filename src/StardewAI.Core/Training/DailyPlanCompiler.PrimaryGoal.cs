@@ -25,14 +25,20 @@ public sealed partial class DailyPlanCompiler
     {
         var rows = candidates.ToArray();
         var required = RequiredCandidateSet(rows, requiredCandidateIds);
+        return CompileCore(rows, stateHash, goalId, executionMode, maxCandidates, availableMinutes, energyBudget,
+            new JointCalendarBudget(currentTime), required, PrimaryCandidateSet(rows, primaryCandidateIds));
+    }
+
+    private static HashSet<string> PrimaryCandidateSet(
+        PolicyEventCandidatePrediction[] rows, IReadOnlyCollection<string> primaryCandidateIds)
+    {
         var primary = new HashSet<string>(primaryCandidateIds, StringComparer.Ordinal);
         // A primary group contains alternatives. Blocked alternatives remain ordinary
         // audited candidates; unlike required work, not every one must be executable.
         if (primary.Count != primaryCandidateIds.Count || primary.Any(string.IsNullOrWhiteSpace) ||
             primary.Any(id => rows.Count(row => row.CandidateId == id) != 1))
             throw new ArgumentException("Primary candidate IDs must name distinct, uniquely materialized candidates.");
-        return CompileCore(rows, stateHash, goalId, executionMode, maxCandidates, availableMinutes, energyBudget,
-            new JointCalendarBudget(currentTime), required, primary);
+        return primary;
     }
 
     // Several independent goals may be projected onto the same physical exit.

@@ -16,6 +16,22 @@ public static class DailyPlanResourceBudget
     public static int? JointEnergyBudget(SnapshotEnvelope? snapshot) =>
         SnapshotEnergyBudgetReader.AvailableWholeActionEnergy(snapshot);
 
+    public static int? KnownEmptySlots(SnapshotEnvelope? snapshot)
+    {
+        if (snapshot is null || !SnapshotValueReader.ReadableStatus(
+                SnapshotValueReader.ReadStateFieldStatus(snapshot, "player", "inventory_capacity")) ||
+            SnapshotValueReader.ReadStateFieldValue(snapshot, "player", "inventory_capacity")
+                is not { ValueKind: JsonValueKind.Object } capacity ||
+            SnapshotValueReader.ReadNullableInt(capacity, "empty_slots") is not int empty || empty < 0 ||
+            !capacity.TryGetProperty("has_empty_slot", out var flag) ||
+            flag.ValueKind != (empty > 0 ? JsonValueKind.True : JsonValueKind.False))
+            return null;
+
+        var max = SnapshotValueReader.ReadNullableInt(capacity, "max_items");
+        var used = SnapshotValueReader.ReadNullableInt(capacity, "occupied_item_stacks");
+        return max < empty || used < 0 || max.HasValue && used.HasValue && max - empty != used ? null : empty;
+    }
+
     public static int? AvailablePlanMinutes(SnapshotEnvelope? snapshot,
         IEnumerable<PolicyEventCandidatePrediction> candidates)
     {

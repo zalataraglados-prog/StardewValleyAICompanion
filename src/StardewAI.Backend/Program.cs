@@ -934,18 +934,9 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         if (request.PriorityStoryEventInterrupt)
             plan = dailyPlanCompiler.CompileNativeStoryInterrupt(request.RankedEventCandidates, request.StateHash,
                 request.GoalId, availableMinutes, energyBudget);
-        else if (request.PrimaryCandidateIds is not null)
-            plan = dailyPlanCompiler.CompileWithPrimaryGoal(request.RankedEventCandidates, request.StateHash, jointTime!.Value,
-                request.RequiredCandidateIds ?? Array.Empty<string>(), request.PrimaryCandidateIds,
-                string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
-                string.IsNullOrWhiteSpace(request.ExecutionMode) ? "training_singleplayer" : request.ExecutionMode,
-                request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget);
-        else plan = request.UseJointCalendar ? dailyPlanCompiler.CompileWithJointCalendar(
-            request.RankedEventCandidates, request.StateHash, jointTime!.Value,
-            request.RequiredCandidateIds ?? Array.Empty<string>(),
-            string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
-            string.IsNullOrWhiteSpace(request.ExecutionMode) ? "training_singleplayer" : request.ExecutionMode,
-            request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget) : dailyPlanCompiler.Compile(
+        else if (request.UseJointCalendar)
+            plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget);
+        else plan = dailyPlanCompiler.Compile(
             request.RankedEventCandidates,
             request.StateHash,
             string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,

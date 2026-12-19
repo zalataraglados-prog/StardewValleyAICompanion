@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 
@@ -9,6 +10,26 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        // Current requests have a bound snapshot. Older frozen requests and callers of the
+        // scalar-budget overloads cannot infer inventory capacity from a state hash alone.
+        public SmallModelPlanEnvelope CompileJointRequest(
+            DailyPlanCompileRequest request, SnapshotEnvelope snapshot, int currentTime,
+            int? availableMinutes, int? energyBudget)
+        {
+            if (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
+                string.IsNullOrWhiteSpace(request.StateHash) || request.StateHash != snapshot.StateHash)
+                throw new ArgumentException("Joint plan requires its source snapshot.");
+            var rows = request.RankedEventCandidates;
+            var required = RequiredCandidateSet(rows, request.RequiredCandidateIds ?? Array.Empty<string>());
+            var primary = request.PrimaryCandidateIds is null ? null : PrimaryCandidateSet(rows, request.PrimaryCandidateIds);
+            return CompileCore(rows, request.StateHash,
+                string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
+                string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
+                request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
+                new JointCalendarBudget(currentTime), required, primary,
+                emptyInventorySlots: DailyPlanResourceBudget.KnownEmptySlots(snapshot));
+        }
+
         public SmallModelPlanEnvelope CompileWithJointCalendar(
             IEnumerable<PolicyEventCandidatePrediction> candidates,
             string stateHash,

@@ -60,12 +60,14 @@ namespace StardewAI.Core.Training
             JointCalendarBudget? calendar,
             ISet<string>? requiredCandidates = null,
             ISet<string>? primaryCandidates = null,
-            bool nativeStoryInterrupt = false)
+            bool nativeStoryInterrupt = false,
+            int? emptyInventorySlots = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
             var remainingMinutes = availableMinutes;
             var remainingEnergy = energyBudget;
+            var reservedCatchSlots = 0;
             var selected = 0;
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
@@ -167,6 +169,15 @@ namespace StardewAI.Core.Training
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
                 if (!RequiredOrPrerequisite(candidate) && primaryScheduled)
                 {
+                    // A catch may fill a new stack. Recheck optional pickups and exits after the
+                    // last known slot is at risk, without predicting the catch or crediting a sale.
+                    if (emptyInventorySlots is > 0 && reservedCatchSlots >= emptyInventorySlots &&
+                        (candidateSteps.Any(IsInventoryCollection) || departure.HasValue))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "inventory_recheck_after_catch" },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
                     // An alternative exit or a local errand is not reachable just
                     // because deduplicating the first hop freed a calendar slot.
                     var duplicate = departure.HasValue && departures.Contains(departure.Value);
@@ -330,6 +341,8 @@ namespace StardewAI.Core.Training
 
                 if (!rollingDeferred)
                 {
+                    if (emptyInventorySlots is > 0)
+                        reservedCatchSlots += acceptedSteps.Count(step => step.Kind == "catch_fish");
                     materials.Accept(use);
                     ReserveCandidate(candidate, reservedTargets, reservedDebrisTargets, reservedDecisionGroups);
                     // Keep the selected objective through its own continuation, not

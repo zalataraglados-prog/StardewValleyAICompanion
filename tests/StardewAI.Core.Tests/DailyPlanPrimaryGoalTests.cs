@@ -394,7 +394,7 @@ public sealed class DailyPlanPrimaryGoalTests
         return (shop, mail);
     }
 
-    private static PolicyEventCandidatePrediction Connector(string id, string option, int rank) => new()
+    internal static PolicyEventCandidatePrediction Connector(string id, string option, int rank) => new()
     {
         CandidateId = id, OptionId = option, Kind = "route_connector_tile", Rank = rank,
         LocationId = "FarmHouse", TileX = 3, TileY = 12, EstimatedTicks = 1440,
