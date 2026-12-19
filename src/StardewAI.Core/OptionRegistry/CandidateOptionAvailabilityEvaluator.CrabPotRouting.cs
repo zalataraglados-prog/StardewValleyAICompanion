@@ -13,7 +13,8 @@ namespace StardewAI.Core.OptionRegistry;
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private EventCandidate[] CrabPotRemoteServiceCandidates(
-        SnapshotEnvelope snapshot)
+        SnapshotEnvelope snapshot,
+        bool hasBait)
     {
         if (!TryReadCompleteCrabPotNetwork(snapshot, out var networkRows))
             return Array.Empty<EventCandidate>();
@@ -27,8 +28,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 snapshot,
                 out var missing) &&
             missing.Count > 0;
-        var routeCandidates = RouteConnectorCandidates(snapshot, int.MaxValue);
-        return networkRows
+        var destinations = networkRows
             .Where(row =>
                 ReadBool(row, "exact_base_crab_pot") == true &&
                 ReadBool(row, "production_domain_complete") == true &&
@@ -36,8 +36,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     ReadString(row, "location_id"),
                     currentLocation,
                     StringComparison.OrdinalIgnoreCase) &&
-                ReadString(row, "service_status") is
-                    "ready_for_collection" or "bait_required")
+                CanServiceRemotePot(snapshot, row, hasBait))
             .Select(row =>
             {
                 var possible = ReadCrabPotStringArray(
@@ -66,6 +65,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 return (Row: row, Possible: possible, Targets: targets);
             })
             .Where(entry => !hasExactMissing || entry.Targets.Length > 0)
+            .ToArray();
+        if (destinations.Length == 0)
+            return Array.Empty<EventCandidate>();
+
+        var routeCandidates = RouteConnectorCandidates(snapshot, int.MaxValue);
+        return destinations
             .Select(entry => BuildCrabPotRouteCandidate(
                 snapshot,
                 routeCandidates,
@@ -85,6 +90,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .Select(group => group.First())
             .ToArray();
     }
+
+    private static bool CanServiceRemotePot(SnapshotEnvelope snapshot, JsonElement row, bool hasBait) =>
+        ReadString(row, "service_status") switch
+        {
+            "bait_required" => hasBait,
+            // The local harvest projection applies the optional book bonus only if it fits.
+            "ready_for_collection" => PickupInventoryCapacity.MayAcceptItem(
+                snapshot, ReadString(row, "current_output_qualified_item_id"), string.Empty,
+                ReadInt(row, "current_output_quality"), ReadInt(row, "current_output_stack")),
+            _ => false
+        };
 
     private EventCandidate[] CrabPotRemotePlacementRouteCandidates(
         SnapshotEnvelope snapshot)

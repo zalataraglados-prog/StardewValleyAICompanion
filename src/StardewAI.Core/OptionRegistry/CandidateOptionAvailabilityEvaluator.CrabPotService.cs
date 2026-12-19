@@ -32,8 +32,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     {
         yield return CrabPotReadyCollectCandidates(snapshot);
         yield return CrabPotBaitCandidates(snapshot);
-        yield return CrabPotBaitSupplyCandidates(snapshot);
-        yield return CrabPotRemoteServiceCandidates(snapshot);
+        var hasBait = HasCrabPotBaitInInventory(snapshot);
+        if (!hasBait)
+            yield return CrabPotBaitSupplyCandidates(snapshot);
+        yield return CrabPotRemoteServiceCandidates(snapshot, hasBait);
         yield return CrabPotPlacementCandidates(snapshot);
         yield return CrabPotRemotePlacementRouteCandidates(snapshot);
         yield return CrabPotCraftingCandidates(snapshot);

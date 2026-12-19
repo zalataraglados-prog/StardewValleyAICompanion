@@ -20,8 +20,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     private EventCandidate[] CrabPotBaitSupplyCandidates(
         SnapshotEnvelope snapshot)
     {
-        if (HasCrabPotBaitInInventory(snapshot) ||
-            !MasterAnglerWindowIntentValidator.TryReadExactMissingSpecies(
+        if (!MasterAnglerWindowIntentValidator.TryReadExactMissingSpecies(
                 snapshot,
                 out var missing) ||
             missing.Count == 0 ||

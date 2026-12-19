@@ -11,14 +11,15 @@ internal static class PickupInventoryCapacity
         MayAcceptItem(snapshot, ReadString(debris, "qualified_item_id"), ReadString(debris, "item_id"),
             ReadInt(debris, "item_quality"));
 
-    internal static bool MayAcceptItem(SnapshotEnvelope snapshot, string qualifiedItemId, string itemId, int quality)
+    internal static bool MayAcceptItem(
+        SnapshotEnvelope snapshot, string qualifiedItemId, string itemId, int quality, int quantity = 1)
     {
         var normalizedQualifiedId = !string.IsNullOrWhiteSpace(qualifiedItemId)
             ? qualifiedItemId
             : string.IsNullOrWhiteSpace(itemId)
                 ? string.Empty
                 : itemId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? itemId : "(O)" + itemId;
-        if (string.IsNullOrWhiteSpace(normalizedQualifiedId))
+        if (quantity <= 0 || string.IsNullOrWhiteSpace(normalizedQualifiedId))
         {
             return false;
         }
@@ -53,7 +54,7 @@ internal static class PickupInventoryCapacity
 
             if (string.Equals(ReadString(item, "qualified_item_id"), normalizedQualifiedId, StringComparison.OrdinalIgnoreCase) &&
                 ReadInt(item, "quality") == quality &&
-                ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
+                (long)ReadInt(item, "stack") + quantity <= ReadInt(item, "maximum_stack_size"))
             {
                 return true;
             }
