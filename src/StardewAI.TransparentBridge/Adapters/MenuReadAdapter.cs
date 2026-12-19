@@ -301,6 +301,15 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
             InventoryMenu inventoryMenu =>
                 (Field(ReadInventoryMenuState(inventoryMenu), "InventoryMenu public fields", tick, AdapterId),
                     Array.Empty<string>()),
+            SpecialOrdersBoard board =>
+                (Field(new
+                {
+                    board_type = board.boardType ?? string.Empty,
+                    left_visible = board.acceptLeftQuestButton?.visible == true,
+                    right_visible = board.acceptRightQuestButton?.visible == true,
+                    accepted_this_cycle = Game1.player.team.acceptedSpecialOrderTypes.Contains(board.GetOrderType())
+                }, "SpecialOrdersBoard type, native accept buttons and team acceptance", tick, AdapterId),
+                    Array.Empty<string>()),
             ShopMenu shopMenu =>
                 (Field(ReadShopMenuState(shopMenu, tick), "ShopMenu public fields", tick, AdapterId),
                     new[] { "menus.menu_specific_state.shop.current_tab" }),

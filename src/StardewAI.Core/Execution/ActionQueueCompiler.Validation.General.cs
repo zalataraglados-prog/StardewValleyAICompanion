@@ -138,7 +138,7 @@ namespace StardewAI.Core.Execution
                 return ValidateMineElevatorMenuPlan(action, snapshot);
             }
 
-            if (IsSafeCloseMenuType(type))
+            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
             {
                 return Array.Empty<string>();
             }

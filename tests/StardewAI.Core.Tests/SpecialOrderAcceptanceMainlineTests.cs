@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -11,6 +12,140 @@ namespace StardewAI.Core.Tests;
 
 public sealed class SpecialOrderAcceptanceMainlineTests
 {
+    private static JsonObject Frame(bool open, bool accepted = false)
+    {
+        var state = JsonNode.Parse(StateJson(61, open, accepted))!;
+        state["time"] = JsonNode.Parse("""
+            {"year":{"value":1},"season":{"value":"spring"},"day":{"value":19},
+             "total_days":{"value":18,"status":"available"},"time":{"value":940,"status":"available"}}
+            """);
+        return new JsonObject { ["state"] = state };
+    }
+
+    private static JsonObject OpenReceipt() => new()
+    {
+        ["source_planning_option_id"] = "quest.accept_special_order",
+        ["option_id"] = "executor.interact",
+        ["effective_selected_candidate_id"] = "quest.accept_special_order:open:town",
+        ["status"] = "applied",
+        ["primitive_verification_status"] = "verified",
+        ["selected_queue_candidate_completed"] = true
+    };
+
+    [Fact]
+    public void OnlyVerifiedOwnBoardCanResumeBeforeGenericMenuRecovery()
+    {
+        var receipt = OpenReceipt();
+        var before = Frame(false);
+        var pending = SpecialOrderBoardContinuation.FromVerifiedOpen(receipt, before);
+        Assert.NotNull(pending);
+        var fresh = Frame(true);
+        Assert.Equal("accept_special_order", pending.NextKind(fresh));
+        Assert.Null(pending.NextKind(Frame(false)));
+        Assert.Null(pending.NextKind(Frame(true, accepted: true)));
+        fresh["state"]!["time"]!["day"]!["value"] = 20;
+        Assert.Null(pending.NextKind(fresh));
+        fresh = Frame(true);
+        fresh["state"]!["quests"]!["special_order_boards"]!["value"]![0]!["board_type"] = "Qi";
+        Assert.Null(pending.NextKind(fresh));
+        fresh = Frame(true);
+        fresh["state"]!["menus"]!["menu_specific_state"] = JsonNode.Parse("""
+            {"value":{"board_type":"","accepted_this_cycle":true},"status":"available"}
+            """);
+        Assert.Null(pending.NextKind(fresh));
+        var details = fresh["state"]!["menus"]!["menu_specific_state"]!["value"]!;
+        details["accepted_this_cycle"] = false;
+        Assert.Equal("accept_special_order", pending.NextKind(fresh));
+        details["board_type"] = "Qi";
+        Assert.Null(pending.NextKind(fresh));
+        receipt["primitive_verification_status"] = "observed_mismatch";
+        Assert.Null(SpecialOrderBoardContinuation.FromVerifiedOpen(receipt, before));
+        receipt = OpenReceipt();
+        receipt["source_planning_option_id"] = "economy.purchase";
+        Assert.Null(SpecialOrderBoardContinuation.FromVerifiedOpen(receipt, before));
+    }
+
+    [Fact]
+    public void MarlonNeedsNativeBoardCallbackAndCannotAdvanceTheSameDialogueTwice()
+    {
+        var frame = Frame(false);
+        frame["state"]!["player"]!["location_id"]!["value"] = "Desert";
+        var board = frame["state"]!["quests"]!["special_order_boards"]!["value"]![0]!;
+        board["board_type"] = "DesertFestivalMarlon";
+        board["location_id"] = "Desert";
+        var receipt = OpenReceipt();
+        receipt["effective_selected_candidate_id"] = "quest.accept_special_order:open:DesertFestivalMarlon";
+        var opened = SpecialOrderBoardContinuation.FromVerifiedOpen(receipt, frame)!;
+        var menu = frame["state"]!["menus"]!["active_menu"]!["value"]!;
+        menu["is_open"] = true;
+        menu["type"] = "DialogueBox";
+        Assert.Null(opened.NextKind(frame));
+        board["dialogue_ready_for_board"] = true;
+        Assert.Equal("special_order_board_dialogue_advance", opened.NextKind(frame));
+        receipt["option_id"] = "executor.close_menu";
+        receipt["effective_selected_candidate_id"] = "quest.accept_special_order:dialogue:DesertFestivalMarlon";
+        var advanced = SpecialOrderBoardContinuation.FromVerifiedOpen(receipt, frame)!;
+        Assert.Null(advanced.NextKind(frame));
+        board["dialogue_ready_for_board"] = false;
+        board["menu_open"] = true;
+        menu["type"] = "SpecialOrdersBoard";
+        Assert.Equal("accept_special_order", advanced.NextKind(frame));
+    }
+
+    [Theory]
+    [InlineData("due_date", "18")]
+    [InlineData("selection_side", "\"right\"")]
+    [InlineData("generation_seed", "null")]
+    [InlineData("selection_index", "null")]
+    [InlineData("left_visible", "false")]
+    public void FreshRankingSkipsInvalidOfferAndBindsOnlyOtherVisibleSide(string key, string value)
+    {
+        var state = Frame(true)["state"]!;
+        var offer = state["quests"]!["special_order_boards"]!["value"]![0]!["offers"]![0]!;
+        var menu = JsonNode.Parse("""{"value":{"left_visible":true,"right_visible":true},"status":"available"}""")!;
+        state["menus"]!["menu_specific_state"] = menu;
+        var target = key switch
+        {
+            "left_visible" => menu["value"]!,
+            "generation_seed" or "due_date" => offer["order"]!,
+            _ => offer
+        };
+        target[key] = JsonNode.Parse(value);
+        var snapshot = Snapshot(state.ToJsonString());
+        var availability = Evaluate(snapshot);
+        var candidate = Assert.Single(availability.Options.Single().EventCandidates, c => c.Available);
+        Assert.Equal("Robin's Project", candidate.DisplayName);
+        var ranking = new EventCandidateRanker().Rank(new(), availability);
+        var plan = new DailyPlanCompiler().Compile(ranking, snapshot.StateHash, maxCandidates: 1);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot).Items);
+        Assert.Equal("pending", item.Status);
+        Assert.Equal("executor.accept_special_order", item.OptionId);
+        Assert.Contains(item.NormalizedCommand.Parameters, p =>
+            p.Name == "quest_offer_fingerprint" && p.Value == "right-fingerprint");
+    }
+
+    [Fact]
+    public void BoardAfterAcceptanceCanCloseThroughOrdinaryRecoveryWithoutTakingAnotherOffer()
+    {
+        var state = Frame(true, accepted: true)["state"]!;
+        state["menus"]!["menu_specific_state"] = JsonNode.Parse("""
+            {"value":{"board_type":"","left_visible":false,"right_visible":false,"accepted_this_cycle":true},"status":"available"}
+            """);
+        state["menus"]!["sleep_prompt_context"] = JsonNode.Parse("""{"value":{},"status":"available"}""");
+        state["player"]!["energy"] = JsonNode.Parse("""{"value":150,"status":"available"}""");
+        state["current_location"]!["home_context"] = JsonNode.Parse("""{"value":{},"status":"available"}""");
+        var snapshot = Snapshot(state.ToJsonString());
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["recovery.stabilize_day"], includeExecutorCalibrationOptions: true);
+        var ranking = StageOneMandatoryMenuRecovery.BuildRanking(availability, "goal.grandpa_max_score_year3");
+        var selected = StageOneMandatoryMenuRecovery.TrySelect(ranking);
+        Assert.NotNull(selected);
+        var plan = new DailyPlanCompiler().Compile([selected], snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal("executor.close_menu", Assert.Single(queue.Items).OptionId);
+    }
+
     [Fact]
     public void TownBoardUsesRollingApproachOpenAndExactOfferAcceptance()
     {

@@ -178,6 +178,7 @@ var stageOneCollectionTeacherQueueCount = 0;
 var stageOneCollectionControlQueueCount = 0;
 var lastStageOneCollectionTeacherFallbackSignature = string.Empty;
 JsonObject? activeObjectiveContinuation = null;
+SpecialOrderBoardContinuation? pendingBoard = null;
 JsonObject? deferredObjectiveContinuationForCapacityRecovery = null;
 var suppressedObjectiveContinuations = new List<JsonObject>();
 var suppressionDayKey = string.Empty;
@@ -274,6 +275,8 @@ if (continueManagedOwner)
 
 for (var attemptOrdinal = 1; ; attemptOrdinal++)
 {
+    var previousBoard = pendingBoard;
+    pendingBoard = null;
     if (options.StopAfterManagedCropSavedDay is { } savedDay &&
         cropTeacherManagedOwner.Current?.HasAcceptedOriginalSavedDay(savedDay) == true)
     {
@@ -1206,7 +1209,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
         }
         else
         {
-            var mandatoryMenuRecovery =
+            var boardPlan = previousBoard is null ? null :
+                await TryResumeSpecialOrderBoardAsync(
+                    previousBoard, http, options, beforeSnapshot, lastStateHash, suppressedObjectiveContinuations);
+            var mandatoryMenuRecovery = boardPlan is not null ? null :
                 await TryBuildStageOneMandatoryMenuRecoveryQueueAsync(
                     http,
                     options,
@@ -1217,7 +1223,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             var dailyMaintenancePreemption =
                 StageOneDailyMaintenancePreemptionPolicy.Evaluate(
                     beforeSnapshot);
-            if (mandatoryMenuRecovery is null &&
+            if (boardPlan is null && mandatoryMenuRecovery is null &&
                 dailyMaintenancePreemption.ShouldPreempt &&
                 activeObjectiveContinuation is not null)
             {
@@ -1227,7 +1233,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     .AsObject();
             }
             var collectionTeacher = mandatoryMenuRecovery ??
-                (dailyMaintenancePreemption.ShouldPreempt
+                (boardPlan is not null || dailyMaintenancePreemption.ShouldPreempt
                     ? NotAttemptedStageOneCollectionTeacher()
                     : await TryBuildStageOneCollectionTeacherQueueAsync(
                     http,
@@ -1317,7 +1323,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
             else
             {
-                if (dailyMaintenancePreemption.ShouldPreempt)
+                if (boardPlan is null && dailyMaintenancePreemption.ShouldPreempt)
                 {
                     AppendProgress(
                         options,
@@ -1448,7 +1454,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         " next=shared_daily_plan");
                 }
 
-                var dailyPlan = await BuildQueueFromDailyPlanAsync(
+                var dailyPlan = boardPlan ?? await BuildQueueFromDailyPlanAsync(
                     http,
                     options,
                     lastStateHash,
@@ -1871,6 +1877,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
 
         if (options.UseRuntimeTestHarnessExecutor)
         {
+            if (QueueReplanFilter.IsGlobalBaselineTeacher(options))
+                pendingBoard = SpecialOrderBoardContinuation.FromVerifiedOpen(execution, beforeSnapshot);
             var completedCandidateRepresentative =
                 QueueReplanFilter.LastTrainingVerifiedCompletedSelectedCandidateStep(
                     execution);

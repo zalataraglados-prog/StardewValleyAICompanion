@@ -446,8 +446,4 @@ public sealed partial class ModEntry : Mod
             ";player.tile=" + (Game1.player?.TilePoint.X.ToString() ?? "missing") + "," + (Game1.player?.TilePoint.Y.ToString() ?? "missing");
     }
 
-    private static bool IsSafeCloseMenuType(string type)
-    {
-        return type is "GameMenu" or "InventoryMenu" or "QuestLog" or "MapPage" or "ProfileMenu" or "ShopMenu";
-    }
 }

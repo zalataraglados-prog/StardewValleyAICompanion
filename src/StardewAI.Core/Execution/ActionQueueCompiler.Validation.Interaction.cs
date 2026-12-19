@@ -889,10 +889,6 @@ namespace StardewAI.Core.Execution
             return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
         }
 
-        private static bool IsSafeCloseMenuType(string type)
-        {
-            return type is "GameMenu" or "InventoryMenu" or "QuestLog" or "MapPage" or "ProfileMenu" or "ShopMenu";
-        }
 
         private static SleepMacroTarget? SleepTarget(SnapshotEnvelope snapshot)
         {
