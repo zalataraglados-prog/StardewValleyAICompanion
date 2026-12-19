@@ -31,6 +31,8 @@ public sealed partial class ModEntry
             reasons.Add("special_order_quest_key_drifted");
         if (order is not null && order.generationSeed.Value != request.SpecialOrderGenerationSeed)
             reasons.Add("special_order_generation_seed_drifted");
+        if (order is not null && order.GetDaysLeft() <= 0)
+            reasons.Add("special_order_offer_expired");
         if (!string.Equals(fingerprintBefore, request.QuestOfferFingerprint, StringComparison.Ordinal))
             reasons.Add("special_order_offer_fingerprint_drifted");
         if (menu is not null)

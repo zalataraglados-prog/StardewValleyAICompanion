@@ -505,7 +505,7 @@ namespace StardewAI.Core.OptionRegistry
                 ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
                 return new[] { "game_menu_not_ready_to_close" };
 
-            if (IsSafeCloseMenuType(type))
+            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
             {
                 return Array.Empty<string>();
             }
@@ -769,11 +769,6 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
-        }
-
-        private static bool IsSafeCloseMenuType(string type)
-        {
-            return type is "GameMenu" or "InventoryMenu" or "QuestLog" or "MapPage" or "ProfileMenu" or "ShopMenu";
         }
 
         private static bool RouteActionBranchBlockedAtCandidateTile(SnapshotEnvelope snapshot, int targetX, int targetY)

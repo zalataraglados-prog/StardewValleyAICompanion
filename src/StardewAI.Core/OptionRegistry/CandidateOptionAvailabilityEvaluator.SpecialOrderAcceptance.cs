@@ -212,16 +212,20 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return new[] { BlockedSpecialOrderCandidate(reasons.ToArray()) };
         }
 
-        return offers.Select(offer => SpecialOrderOfferCandidate(location, boardParameters, reasons, offer)).ToArray();
+        var today = ReadStateFieldIntOptional(snapshot, "time", "total_days");
+        var menu = ReadStateFieldValue(snapshot, "menus", "menu_specific_state");
+        return offers.Select(offer => SpecialOrderOfferCandidate(location, boardParameters, reasons, offer, today, menu)).ToArray();
     }
 
     private static EventCandidate SpecialOrderOfferCandidate(
         string location,
         SmallModelActionParameter[] boardParameters,
         List<string> baseReasons,
-        JsonElement offer)
+        JsonElement offer,
+        int? today,
+        JsonElement? menu)
     {
-        var index = ReadInt(offer, "selection_index");
+        var index = ReadNullableInt(offer, "selection_index") ?? -1;
         var side = ReadString(offer, "selection_side");
         var fingerprint = ReadString(offer, "offer_fingerprint");
         var order = offer.TryGetProperty("order", out var value) && value.ValueKind == JsonValueKind.Object
@@ -234,7 +238,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var dueDate = order.ValueKind == JsonValueKind.Object ? ReadInt(order, "due_date") : 0;
         var duration = order.ValueKind == JsonValueKind.Object ? ReadString(order, "duration") : string.Empty;
         var reasons = new List<string>(baseReasons);
-        if (index is < 0 or > 1 || string.IsNullOrWhiteSpace(side)) reasons.Add("special_order_selection_index_invalid");
+        if (index is < 0 or > 1 || side != (index == 0 ? "left" : "right"))
+            reasons.Add("special_order_selection_index_invalid");
+        if (dueDate <= 0 || (today.HasValue && dueDate <= today.Value))
+            reasons.Add("special_order_offer_expired_or_undated");
+        if (order.ValueKind != JsonValueKind.Object || !ReadNullableInt(order, "generation_seed").HasValue)
+            reasons.Add("special_order_offer_seed_missing");
+        if (menu is { ValueKind: JsonValueKind.Object } details &&
+            ReadBool(details, index == 0 ? "left_visible" : "right_visible") == false)
+            reasons.Add("special_order_accept_button_not_visible");
         if (string.IsNullOrWhiteSpace(questKey) || string.IsNullOrWhiteSpace(fingerprint)) reasons.Add("special_order_offer_identity_incomplete");
         var terminalReasons = reasons.Distinct(StringComparer.Ordinal).ToArray();
         return new EventCandidate
