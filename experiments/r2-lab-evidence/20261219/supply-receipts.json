@@ -1,0 +1,119 @@
+{
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "same_actor": true,
+  "platform": "Windows",
+  "schema": "supply-receipts-v1",
+  "verified_files": 96,
+  "selected_final_receipts": 43,
+  "training_admitted": false,
+  "evidence": "synthetic save / native product execution / related checkpoints",
+  "goal": "goal.fishing.complete_master_angler",
+  "independent_sample_count": null,
+  "preference_pairs_added": 0,
+  "visits": [
+    {
+      "run": 7,
+      "episode": 11,
+      "commit": "171eb9602a22bb176a5f9d93266d371dacb285b3",
+      "before": {
+        "money": 5145,
+        "empty_slots": 2,
+        "pot_price": 1500,
+        "bait_price": 5,
+        "pot_count": 0,
+        "bait_in_bag": 0,
+        "initial_needs_bait": true,
+        "luremaster": false
+      },
+      "money": [
+        5145,
+        3645,
+        3640
+      ],
+      "site": "Beach 29,37",
+      "next_action": "executor.load_crab_pot_bait",
+      "shop_steps": 3,
+      "shop_state_chain": true,
+      "state_gaps_after_shop": 2,
+      "receipt_digest": "e366e7d1e92a2da6460b0ce416464031ea9b9101a015c59978d05e1bc06c538c"
+    },
+    {
+      "run": 7,
+      "episode": 70,
+      "commit": "171eb9602a22bb176a5f9d93266d371dacb285b3",
+      "before": {
+        "money": 3909,
+        "empty_slots": 2,
+        "pot_price": 1500,
+        "bait_price": 5,
+        "pot_count": 0,
+        "bait_in_bag": 0,
+        "initial_needs_bait": true,
+        "luremaster": false
+      },
+      "money": [
+        3909,
+        2409,
+        2404
+      ],
+      "site": "Town 49,102",
+      "next_action": "executor.load_crab_pot_bait",
+      "shop_steps": 3,
+      "shop_state_chain": true,
+      "state_gaps_after_shop": 3,
+      "receipt_digest": "0ed62d0c3bd14a1934703c4cb9f6773606718f7acaca8301e863c4f972ef797f"
+    },
+    {
+      "run": 8,
+      "episode": 19,
+      "commit": "c9b2e3cf7278581bce525918ed8795a187272a2c",
+      "before": {
+        "money": 3609,
+        "empty_slots": 2,
+        "pot_price": 1500,
+        "bait_price": 5,
+        "pot_count": 0,
+        "bait_in_bag": 0,
+        "initial_needs_bait": true,
+        "luremaster": false
+      },
+      "money": [
+        3609,
+        2109,
+        2104
+      ],
+      "site": "Town 49,102",
+      "next_action": "executor.load_crab_pot_bait",
+      "shop_steps": 3,
+      "shop_state_chain": true,
+      "state_gaps_after_shop": 3,
+      "receipt_digest": "9eb20797c077c6900124d8f513a7dd5b1480098bab88c68420f7178b25e64e93"
+    },
+    {
+      "run": 9,
+      "episode": 19,
+      "commit": "2576ce04d036a707f5149fe3480141c5da817885",
+      "before": {
+        "money": 3537,
+        "empty_slots": 1,
+        "pot_price": 1500,
+        "bait_price": 5,
+        "pot_count": 0,
+        "bait_in_bag": 0,
+        "initial_needs_bait": true,
+        "luremaster": false
+      },
+      "money": [
+        3537,
+        2037
+      ],
+      "site": "Town 49,102",
+      "next_action": "executor.traverse_connector",
+      "shop_steps": 2,
+      "shop_state_chain": true,
+      "state_gaps_after_shop": 3,
+      "receipt_digest": "4cfbfb5b92abef36aab0680a8974fbb0c7c3354be6bf1bbe06cf4295f126835c"
+    }
+  ]
+}

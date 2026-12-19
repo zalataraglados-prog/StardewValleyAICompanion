@@ -1,8 +1,13 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-19T20:33:35+08:00 实验室（待合入）。** [原生补给复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)在 #610 历史提交中确认同店两笔交易、一次关店和放置后上饵。无新增训练样本，未验收最新提交整轮。
+
 > **2026-12-19T19:19:28+08:00 实验室（待合入）。** [本体实验决策引擎](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)已通过[双模型后端切换](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。尚无游戏内选择器，未完成正式定型或原生验收。
 
 > **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+
+<!-- audit_invalidation: scope=12月12日买饵和上饵待复验; invalidated_at=2026-12-19T20:33:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219; reason=已有三次相关原生执行记录，结论限历史运行; historical_only=true -->
+> **2026-12-19T20:33:35+08:00 范围修正（待合入）。** 已有三次相关原生执行记录，结论限历史运行。旧结果保留，见[补给回执复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)。
 
 > **2026-12-12T19:49:35+08:00 实验室（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)保留原输入与去六列对照，未选出架构冠军。10 条 Product 记录复现，未重跑全局日历。
 

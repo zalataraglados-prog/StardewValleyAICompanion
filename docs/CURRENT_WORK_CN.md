@@ -1,5 +1,9 @@
 # StardewAI 当前工作
 
+## 2026-12-19T20:33:35+08:00 实验室补给复核（待合入）
+
+[Teacher 历史原生回执](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)已核对，三次同店合购后完成首次投饵，一次受背包空间限制。此项无需为证明功能重复实跑。下一步仍从自然记录核对可选动作、跨目标取舍和推理延迟。四次均不进入训练。
+
 ## 2026-12-19T19:19:28+08:00 实验室本体决策引擎接续（待合入）
 
 基线 `d1fd8fbe`。已在[独立后端](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)验证两套本地权重、恢复默认和模型释放。恢复时按[实验接口](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)显式选引擎。下一步复核真实候选覆盖与延迟，玩家界面和正式选型未交付。原 Teacher 工程接续独立保留。
@@ -15,6 +19,9 @@
 - 放置主项后不再预先锁定旧队尾。放置前编译出一次放笼；在已验证放置后的状态重新选线，首项为去鱼店买普通鱼饵。四次均已编译成单项可派发队列并通过锁定检查；不是修后连续实跑。
 
 下一原生验收点：观察收信后是否继续主目标、放笼后能否买饵并上饵。原有跨图重试成功但整轮仍为 blocked 的记录保留，不视为全部验收通过。
+
+<!-- audit_invalidation: scope=12月12日补给验收顺序; invalidated_at=2026-12-19T20:33:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219; reason=已有同店买笼和饵再放置投饵的记录，不要求一律放置后再采购，收信及整轮验收另计; historical_only=true -->
+> **2026-12-19T20:33:35+08:00 范围修正（待合入）。** 已有同店买笼和饵再放置投饵的记录，不要求一律放置后再采购，收信及整轮验收另计。旧结果保留，见[补给回执复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)。
 
 ## 2026-12-12：从已知缺分项接回原生准备动作
 
