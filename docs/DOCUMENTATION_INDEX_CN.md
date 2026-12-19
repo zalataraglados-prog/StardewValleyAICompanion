@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-20T05:03:33+08:00 联合接续（待合入）。** [首日示范与执行分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220) 更新 12 月 5 日首批收件待办和本轮职责。先看本节的共享资源判据，再读原预实验计划。见[技术核验摘要](../experiments/r2-lab-evidence/20261220/storage-and-plan.json)。
+
 - **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
 
 - **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
