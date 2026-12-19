@@ -700,7 +700,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         string serviceTimeStatus = "\"service_time_status\":{\"current_time\":900,\"time_gate_known\":false,\"allowed_now\":true,\"block_reasons\":[]}",
         string npcPositions = "[]",
         int playerX = 10,
-        int playerY = 10)
+        int playerY = 10,
+        string notableTiles = "[]")
     {
         return Snapshot("""
         {
@@ -722,7 +723,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             "active_menu": {"value":{"is_open":MENU_OPEN},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "locations": {
-            "collision_grid": {"value":{"location_id":"Town","width":20,"height":20,"notable_tiles":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
+            "collision_grid": {"value":{"location_id":"Town","width":20,"height":20,"notable_tiles":NOTABLE_TILES},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "route_action_branch_coverage": {"value":{"rows":[{"tile_x":11,"tile_y":10,"branch":"BRANCH","route_training_blocked":ROUTE_BLOCKED}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "npcs": {
@@ -733,6 +734,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         .Replace("MENU_OPEN", menuOpen ? "true" : "false")
         .Replace("PLAYER_X", playerX.ToString(System.Globalization.CultureInfo.InvariantCulture))
         .Replace("PLAYER_Y", playerY.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        .Replace("NOTABLE_TILES", notableTiles)
         .Replace("ACTION", action)
         .Replace("PARSED", parsed)
         .Replace("OWNER_SERVICE_STATUS", ownerServiceStatus)

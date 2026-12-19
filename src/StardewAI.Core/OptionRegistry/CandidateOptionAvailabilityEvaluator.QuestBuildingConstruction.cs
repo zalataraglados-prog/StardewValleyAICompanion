@@ -66,7 +66,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var placementX = NullableReadInt(row, "placement_tile_x");
         var placementY = NullableReadInt(row, "placement_tile_y");
         var stand = actionX.HasValue && actionY.HasValue
-            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value)
+            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(row, "carpenter_action_raw"))
             : null;
         if (!actionX.HasValue || !actionY.HasValue || !placementX.HasValue || !placementY.HasValue || stand is null)
         {

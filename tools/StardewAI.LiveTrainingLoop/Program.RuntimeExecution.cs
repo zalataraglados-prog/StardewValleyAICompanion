@@ -110,6 +110,7 @@ static partial class Program
         var deferredShopTransaction = false;
         var dispatchGateReplanCount = 0;
         var attemptedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
+        var failedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
         var activeObjectiveContinuation = objectiveContinuation is null
             ? null
             : JsonNode.Parse(objectiveContinuation.ToJsonString(JsonOptions))?.AsObject();
@@ -517,6 +518,8 @@ static partial class Program
             currentBeforeSnapshotPath = afterPath;
             currentStateHash = ReadString(afterSnapshot.Snapshot, "state_hash");
             attemptedSemanticKeys.Add(itemSemanticKey);
+            if (!QueueReplanFilter.IsTrainingVerifiedExecution(execution))
+                failedSemanticKeys.Add(itemSemanticKey);
 
             var executionStatus = ReadString(execution, "status");
             if (seedPrefix is not null)
@@ -691,6 +694,7 @@ static partial class Program
                         // attempt. Allow the selected objective to compile the same
                         // native action again after the interrupt completes.
                         attemptedSemanticKeys.Remove(itemSemanticKey);
+                        failedSemanticKeys.Remove(itemSemanticKey);
                         execution[
                             "priority_interrupt_released_interrupted_semantic_key"] =
                             true;
@@ -843,9 +847,9 @@ static partial class Program
                     await File.WriteAllTextAsync(refreshEvidencePath, refresh.Evidence.ToJsonString(JsonOptions), Encoding.UTF8);
 
                     var refreshQueueId = ReadString(refresh.Queue, "queue_id");
-                    var refreshedItems = QueueReplanFilter.FilterUnattempted(
+                    var refreshedItems = QueueReplanFilter.FilterContinuation(
                         ExecutableQueueItems(refresh.Queue),
-                        attemptedSemanticKeys);
+                        attemptedSemanticKeys, failedSemanticKeys);
                     if (counterSale is not null)
                     {
                         var useCounter = ReadString(refresh.Queue, "status") == "pending" &&

@@ -1601,6 +1601,55 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(30, candidate.EstimatedTicks);
     }
 
+    [Theory]
+    [InlineData("Carpenter", 11, 9)]
+    [InlineData("Carpenter", 10, 10)]
+    [InlineData("AnimalShop", 12, 10)]
+    [InlineData("Blacksmith", 11, 9)]
+    public void DialogueCounterRequiresCustomerSideEvenWhenOtherSideIsCloser(
+        string branch, int playerX, int playerY)
+    {
+        var snapshot = InteractEndpointSnapshot(false, branch, false, branch,
+            parsed: "\"parsed\":{\"kind\":\"dialogue_shop\",\"shop_id\":\"" + branch + "\"}",
+            playerX: playerX, playerY: playerY);
+        var candidate = CounterInteraction(snapshot);
+        Assert.True(candidate.Available);
+        Assert.Equal("move_to_adjacent=11,11;preview_interact=" + branch, candidate.ExpectedEffect);
+    }
+
+    [Fact]
+    public void CounterWithOnlyWrongSidesReachableHasNoCandidateStand()
+    {
+        var snapshot = InteractEndpointSnapshot(false, "Carpenter", false, "Carpenter",
+            parsed: "\"parsed\":{\"kind\":\"dialogue_shop\",\"shop_id\":\"Carpenter\"}",
+            notableTiles: """[{"tile_x":11,"tile_y":11,"collision_blocked":true,"native_collision_blocked":true}]""");
+        var candidate = CounterInteraction(snapshot);
+        Assert.False(candidate.Available);
+        Assert.Contains("interact_no_adjacent_route_stand_tile", candidate.BlockReasons);
+    }
+
+    [Theory]
+    [InlineData("down", 11, 9, "10,10")]
+    [InlineData("up", 11, 11, "10,10")]
+    [InlineData("right", 10, 10, "11,9")]
+    [InlineData("left", 12, 10, "11,9")]
+    [InlineData("down", 10, 10, "10,10")]
+    [InlineData("", 11, 9, "11,9")]
+    public void OpenShopUsesNativeDirectionalHalfPlane(string direction, int x, int y, string expected)
+    {
+        var snapshot = InteractEndpointSnapshot(false, "OpenShop", false, "OpenShop SeedShop " + direction,
+            parsed: "\"parsed\":{\"kind\":\"open_shop\",\"shop_id\":\"SeedShop\",\"required_direction\":\"" + direction + "\"}",
+            playerX: x, playerY: y,
+            notableTiles: """[{"tile_x":11,"tile_y":10,"collision_blocked":true,"native_collision_blocked":true}]""");
+        Assert.Equal("move_to_adjacent=" + expected + ";preview_interact=OpenShop",
+            CounterInteraction(snapshot).ExpectedEffect);
+    }
+
+    private static EventCandidate CounterInteraction(SnapshotEnvelope snapshot) =>
+        Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "executor.interact" }, includeExecutorCalibrationOptions: true)
+            .Options[0].EventCandidates);
+
     [Fact]
     public void LegacyBuyEndpointRoutesFromAboveToANativeLegalStand()
     {
@@ -1661,7 +1710,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         var candidate = Assert.Single(option.EventCandidates);
         Assert.True(candidate.Available);
         Assert.Equal("interact:Town:11,10:AnimalShop:AnimalShop", candidate.CandidateId);
-        Assert.Equal("move_to_adjacent=10,10;preview_interact=AnimalShop", candidate.ExpectedEffect);
+        Assert.Equal("move_to_adjacent=11,11;preview_interact=AnimalShop", candidate.ExpectedEffect);
         Assert.DoesNotContain("interact_expected_action_type_mismatch", candidate.BlockReasons);
         Assert.DoesNotContain("interact_shop_owner_npc_not_at_service_counter", candidate.BlockReasons);
     }
