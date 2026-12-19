@@ -1719,9 +1719,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     var releasedOptionId = ReadString(
                         releasedContinuation,
                         "option_id");
-                    QueueReplanFilter.AddSuppressedContinuation(
-                        suppressedObjectiveContinuations,
-                        releasedContinuation);
+                    var deferredForCollection = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                        QueueReplanFilter.TryDeferBaitUntilCollection(
+                            suppressedObjectiveContinuations, releasedContinuation, dailyPlanRanking);
+                    if (!deferredForCollection)
+                        QueueReplanFilter.AddSuppressedContinuation(suppressedObjectiveContinuations, releasedContinuation);
                     activeObjectiveContinuation = null;
                     noProgressBackoff.Reset();
                     AppendProgress(
@@ -1733,7 +1735,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
                             "no_available_continuation_candidate") + " option_id=" +
                         releasedOptionId +
-                        " suppressed_until_day_change=true suppressed_count=" +
+                        (deferredForCollection ? " deferred_until=verified_pot_collection_or_day_change" :
+                            " suppressed_until_day_change=true") + " suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                     continue;
@@ -1997,6 +2000,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     !routeOscillation.Detected);
             if (!capacityRecoveryControlActive)
             {
+                if (QueueReplanFilter.ReleaseBaitAfterCollection(suppressedObjectiveContinuations, execution) > 0)
+                    AppendProgress(options, "continuation_reeligible", iteration, lastStateHash, lastQueueId,
+                        "reason=verified_pot_collection supply=bait");
                 objectiveCompleted |= execution[
                     "objective_continuation_completed"]?.GetValue<bool>() == true;
                 socialObjectiveCompleted |= execution[
