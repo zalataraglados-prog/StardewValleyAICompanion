@@ -72,6 +72,24 @@ public sealed class StoragePlacementMainlineTests
     }
 
     [Fact]
+    public void OpenCraftingMenuBlocksPlacementAndItsRouteUntilFreshObservation()
+    {
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(
+            Snapshot(includeRemoteLocation: true, menuOpen: true),
+            new[] { "farm.process_machines" }, true, Ledger(revision: 3));
+        var placements = options.Options.Single().EventCandidates.Where(c =>
+            c.Kind == "place_storage_item" ||
+            c.CandidateId.StartsWith("storage-place-route:", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal(2, placements.Length);
+        Assert.All(placements, c =>
+        {
+            Assert.False(c.Available);
+            Assert.Contains("place_storage_menu_must_be_clear", c.BlockReasons);
+        });
+    }
+
+    [Fact]
     public void CompilerRejectsRouteSafeLayoutDrift()
     {
         var initial = Snapshot();
@@ -259,7 +277,8 @@ public sealed class StoragePlacementMainlineTests
     private static SnapshotEnvelope Snapshot(
         int rangeStartX = 2,
         int rangeEndX = 3,
-        bool includeRemoteLocation = false)
+        bool includeRemoteLocation = false,
+        bool menuOpen = false)
     {
         var remoteStorageLocation = includeRemoteLocation
             ? """
@@ -336,13 +355,16 @@ public sealed class StoragePlacementMainlineTests
             "route_action_branch_coverage":{"value":{"rows":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
-            "active_menu":{"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "active_menu":{"value":MENU_FIELDS,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "time": {
             "time":{"value":600,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           }
         }
         """
+        .Replace("MENU_FIELDS", menuOpen
+            ? """{ "is_open":true,"type":"GameMenu" }"""
+            : """{ "is_open":false,"type":"none" }""")
         .Replace(
             "START_X",
             rangeStartX.ToString())

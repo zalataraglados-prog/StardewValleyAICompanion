@@ -29,6 +29,28 @@ public sealed class RuntimeMachineCraftingExecutorTests
     }
 
     [Fact]
+    public void PersonalAndLockedWorkbenchRecheckOutputSpaceBeforeNativeConsumption()
+    {
+        var personal = RuntimeHarnessSources.File("ModEntry.MachineCrafting.cs");
+        var bench = RuntimeHarnessSources.File("ModEntry.WorkbenchCrafting.cs");
+        var locked = bench[bench.IndexOf("private void CraftFromWorkbenchMenu", StringComparison.Ordinal)..];
+        foreach (var text in new[] { personal, locked })
+        {
+            var check = text.IndexOf("SharedNative.NativeCraftingProjection.OutputFits(", StringComparison.Ordinal);
+            var click = text.IndexOf("TryClickCraftingRecipe(page,", StringComparison.Ordinal);
+            Assert.True(check >= 0 && click > check);
+        }
+        Assert.Contains("ProjectNativeWorkbenchIngredients(active.Recipe", locked);
+        Assert.Contains("live.PlayerRemaining", locked);
+        var bridge = RuntimeHarnessSources.RepositoryFile(
+            "src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MachineCrafting.cs");
+        const string sharedRow = "SharedNative.NativeCraftingProjection.WorkbenchConsumption(";
+        Assert.Contains(sharedRow, bench);
+        Assert.Contains(sharedRow, bridge);
+        Assert.Contains("projectedIngredients.Remaining", personal);
+    }
+
+    [Fact]
     public void TrainingRequestCarriesReboundCraftingContract()
     {
         var source = RuntimeHarnessSources.RepositoryFile(

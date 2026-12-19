@@ -285,23 +285,8 @@ public sealed partial class PlayerReadAdapter
         return total;
     }
 
-    private static bool InventoryAcceptsAfterConsumption(IList<Item?> inventory, int[] remainingStacks, Item output)
-    {
-        for (var slot = 0; slot < inventory.Count; slot++)
-        {
-            var item = inventory[slot];
-            if (item is null || remainingStacks[slot] <= 0)
-            {
-                return true;
-            }
-            if (item.canStackWith(output) &&
-                item.maximumStackSize() - remainingStacks[slot] >= output.Stack)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
+    private static bool InventoryAcceptsAfterConsumption(IList<Item?> inventory, int[] remainingStacks, Item output) =>
+        SharedNative.NativeCraftingProjection.OutputFits(inventory, remainingStacks, output);
 
     private static object[] ReadWorkbenchCraftingSources(
         CraftingRecipe recipe,
@@ -539,19 +524,8 @@ public sealed partial class PlayerReadAdapter
             var amount = Math.Min(required, remaining[slot]);
             remaining[slot] -= amount;
             required -= amount;
-            var unitSalePrice = Math.Max(
-                0,
-                item.salePrice());
-            consumed.Add(new
-            {
-                source_node_id = sourceNodeId,
-                slot_index = slot,
-                qualified_item_id = item.QualifiedItemId,
-                amount,
-                unit_sale_price = unitSalePrice,
-                total_sale_value =
-                    (long)unitSalePrice * amount
-            });
+            consumed.Add(SharedNative.NativeCraftingProjection.WorkbenchConsumption(
+                sourceNodeId, slot, item, amount));
         }
     }
 

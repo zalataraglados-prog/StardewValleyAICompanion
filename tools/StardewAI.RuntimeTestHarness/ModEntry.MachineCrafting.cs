@@ -430,6 +430,13 @@ public sealed partial class ModEntry
             return BlockedWithPrimitive(request, primitiveKind, requested, CraftMachineObservedEffect(request), primitiveKind + "_ingredient_projection_drifted");
         }
 
+        if (!SharedNative.NativeCraftingProjection.OutputFits(
+                Game1.player.Items, projectedIngredients.Remaining, preview))
+        {
+            return BlockedWithPrimitive(request, primitiveKind, requested, CraftMachineObservedEffect(request),
+                primitiveKind + "_output_inventory_slot_unavailable_before_consumption");
+        }
+
         var started = DateTimeOffset.UtcNow.ToString("O");
         var affectedIds = projectedIngredients.ConsumedByQualifiedId.Keys
             .Append(request.OutputQualifiedItemId)
@@ -673,7 +680,7 @@ public sealed partial class ModEntry
             });
             satisfied &= required == 0;
         }
-        return new ProjectedCraftIngredients(JsonSerializer.Serialize(rows), consumedById, satisfied);
+        return new ProjectedCraftIngredients(JsonSerializer.Serialize(rows), consumedById, satisfied, remaining);
     }
 
     private static bool JsonEquivalent(string left, string right)
@@ -788,7 +795,7 @@ public sealed partial class ModEntry
     private static string CraftMachineObservedEffect(TrainingExecutionRequest request) =>
         "recipe=" + request.RecipeName + ";times_crafted=" + (Game1.player?.craftingRecipes.TryGetValue(request.RecipeName, out var count) == true ? count : -1) + ";output_count=" + InventoryQualifiedCount(request.OutputQualifiedItemId) + ";active_menu=" + (Game1.activeClickableMenu?.GetType().Name ?? "none");
 
-    private sealed record ProjectedCraftIngredients(string RowsJson, Dictionary<string, int> ConsumedByQualifiedId, bool Satisfied);
+    private sealed record ProjectedCraftIngredients(string RowsJson, Dictionary<string, int> ConsumedByQualifiedId, bool Satisfied, int[] Remaining);
 
     private sealed record CraftingQuestTerminalState(
         bool Present,
