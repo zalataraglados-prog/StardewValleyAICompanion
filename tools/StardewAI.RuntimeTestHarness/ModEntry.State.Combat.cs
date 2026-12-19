@@ -232,7 +232,7 @@ public sealed partial class ModEntry : Mod
             CombatIntent = combatIntent;
             RequestedEffect = requestedEffect;
             InitialTargetTile = target.TilePoint;
-            MaxTicks = Math.Clamp(1200 + maxAttacks * 120, 1800, 7200);
+            MaxTicks = Math.Clamp(1200 + maxAttacks * 120, 1800, NativeCombatBudget.CombatTicks);
             LastProgressPosition = Game1.player.Position;
             LastMovementPosition = Game1.player.Position;
             LastMovementTile = Game1.player.TilePoint;
@@ -332,8 +332,6 @@ public sealed partial class ModEntry : Mod
         public int ElapsedTicks { get; set; }
         public ConsumeFoodStage Stage { get; set; }
         public bool RightButtonHeld { get; set; }
-        public bool ConfirmationButtonHeld { get; set; }
-        public bool NativeConfirmationIssued { get; set; }
         public bool EatingObserved { get; set; }
         public int PreInputSettleTicks { get; set; }
     }
@@ -341,6 +339,7 @@ public sealed partial class ModEntry : Mod
     private sealed class ActiveEmergencyCombatFood
     {
         public ActiveEmergencyCombatFood(
+            PendingExecution? combatOwner,
             GameLocation location,
             int slotIndex,
             string qualifiedItemId,
@@ -348,6 +347,7 @@ public sealed partial class ModEntry : Mod
             int restoreSlotIndex,
             int healthBefore)
         {
+            CombatOwner = combatOwner;
             Location = location;
             SlotIndex = slotIndex;
             QualifiedItemId = qualifiedItemId;
@@ -356,6 +356,7 @@ public sealed partial class ModEntry : Mod
             HealthBefore = healthBefore;
         }
 
+        public PendingExecution? CombatOwner { get; }
         public GameLocation Location { get; }
         public int SlotIndex { get; }
         public string QualifiedItemId { get; }
@@ -367,7 +368,6 @@ public sealed partial class ModEntry : Mod
         public int SettleTicks { get; set; }
         public int CompletionSettleTicks { get; set; }
         public bool RightButtonHeld { get; set; }
-        public bool ConfirmationButtonHeld { get; set; }
         public bool EatingObserved { get; set; }
     }
 
@@ -606,7 +606,6 @@ public sealed partial class ModEntry : Mod
         ReleaseUse,
         WaitForPrompt,
         ConfirmPrompt,
-        ReleaseConfirmation,
         WaitForPromptClose,
         WaitForCompletion
     }

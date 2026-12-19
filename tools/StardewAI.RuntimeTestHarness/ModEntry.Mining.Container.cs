@@ -378,7 +378,7 @@ public sealed partial class ModEntry : Mod
             CompleteBreakContainerBlocked(active, "break_container_location_changed");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteBreakContainerBlocked(active, "break_container_timeout");
             return;

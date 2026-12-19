@@ -193,14 +193,14 @@ public sealed partial class ModEntry : Mod
         var active = activeVolcanoCombat;
         try
         {
-            if (activeEmergencyCombatFood is not null)
+            if (++active.ElapsedTicks > active.MaxTicks)
             {
-                active.LastNoProgressReason =
-                    "emergency_food_in_progress";
+                CompleteVolcanoCombatBlocked(active, "volcano_combat_timeout");
                 return;
             }
             if (Context.IsWorldReady &&
                 Game1.currentLocation is VolcanoDungeon volcano &&
+                Game1.player.health > 0 && ReferenceEquals(volcano, active.Volcano) &&
                 EmergencyCombatFoodNeeded(volcano))
             {
                 TryApplySmapiButtonOverride(
@@ -259,7 +259,6 @@ public sealed partial class ModEntry : Mod
 
     private void TickVolcanoCombatCore(ActiveVolcanoCombat active)
     {
-        active.ElapsedTicks++;
         if (!Context.IsWorldReady ||
             Game1.currentLocation is not VolcanoDungeon volcano ||
             !ReferenceEquals(volcano, active.Volcano))
@@ -269,11 +268,6 @@ public sealed partial class ModEntry : Mod
         }
 
         RecordVolcanoCombatHealth(active);
-        if (active.ElapsedTicks > active.MaxTicks)
-        {
-            CompleteVolcanoCombatBlocked(active, "volcano_combat_timeout");
-            return;
-        }
         if (Game1.player.health <= 0)
         {
             CompleteVolcanoCombatBlocked(active, "volcano_combat_player_defeated");

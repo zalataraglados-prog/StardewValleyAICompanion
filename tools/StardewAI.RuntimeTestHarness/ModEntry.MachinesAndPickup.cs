@@ -274,7 +274,7 @@ public sealed partial class ModEntry : Mod
             CompletePickupDebrisBlocked(active, "pickup_debris_location_changed");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompletePickupDebrisBlocked(active, "pickup_debris_natural_collection_timeout");
             return;

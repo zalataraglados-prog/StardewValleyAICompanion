@@ -201,18 +201,12 @@ public sealed partial class ModEntry : Mod
                     return;
                 }
 
-                if (!TryApplySmapiButtonOverride(SButton.Y, pressed: true, out var confirmReason))
+                if (!ConsumeFoodSlotMatches(active) ||
+                    !TryConfirmNativeEatPrompt(prompt, active.FoodSlotIndex))
                 {
-                    CompleteConsumeFoodBlocked(active, "consume_food_confirm_press_failed:" + confirmReason);
+                    CompleteConsumeFoodBlocked(active, "consume_food_eat_prompt_or_slot_drift");
                     return;
                 }
-                active.ConfirmationButtonHeld = true;
-                active.NativeConfirmationIssued = true;
-                active.Stage = ConsumeFoodStage.ReleaseConfirmation;
-                return;
-
-            case ConsumeFoodStage.ReleaseConfirmation:
-                ReleaseConsumeFoodConfirmationButton(active);
                 active.Stage = ConsumeFoodStage.WaitForPromptClose;
                 return;
 
@@ -279,7 +273,6 @@ public sealed partial class ModEntry : Mod
     private void CompleteConsumeFood(ActiveConsumeFood active, int stackAfter)
     {
         ReleaseConsumeFoodRightButton(active);
-        ReleaseConsumeFoodConfirmationButton(active);
         RestoreConsumeFoodSlot(active);
         activeConsumeFood = null;
         var request = active.Pending.Request;
@@ -325,7 +318,6 @@ public sealed partial class ModEntry : Mod
     private void CompleteConsumeFoodBlocked(ActiveConsumeFood active, string reason)
     {
         ReleaseConsumeFoodRightButton(active);
-        ReleaseConsumeFoodConfirmationButton(active);
         RestoreConsumeFoodSlot(active);
         activeConsumeFood = null;
         var result = BlockedWithPrimitive(active.Pending.Request, "consume_food", active.RequestedEffect, ConsumeFoodObservedEffect(active.FoodSlotIndex), reason);
@@ -350,14 +342,20 @@ public sealed partial class ModEntry : Mod
         active.RightButtonHeld = false;
     }
 
-    private void ReleaseConsumeFoodConfirmationButton(ActiveConsumeFood active)
+    private static bool TryConfirmNativeEatPrompt(DialogueBox prompt, int slotIndex)
     {
-        if (!active.ConfirmationButtonHeld)
+        const Microsoft.Xna.Framework.Input.Keys yes = Microsoft.Xna.Framework.Input.Keys.Y;
+        if (!ReferenceEquals(Game1.activeClickableMenu, prompt) ||
+            Game1.currentLocation.lastQuestionKey != "Eat" || Game1.eventUp ||
+            !prompt.isQuestion || prompt.transitioning || prompt.safetyTimer > 0 ||
+            Game1.player.CurrentToolIndex != slotIndex ||
+            prompt.responses?.Any(response => response.responseKey == "Yes" && response.hotkey == yes) != true)
         {
-            return;
+            return false;
         }
-        TryApplySmapiButtonOverride(SButton.Y, pressed: false, out _);
-        active.ConfirmationButtonHeld = false;
+        // Like sleep, the native question consumes a key event, not polled button state.
+        prompt.receiveKeyPress(yes);
+        return true;
     }
 
     private static void RestoreConsumeFoodSlot(ActiveConsumeFood active)

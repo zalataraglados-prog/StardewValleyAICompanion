@@ -34,7 +34,7 @@ public sealed partial class MiningFloorStepPlannerTests
         Assert.Contains("native_pickaxe_lifecycle_removed_breakable_stone", source, StringComparison.Ordinal);
         Assert.Contains("ImmediateMiningThreat(mine)", tickMineStoneSource, StringComparison.Ordinal);
         Assert.Contains("active.CombatInterrupted = true", tickMineStoneSource, StringComparison.Ordinal);
-        Assert.Contains("active.ElapsedTicks - active.CombatInterruptedTicks", tickMineStoneSource, StringComparison.Ordinal);
+        Assert.Contains("NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks)", tickMineStoneSource, StringComparison.Ordinal);
         Assert.Contains("AdvanceMineStonePath(active)", tickMineStoneSource, StringComparison.Ordinal);
         Assert.Contains("active.MovementTiles++", advanceMineStoneSource, StringComparison.Ordinal);
         Assert.DoesNotContain(
@@ -329,7 +329,7 @@ public sealed partial class MiningFloorStepPlannerTests
         Assert.Contains("executor.consume_food", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ImmediateMiningThreat(mine)", recoverySource, StringComparison.Ordinal);
         Assert.Contains("TryApplySmapiRightButtonOverride(pressed: true", recoverySource, StringComparison.Ordinal);
-        Assert.Contains("TryApplySmapiButtonOverride(SButton.Y, pressed: true", recoverySource, StringComparison.Ordinal);
+        Assert.Contains("TryConfirmNativeEatPrompt(prompt, active.FoodSlotIndex)", recoverySource, StringComparison.Ordinal);
         Assert.Contains("WaitForPromptClose", recoverySource, StringComparison.Ordinal);
         Assert.DoesNotContain("answerDialogueAction(\"Eat_Yes\"", recoverySource, StringComparison.Ordinal);
         Assert.Contains("Game1.player.isEating", recoverySource, StringComparison.Ordinal);
@@ -352,7 +352,7 @@ public sealed partial class MiningFloorStepPlannerTests
             source,
             StringComparison.Ordinal);
         Assert.Contains(
-            "ReleaseEmergencyCombatFoodConfirmationButton",
+            "TryConfirmNativeEatPrompt(prompt, active.SlotIndex)",
             source,
             StringComparison.Ordinal);
         Assert.Contains(

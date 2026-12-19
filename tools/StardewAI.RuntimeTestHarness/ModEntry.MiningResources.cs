@@ -229,7 +229,7 @@ public sealed partial class ModEntry : Mod
             return;
         }
 
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteMineStoneBlocked(active, "mine_stone_timeout");
             return;
@@ -835,7 +835,7 @@ public sealed partial class ModEntry : Mod
             CompleteResourceClumpBlocked(active, "resource_clump_location_changed_or_world_unavailable");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteResourceClumpBlocked(active, "resource_clump_timeout");
             return;

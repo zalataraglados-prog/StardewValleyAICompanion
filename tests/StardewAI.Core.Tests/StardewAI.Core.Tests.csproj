@@ -33,6 +33,7 @@
     <Compile Include="..\Shared\NativeRandomStateFingerprint.cs" Link="NativeRandomStateFingerprint.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -115,6 +116,7 @@
     <Compile Include="SequentialPlanProjectionTests.cs" />
     <Compile Include="RouteRepairToolPreconditionTests.cs" />
     <Compile Include="NativeCurrentWarpStandPolicyTests.cs" />
+    <Compile Include="NativeCombatBudgetTests.cs" />
     <Compile Include="ActionQueueCompilerTests.SnapshotStateCache.cs" />
     <Compile Include="ActionQueueCompilerShopSafetyWaitTests.cs" />
     <Compile Include="MachinePlacementMainlineTests.cs" />

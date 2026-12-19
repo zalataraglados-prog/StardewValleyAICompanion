@@ -167,7 +167,7 @@ public sealed partial class ModEntry
             CompleteSpawnedObjectPickupBlocked(active, "collect_spawned_object_location_changed");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteSpawnedObjectPickupBlocked(active, "collect_spawned_object_timeout");
             return;
