@@ -178,12 +178,12 @@ namespace StardewAI.Core.Training
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                         continue;
                     }
-                    // Pick a discretionary destination from the actual haul, not the
-                    // inventory before fishing/collecting. Keep same-map work together.
+                    // Fresh inventory can change which trip is useful. Keep same-map
+                    // work and committed departures, but reconsider optional exits.
                     if (departure.HasValue && primaryCandidates is not null && !PrimaryOrPrerequisite(candidate) &&
-                        steps.Any(IsInventoryCollection))
+                        InventoryDepartureRecheck(steps) is { } recheck)
                     {
-                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "departure_recheck_after_collection" },
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { recheck },
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                         continue;
                     }

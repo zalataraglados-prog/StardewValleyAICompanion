@@ -52,6 +52,22 @@ public sealed partial class DailyPlanCompiler
             ? (row.LocationId, x, y, to, toX, toY, kind) : null;
     }
 
+    private static string? InventoryDepartureRecheck(IReadOnlyList<SmallModelPlanStep> steps)
+    {
+        if (steps.Any(IsInventoryCollection))
+            return "departure_recheck_after_collection";
+
+        // A pot consumes one bait. Donations instead expose the exact remaining stack.
+        return steps.Any(step => step.Kind switch
+        {
+            "load_crab_pot_bait" =>
+                step.Parameters.Any(p => p.Name == "expected_stack_before" && p.Value == "1"),
+            "donate_community_center_item" or "donate_museum_item" or "donate_field_office_piece" =>
+                step.Parameters.Any(p => p.Name == "expected_stack_after" && p.Value == "0"),
+            _ => false
+        }) ? "departure_recheck_after_slot_release" : null;
+    }
+
     private static bool IsInventoryCollection(SmallModelPlanStep step) => step.Kind is
         "catch_fish" or "collect_spawned_object" or "collect_crab_pot" or "pickup_debris" or
         "harvest_crop" or "harvest_giant_crop" or "harvest_ginger" or "harvest_bush" or

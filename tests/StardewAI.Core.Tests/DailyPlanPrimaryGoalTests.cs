@@ -243,6 +243,55 @@ public sealed class DailyPlanPrimaryGoalTests
     }
 
     [Fact]
+    public void LastBaitReopensOptionalTravelButNotLocalWorkOrCommittedTravel()
+    {
+        var bait = Work("bait", 1, 6);
+        bait.OptionId = "fishing.collect_crab_pots";
+        bait.Kind = "load_crab_pot_bait";
+        bait.Parameters = [new() { Name = "expected_stack_before", Value = "1" }];
+        var exit = Connector("board", "quest.accept_special_order", 2);
+        exit.LocationId = "Farm";
+        exit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        var local = Work("local", 3, 2);
+        var compiler = new DailyPlanCompiler();
+
+        var plan = compiler.CompileWithPrimaryGoal([bait, exit, local], "source", 940,
+            [], ["bait"], availableMinutes: 90);
+        Assert.Equal(["bait", "local"], Accepted(plan));
+        var skipped = plan.CandidateAudit.Single(row => row.CandidateId == "board");
+        Assert.Contains("departure_recheck_after_slot_release", skipped.Reasons);
+        Assert.Equal(skipped.RemainingMinutesBefore, skipped.RemainingMinutesAfter);
+        var committed = compiler.CompileWithPrimaryGoal([bait, exit], "source", 940,
+            ["bait"], ["board"], availableMinutes: 90);
+        Assert.Equal(["bait", "board"], Accepted(committed));
+
+        bait.Parameters[0].Value = "2";
+        Assert.Equal(["bait", "board"], Accepted(compiler.CompileWithPrimaryGoal(
+            [bait, exit], "source", 940, [], ["bait"], availableMinutes: 90)));
+    }
+
+    [Theory]
+    [InlineData("community_center.donate_bundle_items", "donate_community_center_item")]
+    [InlineData("museum.donate_items", "donate_museum_item")]
+    [InlineData("island.field_office_donate", "donate_field_office_piece")]
+    public void OnlyDonationsThatEmptyTheSourceSlotReopenOptionalTravel(string option, string kind)
+    {
+        var donation = Work("donation", 1, 2);
+        donation.OptionId = option;
+        donation.Kind = kind;
+        donation.Parameters = [new() { Name = "expected_stack_after", Value = "0" }];
+        var exit = Connector("exit", "mail.process_letter", 2);
+        exit.LocationId = "Farm";
+        exit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        string[] Selected() => Accepted(new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [donation, exit], "source", 940, [], ["donation"], availableMinutes: 90));
+
+        Assert.Equal(["donation"], Selected());
+        donation.Parameters[0].Value = "1";
+        Assert.Equal(["donation", "exit"], Selected());
+    }
+
+    [Fact]
     public void IndependentGoalsReserveTheSamePhysicalDepartureOnceWithoutClaimingOtherGoals()
     {
         var first = Connector("leave", "mail.process_letter", 1);
