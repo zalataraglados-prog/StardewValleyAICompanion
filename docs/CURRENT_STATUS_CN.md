@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-19T21:06:18+08:00 实验室（待合入）。** [四个 Product 验证局面](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-natural-choice-20261219)中，ResNet 和 TabM 的采集比较均为 16/16，完整首选在四局中都不同。旧对比分数有效，未判定跨选项胜负。
+
 > **2026-12-19T20:33:35+08:00 实验室（待合入）。** [原生补给复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)在 #610 历史提交中确认同店两笔交易、一次关店和放置后上饵。无新增训练样本，未验收最新提交整轮。
 
 > **2026-12-19T19:19:28+08:00 实验室（待合入）。** [本体实验决策引擎](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)已通过[双模型后端切换](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。尚无游戏内选择器，未完成正式定型或原生验收。

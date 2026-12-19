@@ -21,6 +21,8 @@
 
 ## 关键时间关系
 
+- **2026-12-19T21:06:18+08:00 实验室自然选择复核（待合入）。** [完整首位和实际代价](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-natural-choice-20261219)补充旧评价盘的解释范围，保留原有比较和训练准入。
+
 - **2026-12-19T20:33:35+08:00 实验室补给复核（待合入）。** [鱼店交易与首次投饵](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)更新 12 月 12 日的待验范围。保留旧回执，未新增偏好或变更训练准入。
 
 - **2026-12-19T19:19:28+08:00 实验决策引擎（待合入）。** [用途边界](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)细化 12 月 12 日的 LLM 归属，配套[接入说明](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)和[切换证据](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。
