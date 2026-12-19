@@ -500,6 +500,11 @@ namespace StardewAI.Core.OptionRegistry
                 return new[] { "close_menu_type_unknown" };
             }
 
+            if (type == "GameMenu" &&
+                ReadStateFieldValue(snapshot, "menus", "menu_specific_state") is { } gameMenu &&
+                ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
+                return new[] { "game_menu_not_ready_to_close" };
+
             if (IsSafeCloseMenuType(type))
             {
                 return Array.Empty<string>();

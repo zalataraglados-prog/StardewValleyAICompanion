@@ -285,6 +285,9 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
     {
         return menu switch
         {
+            GameMenu gameMenu =>
+                (Field(new { kind = "game_menu", ready_to_close = gameMenu.readyToClose() },
+                    "GameMenu native readyToClose", tick, AdapterId), Array.Empty<string>()),
             ShippingMenu shippingMenu =>
                 (Field(ReadShippingMenuState(shippingMenu), "ShippingMenu public fields", tick, AdapterId),
                     Array.Empty<string>()),

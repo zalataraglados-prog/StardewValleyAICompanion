@@ -514,6 +514,10 @@ namespace StardewAI.Core.OptionRegistry
             var blockReasons = new List<string>();
             var locationId = "Farm";
 
+            // The queue cannot walk to a bin or deposit through an existing menu.
+            if (ActiveMenuOpenForCandidate(snapshot))
+                blockReasons.Add("active_menu_must_be_closed_before_action");
+
             if (ReadBool(item, "protected_from_auto_sell") == true ||
                 HasArrayItems(item, "auto_sell_protection_reasons"))
             {
