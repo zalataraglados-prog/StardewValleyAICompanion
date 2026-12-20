@@ -9,7 +9,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class StoragePlacementMainlineTests
+public sealed partial class StoragePlacementMainlineTests
 {
     [Theory]
     [InlineData(false, false)]

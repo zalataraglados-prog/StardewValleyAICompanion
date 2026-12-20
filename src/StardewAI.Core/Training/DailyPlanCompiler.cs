@@ -61,7 +61,8 @@ namespace StardewAI.Core.Training
             ISet<string>? requiredCandidates = null,
             ISet<string>? primaryCandidates = null,
             bool nativeStoryInterrupt = false,
-            int? emptyInventorySlots = null)
+            int? emptyInventorySlots = null,
+            PolicyEventCandidatePrediction? storagePreparation = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -82,6 +83,7 @@ namespace StardewAI.Core.Training
             var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
                 ? SharedDepartureBeforeOpening(orderedCandidates, primaryCandidates.Single(), calendar, availableMinutes)
                 : null;
+            var beforePrimary = storagePreparation ?? sharedDeparture;
             var primaryScheduled = primaryCandidates is null;
             var requiredShops = new HashSet<string>(orderedCandidates.Where(row => pendingRequired.Contains(row.CandidateId) &&
                 row.Kind == "buy_shop_item" && !string.IsNullOrWhiteSpace(row.ShopId)).Select(row => row.ShopId), StringComparer.OrdinalIgnoreCase);
@@ -92,7 +94,7 @@ namespace StardewAI.Core.Training
             bool PrimaryOrPrerequisite(PolicyEventCandidatePrediction row) => primaryCandidates?.Contains(row.CandidateId) == true ||
                 row.Kind == "interact_endpoint" && primaryShops?.Contains(row.ShopId) == true;
             var prioritizedCandidates = orderedCandidates.OrderBy(row =>
-                RequiredOrPrerequisite(row) || row == sharedDeparture ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
+                RequiredOrPrerequisite(row) || row == beforePrimary ? 0 : PrimaryOrPrerequisite(row) ? 1 : 2);
             foreach (var candidate in prioritizedCandidates)
             {
                 var departAt = calendar is not null && sharedDeparture is null &&
@@ -141,7 +143,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
                 if (!primaryScheduled && !RequiredOrPrerequisite(candidate) && !PrimaryOrPrerequisite(candidate) &&
-                    candidate != sharedDeparture)
+                    candidate != beforePrimary)
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", new[] { "primary_goal_work_not_scheduled" }, candidateMinutes,
                         remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
@@ -327,7 +329,9 @@ namespace StardewAI.Core.Training
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
-                    candidate == sharedDeparture
+                    candidate == storagePreparation
+                        ? new[] { "fits_aggregate_budget", "in_place_storage_before_shipping_replan" }
+                    : candidate == sharedDeparture
                         ? new[] { "fits_aggregate_budget", "shared_route_before_primary_opening" }
                         : rollingDeferred
                             ? new[] { "fits_aggregate_budget", "rolling_horizon_wait_then_refresh_snapshot" }
