@@ -51,6 +51,10 @@ namespace StardewAI.Core.OptionRegistry
                         slotIndex,
                         qualifiedItemId);
             var blockReasons = new List<string>();
+            if (ActiveMenuOpenForCandidate(snapshot))
+            {
+                blockReasons.Add("place_storage_menu_must_be_clear");
+            }
             if (commitmentLedger is null ||
                 string.IsNullOrWhiteSpace(
                     commitmentLedger.LedgerId))
