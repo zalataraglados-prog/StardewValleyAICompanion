@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T21:46:05+08:00 路程复核（待合入）。** [交互后跨图预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 先核验后续行程起点，再比较整趟取舍。
 - **2026-12-20T21:32:42+08:00 研究流程复盘（待合入）。** [决策链审计与分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 从单项复查转为同类规划取舍对照，保留原生回执与监督边界。
 - **2026-12-20T21:13:50+08:00 出货与后续采集（待合入）。** [候选上限与后续复查](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 区分当前要求和跨步任务。
 - **2026-12-20T19:13:21+08:00 同物复核（待合入）。** [原单减量与示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 区分合堆余量、整格容量和执行能力差异。

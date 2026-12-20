@@ -1,0 +1,159 @@
+{
+  "recorded_at": "2026-12-20T21:46:05+08:00",
+  "baseline": "e3529bc5ba1925e0358534006240177f7d8f8cdd",
+  "scope": "No game dispatch. Observed Demo and independent planning probes. Neither sales nor real arrival proven.",
+  "forest": [
+    {
+      "frame": 55,
+      "observed_time": 1140,
+      "onions": 0,
+      "foraging_xp": 26,
+      "connector_minutes": 212
+    },
+    {
+      "frame": 56,
+      "observed_time": 1150,
+      "onions": 1,
+      "foraging_xp": 29,
+      "connector_minutes": 202
+    },
+    {
+      "frame": 57,
+      "observed_time": 1150,
+      "onions": 3,
+      "foraging_xp": 35,
+      "connector_minutes": 200
+    },
+    {
+      "frame": 58,
+      "observed_time": 1150,
+      "onions": 7,
+      "foraging_xp": 47,
+      "connector_minutes": 199
+    },
+    {
+      "frame": 59,
+      "observed_time": 1200,
+      "onions": 9,
+      "foraging_xp": 53,
+      "connector_minutes": 182
+    }
+  ],
+  "forest_note": "Frames 55-58 use control-ready copies solely for route budgets. Remaining route from 59 is rebound on recorded state. No assumed match between human work and any specific requested harvest.",
+  "probe_note": "Only the source clock was shifted. Original ranked request compared with requiring the same available pickup. At boundary freeze other facts, cross original vs stand and initial vs projected clock rounded down to tens. Not a generated post-pickup save. Connector triples are shortest tiles, tile limit and projected minutes. Both late probes failed with aggregate_time_budget_exceeded. No change to the chosen sale.",
+  "cases": [
+    {
+      "frame": 59,
+      "probe_time": 1250,
+      "start": [
+        76,
+        70
+      ],
+      "stand": [
+        17,
+        48
+      ],
+      "source_sha256": "0005784c9611714c9a1dd2470cbaac4df01e730d3fcd948b8f78d4680632e815",
+      "pickup_minutes": 160,
+      "original_connector": [
+        111,
+        127,
+        182
+      ],
+      "quoted_slack": 28,
+      "boundary_time": 1530,
+      "remaining": 210,
+      "rebound_connector": [
+        126,
+        142,
+        203
+      ],
+      "rebound_status": "pending"
+    },
+    {
+      "frame": 59,
+      "probe_time": 1310,
+      "start": [
+        76,
+        70
+      ],
+      "stand": [
+        17,
+        48
+      ],
+      "source_sha256": "208cb700f9dd7cbcfd69fe577f78267fef883ae1fbd82a06e85827ee6fc98739",
+      "pickup_minutes": 160,
+      "original_connector": [
+        111,
+        127,
+        182
+      ],
+      "quoted_slack": 8,
+      "boundary_time": 1550,
+      "remaining": 190,
+      "rebound_connector": [
+        126,
+        142,
+        203
+      ],
+      "rebound_status": "blocked"
+    },
+    {
+      "frame": 61,
+      "probe_time": 1350,
+      "start": [
+        76,
+        43
+      ],
+      "stand": [
+        16,
+        47
+      ],
+      "source_sha256": "ba50694b19112e6b3586e2dd3f0a00c8ca026e7f42e4cce9b17356c5026fa648",
+      "pickup_minutes": 98,
+      "original_connector": [
+        62,
+        78,
+        112
+      ],
+      "quoted_slack": 100,
+      "boundary_time": 1520,
+      "remaining": 220,
+      "rebound_connector": [
+        126,
+        142,
+        203
+      ],
+      "rebound_status": "pending"
+    },
+    {
+      "frame": 61,
+      "probe_time": 1420,
+      "start": [
+        76,
+        43
+      ],
+      "stand": [
+        16,
+        47
+      ],
+      "source_sha256": "ad5ac96ae51d081a21114ce6b59e2e97fef3092e900b936ece1a2f7388af7ba7",
+      "pickup_minutes": 98,
+      "original_connector": [
+        62,
+        78,
+        112
+      ],
+      "quoted_slack": 70,
+      "boundary_time": 1550,
+      "remaining": 190,
+      "rebound_connector": [
+        126,
+        142,
+        203
+      ],
+      "rebound_status": "blocked"
+    }
+  ],
+  "verification_sha256": "b09bedacd82a137268a805ed2d1fc1c7eba145441213a27ca80b74f4d56bd44d"
+}

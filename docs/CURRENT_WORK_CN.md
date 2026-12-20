@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-20T21:46:05+08:00 实验室接续（待合入）。** [跨段预算已移交](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 开发侧处理交互后起点与后续行走预算，实验室复测两早两晚、原地和同类交互。之后再比较出发时机及发展收益。
+
 > **2026-12-20T21:32:42+08:00 实验室接续（待合入）。** [研究流程与决策链复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 先按同一主目标比较整趟安排，核对必要工作、顺路收益、错过期限和发展投资。原单拾取纳入同类验收，不另改个例。
 
 <!-- audit_invalidation: scope=21:13:50 仅等待采集接线的接续顺序; invalidated_at=2026-12-20T21:32:42+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220; reason=采集复查并入同类规划验收; historical_only=true -->
