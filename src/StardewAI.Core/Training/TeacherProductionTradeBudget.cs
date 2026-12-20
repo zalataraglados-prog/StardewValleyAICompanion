@@ -132,6 +132,38 @@ internal sealed class TeacherProductionTradeBudget
         bundleFree.TryGetValue((item, slot), out var limit) &&
         amount == (shipping ? 1 : limit.Stack) && amount <= limit.Free;
 
+    internal bool GiftSurplus(string item, int slot, int stack, int quality) =>
+        bundleFree.TryGetValue((item, slot), out var limit) &&
+        limit.Free >= 1 && limit.Stack == stack && limit.Quality == quality;
+
+    internal void GuardBundleGift(EventCandidate row)
+    {
+        if (bundleFree.Count == 0) return;
+        var slot = row.SlotIndex;
+        var item = row.QualifiedItemId;
+        // A last-observed NPC can provide a travel lock but not a current gift.
+        if (slot is null && row.AvailabilityClass == "last_observed_social_target_route_only")
+        {
+            if (!int.TryParse(row.Parameters.FirstOrDefault(p => p.Name == "continuation.slot_index")?.Value,
+                    out var locked)) return;
+            slot = locked;
+            item = row.Parameters.FirstOrDefault(p => p.Name == "continuation.qualified_item_id")?.Value ?? "";
+        }
+        if (slot is not int index || !bundleFree.TryGetValue((item, index), out var limit)) return;
+        if (limit.Free < 1)
+        {
+            row.Available = false;
+            row.AllowedNow = false;
+            row.BlockReasons = row.BlockReasons.Append("teacher_bundle_material_required").ToArray();
+        }
+        else if (row.SlotIndex.HasValue && (row.Available || row.Kind == "social_gift_current" &&
+                     row.BlockReasons.Contains("social_npc_not_in_player_location")))
+        {
+            row.Parameters = row.Parameters.Append(TeacherBundleTrade.GiftProof(bundleStamp, item, index,
+                limit.Stack, limit.Quality)).ToArray();
+        }
+    }
+
     internal void Apply(string optionId, EventCandidate[] events, EconomicCandidate[] economic, List<string> notes)
     {
         var reported = new HashSet<(string, int)>();

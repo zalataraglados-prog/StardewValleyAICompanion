@@ -11,7 +11,7 @@ namespace StardewAI.Core.Training;
 internal static class TeacherBundleDemand
 {
     internal sealed record Need(string Item, int Quantity, int MinimumQuality);
-    internal readonly record struct Limit(int Free, int Stack);
+    internal readonly record struct Limit(int Free, int Stack, int Quality);
 
     internal static IEnumerable<Need> Read(SnapshotEnvelope snapshot)
     {
@@ -86,7 +86,8 @@ internal static class TeacherBundleDemand
             }
             Allocate(group, stock, qualities, player);
             foreach (var slot in held)
-                limits[(group.Key, slot.SlotIndex)] = new Limit(slot.AvailableQuantity, slot.Stack);
+                limits[(group.Key, slot.SlotIndex)] = new Limit(slot.AvailableQuantity, slot.Stack,
+                    qualities[(player, slot.SlotIndex)]);
         }
         return limits;
     }

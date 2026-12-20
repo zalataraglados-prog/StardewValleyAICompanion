@@ -501,6 +501,16 @@ app.MapPost("/api/v1/planner/options/availability", (OptionAvailabilityRequest r
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
 
+    if (request.RefreshTeacherGift)
+    {
+        if (request.StateHash != snapshot.StateHash || request.CandidateOptionIds.Length != 0 ||
+            request.Candidates is not [{ OptionId: "social.gift_npc" or "quest.advance" }])
+            return Results.UnprocessableEntity(new { detail = "teacher gift refresh requires one locked option and matching snapshot" });
+        var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+        var refreshed = evaluator.RefreshTeacherGift(snapshot, request.Candidates[0], read);
+        store.AppendAudit("OptionAvailabilityEvaluated", snapshot.GameTick, snapshot.StateHash);
+        return Results.Ok(refreshed);
+    }
     var availability = request.Candidates.Length > 0
         ? evaluator.Evaluate(snapshot, request.Candidates, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot))
         : evaluator.Evaluate(snapshot, request.CandidateOptionIds, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot));

@@ -165,6 +165,8 @@
     <Compile Include="SocialTransparentPlanningTests.SaleStock.cs" />
     <Compile Include="SocialTransparentPlanningTests.CompileChain.cs" />
     <Compile Include="SocialTransparentPlanningTests.Greeting.cs" />
+    <Compile Include="SocialTransparentPlanningTests.BundleGifts.cs" />
+    <Compile Include="SocialTransparentPlanningTests.QuestGift.cs" />
     <Compile Include="SocialGiftReceiptTests.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipTeacher.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipRouteBudget.cs" />

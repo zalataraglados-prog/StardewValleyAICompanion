@@ -164,6 +164,15 @@ namespace StardewAI.Core.OptionRegistry
             return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null);
         }
 
+        public OptionAvailabilityEnvelope RefreshTeacherGift(SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate candidate, StrategyCommitmentRead read)
+        {
+            if (candidate.OptionId is not ("social.gift_npc" or "quest.advance"))
+                throw new ArgumentException("Expected a gift-capable option.", nameof(candidate));
+            return EvaluateCandidates(snapshot, [candidate], read.Ledger,
+                TeacherProductionTradeBudget.Create(snapshot, read.Ledger, null, read));
+        }
+
         private OptionAvailabilityEnvelope EvaluateCandidates(SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate[] candidates, StrategyCommitmentLedger? ledger, TeacherProductionTradeBudget? trade)
         {
@@ -247,7 +256,11 @@ namespace StardewAI.Core.OptionRegistry
                 commitmentLedger);
             if (option.OptionId is "economy.sell_items" or "economy.ship_items")
                 trade?.Apply(option.OptionId, eventCandidates, economicCandidates, notes);
-            var socialCandidates = SocialCandidatesWithSaleStock(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            if (trade is not null && option.OptionId == "quest.advance")
+                foreach (var row in eventCandidates.Where(row => ReadParameter(row.Parameters, "quest_interaction_kind") == "gift"))
+                    trade.GuardBundleGift(row);
+            var socialCandidates = SocialCandidatesCore(snapshot, option.OptionId, safety.MissingStateFactors,
+                candidate.Parameters, commitmentLedger, trade);
             var valueReasons = safety.MissingStateFactors.Length == 0
                 ? ValueGateBlockingReasons(
                     snapshot,

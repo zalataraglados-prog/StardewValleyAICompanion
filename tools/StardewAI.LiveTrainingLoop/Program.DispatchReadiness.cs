@@ -39,7 +39,8 @@ static partial class Program
         var optionId = ReadStringOrEmpty(item, "option_id");
         var command = item["normalized_command"] as JsonObject;
         var parameters = command?["parameters"] as JsonArray;
-        var bundleTrade = optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin" &&
+        var bundleTrade = optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin"
+            or "executor.social_interact" or "executor.quest_npc_interact" &&
             parameters?.OfType<JsonObject>().Any(p =>
                 ReadStringOrEmpty(p, "name") == StardewAI.Core.Training.TeacherBundleTrade.Marker) == true;
         var localPlant = optionId == "executor.plant_seed" && parameters?.OfType<JsonObject>().Any(p =>

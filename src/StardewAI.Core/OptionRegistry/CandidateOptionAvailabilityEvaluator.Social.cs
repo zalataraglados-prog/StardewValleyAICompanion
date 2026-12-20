@@ -9,6 +9,7 @@ using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
+using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -25,13 +26,9 @@ namespace StardewAI.Core.OptionRegistry
             SmallModelActionParameter[] boundParameters) =>
             SocialCandidatesCore(snapshot, optionId, missingStateFactors, boundParameters, null);
 
-        private EventCandidate[] SocialCandidatesWithSaleStock(SnapshotEnvelope snapshot, string optionId,
-            string[] missingStateFactors, SmallModelActionParameter[] boundParameters, StrategyCommitmentLedger? ledger) =>
-            ledger is null ? SocialCandidates(snapshot, optionId, missingStateFactors, boundParameters) :
-                SocialCandidatesCore(snapshot, optionId, missingStateFactors, boundParameters, ledger);
-
         private EventCandidate[] SocialCandidatesCore(SnapshotEnvelope snapshot, string optionId,
-            string[] missingStateFactors, SmallModelActionParameter[] boundParameters, StrategyCommitmentLedger? ledger)
+            string[] missingStateFactors, SmallModelActionParameter[] boundParameters, StrategyCommitmentLedger? ledger,
+            TeacherProductionTradeBudget? trade = null)
         {
             var candidates = missingStateFactors.Any(factor => factor != "npcs.schedules")
                 ? Array.Empty<EventCandidate>()
@@ -54,6 +51,7 @@ namespace StardewAI.Core.OptionRegistry
 
             foreach (var candidate in candidates)
             {
+                if (optionId == "social.gift_npc") trade?.GuardBundleGift(candidate);
                 var reasons = CropSaleStockConsumptionPreflight.Evaluate(optionId, candidate.Parameters, snapshot, ledger);
                 if (reasons.Length == 0) continue;
                 candidate.Available = false;
