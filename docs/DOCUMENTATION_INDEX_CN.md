@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T21:13:50+08:00 出货与后续采集（待合入）。** [候选上限与后续复查](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 区分当前要求和跨步任务。
 - **2026-12-20T19:13:21+08:00 同物复核（待合入）。** [原单减量与示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 区分合堆余量、整格容量和执行能力差异。
 - **2026-12-20T18:35:48+08:00 出发前预判（待合入）。** [可见采集物与入箱选择](LABORATORY_PREEXPERIMENT_PLAN_CN.md#visible-pickup-20261220) 分开核对物品可见性、即时可拾取性和入箱得分。
 - **2026-12-20T17:49:15+08:00 拾取对照（待合入）。** [腾格与返程](LABORATORY_PREEXPERIMENT_PLAN_CN.md#pickup-return-20261220) 比较需要新格及可直接合堆两种后续任务，限定原生实跑与自主预判的证据范围。
