@@ -1,5 +1,8 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-20T23:54:20+08:00 实验室接续（待合入）。** [赚钱目标遗漏回农场出货路线](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220) 两帧跨图出货 0/14 通过，同帧商店出售 12/12，本地出货 265/265。已移交，待修复复验。
+
+<!-- audit_invalidation: scope=第4.16节出发对照待办及当前页对应接续; invalidated_at=2026-12-20T23:54:20+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220; reason=已做同一目标和期限的分段对照，发现跨图出货漏选，旧预算数值仍有效; historical_only=true -->
 > **2026-12-20T23:32:58+08:00 实验室接续（待合入）。** [成组采集预算复验通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220) 95 对可行组合通过时间边界检查，4 对仍超时。默认计划仍优先处理主目标组。
 
 <!-- audit_invalidation: scope=第4.15节成组采集待修复及当前页待独立复验状态; invalidated_at=2026-12-20T23:32:58+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220; reason=caa7d2f1通过离线复验，旧计价仅作基线，分组取舍仍需比较; historical_only=true -->
