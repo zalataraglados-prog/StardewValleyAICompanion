@@ -447,6 +447,11 @@ static partial class Program
                 currentStateHash,
                 itemQueueId,
                 sourcePlanningOptionId);
+            if (itemIndex == 0 && precompiledTransfer && !useDailyPlan && seedPrefix is null &&
+                selectedQueueDecision is null && queue["items"] is JsonArray allItems && allItems.Count == queueItems.Length &&
+                !options.UseTeacherPreferenceQueue && !options.UseOwnedSupportingQueueBoundary &&
+                activeObjectiveContinuation is null && compiledCommandStateHash == currentStateHash)
+                await TryBatchMaterialTransfersAsync(http, options, queueItems, executionRequest, dispatchReadiness);
             var (execution, _) = await PostJournaledExecutionRequestAsync(
                 executorHttp, options, iteration, attemptedCount + 1, executionRequest, currentBeforeSnapshotPath);
             attemptedCount++;
@@ -505,6 +510,14 @@ static partial class Program
             {
                 execution["primitive_verification_status"] = "stale_after_snapshot";
                 execution["primitive_verification_reasons"] = new JsonArray("after_snapshot_not_fresh");
+            }
+            if (executionRequest.MaterialTransferBatch is not null)
+            {
+                attemptedCount = RecordMaterialBatch(execution, executionRequest, queueItems, afterSnapshot.Fresh);
+                await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
+                stepResults.Add(execution.DeepClone());
+                finalExecution = execution;
+                break;
             }
             await SettleMuseumOutputCustodyAsync(http, options, item, execution, currentBeforeSnapshot, afterSnapshot.Snapshot);
             await SettleRainTotemMaterialReservationsAsync(
@@ -963,7 +976,7 @@ static partial class Program
         aggregate["effective_before_state_hash"] = stateHash;
         if (ownedSeedControllerStop is not null) aggregate["owned_seed_controller_stop"] = ownedSeedControllerStop;
         aggregate["effective_before_snapshot_path"] = beforeSnapshotPath;
-        aggregate["queue_execution_mode"] = "sequential_queue_items";
+        aggregate["queue_execution_mode"] = finalExecution?["queue_execution_mode"]?.DeepClone() ?? "sequential_queue_items";
         aggregate["planned_item_count"] = originalPlannedItemCount;
         aggregate["final_pending_item_count"] = QueueReplanFilter.RemainingQueueItemCount(
             queueItems.Length,

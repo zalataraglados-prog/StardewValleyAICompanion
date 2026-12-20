@@ -5,6 +5,10 @@ namespace StardewAI.Contracts.Training;
 
 public sealed partial class TrainingExecutionRequest
 {
+    [JsonPropertyName("material_transfer_batch")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MaterialTransferBatch? MaterialTransferBatch { get; set; }
+
     [JsonPropertyName("fixture_material_transfer_profile")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? FixtureMaterialTransferProfile { get; set; }
@@ -16,8 +20,21 @@ public sealed partial class TrainingExecutionRequest
     public MaterialTransferProjection? MaterialTransferProjection { get; set; }
 }
 
+public sealed class MaterialTransferBatch
+{
+    [JsonPropertyName("following")]
+    public TrainingExecutionRequest[] Following { get; set; } = System.Array.Empty<TrainingExecutionRequest>();
+
+    [JsonPropertyName("dispatch_checks")]
+    public ActionQueueDispatchReadiness[] DispatchChecks { get; set; } = System.Array.Empty<ActionQueueDispatchReadiness>();
+}
+
 public sealed partial class TrainingExecutionResult
 {
+    [JsonPropertyName("material_transfer_receipts")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrainingExecutionResult[]? MaterialTransferReceipts { get; set; }
+
     [JsonPropertyName("material_transfer_intent")]
     public MaterialTransferIntent? MaterialTransferIntent { get; set; }
 

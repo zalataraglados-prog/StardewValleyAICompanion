@@ -361,6 +361,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("material_transfer_intent")]
         public MaterialTransferIntent? MaterialTransferIntent { get; set; }
 
+        [JsonPropertyName("material_transfer_receipts")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public TrainingExecutionResult[]? MaterialTransferReceipts { get; set; }
+
         [JsonPropertyName("material_transfer_projection")]
         public MaterialTransferProjection? MaterialTransferProjection { get; set; }
 

@@ -36,6 +36,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGreetingReceipt.cs" Link="SocialGreetingReceipt.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGiftReceipt.cs" Link="SocialGiftReceipt.cs" />
+    <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
   </ItemGroup>
 
@@ -129,6 +130,7 @@
     <Compile Include="MaterialTransferProjectorTests.cs" />
     <Compile Include="MaterialTransferTestFixture.cs" />
     <Compile Include="MaterialTransferBudgetPolicyTests.cs" />
+    <Compile Include="NativeMaterialTransferBatchTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.NativeSlots.cs" />
     <Compile Include="MaterialTransferProjectorTests.ReceiptLineage.cs" />
     <Compile Include="MaterialTransferProjectorTests.Reservations.cs" />
