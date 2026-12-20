@@ -8,7 +8,8 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
-        private static IEnumerable<SmallModelPlanStep> ClearObstacleTileSteps(PolicyEventCandidatePrediction candidate)
+        private static IEnumerable<SmallModelPlanStep> ClearObstacleTileSteps(PolicyEventCandidatePrediction candidate,
+            bool restoreApproach = false)
         {
             if (!candidate.TileX.HasValue || !candidate.TileY.HasValue)
             {
@@ -40,7 +41,7 @@ namespace StardewAI.Core.Training
                 candidate,
                 "teacher_route.terminal_action_game_minutes") ??
                 Math.Max(1, totalMinutes - movementMinutes);
-            if (standTile.HasValue && routeDistance != 0)
+            if (standTile.HasValue && (routeDistance != 0 || restoreApproach))
             {
                 steps.Add(new SmallModelPlanStep
                 {
@@ -49,7 +50,9 @@ namespace StardewAI.Core.Training
                     TargetLocation = string.IsNullOrWhiteSpace(candidate.LocationId) ? "current_location" : candidate.LocationId,
                     TargetTileX = standTile.Value.X,
                     TargetTileY = standTile.Value.Y,
-                    EstimatedMinutes = movementMinutes,
+                    // A restored zero-distance approach is priced from the previous
+                    // stop by TryBudgetTravel, not from the initial player tile.
+                    EstimatedMinutes = restoreApproach ? 0 : movementMinutes,
                     Preconditions = new[] { "candidate_id:" + candidate.CandidateId },
                     ExpectedEffects = new[] { "player.tile=" + standTile.Value.X + "," + standTile.Value.Y },
                     SafetyConstraints = new[] { "collision_checked_by_action_queue_compiler" },
@@ -164,7 +167,7 @@ namespace StardewAI.Core.Training
             int? routeDistance,
             bool hasStandTile)
         {
-            if (!hasStandTile)
+            if (!hasStandTile || routeDistance == 0)
             {
                 return 0;
             }

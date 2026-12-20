@@ -324,7 +324,8 @@ static partial class Program
         }
         var response = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/daily-plan/compile",
             primaryCandidateIds is null ? WithJointDailyCalendar(compileRequest, options)
-                : WithGlobalDailyPrimaryCandidates(compileRequest, primaryCandidateIds));
+                : WithGlobalDailyPrimaryCandidates(compileRequest, primaryCandidateIds,
+                    globalTeacher && ReadString(goalResolution, "direction_id") == "earn_money"));
         var plan = response["plan"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include plan");
         VerifyGlobalDailyPrimaryResponse(plan, primaryCandidateIds);
         var queue = compileActionQueue

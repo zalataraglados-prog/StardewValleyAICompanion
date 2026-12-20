@@ -64,7 +64,8 @@ namespace StardewAI.Core.Training
             bool nativeStoryInterrupt = false,
             int? emptyInventorySlots = null,
             PolicyEventCandidatePrediction? storagePreparation = null,
-            SnapshotEnvelope? routeSnapshot = null)
+            SnapshotEnvelope? routeSnapshot = null,
+            PolicyEventCandidatePrediction? localWork = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var collectionRoutes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
@@ -86,7 +87,7 @@ namespace StardewAI.Core.Training
             var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
                 ? SharedDepartureBeforeOpening(orderedCandidates, primaryCandidates.Single(), calendar, availableMinutes)
                 : null;
-            var beforePrimary = storagePreparation ?? sharedDeparture;
+            var beforePrimary = storagePreparation ?? localWork ?? sharedDeparture;
             var primaryScheduled = primaryCandidates is null;
             var requiredShops = new HashSet<string>(orderedCandidates.Where(row => pendingRequired.Contains(row.CandidateId) &&
                 row.Kind == "buy_shop_item" && !string.IsNullOrWhiteSpace(row.ShopId)).Select(row => row.ShopId), StringComparer.OrdinalIgnoreCase);
@@ -255,6 +256,14 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                if (routeSnapshot is not null && steps.Count > 0 &&
+                    !RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps))
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
+
                 if (routeSnapshot is not null &&
                     candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" or
                         "harvest_crop" or "collect_spawned_object" } travel, ..] &&
@@ -263,7 +272,8 @@ namespace StardewAI.Core.Training
                     var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
                     var priced = travel.Kind is "harvest_crop" or "collect_spawned_object"
                         ? TryBudgetCollection(routeSnapshot, steps, travel, candidate, collectionRoutes)
-                        : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
+                        : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot,
+                            TravelPrefix(steps, localWork), travel,
                             CandidateInt(candidate, "route_distance_tiles"));
                     if (!priced)
                     {
@@ -354,6 +364,8 @@ namespace StardewAI.Core.Training
                     candidate == storagePreparation
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
+                    : candidate == localWork
+                        ? new[] { "fits_aggregate_budget", "shorter_local_work_before_same_shipment" }
                     : candidate == sharedDeparture
                         ? new[] { "fits_aggregate_budget", "shared_route_before_primary_opening" }
                         : rollingDeferred
@@ -383,6 +395,7 @@ namespace StardewAI.Core.Training
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
+                        (localWork is not null && primaryCandidates?.Contains(candidate.CandidateId) == true) ||
                         storageSupport || candidate == sharedDeparture || departAt.HasValue ||
                         candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||

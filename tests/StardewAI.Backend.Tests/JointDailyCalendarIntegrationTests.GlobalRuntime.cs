@@ -21,6 +21,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.False(handler.RecoveryRequested);
         Assert.Equal(4, handler.Paths.Count);
         Assert.Equal("optional", Assert.Single(handler.CompileRequest!.PrimaryCandidateIds!));
+        Assert.False(handler.CompileRequest.CompareLocalWorkBeforeShipping);
         Assert.Equal("optional", result.Plan["candidate_audit"]![0]!["candidate_id"]!.GetValue<string>());
         Assert.Single(result.Ranking["direction_reselection_audit"]!.AsArray());
         Assert.Equal("earn_money", result.Ranking["direction_reselection_audit"]![0]!["excluded_direction_id"]!.GetValue<string>());
@@ -34,9 +35,10 @@ public sealed partial class JointDailyCalendarIntegrationTests
     public async Task OriginalRuntimeKeepsTheFullPoolOnlyForTheExplicitGlobalJointMode(
         bool global, bool joint, bool owned, int pool, bool primary)
     {
-        using var handler = new PrimaryRuntimeHandler();
+        using var handler = new PrimaryRuntimeHandler { Reselect = true };
         var result = await BuildPrimaryRuntime(handler, global, joint, owned);
         Assert.Equal(global && joint && !owned, handler.PreparePrerequisites);
+        Assert.Equal(primary, handler.CompileRequest!.CompareLocalWorkBeforeShipping);
         Assert.Equal(pool, handler.CompileRequest!.RankedEventCandidates.Length);
         Assert.Equal(primary, handler.CompileRequest.PrimaryCandidateIds is not null);
         Assert.Equal(primary, result.Plan["primary_candidate_ids"] is JsonArray);
@@ -153,8 +155,11 @@ public sealed partial class JointDailyCalendarIntegrationTests
         var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
             .GetMethod("WithGlobalDailyPrimaryCandidates", BindingFlags.NonPublic | BindingFlags.Static)!;
         const string request = "{\"state_hash\":\"source\",\"future_field\":123}";
-        Assert.Equal(request, method.Invoke(null, [request, null]));
-        var enabled = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }])!)!;
+        Assert.Equal(request, method.Invoke(null, [request, null, false]));
+        var enabled = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }, false])!)!;
+        Assert.Null(enabled["compare_local_work_before_shipping"]);
+        var soft = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }, true])!)!;
+        Assert.True(soft["compare_local_work_before_shipping"]!.GetValue<bool>());
         Assert.Equal(123, enabled["future_field"]!.GetValue<int>());
         Assert.True(enabled["use_joint_calendar"]!.GetValue<bool>());
         Assert.Equal("primary", enabled["primary_candidate_ids"]![0]!.GetValue<string>());

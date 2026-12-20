@@ -19,12 +19,13 @@ static partial class Program
             .Distinct(StringComparer.Ordinal).ToArray() ?? Array.Empty<string>();
     }
 
-    private static string WithGlobalDailyPrimaryCandidates(string request, string[]? primary)
+    private static string WithGlobalDailyPrimaryCandidates(string request, string[]? primary, bool compareLocalWork)
     {
         if (primary is null) return request;
         var root = JsonNode.Parse(request)?.AsObject() ?? throw new InvalidDataException("Daily compile request is empty.");
         root["primary_candidate_ids"] = JsonSerializer.SerializeToNode(primary, JsonOptions);
         root["use_joint_calendar"] = true;
+        if (compareLocalWork) root["compare_local_work_before_shipping"] = true;
         return root.ToJsonString(JsonOptions);
     }
 
