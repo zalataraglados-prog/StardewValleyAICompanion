@@ -22,12 +22,24 @@ namespace StardewAI.Core.Training
             var rows = request.RankedEventCandidates;
             var required = RequiredCandidateSet(rows, request.RequiredCandidateIds ?? Array.Empty<string>());
             var primary = request.PrimaryCandidateIds is null ? null : PrimaryCandidateSet(rows, request.PrimaryCandidateIds);
-            return CompileCore(rows, request.StateHash,
+            var empty = DailyPlanResourceBudget.KnownEmptySlots(snapshot);
+            SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation) => CompileCore(rows, request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
-                emptyInventorySlots: DailyPlanResourceBudget.KnownEmptySlots(snapshot));
+                emptyInventorySlots: empty, storagePreparation: preparation);
+
+            var original = Schedule(null);
+            if (empty != 0 || required.Count != 0 || primary is not { Count: > 0 } ||
+                original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
+                original.GoalId != "goal.economy.earn_money" ||
+                StorageBeforeShipping(snapshot, rows, original, primary) is not { } placement)
+                return original;
+
+            var prepared = Schedule(placement);
+            return prepared.CandidateAudit.Any(a => a.CandidateId == placement.CandidateId && a.Decision == "accepted")
+                ? prepared : original;
         }
 
         public SmallModelPlanEnvelope CompileWithJointCalendar(

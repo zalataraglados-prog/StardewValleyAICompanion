@@ -1,9 +1,32 @@
 using System.Collections.Generic;
+using StardewAI.Contracts.State;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
 
 internal sealed partial class StoragePlacementLayoutProjection
 {
+    internal static bool PreservesWalk(SnapshotEnvelope snapshot, string location,
+        int targetX, int targetY, int destinationX, int destinationY)
+    {
+        if (ReadStateFieldValue(snapshot, "locations", "collision_grid") is not
+                { ValueKind: System.Text.Json.JsonValueKind.Object } grid ||
+            ReadString(grid, "location_id") != location) return false;
+        var width = ReadInt(grid, "width");
+        var height = ReadInt(grid, "height");
+        var start = new Tile(ReadStateFieldInt(snapshot, "player", "tile_x", -1),
+            ReadStateFieldInt(snapshot, "player", "tile_y", -1));
+        var destination = new Tile(destinationX, destinationY);
+        var blocked = new HashSet<Tile>();
+        var access = new List<ProtectedAccessGroup>();
+        if (!InBounds(start, width, height) || !InBounds(destination, width, height) ||
+            !ReadCollisionFacts(grid, width, height, blocked, new HashSet<Tile>(), access) ||
+            !ReadExistingStorageAccessGroups(snapshot, location, width, height, blocked, access)) return false;
+        return Search(start, width, height, blocked, null).Distances.TryGetValue(destination, out var before) &&
+            Search(start, width, height, blocked, new Tile(targetX, targetY)).Distances
+                .TryGetValue(destination, out var after) && before == after;
+    }
+
     private static SearchResult Search(
         Tile start,
         int width,
