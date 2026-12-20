@@ -39,6 +39,8 @@ static partial class Program
         var optionId = ReadStringOrEmpty(item, "option_id");
         var command = item["normalized_command"] as JsonObject;
         var parameters = command?["parameters"] as JsonArray;
+        var localPlant = optionId == "executor.plant_seed" && parameters?.OfType<JsonObject>().Any(p =>
+            ReadStringOrEmpty(p, "name") == StardewAI.Core.Strategy.LocalPlantingSupply.Marker) == true;
         // Prepared cooking retains GoalId as well as its hash, so losing only the hash must still reach the guard.
         var preparedCooking = parameters?.OfType<JsonObject>().Any(parameter =>
             StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true ||
@@ -87,7 +89,7 @@ static partial class Program
             !string.Equals(
                 optionId,
                 "executor.remove_machine",
-                StringComparison.Ordinal) && !preparedCooking)
+                StringComparison.Ordinal) && !preparedCooking && !localPlant)
         {
             return null;
         }

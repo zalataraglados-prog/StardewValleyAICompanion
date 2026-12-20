@@ -802,7 +802,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 prepareSkullKey: prepareTeacherSupport && !excludedDirections.Contains("obtain_skull_key"),
                 prepareStorage: prepareTeacherSupport,
                 protectProductionStock: prepareTeacherSupport,
-                commitmentRead: commitmentRead);
+                commitmentRead: commitmentRead,
+                prepareLocalPlanting: prepareTeacherSupport);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)

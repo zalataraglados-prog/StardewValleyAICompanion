@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Strategy;
 
 namespace StardewAI.Core.Training
 {
@@ -261,6 +262,8 @@ namespace StardewAI.Core.Training
             {
                 parameters.Add(Parameter("seed_stack_available", candidate.Quantity.ToString()));
             }
+            if (CandidateParameter(candidate, LocalPlantingSupply.Marker) is { Length: > 0 } stamp)
+                parameters.Add(Parameter(LocalPlantingSupply.Marker, stamp));
             var adjustedGrowDays = ParseValue(candidate.ExpectedEffect, "adjusted_grow_days=");
             var daysRemaining = ParseValue(candidate.ExpectedEffect, "days_remaining_in_season=");
             var harvestItemId = ParseValue(candidate.ExpectedEffect, "harvest_item_id=");

@@ -20,34 +20,16 @@ namespace StardewAI.Core.OptionRegistry
                 .Concat(HarvestCropCandidates(snapshot))
                 .Concat(HarvestGiantCropCandidates(snapshot))
                 .Concat(ApplyFertilizerCandidates(snapshot))
-                .Concat(PlantSeedCandidates(snapshot).Select(candidate => new EventCandidate
-                {
-                    CandidateId = "farm-maintenance:" + candidate.CandidateId,
-                    Kind = candidate.Kind,
-                    Available = candidate.Available,
-                    LocationId = candidate.LocationId,
-                    TileX = candidate.TileX,
-                    TileY = candidate.TileY,
-                    ExpectedEffect = "farm_maintenance_plant_seed=true;" + candidate.ExpectedEffect,
-                    ItemId = candidate.ItemId,
-                    QualifiedItemId = candidate.QualifiedItemId,
-                    SlotIndex = candidate.SlotIndex,
-                    Quantity = candidate.Quantity,
-                    ShopId = candidate.ShopId,
-                    EstimatedTicks = candidate.EstimatedTicks,
-                    EnergyCost = candidate.EnergyCost,
-                    AvailabilityClass = candidate.AvailabilityClass,
-                    AllowedNow = candidate.AllowedNow,
-                    AllowedToday = candidate.AllowedToday,
-                    NextOpenTime = candidate.NextOpenTime,
-                    EffectiveOpenTime = candidate.EffectiveOpenTime,
-                    ClosesAt = candidate.ClosesAt,
-                    WaitCost = candidate.WaitCost,
-                    GateReasons = candidate.GateReasons,
-                    BlockReasons = candidate.BlockReasons,
-                    Parameters = candidate.Parameters
-                }))
+                .Concat(PlantSeedCandidates(snapshot).Select(MaintenancePlanting))
                 .ToArray();
+        }
+
+        private static EventCandidate MaintenancePlanting(EventCandidate candidate)
+        {
+            // Both callers own a freshly projected planting candidate.
+            candidate.CandidateId = "farm-maintenance:" + candidate.CandidateId;
+            candidate.ExpectedEffect = "farm_maintenance_plant_seed=true;" + candidate.ExpectedEffect;
+            return candidate;
         }
 
         private EventCandidate[] ApplyFertilizerCandidates(SnapshotEnvelope snapshot)

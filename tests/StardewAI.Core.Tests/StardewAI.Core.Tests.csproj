@@ -30,6 +30,7 @@
     <Using Include="Xunit" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
+    <Compile Include="..\Shared\TeacherLocalPlantingFixture.cs" Link="TeacherLocalPlantingFixture.cs" />
     <Compile Include="..\Shared\NativeRandomStateFingerprint.cs" Link="NativeRandomStateFingerprint.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
@@ -208,6 +209,7 @@
     <Compile Include="TeacherProductionTradeTests.cs" />
     <Compile Include="TeacherProductionTradeTests.Development.cs" />
     <Compile Include="TeacherProductionTradeTests.Recurring.cs" />
+    <Compile Include="TeacherLocalPlantingTests.cs" />
     <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.cs" />
