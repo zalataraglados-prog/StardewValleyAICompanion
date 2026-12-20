@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -35,13 +36,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
         StrategyCommitmentLedger? commitmentLedger,
-        ref EventCandidate[]? currentPreparation,
+        Dictionary<string, EventCandidate[]> preparationByOption,
         out string rejectionReason)
     {
         var optionId = directionId switch
         {
             "obtain_skull_key" => candidate.OptionId,
             "complete_master_angler" => CrabPotSupplyIdentity.OptionId,
+            "earn_money" when candidate.OptionId == "economy.ship_items" &&
+                candidate.Kind == "route_connector_tile" => candidate.OptionId,
             "earn_money" => "economy.sell_items",
             "complete_museum_collection" => "museum.donate_items",
             _ => "community_center.donate_bundle_items"
@@ -51,7 +54,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
             return false;
 
         // Reuse the producer's exact guards; a route is not proof of its terminal result.
-        if (currentPreparation is null)
+        if (!preparationByOption.TryGetValue(optionId, out var currentPreparation))
         {
             var request = directionId == "obtain_skull_key"
                 ? CandidateOptionAvailabilityEvaluator.SkullKeyIngressRequest(snapshot, commitmentLedger)
@@ -61,6 +64,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
             currentPreparation = new CandidateOptionAvailabilityEvaluator()
                 .Evaluate(snapshot, new[] { request }, commitmentLedger: commitmentLedger)
                 .Options.Single().EventCandidates;
+            preparationByOption.Add(optionId, currentPreparation);
         }
         var current = currentPreparation.SingleOrDefault(row => row.CandidateId == candidate.CandidateId);
         if (current is null || current.BlockReasons.Length > 0 ||

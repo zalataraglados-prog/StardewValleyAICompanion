@@ -304,8 +304,8 @@ namespace StardewAI.Core.Training
             var rankedCandidates = request.RankedCandidates ?? Array.Empty<PolicyEventCandidatePrediction>();
             var boundCandidates = new List<PolicyEventCandidatePrediction>();
             var rejectionDetails = new List<string>();
-            // One direction has one preparation producer. Never reuse across snapshots or ledgers.
-            EventCandidate[]? currentPreparation = null;
+            // A direction can have multiple producers. Cache only within this snapshot and ledger.
+            var preparationByOption = new Dictionary<string, EventCandidate[]>(StringComparer.Ordinal);
 
             foreach (var candidate in rankedCandidates)
             {
@@ -358,7 +358,7 @@ namespace StardewAI.Core.Training
 
                 var hasEvidence = RequiresCurrentPreparationEvidence(request.DirectionId, candidate)
                     ? HasCurrentPreparationEvidence(request.DirectionId, candidate, snapshot,
-                        commitmentLedger, ref currentPreparation, out var evidenceReason)
+                        commitmentLedger, preparationByOption, out var evidenceReason)
                     : HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out evidenceReason);
                 if (!hasEvidence)
                 {
