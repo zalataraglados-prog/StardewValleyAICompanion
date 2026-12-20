@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-21T01:38:55+08:00 实验室接续（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 核对 207 份离线输入，28 组可比计划缩短两项任务预算，另修正 1 组不可达站位。未计算全天收益。
+
 > **2026-12-21T01:06:59+08:00 实验室接续（待合入）。** [账本和开田评估离线通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221) 正反顺序的单件余量一致，首日第 20 至 22 帧转交开田评估。尚无该修订实际播种结论。
 
 <!-- audit_invalidation: scope=第4.19节连续读取和建产比较待修及当前页对应状态; invalidated_at=2026-12-21T01:06:59+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221; reason=33be29dd和1d1d8999通过离线复验，未验真实地块与派发结果; historical_only=true -->
