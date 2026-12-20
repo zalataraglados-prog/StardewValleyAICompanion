@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T16:14:58+08:00 准备动作（待合入）。** [原地放箱与整堆入箱](LABORATORY_PREEXPERIMENT_PLAN_CN.md#preparation-20261220) 复用整批时间及物资核对，区分原件复测和模拟重排。
 - **2026-12-20T15:42:53+08:00 出货前放箱（待合入）。** [同组原件复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-priority-20261220) 更新下方第 77 帧的最终选择，保留原版时间对照。
 - **2026-12-20T15:34:25+08:00 默认储物复测（待合入）。** [首日原帧与时间对照](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-storage-20261220) 更新下方旧版默认入口结论，分别记录候选、最终选择和派发前检查。
 - **2026-12-20T14:30:45+08:00 修后复测（待合入）。** [普通预留修后复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-recheck-20261220) 更新下方七例状态，首日重放与合成腾位分列。
