@@ -8,6 +8,27 @@ namespace StardewAI.Core.Training;
 
 internal static class TeacherTradeComparison
 {
+    // A shop click can fund work now. A first hop cannot. Give deferred
+    // alternatives the benefit of their full quote, but never count both
+    // shipping and selling the same stack as two independent proceeds.
+    internal static decimal? DeferredTradeCeiling(PolicyEventCandidatePrediction[] bound)
+    {
+        if (bound.Length == 0) return null;
+        var quotes = new Dictionary<int, long>();
+        foreach (var row in bound)
+        {
+            if (row.SlotIndex is not int slot || slot < 0 || row.UnitPrice <= 0 || row.Quantity <= 0 ||
+                row.OptionId is not ("economy.ship_items" or "economy.sell_items") ||
+                row.Kind is not ("route_connector_tile" or "interact_endpoint" or "ship_inventory_item_to_bin") ||
+                (row.OptionId == "economy.ship_items" && row.Quantity != 1) ||
+                (row.Kind == "ship_inventory_item_to_bin" && row.OptionId != "economy.ship_items"))
+                return null;
+            quotes.TryGetValue(slot, out var prior);
+            quotes[slot] = Math.Max(prior, (long)row.UnitPrice * row.Quantity);
+        }
+        return quotes.Values.Sum(value => (decimal)value);
+    }
+
     // Compare opportunities, not realized income. Only reorder the ready
     // trade slots within one stage; never rank a first hop as a completed sale.
     internal static void Order(PolicyEventCandidatePrediction[] scheduled, IReadOnlyDictionary<string, long> costs)

@@ -9,6 +9,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Strategy;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
@@ -42,11 +43,13 @@ internal sealed class TeacherProductionTradeBudget
     }
 
     internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
-        StorageExpansionDemandResult? storage)
+        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read = null)
     {
         var budget = new TeacherProductionTradeBudget(snapshot);
         var fallback = budget.development.Count > 0 ? budget : null;
-        if (ledger is null || string.IsNullOrWhiteSpace(ledger.LedgerId) || ledger.SourceStateHash != snapshot.StateHash ||
+        if (ledger is null || string.IsNullOrWhiteSpace(ledger.LedgerId) ||
+            string.IsNullOrWhiteSpace(ledger.SourceStateHash) || string.IsNullOrWhiteSpace(snapshot.StateHash) ||
+            !(read?.Matches(snapshot, ledger) ?? (ledger.SourceStateHash == snapshot.StateHash)) ||
             snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Status != FieldStatus.Available || ledger.PlayerId != snapshot.PlayerId.Value ||
             ledger.SaveId != snapshot.SaveId.Value) return fallback;

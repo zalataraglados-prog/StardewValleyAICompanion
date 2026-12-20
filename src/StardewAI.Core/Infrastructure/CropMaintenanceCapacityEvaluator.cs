@@ -404,7 +404,7 @@ public static class CropMaintenanceCapacityEvaluator
             currentY);
     }
 
-    private static bool TryReadExactWateringCan(
+    internal static bool TryReadExactWateringCan(
         JsonElement? field,
         out int? slot,
         out int? waterLeft,

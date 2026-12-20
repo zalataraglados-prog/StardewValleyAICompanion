@@ -15,7 +15,7 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training
 {
-    public sealed class GrandpaDailySubgoalResolver
+    public sealed partial class GrandpaDailySubgoalResolver
     {
         private readonly GrandpaDirectionDailyCandidateBinding binding;
         private readonly WorldModelProjector projector;
@@ -72,7 +72,8 @@ namespace StardewAI.Core.Training
             string requestedGoalId,
             PolicyEventCandidatePrediction[] broadRankedCandidates,
             IReadOnlyCollection<string> excludedDirectionIds,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            bool compareInitialProduction = false)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -174,6 +175,10 @@ namespace StardewAI.Core.Training
 
                     continue;
                 }
+
+                if (compareInitialProduction && direction.DirectionId == "earn_money" &&
+                    PreferInitialCropReview(snapshot, commitmentLedger, bound.BoundCandidates))
+                    return CropProductionTeacherHandoff(snapshot, requested, catalog, considered);
 
                 return Detailed(
                     new PlanningGoalResolution
@@ -342,16 +347,15 @@ namespace StardewAI.Core.Training
                 candidate.TotalValue > 0 && candidate.TotalValue <= money);
         }
 
-        private static bool CurrentCropWindowIsProvenInfeasible(
-            SnapshotEnvelope snapshot)
+        private static (string Season, int Today, int End, JsonElement Catalog)? ReadCropWindow(SnapshotEnvelope snapshot)
         {
             foreach (var field in new[] { "season", "day", "total_days" })
             {
                 if (!ReadableStatus(ReadStateFieldStatus(snapshot, "time", field)))
-                    return false;
+                    return null;
             }
             if (!ReadableStatus(ReadStateFieldStatus(snapshot, "farm", "crop_catalog")))
-                return false;
+                return null;
 
             var season = ReadStateFieldString(snapshot, "time", "season");
             var day = ReadStateFieldIntOptional(snapshot, "time", "day");
@@ -361,12 +365,17 @@ namespace StardewAI.Core.Training
                 totalDay is null or < 0 || totalDay > int.MaxValue - 28 ||
                 !catalog.HasValue || catalog.Value.ValueKind != JsonValueKind.Array ||
                 catalog.Value.GetArrayLength() == 0)
-                return false;
+                return null;
 
-            var seasonEnd = checked(totalDay.Value + 28 - day.Value);
+            return (season, totalDay.Value, totalDay.Value + 28 - day.Value, catalog.Value);
+        }
+
+        private static bool CurrentCropWindowIsProvenInfeasible(SnapshotEnvelope snapshot)
+        {
+            if (ReadCropWindow(snapshot) is not { } window) return false;
             // Unknown metadata still belongs to the original Teacher. Only a
             // fully known impossible window may defer this immediate handoff.
-            foreach (var crop in catalog.Value.EnumerateArray())
+            foreach (var crop in window.Catalog.EnumerateArray())
             {
                 if (crop.ValueKind != JsonValueKind.Object ||
                     !crop.TryGetProperty("seasons", out var seasons) ||
@@ -374,12 +383,12 @@ namespace StardewAI.Core.Training
                     seasons.EnumerateArray().Any(value => value.ValueKind != JsonValueKind.String))
                     return false;
                 if (!seasons.EnumerateArray().Any(value => string.Equals(
-                        value.GetString(), season, StringComparison.OrdinalIgnoreCase)))
+                        value.GetString(), window.Season, StringComparison.OrdinalIgnoreCase)))
                     continue;
                 var growDays = ReadIntOptional(crop, "grow_days");
                 if (!growDays.HasValue ||
                     CropProductionObligationProjector.FirstHarvestFitsWindow(
-                        totalDay.Value, growDays.Value, seasonEnd))
+                        window.Today, growDays.Value, window.End))
                     return false;
             }
             return true;
