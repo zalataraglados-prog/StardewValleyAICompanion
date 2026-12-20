@@ -834,8 +834,33 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot)
             => BuildCurrentRouteDistanceIndex(snapshot, avoidCharacters: false);
 
+        // Per plan, keep only the last projected origin. Rejected alternatives
+        // share its flood fill without polluting the real player snapshot cache.
+        internal sealed class ProjectedStandRoutes
+        {
+            private (int X, int Y)? lastOrigin;
+            private CurrentRouteDistanceIndex? index;
+
+            internal (int X, int Y, int Distance)? Find(SnapshotEnvelope snapshot,
+                (int X, int Y) origin, int targetX, int targetY, (int X, int Y)? fixedStand)
+            {
+                if (origin != lastOrigin)
+                {
+                    index = origin == PlanTileProjection.PlayerTile(snapshot)
+                        ? currentRouteDistanceBySnapshot.GetValue(snapshot, BuildCurrentRouteDistanceIndex)
+                        : BuildCurrentRouteDistanceIndex(snapshot, avoidCharacters: false, origin);
+                    lastOrigin = origin;
+                }
+                if (fixedStand is { } tile)
+                    return index!.TryGetDistance(tile.X, tile.Y, out var distance)
+                        ? (tile.X, tile.Y, distance) : null;
+                var stand = FindBestStandTile(snapshot, targetX, targetY, routeIndex: index);
+                return stand is null ? null : (stand.X, stand.Y, stand.Distance);
+            }
+        }
+
         private static CurrentRouteDistanceIndex BuildCurrentRouteDistanceIndex(
-            SnapshotEnvelope snapshot, bool avoidCharacters)
+            SnapshotEnvelope snapshot, bool avoidCharacters, (int X, int Y)? origin = null)
         {
             var grid = ReadStateFieldValue(
                 snapshot,
@@ -852,8 +877,8 @@ namespace StardewAI.Core.OptionRegistry
             if (avoidCharacters)
                 RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
             var distances = RouteGridPathfinder.DistancesFrom(
-                ReadStateFieldInt(snapshot, "player", "tile_x"),
-                ReadStateFieldInt(snapshot, "player", "tile_y"),
+                origin?.X ?? ReadStateFieldInt(snapshot, "player", "tile_x"),
+                origin?.Y ?? ReadStateFieldInt(snapshot, "player", "tile_y"),
                 width,
                 height,
                 blocked,

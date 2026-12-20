@@ -6,7 +6,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class DailyPlanRouteOriginTests
+public sealed partial class DailyPlanRouteOriginTests
 {
     private static SnapshotEnvelope World(bool connector = true, string gridStatus = "available", int startX = 21) => new()
     {

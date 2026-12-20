@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -9,6 +10,30 @@ namespace StardewAI.Core.Infrastructure;
 
 internal static class PlanTileProjection
 {
+    internal static (int X, int Y)? RouteOrigin(SnapshotEnvelope snapshot,
+        IReadOnlyList<SmallModelPlanStep> accepted, string destination)
+    {
+        var map = ReadStateFieldString(snapshot, "player", "location_id");
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "location_id")) ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_x")) ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y")) ||
+            string.IsNullOrWhiteSpace(map) ||
+            !string.IsNullOrWhiteSpace(destination) &&
+            !string.Equals(destination, map, StringComparison.OrdinalIgnoreCase))
+            return null;
+        return EndTile(snapshot, accepted, accepted.Count);
+    }
+
+    internal static JsonElement? RouteGrid(SnapshotEnvelope snapshot)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "collision_grid")) ||
+            ReadStateFieldValue(snapshot, "locations", "collision_grid") is not { ValueKind: JsonValueKind.Object } grid ||
+            ReadString(grid, "location_id") is { Length: > 0 } gridMap &&
+            !string.Equals(gridMap, ReadStateFieldString(snapshot, "player", "location_id"), StringComparison.OrdinalIgnoreCase))
+            return null;
+        return grid;
+    }
+
     // A target object is not a stand tile. Do not look through an action whose
     // native outcome can move the player to an unspecified position or map.
     internal static (int X, int Y)? EndTile(SnapshotEnvelope snapshot,

@@ -192,6 +192,9 @@ namespace StardewAI.Core.Execution
                 case "foraging.excavate_artifact_spots":
                 case "executor.clear_obstacle":
                     return EstimateCompiledSteps(item, "native_clear_obstacle_steps.v1");
+                case "executor.collect_spawned_object" when Parameter(item, CollectionApproachBudget.Tiles) is not null:
+                case "executor.harvest_crop" when Parameter(item, CollectionApproachBudget.Tiles) is not null:
+                    return EstimateJointPlanStep(item);
                 case "foraging.harvest_spring_onions":
                 case "executor.harvest_crop":
                     return EstimateCompiledSteps(item, "native_crop_harvest_steps.v1");
@@ -310,19 +313,33 @@ namespace StardewAI.Core.Execution
 
         private static DurationEstimate EstimateJointPlanStep(ActionQueueItem item)
         {
-            // These primitives encode estimated_minutes * 60, not native update
-            // counts. Only trust an exact single-step, calendar-bound match.
+            // Most primitives encode estimated_minutes * 60. Native harvest
+            // instead retains the operation ticks, exclusive of the approach.
             var command = item.NormalizedCommand;
+            var harvest = item.OptionId == "executor.harvest_crop";
+            var collection = harvest || item.OptionId == "executor.collect_spawned_object";
             if (command.OptionId != item.OptionId ||
                 !command.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked") ||
                 ParameterInt(item, "budget.accepted_candidate_index") is not >= 0)
-                return Fixed(120, "unknown_option_rule.v1");
+                return collection ? Unknown("joint_collection.v1.binding_unknown") : Fixed(120, "unknown_option_rule.v1");
             if (command.Steps is not [var step] || "executor." + step.StepType != item.OptionId ||
                 Parameter(item, "plan_step_kind") != step.StepType ||
                 ParameterInt(item, "estimated_minutes") is not int minutes || minutes < 1 ||
                 ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes ||
-                step.EstimatedTicks != (long)minutes * 60)
+                step.EstimatedTicks != (harvest ? CropHarvestBudgetPolicy.HarvestTicksPerCrop : (long)minutes * 60))
                 return Unknown("joint_plan_step.v1.duration_unknown");
+            if (collection)
+            {
+                if (ParameterInt(item, CollectionApproachBudget.Tiles) is not int distance || distance < 0 ||
+                    ParameterInt(item, "max_movement_tiles") is not int cap || distance > cap ||
+                    cap is < 1 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+                    ParameterInt(item, "target_tile_x") is not int x || ParameterInt(item, "target_tile_y") is not int y ||
+                    !Infrastructure.PlanTileProjection.Adjacent(ParameterInt(item, "stand_tile_x"),
+                        ParameterInt(item, "stand_tile_y"), x, y) ||
+                    minutes < TicksToMinutes(CollectionApproachBudget.Ticks(distance, harvest)))
+                    return Unknown("joint_collection.v1.duration_unknown");
+                return Fixed(minutes, "joint_collection.v1");
+            }
             return Fixed(minutes, "joint_plan_step.v1");
         }
 

@@ -667,9 +667,7 @@ namespace StardewAI.Core.OptionRegistry
                         QualifiedItemId = harvestQualifiedItemId,
                         Quantity = Math.Max(1, ReadInt(crop, "harvest_min_stack")),
                         ExpectedEffect = effect,
-                        EstimatedTicks = Math.Max(
-                            60,
-                            routeDistanceTiles * 60 + 60),
+                        EstimatedTicks = CollectionApproachBudget.Ticks(routeDistanceTiles, harvest: true),
                         EnergyCost = 0,
                         AvailabilityClass = "transparent_ready_for_harvest_runtime_verified",
                         Parameters = new[]

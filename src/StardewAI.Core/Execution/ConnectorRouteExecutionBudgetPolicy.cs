@@ -23,7 +23,7 @@ public static class ConnectorRouteExecutionBudgetPolicy
 
     // Local approaches and connector approaches share a feasibility rate.
     // Only the connector owns the dynamic-occupancy allowance.
-    private const int WalkTicksPerTile = 60;
+    internal const int WalkTicksPerTile = 60;
 
     internal static int WalkMinutes(int tiles) => tiles <= 0 ? 0 :
         GameClockBudgetPolicy.TicksToGameMinutes(checked(tiles * WalkTicksPerTile));

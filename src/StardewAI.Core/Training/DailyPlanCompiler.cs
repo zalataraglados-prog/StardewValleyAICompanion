@@ -67,6 +67,7 @@ namespace StardewAI.Core.Training
             SnapshotEnvelope? routeSnapshot = null)
         {
             var steps = new List<SmallModelPlanStep>();
+            var collectionRoutes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
             var audit = new List<SmallModelPlanCandidateAudit>();
             var remainingMinutes = availableMinutes;
             var remainingEnergy = energyBudget;
@@ -255,12 +256,16 @@ namespace StardewAI.Core.Training
                 }
 
                 if (routeSnapshot is not null &&
-                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" } travel, ..] &&
-                    (steps.Count > 0 || travel.Kind == "move_to_tile"))
+                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" or
+                        "harvest_crop" or "collect_spawned_object" } travel, ..] &&
+                    (steps.Count > 0 || travel.Kind != "traverse_connector"))
                 {
                     var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
-                    if (!Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
-                        CandidateInt(candidate, "route_distance_tiles")))
+                    var priced = travel.Kind is "harvest_crop" or "collect_spawned_object"
+                        ? TryBudgetCollection(routeSnapshot, steps, travel, candidate, collectionRoutes)
+                        : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
+                            CandidateInt(candidate, "route_distance_tiles"));
+                    if (!priced)
                     {
                         audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));

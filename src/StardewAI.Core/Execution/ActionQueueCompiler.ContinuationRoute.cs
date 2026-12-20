@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Infrastructure;
@@ -21,29 +20,20 @@ public sealed partial class ActionQueueCompiler
 
         // An unquoted first approach may need the existing native route repair.
         // A continuation, in contrast, must prove the new origin and path.
-        var map = ReadStateFieldString(snapshot, "player", "location_id");
-        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "location_id")) ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_x")) ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y")) ||
-            PlanTileProjection.EndTile(snapshot, accepted, accepted.Count) is not { } origin ||
-            string.IsNullOrWhiteSpace(map) ||
-            !string.IsNullOrWhiteSpace(travel.TargetLocation) &&
-            !string.Equals(travel.TargetLocation, map, StringComparison.OrdinalIgnoreCase))
+        if (PlanTileProjection.RouteOrigin(snapshot, accepted, travel.TargetLocation) is not { } origin)
             return first;
         if (origin == PlanTileProjection.PlayerTile(snapshot))
         {
             if (travel.Kind == "traverse_connector") return true;
             if (quotedTiles is > 0) return ApplyWalkFloor(travel, quotedTiles.Value);
         }
-        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "collision_grid")) ||
-            ReadStateFieldValue(snapshot, "locations", "collision_grid") is not { ValueKind: JsonValueKind.Object } grid ||
-            ReadString(grid, "location_id") is { Length: > 0 } gridMap &&
-            !string.Equals(gridMap, map, StringComparison.OrdinalIgnoreCase))
+        if (PlanTileProjection.RouteGrid(snapshot) is not { } grid)
             return first;
 
         if (travel.Kind == "traverse_connector")
         {
             if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_connectors"))) return false;
+            var map = ReadStateFieldString(snapshot, "player", "location_id");
             var action = PlanStepToAction(travel, 0, 1, false, false, string.Empty, map, origin.X, origin.Y);
             if (ConnectorPathFrom(action, snapshot, origin) is not int path ||
                 path > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles) return false;
