@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
 
@@ -18,42 +20,79 @@ internal sealed class TeacherProductionTradeBudget
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
     private readonly Dictionary<string, string> evidence = new(StringComparer.Ordinal);
     private readonly HashSet<string> noSurplus = new(StringComparer.Ordinal);
-    private readonly Lazy<TeacherReplacementQuotes> quotes;
+    private readonly HashSet<string> development = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Item, int Slot), int> replaceable = new();
+    private Lazy<TeacherReplacementQuotes>? quotes;
+    internal Dictionary<string, long> ReplacementGold { get; } = new(StringComparer.Ordinal);
 
-    private TeacherProductionTradeBudget(SnapshotEnvelope snapshot, MaterialInventoryNode player)
+    private TeacherProductionTradeBudget(SnapshotEnvelope snapshot)
     {
-        quotes = new Lazy<TeacherReplacementQuotes>(() =>
-            new TeacherReplacementQuotes(snapshot, player, evidence.Keys.ToHashSet(StringComparer.Ordinal)));
+        if (ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } items)
+            return;
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object || ReadBool(item, "is_empty") ||
+                ReadString(item, "qualified_item_id") is not { Length: > 0 } id) continue;
+            if (ReadInt(item, "category") == -16 ||
+                item.TryGetProperty("context_tags", out var tags) && tags.ValueKind == JsonValueKind.Array &&
+                tags.EnumerateArray().Any(t => t.ValueKind == JsonValueKind.String &&
+                    t.GetString() is "category_building_resources" or "category_metal_resources"))
+                development.Add(id);
+        }
     }
 
-    internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
+    internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         StorageExpansionDemandResult? storage)
     {
-        if (string.IsNullOrWhiteSpace(ledger.LedgerId) || snapshot.PlayerId.Status != FieldStatus.Available ||
+        var budget = new TeacherProductionTradeBudget(snapshot);
+        var fallback = budget.development.Count > 0 ? budget : null;
+        if (ledger is null || string.IsNullOrWhiteSpace(ledger.LedgerId) || ledger.SourceStateHash != snapshot.StateHash ||
+            snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Status != FieldStatus.Available || ledger.PlayerId != snapshot.PlayerId.Value ||
-            ledger.SaveId != snapshot.SaveId.Value) return null;
+            ledger.SaveId != snapshot.SaveId.Value) return fallback;
         var needs = TeacherProductionDemand.Read(snapshot, ledger, storage)
             .Where(n => n.Quantity > 0 && !string.IsNullOrWhiteSpace(n.Item)).ToArray();
-        if (needs.Length == 0 || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+        if ((needs.Length == 0 && fallback is null) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId ||
             graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
             player.NodeId != "player:" + ledger.PlayerId)
-            return null;
+            return fallback;
 
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);
-        if (supply.Status != "available") return null;
+        if (supply.Status != "available") return fallback;
+        budget.noSurplus.UnionWith(budget.development);
+        budget.quotes = new Lazy<TeacherReplacementQuotes>(() => new TeacherReplacementQuotes(snapshot, player,
+            budget.evidence.Keys.Concat(budget.development).ToHashSet(StringComparer.Ordinal)));
+        if (budget.development.Count > 0 &&
+            !ledger.CurrencyReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active && r.CurrencyId == 0) &&
+            ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) &&
+            ReadStateFieldValue(snapshot, "player", "inventory") is { ValueKind: JsonValueKind.Array } inventory)
+        {
+            var bag = inventory.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object)
+                .ToLookup(i => NullableReadInt(i, "slot_index"));
+            foreach (var slot in supply.Slots.Where(s => s.NodeId == player.NodeId &&
+                         s.AvailableQuantity == s.Stack && budget.development.Contains(s.QualifiedItemId)))
+            {
+                if (bag[slot.SlotIndex].ToArray() is [var item] && ReadString(item, "qualified_item_id") == slot.QualifiedItemId &&
+                    NullableReadInt(item, "stack") == slot.Stack && NullableReadInt(item, "quality") == 0)
+                    budget.replaceable[(slot.QualifiedItemId, slot.SlotIndex)] = slot.Stack;
+            }
+        }
         var chests = graph.InventoryNodes.Where(n => n.InventoryKind == "chest")
             .Select(n => n.NodeId).ToHashSet(StringComparer.Ordinal);
         var accessible = graph.AccessPoints.Where(p => chests.Contains(p.NodeId)).GroupBy(p => p.NodeId, StringComparer.Ordinal)
             .Where(group => group.ToArray() is [{ AccessKind: "placed_chest", SpecialChestType: "None",
                 ActorUseAuthorized: true, LockedByOtherPlayer: false }])
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        var budget = new TeacherProductionTradeBudget(snapshot, player);
         foreach (var group in needs.GroupBy(n => n.Item, StringComparer.Ordinal))
         {
             var stock = supply.Slots.Where(s => s.QualifiedItemId == group.Key).ToArray();
             var held = stock.Where(s => s.NodeId == player.NodeId).ToArray();
             if (held.Length == 0) continue;
+            // A quantified use supersedes the precautionary hold. Allocate the
+            // exact deficit after accessible stores and existing reservations.
+            budget.development.Remove(group.Key);
+            budget.noSurplus.Remove(group.Key);
             var required = group.Sum(n => n.Quantity);
             var stored = stock.Where(s => accessible.Contains(s.NodeId)).Sum(s => (long)s.AvailableQuantity);
             var missing = Math.Max(0, required - stored);
@@ -71,18 +110,35 @@ internal sealed class TeacherProductionTradeBudget
             budget.evidence[group.Key] = $"item={group.Key};required={required};stored={stored};free_in_bag={free};shortfall={missing};" +
                 "sources=" + string.Join(",", group.Select(n => n.Source).Distinct(StringComparer.Ordinal));
         }
-        return budget.surplus.Count > 0 ? budget : null;
+        return budget.surplus.Count > 0 || budget.development.Count > 0 ? budget : null;
     }
 
     internal void Apply(string optionId, EventCandidate[] events, EconomicCandidate[] economic, List<string> notes)
     {
         var reported = new HashSet<(string, int)>();
-        bool Held(string item, int? slot, int quantity, int price, string shop)
+        var shipping = optionId == "economy.ship_items";
+        bool Held(string id, string item, int? slot, int quantity, int price, string shop)
         {
+            if (development.Contains(item))
+            {
+                // Unclaimed is not surplus. Only compare a complete, currently
+                // funded replacement; do not spend the sale proceeds in advance.
+                if (slot is int index && replaceable.TryGetValue((item, index), out var stack) &&
+                    quantity == (shipping ? 1 : stack) && quantity > 0 &&
+                    quotes?.Value.FundedCost(item, index, quantity, shop, shipping) is long cost &&
+                    cost < (long)quantity * price)
+                {
+                    ReplacementGold[id] = cost;
+                    return false;
+                }
+                if (reported.Add((item, slot ?? -1)))
+                    notes.Add($"teacher_development_stock_retained;item={item};slot={slot};no_proven_net_surplus");
+                return true;
+            }
             if (!slot.HasValue || !surplus.TryGetValue((item, slot.Value), out var left) || quantity <= left) return false;
             if (reported.Add((item, slot.Value)))
                 notes.Add($"{Reserved};slot={slot};tradeable={left};{evidence[item]}" +
-                    quotes.Value.Compare(item, slot.Value, quantity, left, price, shop, optionId == "economy.ship_items"));
+                    quotes!.Value.Compare(item, slot.Value, quantity, left, price, shop, shipping));
             return true;
         }
 
@@ -90,7 +146,7 @@ internal sealed class TeacherProductionTradeBudget
         foreach (var row in events)
         {
             if (!row.Available && row.AllowedToday != true ||
-                !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
+                !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
             if (optionId == "economy.ship_items" && row.Available && row.FullShipmentContributes == true &&
                 noSurplus.Contains(row.QualifiedItemId) && row.Quantity == 1 && exceptions.Add(row.QualifiedItemId))
             {
@@ -104,7 +160,7 @@ internal sealed class TeacherProductionTradeBudget
         }
         foreach (var row in economic)
         {
-            if (!row.Available || !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
+            if (!row.Available || !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
             row.Available = false;
             row.BlockReasons = row.BlockReasons.Append(Reserved).ToArray();
         }

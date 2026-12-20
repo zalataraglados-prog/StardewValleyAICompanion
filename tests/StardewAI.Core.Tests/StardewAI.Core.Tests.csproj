@@ -204,6 +204,8 @@
     <Compile Include="TeacherStorageDepositTests.cs" />
     <Compile Include="TeacherStorageDepositTests.Shipping.cs" />
     <Compile Include="TeacherProductionTradeTests.cs" />
+    <Compile Include="TeacherProductionTradeTests.Development.cs" />
+    <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.cs" />
     <Compile Include="DailyPlanRouteOriginTests.cs" />

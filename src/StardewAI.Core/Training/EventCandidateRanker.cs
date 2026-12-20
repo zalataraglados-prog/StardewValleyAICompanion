@@ -419,12 +419,16 @@ namespace StardewAI.Core.Training
             }
 
             var currentTime = ReadCurrentTime(availability);
-            return timelineScheduler.Schedule(
+            var scheduled = timelineScheduler.Schedule(
                 ranked
                 .OrderByDescending(candidate => candidate.Score)
                 .ThenBy(candidate => candidate.OptionId, StringComparer.Ordinal)
                 .ThenBy(candidate => candidate.CandidateId, StringComparer.Ordinal),
                 currentTime);
+            if (availability.TeacherTradeReplacementGold is { } costs &&
+                goalId is "grandpa.maximum_21" or "goal.economy.earn_money")
+                TeacherTradeComparison.Order(scheduled, costs);
+            return scheduled;
         }
 
         private static bool IsMandatoryMenuRecovery(string kind) =>

@@ -9,7 +9,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class TeacherProductionTradeTests
+public sealed partial class TeacherProductionTradeTests
 {
     private const string Wood = "(O)388";
     private const string Ship = "economy.ship_items";
@@ -79,7 +79,7 @@ public sealed class TeacherProductionTradeTests
         var entry = new
         {
             qualified_item_id = scenario == "wrong_item" ? "(O)390" : Wood,
-            price = 10, total_price_for_one_purchase = 10, currency = 0, currency_balance = 500,
+            price = 10, total_price_for_one_purchase = 10, currency = 0, currency_balance = scenario == "stale_balance" ? 501 : 500,
             quality = scenario == "quality" ? 1 : 0, stack = scenario == "bundle" ? 5 : 1,
             can_buy_item = true, can_afford_one_with_currency = true, could_inventory_accept = true,
             executor_purchase_preview_enabled = true, stochastic_projection = scenario == "random",
@@ -201,7 +201,7 @@ public sealed class TeacherProductionTradeTests
     };
 
     private static TeacherProductionTradeBudget? Budget(int count, bool locked, int second = 0, int days = -1,
-        int reserved = 0, JsonElement? shops = null)
+        int reserved = 0, JsonElement? shops = null, bool development = false)
     {
         var snapshot = MaterialTransferTestFixture.Snapshot(locked);
         if (shops.HasValue)
@@ -225,7 +225,10 @@ public sealed class TeacherProductionTradeTests
         static object Field(object value) => new { status = "available", value };
         snapshot.State["player"] = JsonSerializer.SerializeToElement(new
         {
-            farmhouse_upgrade_level = Field(0), days_until_farmhouse_upgrade = Field(days)
+            farmhouse_upgrade_level = Field(0), days_until_farmhouse_upgrade = Field(days),
+            money = Field(500),
+            inventory = Field(development ? new[] { new { slot_index = 2, qualified_item_id = Wood,
+                stack = count, quality = 0, context_tags = new[] { "category_building_resources" } } } : [])
         });
         snapshot.State["world_progress"] = JsonSerializer.SerializeToElement(new
         {

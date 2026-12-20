@@ -11,13 +11,16 @@ namespace StardewAI.Core.Training;
 // A comparison at the current quoted price, not a future stock, route or cash guarantee.
 internal sealed class TeacherReplacementQuotes
 {
-    private sealed record Quote(string Shop, int Price, int Stock);
+    private sealed record Quote(string Shop, int Price, int Stock, int Balance);
     private readonly Dictionary<string, List<Quote>> offers = new(StringComparer.Ordinal);
     private readonly HashSet<string> goldSales = new(StringComparer.Ordinal);
     private readonly HashSet<(string, int)> ordinary = new();
+    private readonly int? money;
 
     internal TeacherReplacementQuotes(SnapshotEnvelope snapshot, MaterialInventoryNode player, HashSet<string> items)
     {
+        money = ReadableStatus(ReadStateFieldStatus(snapshot, "player", "money"))
+            ? ReadStateFieldIntOptional(snapshot, "player", "money") : null;
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "shops")) ||
             ReadStateFieldValue(snapshot, "locations", "shops") is not { ValueKind: JsonValueKind.Object } catalog ||
             !catalog.TryGetProperty("shops", out var shops) || shops.ValueKind != JsonValueKind.Array) return;
@@ -47,22 +50,33 @@ internal sealed class TeacherReplacementQuotes
                     ReadBool(row, "stochastic_projection", true) || NullableReadInt(row, "action_on_purchase_count") != 0)
                     continue;
                 var price = ReadInt(row, "price");
-                if (ShopVisitQuote.Balance(row, item, price, waiting: true) is null) continue;
+                if (ShopVisitQuote.Balance(row, item, price, waiting: true) is not int balance) continue;
                 if (!offers.TryGetValue(item, out var list)) offers[item] = list = new();
-                list.Add(new Quote(id, price, ReadBool(row, "infinite_stock") ? int.MaxValue : ReadInt(row, "stock")));
+                list.Add(new Quote(id, price, ReadBool(row, "infinite_stock") ? int.MaxValue : ReadInt(row, "stock"), balance));
             }
         }
     }
+
+    private Quote? Best(string item, int slot, int quantity, string shop, bool shipping, bool requireFunds)
+    {
+        if (quantity <= 0 || !ordinary.Contains((item, slot)) ||
+            !shipping && !goldSales.Contains(shop) || !offers.TryGetValue(item, out var list))
+            return null;
+        return list.Where(q => q.Stock >= quantity && (!requireFunds ||
+                q.Balance == money && q.Balance >= (long)q.Price * quantity))
+            .OrderBy(q => q.Price).ThenBy(q => q.Shop, StringComparer.Ordinal).FirstOrDefault();
+    }
+
+    internal long? FundedCost(string item, int slot, int quantity, string shop, bool shipping) =>
+        Best(item, slot, quantity, shop, shipping, requireFunds: true) is { } offer
+            ? (long)offer.Price * quantity : null;
 
     internal string Compare(string item, int slot, int sold, int spare, int unitPrice, string shop, bool shipping)
     {
         var replace = sold - spare;
         var timing = shipping ? "next_day" : "on_sale";
         var basis = $";sold={sold};replace={replace};settlement={timing}";
-        if (replace <= 0 || unitPrice <= 0 || !ordinary.Contains((item, slot)) ||
-            !shipping && !goldSales.Contains(shop) || !offers.TryGetValue(item, out var list) ||
-            list.Where(q => q.Stock >= replace).OrderBy(q => q.Price).ThenBy(q => q.Shop, StringComparer.Ordinal)
-                .FirstOrDefault() is not { } best)
+        if (unitPrice <= 0 || Best(item, slot, replace, shop, shipping, requireFunds: false) is not { } best)
             return basis + ";replacement_quote=unknown";
         var proceeds = (long)unitPrice * sold;
         var cost = (long)best.Price * replace;

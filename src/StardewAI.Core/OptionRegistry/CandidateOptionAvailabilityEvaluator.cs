@@ -118,9 +118,11 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
             var storage = (prepareStorage || protectProductionStock) && commitmentLedger is not null
                 ? StorageExpansionDemandProjection.Evaluate(snapshot) : null;
-            var trade = protectProductionStock && commitmentLedger is not null
+            var trade = protectProductionStock
                 ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage) : null;
             var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            if (protectProductionStock)
+                availability.TeacherTradeReplacementGold = trade?.ReplacementGold ?? new(StringComparer.Ordinal);
             if (prepareStorage && commitmentLedger is not null && storage is not null)
                 AddTeacherStorageSupport(snapshot, commitmentLedger, availability, storage);
             return availability;

@@ -302,6 +302,8 @@ namespace StardewAI.Core.Training
             }
 
             var rankedCandidates = request.RankedCandidates ?? Array.Empty<PolicyEventCandidatePrediction>();
+            if (request.DirectionId == "earn_money")
+                rankedCandidates = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates);
             var boundCandidates = new List<PolicyEventCandidatePrediction>();
             var rejectionDetails = new List<string>();
             // A direction can have multiple producers. Cache only within this snapshot and ledger.
