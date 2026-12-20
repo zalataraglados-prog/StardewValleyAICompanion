@@ -241,6 +241,13 @@ namespace StardewAI.Core.Execution
                     return EstimateRecovery(item);
                 case "executor.wait_ticks":
                     return EstimateWait(item);
+                case "executor.ship_inventory_item_to_bin":
+                    // Travel is a separate queue item. At the bin, charge only the
+                    // compiled single-item deposit and retain its native tick floor.
+                    return item.NormalizedCommand.Steps is
+                        [{ StepType: "ship_inventory_item_to_bin", EstimatedTicks: >= ShippingSettlementBudgetPolicy.NativeSingleItemDepositTicks }]
+                        ? EstimateCompiledSteps(item, "native_shipping_deposit_steps.v1")
+                        : Unknown("native_shipping_deposit_steps.v1.duration_unknown");
                 case "executor.close_menu":
                     return Fixed(1, "native_close_menu_rule.v1");
                 case "executor.claim_fishing_item_grab_reward":

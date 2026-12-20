@@ -68,6 +68,52 @@ public sealed class SelectedQueueBoundaryValidatorTests
         Assert.Contains("selected_queue_remaining_energy_budget_exceeded", decision.Reasons);
     }
 
+    [Theory]
+    [InlineData(1420, 60, 6, true)]
+    [InlineData(1850, 60, 6, true)]
+    [InlineData(1850, 168, 12, false)]
+    [InlineData(1900, 60, 6, false)]
+    public void ShippingSuffixCountsOnlyRemainingNativeDeposits(int time, int ticks, int minutes, bool fits)
+    {
+        var remaining = Enumerable.Range(1, 3).Select(i => Deposit(i, ticks)).ToArray();
+        var decision = SelectedQueueBoundaryValidator.Validate(
+            Snapshot(time, 270), remaining, 0, 1, "grandpa.maximum_21", "training_singleplayer");
+
+        Assert.Equal(minutes, decision.RemainingRequiredMinutes);
+        Assert.Equal(fits, decision.Allowed);
+        Assert.Equal(!fits, decision.Reasons.Contains("selected_queue_remaining_time_budget_exceeded"));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("wrong_kind")]
+    [InlineData("below_minimum")]
+    public void ShippingSuffixNeedsACompiledDeposit(string condition)
+    {
+        var item = Deposit(1, condition == "below_minimum" ? 59 : 60);
+        var steps = item["normalized_command"]!["steps"]!.AsArray();
+        if (condition == "missing") steps.Clear();
+        if (condition == "wrong_kind") steps[0]!["step_type"] = "move_to_tile";
+
+        var decision = SelectedQueueBoundaryValidator.Validate(
+            Snapshot(1420, 270), [item], 0, 1, "grandpa.maximum_21", "training_singleplayer");
+
+        Assert.False(decision.Allowed);
+        Assert.Contains("time_budget_contains_unknown_duration", decision.Reasons);
+    }
+
+    private static JsonObject Deposit(int index, int ticks)
+    {
+        var item = QueueItem("ship." + index, index, minutes: 1, energy: 0);
+        item["option_id"] = "executor.ship_inventory_item_to_bin";
+        item["normalized_command"]!["steps"] = new JsonArray(new JsonObject
+        {
+            ["step_type"] = "ship_inventory_item_to_bin",
+            ["estimated_ticks"] = ticks
+        });
+        return item;
+    }
+
     private static JsonObject Snapshot(int time, int energy) => new()
     {
         ["state_hash"] = "hash.boundary",
@@ -109,7 +155,7 @@ public sealed class SelectedQueueBoundaryValidatorTests
 
     private static JsonObject Field(int value) => new()
     {
-        ["status"] = "readable",
+        ["status"] = "available",
         ["value"] = value
     };
 
