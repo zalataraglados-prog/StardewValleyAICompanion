@@ -23,6 +23,29 @@ public sealed partial class SocialTransparentPlanningTests
         Assert.Contains("inventory_item_reserved_for_crop_sale", candidate.BlockReasons);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void GiftHonorsAnOrdinaryReservationWithoutSaleStock(int stack, bool free)
+    {
+        var (snapshot, ledger) = SaleStockConsumptionSource(stack, 1);
+        var claim = Assert.Single(ledger.MaterialReservations);
+        claim.ReservationId = "other-goal";
+        claim.GoalId = "craft";
+        claim.Purpose = "keep-for-other-root";
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var gift = Assert.Single(Assert.Single(evaluator.Evaluate(snapshot, ["social.gift_npc"],
+            commitmentLedger: ledger).Options).SocialCandidates);
+        Assert.Equal(free, gift.Available);
+        var unbound = Assert.Single(Assert.Single(evaluator.Evaluate(snapshot, ["social.gift_npc"]).Options).SocialCandidates);
+        var plan = new DailyPlanCompiler().Compile([ToPrediction(unbound, "social.gift_npc")], snapshot.StateHash);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot, ledger).Items
+            .Where(row => row.OptionId == "executor.social_interact"));
+        Assert.Equal(free ? "pending" : "blocked", item.Status);
+        Assert.Equal(!free, item.BlockingReasons.Contains("inventory_item_reserved_for_other_goal"));
+        Assert.Equal(1, claim.Quantity);
+    }
+
     [Fact]
     public void SaleStockGiftFreshCompilationRechecksTheCurrentLedger()
     {

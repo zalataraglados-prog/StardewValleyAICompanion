@@ -13,6 +13,45 @@ namespace StardewAI.Core.Tests;
 public sealed partial class CookingMainlineTests
 {
     [Theory]
+    [InlineData("player", 1, false)]
+    [InlineData("built", 1, false)]
+    [InlineData("mini", 1, false)]
+    [InlineData("player", 2, true)]
+    [InlineData("built", 2, true)]
+    [InlineData("mini", 2, true)]
+    public void OrdinaryCookingClaimIsRecheckedBeforeSelectionAndFreshCompilation(string storage, int stack, bool free)
+    {
+        var (snapshot, source) = CookingSaleStockSource(storage, stack);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var original = evaluator.Evaluate(snapshot, [Intent()], true);
+        var ranked = new EventCandidateRanker().Rank(new(), original);
+        var plan = new DailyPlanCompiler().Compile(ranked, snapshot.StateHash);
+        var service = new MaterialReservationLedgerService();
+        var material = Assert.Single(source.MaterialReservations);
+        var upsert = service.Upsert(null, snapshot, new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = 0,
+            ReservationId = "other-goal", SourceDecisionId = "first", GoalId = "gift", Purpose = "keep-for-gift",
+            NodeId = material.NodeId, SlotIndex = material.SlotIndex, QualifiedItemId = material.QualifiedItemId, Quantity = 1
+        }, "2026-12-20T00:00:00Z");
+        Assert.True(upsert.Accepted, string.Join(",", upsert.Errors));
+        var ledger = upsert.Ledger!;
+        var candidate = Assert.Single(evaluator.Evaluate(snapshot, [Intent()], true, ledger).Options[0].EventCandidates);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot, ledger).Items);
+        Assert.Equal(free, candidate.Available);
+        Assert.Equal(free ? "pending" : "blocked", item.Status);
+        Assert.Equal(!free, item.BlockingReasons.Contains("cooking_material_reserved_for_other_goal"));
+        var released = service.Cancel(ledger, snapshot, "other-goal", new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = ledger.Revision, Reason = "gift no longer planned"
+        }, "2026-12-20T00:01:00Z");
+        Assert.True(released.Accepted, string.Join(",", released.Errors));
+        Assert.True(Assert.Single(evaluator.Evaluate(snapshot, [Intent()], true, released.Ledger)
+            .Options[0].EventCandidates).Available);
+        Assert.Equal(StrategyCommitmentStatuses.Active, Assert.Single(ledger.MaterialReservations).Status);
+    }
+
+    [Theory]
     [InlineData("required_count")]
     [InlineData("slot_index")]
     [InlineData("amount")]

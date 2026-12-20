@@ -5,6 +5,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Strategy;
 using StardewAI.GoalConditionedBootstrap;
@@ -49,6 +50,60 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         if (free == 0) Assert.Contains("inventory_item_reserved_for_crop_sale", shipNormal.BlockReasons);
         else Assert.DoesNotContain("inventory_item_reserved_for_crop_sale", shipNormal.BlockReasons);
         Assert.Contains("available_stack=" + free, shipNormal.ExpectedEffect);
+    }
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(5, 0)]
+    public void OtherGoalAloneLimitsSaleAndShippingWithoutLockingAnotherSlot(int reserved, int free)
+    {
+        using var f = new NativeVariantTerminalFixture();
+        var (snapshot, ledger) = SaleStockCandidateSource(f, reserved);
+        var claim = Assert.Single(ledger.MaterialReservations);
+        claim.ReservationId = "other-goal";
+        claim.GoalId = "craft";
+        claim.Purpose = "keep-for-other-root";
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var sale = Assert.Single(evaluator.Evaluate(snapshot, ["economy.sell_items"], commitmentLedger: ledger).Options);
+        var row = Assert.Single(sale.EconomicCandidates.Where(c => c.SlotIndex == f.NormalSlot));
+        Assert.Equal(free, row.Quantity);
+        Assert.Equal(free * row.UnitPrice, row.TotalValue);
+        Assert.False(row.Available);
+        Assert.Contains(free > 0 ? "sell_reserved_stack_requires_split" : "inventory_item_reserved_for_other_goal",
+            row.BlockReasons);
+        Assert.True(Assert.Single(sale.EconomicCandidates.Where(c => c.SlotIndex == f.SilverSlot)).Available);
+        string[] CompileTrade(string option, int amount, StrategyCommitmentLedger? current)
+        {
+            var request = new SmallModelActionEnvelope
+            {
+                ModelOutputId = "original-trade", SourceModel = "fixture", StateHash = snapshot.StateHash,
+                GoalId = "earn_money", ExecutionMode = ExecutionTargetProfiles.TrainingSingleplayer,
+                Actor = ExecutionTargetProfiles.CreateActor(ExecutionTargetProfiles.TrainingSingleplayer),
+                Actions = [new() { ActionId = "stock", OptionId = option, Parameters =
+                [
+                    new() { Name = "slot_index", Value = f.NormalSlot.ToString() },
+                    new() { Name = "qualified_item_id", Value = claim.QualifiedItemId },
+                    new() { Name = "quantity", Value = amount.ToString() },
+                    new() { Name = "expected_unit_price", Value = row.UnitPrice.ToString() },
+                    new() { Name = "target_tile_x", Value = "1" }, new() { Name = "target_tile_y", Value = "2" },
+                    new() { Name = "stand_tile_x", Value = "1" }, new() { Name = "stand_tile_y", Value = "3" }
+                ] }]
+            };
+            return Assert.Single(new ActionQueueCompiler().Compile(request, snapshot, current).Items).BlockingReasons;
+        }
+        const string reservedReason = "inventory_item_reserved_for_other_goal";
+        Assert.DoesNotContain(reservedReason, CompileTrade("executor.sell_shop_item", 5, null));
+        Assert.Contains(reservedReason, CompileTrade("executor.sell_shop_item", 5, ledger));
+        ChangeState(snapshot, "menus", node => node["active_menu"] = JsonSerializer.SerializeToNode(new
+            { status = "available", value = new { is_open = false, type = "none" } }));
+        ledger.SourceStateHash = snapshot.StateHash;
+        var ship = Assert.Single(evaluator.Evaluate(snapshot, ["economy.ship_items"], commitmentLedger: ledger).Options);
+        var item = Assert.Single(ship.EventCandidates.Where(c => c.SlotIndex == f.NormalSlot));
+        Assert.Contains("available_stack=" + free, item.ExpectedEffect);
+        Assert.Equal(free == 0, item.BlockReasons.Contains("inventory_item_reserved_for_other_goal"));
+        Assert.DoesNotContain(reservedReason, CompileTrade("executor.ship_inventory_item_to_bin", 1, null));
+        Assert.Equal(free == 0, CompileTrade("executor.ship_inventory_item_to_bin", 1, ledger).Contains(reservedReason));
+        Assert.Equal(reserved, claim.Quantity);
     }
 
     [Fact]
