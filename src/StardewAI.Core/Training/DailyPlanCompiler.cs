@@ -167,6 +167,14 @@ namespace StardewAI.Core.Training
                 }
 
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                var storageSupport = candidate.Kind is "craft_storage_item" or "place_storage_item" or "transfer_inventory_item" &&
+                    !string.IsNullOrEmpty(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.TeacherStorage));
+                if (storageSupport && steps.Count > 0)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", new[] { "storage_recheck_after_prior_work" },
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 if (!RequiredOrPrerequisite(candidate) && primaryScheduled)
                 {
                     // A catch may fill a new stack. Recheck optional pickups and exits after the
@@ -348,7 +356,7 @@ namespace StardewAI.Core.Training
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
-                        candidate == sharedDeparture || departAt.HasValue ||
+                        storageSupport || candidate == sharedDeparture || departAt.HasValue ||
                         candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&

@@ -5,31 +5,13 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
-using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Strategy;
-using StardewAI.Core.Training;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private CompilerProbeResult ProbeSaleStockDailyPlan(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger, EventCandidate[] candidates)
-    {
-        var availability = new OptionAvailabilityEnvelope { StateHash = snapshot.StateHash,
-            Options = new[] { new OptionAvailability { OptionId = "inventory.transfer_item", Available = true, ReadEligible = true,
-                EventCandidates = candidates } } };
-        var goal = ledger.PreparedMaterialTransfer!.GoalId;
-        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability, goal);
-        var plan = new DailyPlanCompiler().Compile(ranked, snapshot.StateHash, goalId: goal, maxCandidates: 1);
-        var queue = compiler.Compile(plan, snapshot, ledger);
-        var reasons = candidates.SelectMany(row => row.BlockReasons)
-            .Concat(queue.CompilerDiagnostics).Concat(queue.Items.SelectMany(CompilerProbeBlockingReasons)).Distinct(StringComparer.Ordinal).ToArray();
-        if (queue.Items.Length == 0) reasons = reasons.Append("compiler_probe_did_not_return_queue_item").ToArray();
-        return new CompilerProbeResult { BindingStatus = "bound", CompileStatus = queue.Status == "pending" && reasons.Length == 0 ? "ready" : "blocked",
-            BlockingReasons = reasons };
-    }
-
     private OptionAvailability EvaluateSaleStockPreparationPreview(SnapshotEnvelope snapshot,
         OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? ledger)
     {

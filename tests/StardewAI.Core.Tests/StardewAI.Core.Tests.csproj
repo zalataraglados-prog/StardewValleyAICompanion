@@ -199,6 +199,8 @@
     <Compile Include="DailyPlanCompilerTests.cs" />
     <Compile Include="DailyPlanCompilerTests.Materials.cs" />
     <Compile Include="StorageCraftingMainlineTests.cs" />
+    <Compile Include="StoragePlacementMainlineTests.cs" />
+    <Compile Include="TeacherStorageDepositTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.cs" />
     <Compile Include="TeacherWateringRouteReplayTests.cs" />

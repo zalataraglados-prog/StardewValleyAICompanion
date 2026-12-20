@@ -12,7 +12,8 @@ namespace StardewAI.Core.OptionRegistry
     {
         private EventCandidate[] StoragePlacementCandidates(
             SnapshotEnvelope snapshot,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            bool localOrdinaryOnly = false)
         {
             var context = ReadStateFieldValue(
                 snapshot,
@@ -36,13 +37,12 @@ namespace StardewAI.Core.OptionRegistry
             var projectionFingerprint = ReadString(
                 context.Value,
                 "static_projection_fingerprint");
-            var routeCandidates = RouteConnectorCandidates(
-                snapshot,
-                int.MaxValue);
+            var routeCandidates = localOrdinaryOnly ? Array.Empty<EventCandidate>() :
+                RouteConnectorCandidates(snapshot, int.MaxValue);
             return rows.EnumerateArray()
                 .Where(row =>
                     row.ValueKind ==
-                    JsonValueKind.Object)
+                    JsonValueKind.Object && (!localOrdinaryOnly || StorageRole(row) == "ordinary_material"))
                 .SelectMany(row => new[]
                     {
                         BuildStoragePlacementCandidate(
@@ -52,7 +52,7 @@ namespace StardewAI.Core.OptionRegistry
                             projectionFingerprint,
                             commitmentLedger)
                     }
-                    .Concat(
+                    .Concat(localOrdinaryOnly ? Array.Empty<EventCandidate>() :
                         BuildRemoteStoragePlacementCandidates(
                             snapshot,
                             row,

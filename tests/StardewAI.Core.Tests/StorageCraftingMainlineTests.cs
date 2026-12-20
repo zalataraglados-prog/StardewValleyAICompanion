@@ -13,6 +13,41 @@ namespace StardewAI.Core.Tests;
 public sealed class StorageCraftingMainlineTests
 {
     [Fact]
+    public void TeacherOnlyOffersOrdinaryCraftThroughTheDefaultPlanAndRechecksAfterwards()
+    {
+        var snapshot = Snapshot();
+        var ledger = new StrategyCommitmentLedger { LedgerId = "storage", Revision = 2 };
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var ordinary = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, [], ledger);
+        Assert.DoesNotContain(ordinary.Options, o => o.OptionId == "farm.process_machines");
+        var scoped = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, ["inventory.transfer_item"], ledger,
+            prepareStorage: true);
+        Assert.Equal("inventory.transfer_item", Assert.Single(scoped.Options).OptionId);
+        var availability = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, [], ledger, prepareStorage: true);
+        var storage = Assert.Single(availability.Options.Where(o => o.OptionId == "farm.process_machines"));
+        Assert.True(storage.Available, string.Join(";", storage.BlockingReasons));
+        Assert.Equal("craft_storage_item", Assert.Single(storage.EventCandidates).Kind);
+        var ranked = new EventCandidateRanker().Rank(new(), availability, "grandpa.maximum_21");
+        var full = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, StateHash = snapshot.StateHash, GoalId = "grandpa.maximum_21",
+            RankedEventCandidates = ranked
+        }, snapshot, 900, 300, 100);
+        Assert.Equal("craft_storage_item", Assert.Single(full.Steps).Kind);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(full, snapshot, ledger).Status);
+        var craft = Assert.Single(ranked.Where(c => c.Kind == "craft_storage_item"));
+        Assert.Contains(craft.Parameters, p => p.Name == "grandpa_storage_support");
+        var alternative = JsonSerializer.Deserialize<PolicyEventCandidatePrediction>(JsonSerializer.Serialize(craft))!;
+        alternative.CandidateId += ":alternate";
+        var plan = new DailyPlanCompiler().CompileWithJointCalendar([craft, alternative], snapshot.StateHash, 900);
+        Assert.Equal("craft_storage_item", Assert.Single(plan.Steps).Kind);
+        Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit[1].Reasons);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot, ledger).Items);
+        Assert.Equal("pending", item.Status);
+        Assert.DoesNotContain(item.NormalizedCommand.Parameters, p => p.Name == "grandpa_storage_support");
+    }
+
+    [Fact]
     public void NoOrdinaryStorageFlowsThroughNativeCraftingChain()
     {
         var snapshot = Snapshot();
@@ -208,6 +243,9 @@ public sealed class StorageCraftingMainlineTests
             "ordinary_storage_capacity_available",
             demand.DemandClass);
         Assert.False(demand.AcquisitionRequired);
+        var teacher = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+            snapshot, [], new StrategyCommitmentLedger { LedgerId = "storage" }, prepareStorage: true);
+        Assert.DoesNotContain(teacher.Options, o => o.OptionId == "farm.process_machines");
         Assert.Equal(
             35,
             demand.ImmediatelyUsableOrdinaryFreeStackSlotCount);
@@ -331,7 +369,7 @@ public sealed class StorageCraftingMainlineTests
         Assert.Equal("ready", readiness.Status);
     }
 
-    private static SnapshotEnvelope Snapshot()
+    internal static SnapshotEnvelope Snapshot()
     {
         var stateJson = """
         {

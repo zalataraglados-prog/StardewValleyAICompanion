@@ -15,7 +15,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private static EventCandidate[] StorageCraftingCandidates(
         SnapshotEnvelope snapshot,
-        StrategyCommitmentLedger? commitmentLedger)
+        StrategyCommitmentLedger? commitmentLedger,
+        StorageExpansionDemandResult? projectedDemand = null)
     {
         var context = ReadStateFieldValue(
             snapshot,
@@ -29,8 +30,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return Array.Empty<EventCandidate>();
         }
 
-        var demand =
-            StorageExpansionDemandProjection.Evaluate(snapshot);
+        var demand = projectedDemand ?? StorageExpansionDemandProjection.Evaluate(snapshot);
         return rows.EnumerateArray()
             .Where(row =>
                 row.ValueKind == JsonValueKind.Object &&

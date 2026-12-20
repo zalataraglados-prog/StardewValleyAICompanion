@@ -93,7 +93,8 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             string[] candidateOptionIds,
             StrategyCommitmentLedger? commitmentLedger = null,
-            bool prepareSkullKey = false)
+            bool prepareSkullKey = false,
+            bool prepareStorage = false)
         {
             if (RequiresExclusiveRecovery(snapshot))
             {
@@ -114,7 +115,10 @@ namespace StardewAI.Core.OptionRegistry
                     ? ingress
                     : new OptionAvailabilityCandidate { OptionId = optionId })
                 .ToArray();
-            return Evaluate(snapshot, candidates, commitmentLedger: commitmentLedger);
+            var availability = Evaluate(snapshot, candidates, commitmentLedger: commitmentLedger);
+            if (prepareStorage && commitmentLedger is not null)
+                AddTeacherStorageSupport(snapshot, commitmentLedger, availability);
+            return availability;
         }
 
         public string[] DefaultAutonomousRuntimeOptionIds()
@@ -166,7 +170,8 @@ namespace StardewAI.Core.OptionRegistry
         private OptionAvailability EvaluateOne(
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            EventCandidate[]? scopedEvents = null)
         {
             if (candidate.AllowCropSaleStockPreparationPreview)
                 return EvaluateSaleStockPreparationPreview(snapshot, candidate, commitmentLedger);
@@ -196,7 +201,12 @@ namespace StardewAI.Core.OptionRegistry
                 candidate.Parameters.Any(row => CropSaleStockMaterialTransferBinding.IsControlParameter(row.Name))
                     ? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger) : null;
             var compilerProbe = stockCandidates is not null
-                ? ProbeSaleStockDailyPlan(snapshot, commitmentLedger!, stockCandidates)
+                ? ProbeDailyPlan(snapshot, commitmentLedger!, option.OptionId, commitmentLedger!.PreparedMaterialTransfer!.GoalId, stockCandidates)
+                : scopedEvents is not null
+                ? safety.MissingStateFactors.Length == 0 && scopedEvents.Any(row => row.Available)
+                    ? ProbeDailyPlan(snapshot, commitmentLedger!, option.OptionId, "grandpa.maximum_21",
+                        scopedEvents.Where(row => row.Available).ToArray())
+                    : new CompilerProbeResult()
                 : IsUnboundSocialCandidate(candidate) ||
                 IsSocialContinuationCandidate(candidate) ||
                 IsMasterAnglerIntentCandidate(candidate) ||
@@ -207,7 +217,9 @@ namespace StardewAI.Core.OptionRegistry
                 : ProbeCompiler(snapshot, candidate, commitmentLedger);
             var compilerReasons = compilerProbe.BlockingReasons;
             var safetyPolicy = SafetyPolicyGate.Evaluate(option, candidate, useNativeSinglePlayerScope ? snapshot : null);
-            var eventCandidates = stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            var eventCandidates = scopedEvents is not null
+                ? safety.MissingStateFactors.Length == 0 ? scopedEvents : Array.Empty<EventCandidate>()
+                : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
             var economicCandidates = EconomicCandidates(
                 snapshot,
                 option.OptionId,

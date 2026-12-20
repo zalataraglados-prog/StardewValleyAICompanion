@@ -11,6 +11,36 @@ namespace StardewAI.Core.Tests;
 
 public sealed class StoragePlacementMainlineTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void TeacherPlacesOnlyLocalOrdinaryChestWithKnownCapacityNeed(bool menu, bool missingCapacity)
+    {
+        var snapshot = Snapshot(includeRemoteLocation: true, menuOpen: menu);
+        if (!missingCapacity)
+        {
+            snapshot.State["farm"] = StorageCraftingMainlineTests.Snapshot().State["farm"];
+            snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        }
+        var ledger = Ledger(3);
+        var availability = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+            snapshot, [], ledger, prepareStorage: true);
+        var storage = availability.Options.Where(o => o.OptionId == "farm.process_machines").ToArray();
+        if (menu || missingCapacity)
+        {
+            Assert.Empty(storage);
+            return;
+        }
+        var placement = Assert.Single(Assert.Single(storage).EventCandidates);
+        Assert.True(storage[0].Available, string.Join(";", storage[0].BlockingReasons));
+        Assert.Equal("place_storage_item", placement.Kind);
+        var ranked = new EventCandidateRanker().Rank(new(), availability);
+        var plan = new DailyPlanCompiler().Compile(ranked.Where(c => c.CandidateId == placement.CandidateId), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot, ledger);
+        Assert.Equal("pending", Assert.Single(queue.Items.Where(i => i.OptionId == "executor.place_storage")).Status);
+    }
+
     [Fact]
     public void InventoryChestFlowsThroughCandidatePlanAndNativeQueue()
     {

@@ -762,6 +762,10 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         request.CandidateOptionIds is not ["story.advance_event"] ||
         request.Candidates.Length != 0 || request.AdditionalCandidates.Length != 0))
         return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot and only story.advance_event" });
+    var prepareTeacherSupport = request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
+        request.StateHash == snapshot.StateHash &&
+        request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+        GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
     var availability = request.PriorityStoryEventInterrupt
         ? availabilityEvaluator.Evaluate(snapshot, request.CandidateOptionIds, commitmentLedger: commitmentLedger)
         : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)
@@ -793,11 +797,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 snapshot,
                 autonomousCandidateOptionIds,
                 commitmentLedger,
-                prepareSkullKey: request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
-                    request.StateHash == snapshot.StateHash &&
-                    request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
-                    GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId) &&
-                    !excludedDirections.Contains("obtain_skull_key"));
+                prepareSkullKey: prepareTeacherSupport && !excludedDirections.Contains("obtain_skull_key"),
+                prepareStorage: prepareTeacherSupport);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)
