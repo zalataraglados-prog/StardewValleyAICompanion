@@ -8,6 +8,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -95,7 +96,8 @@ namespace StardewAI.Core.OptionRegistry
             StrategyCommitmentLedger? commitmentLedger = null,
             bool prepareSkullKey = false,
             bool prepareStorage = false,
-            bool protectProductionStock = false)
+            bool protectProductionStock = false,
+            StrategyCommitmentRead? commitmentRead = null)
         {
             if (RequiresExclusiveRecovery(snapshot))
             {
@@ -119,7 +121,7 @@ namespace StardewAI.Core.OptionRegistry
             var storage = (prepareStorage || protectProductionStock) && commitmentLedger is not null
                 ? StorageExpansionDemandProjection.Evaluate(snapshot) : null;
             var trade = protectProductionStock
-                ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage) : null;
+                ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage, commitmentRead) : null;
             var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
             if (protectProductionStock)
                 availability.TeacherTradeReplacementGold = trade?.ReplacementGold ?? new(StringComparer.Ordinal);

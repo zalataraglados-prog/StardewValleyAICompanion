@@ -16,6 +16,7 @@ using StardewAI.Core.Goals;
 using StardewAI.Core.MockModel;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.PreviewCompiler;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.WorldModel;
 using StardewAI.GoalConditionedBootstrap;
@@ -739,7 +740,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     if (excludedDirections.Length > 0 && snapshot.StateHash != request.StateHash)
         return Results.UnprocessableEntity(new { detail = "direction reselection requires the original matching snapshot" });
 
-    var commitmentLedger = commitmentRepository.Get(snapshot);
+    var commitmentRead = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+    var commitmentLedger = commitmentRead.Ledger;
     if (request.Candidates.Length > 0 &&
         request.AdditionalCandidates.Length > 0)
     {
@@ -799,7 +801,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 commitmentLedger,
                 prepareSkullKey: prepareTeacherSupport && !excludedDirections.Contains("obtain_skull_key"),
                 prepareStorage: prepareTeacherSupport,
-                protectProductionStock: prepareTeacherSupport);
+                protectProductionStock: prepareTeacherSupport,
+                commitmentRead: commitmentRead);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)

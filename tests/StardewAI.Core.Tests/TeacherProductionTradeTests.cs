@@ -203,6 +203,14 @@ public sealed partial class TeacherProductionTradeTests
     private static TeacherProductionTradeBudget? Budget(int count, bool locked, int second = 0, int days = -1,
         int reserved = 0, JsonElement? shops = null, bool development = false)
     {
+        var (snapshot, ledger) = Stock(count, locked, second, days, reserved, shops, development);
+        return TeacherProductionTradeBudget.Create(snapshot, ledger, null);
+    }
+
+    private static (SnapshotEnvelope Snapshot, StrategyCommitmentLedger Ledger) Stock(
+        int count, bool locked, int second = 0, int days = -1, int reserved = 0,
+        JsonElement? shops = null, bool development = false)
+    {
         var snapshot = MaterialTransferTestFixture.Snapshot(locked);
         if (shops.HasValue)
             snapshot.State["locations"] = JsonSerializer.SerializeToElement(new { shops = shops.Value });
@@ -252,6 +260,6 @@ public sealed partial class TeacherProductionTradeTests
                 ReservationId = "other-task", Status = StrategyCommitmentStatuses.Active, NodeId = "chest:Farm:4,5",
                 SlotIndex = 0, QualifiedItemId = Wood, Quantity = reserved
             }];
-        return TeacherProductionTradeBudget.Create(snapshot, ledger, null);
+        return (snapshot, ledger);
     }
 }
