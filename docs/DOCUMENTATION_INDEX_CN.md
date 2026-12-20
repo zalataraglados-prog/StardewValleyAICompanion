@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T01:06:59+08:00 账本与开田评估（待合入）。** [第 4.20 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221) 更新第 4.19 节两项复验结果及适用范围。
 - **2026-12-21T00:47:37+08:00 连续读取与建产（待合入）。** [第 4.19 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221) 接续第 4.18 节，区分换格修复、余量回归和种植规划入口。
 - **2026-12-21T00:09:18+08:00 出货复验与留料（待合入）。** [第 4.18 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221) 接续第 4.17 节，合并验收变卖必要性及卖出选择。
 - **2026-12-20T23:54:20+08:00 跨图出货与行程预算（待合入）。** [第 4.17 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220) 接续第 4.16 节，记录候选遗漏和留料、到账限制。
