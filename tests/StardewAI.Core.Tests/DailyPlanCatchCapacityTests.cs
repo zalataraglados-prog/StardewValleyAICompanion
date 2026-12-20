@@ -65,7 +65,7 @@ public sealed class DailyPlanCatchCapacityTests
     public void NeverGuessesCapacityOrUsesAnotherStatesInventory()
     {
         var request = Request(Cast(1), Cast(2));
-        foreach (var snapshot in new[] { new SnapshotEnvelope { StateHash = "source" },
+        foreach (var snapshot in new[] { Snapshot(1, missing: true),
                      Snapshot(1, "unavailable"), Snapshot(1, occupied: 12) })
         {
             Assert.Null(DailyPlanResourceBudget.KnownEmptySlots(snapshot));
@@ -78,15 +78,26 @@ public sealed class DailyPlanCatchCapacityTests
     private static SmallModelPlanEnvelope Compile(DailyPlanCompileRequest request, SnapshotEnvelope snapshot) =>
         new DailyPlanCompiler().CompileJointRequest(request, snapshot, 940, 560, 100);
 
-    private static SnapshotEnvelope Snapshot(int empty, string status = "available", int? occupied = null) => new()
+    private static SnapshotEnvelope Snapshot(int empty, string status = "available", int? occupied = null, bool missing = false) => new()
     {
         StateHash = "source",
         State = new Dictionary<string, JsonElement>
         {
             ["player"] = JsonSerializer.SerializeToElement(new
             {
-                inventory_capacity = new { status, value = new { max_items = 12, empty_slots = empty,
+                location_id = new { status = "available", value = "Farm" },
+                tile_x = new { status = "available", value = 0 },
+                tile_y = new { status = "available", value = 1 },
+                inventory_capacity = missing ? null : new { status, value = new { max_items = 12, empty_slots = empty,
                     has_empty_slot = empty > 0, occupied_item_stacks = occupied ?? 12 - empty } }
+            }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }),
+            ["locations"] = JsonSerializer.SerializeToElement(new
+            {
+                collision_grid = new { status = "available", value = new { location_id = "Farm",
+                    width = 12, height = 12, notable_tiles = Array.Empty<object>() } },
+                route_connectors = new { status = "available", value = new { location_id = "Farm",
+                    connectors = new[] { new { kind = "warp", tile_x = 3, tile_y = 12, target_location = "Town",
+                        target_x = 64, target_y = 15, resolved = true } } } }
             })
         }
     };
@@ -112,7 +123,7 @@ public sealed class DailyPlanCatchCapacityTests
         return pickup;
     }
 
-    private static PolicyEventCandidatePrediction Cast(int rank)
+    internal static PolicyEventCandidatePrediction Cast(int rank)
     {
         var row = Work("cast" + rank, rank, 43);
         row.Kind = "catch_fish";

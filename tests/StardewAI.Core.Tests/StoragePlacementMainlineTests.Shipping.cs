@@ -81,6 +81,21 @@ public sealed partial class StoragePlacementMainlineTests
         {
             var original = compiler.CompileWithPrimaryGoal(request.RankedEventCandidates, snapshot.StateHash, 1410,
                 request.RequiredCandidateIds, request.PrimaryCandidateIds, request.GoalId, availableMinutes: minutes, energyBudget: 100);
+            if (scenario == "explicit")
+            {
+                // The scalar plan lacks the grid: only the return leg differs after the shared walk.
+                Assert.Equal(JsonSerializer.Serialize(original.Steps.Take(3)), JsonSerializer.Serialize(plan.Steps.Take(3)));
+                Assert.Equal(["move_to_tile", "ship_inventory_item_to_bin", "ship_inventory_item_to_bin",
+                    "move_to_tile", "place_storage_item"], plan.Steps.Select(s => s.Kind));
+                Assert.Equal(original.Steps[3].EstimatedMinutes + GameClockBudgetPolicy.TicksToGameMinutes(7 * 60),
+                    plan.Steps[3].EstimatedMinutes);
+                Assert.Equal(0, plan.CandidateAudit.Last().RemainingMinutesAfter);
+                var shortPlan = compiler.CompileJointRequest(request, snapshot, 1410, minutes - 1, 100);
+                Assert.Equal(JsonSerializer.Serialize(plan.Steps.Take(3).Select(s => s.StepId)),
+                    JsonSerializer.Serialize(shortPlan.Steps.Select(s => s.StepId)));
+                Assert.Contains("aggregate_time_budget_exceeded", shortPlan.CandidateAudit.Last().Reasons);
+                return;
+            }
             Assert.Equal(JsonSerializer.Serialize(original.Steps), JsonSerializer.Serialize(plan.Steps));
             Assert.Equal(2, plan.Steps.Count(s => s.Kind == "ship_inventory_item_to_bin"));
             return;

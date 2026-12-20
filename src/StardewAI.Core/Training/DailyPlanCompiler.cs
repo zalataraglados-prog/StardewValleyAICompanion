@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
@@ -62,7 +63,8 @@ namespace StardewAI.Core.Training
             ISet<string>? primaryCandidates = null,
             bool nativeStoryInterrupt = false,
             int? emptyInventorySlots = null,
-            PolicyEventCandidatePrediction? storagePreparation = null)
+            PolicyEventCandidatePrediction? storagePreparation = null,
+            SnapshotEnvelope? routeSnapshot = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -250,6 +252,19 @@ namespace StardewAI.Core.Training
                         remainingEnergy,
                         remainingEnergy));
                     continue;
+                }
+
+                if (routeSnapshot is not null && steps.Count > 0 &&
+                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" } travel, ..])
+                {
+                    var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
+                    if (!Execution.ActionQueueCompiler.TryBudgetContinuation(routeSnapshot, steps, travel))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    candidateMinutes += (travel.EstimatedMinutes ?? originalMinutes) - originalMinutes;
                 }
 
                 // Recheck future hops after dispatch; admission still needs enough

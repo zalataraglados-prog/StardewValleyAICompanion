@@ -28,7 +28,7 @@ namespace StardewAI.Core.Training
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
-                emptyInventorySlots: empty, storagePreparation: preparation);
+                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot);
 
             var original = Schedule(null);
             if (empty != 0 || required.Count != 0 || primary is not { Count: > 0 } ||

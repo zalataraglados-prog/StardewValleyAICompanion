@@ -93,7 +93,8 @@ namespace StardewAI.Core.Execution
             string executionMode,
             ActionActorRef actor,
             bool globallyBlocked,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            (int X, int Y)? connectorOrigin)
         {
             var blocking = new List<string>();
             SafetyResult safety;
@@ -266,7 +267,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateUseReturnScepterPlan(action, snapshot));
             blocking.AddRange(ValidateUseTreasureTotemPlan(action, snapshot));
             blocking.AddRange(ValidateUseWarpTotemPlan(action, snapshot));
-            blocking.AddRange(ValidateConnectorPlan(action, snapshot));
+            blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles));
             blocking.AddRange(ValidateFaceDirectionPlan(action));
             blocking.AddRange(ValidateInteractPlan(action, snapshot));
             blocking.AddRange(ValidateAcceptDailyQuestPlan(action, snapshot));
@@ -359,7 +360,9 @@ namespace StardewAI.Core.Execution
                     StateHash = snapshot.StateHash,
                     ExecutionMode = executionMode,
                     Actor = actor,
-                    Parameters = BuildNormalizedParameters(action, snapshot),
+                    Parameters = connectorOrigin.HasValue
+                        ? ConnectorParameters(action, connectorTiles)
+                        : BuildNormalizedParameters(action, snapshot),
                     Steps = compiledSteps,
                     StrategyPlan = strategyPlan,
                     SocialPlan = CompileSocialPlan(action, snapshot),

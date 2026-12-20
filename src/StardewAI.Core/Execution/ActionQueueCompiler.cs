@@ -48,6 +48,13 @@ namespace StardewAI.Core.Execution
             SmallModelActionEnvelope modelOutput,
             SnapshotEnvelope snapshot,
             StrategyCommitmentLedger? commitmentLedger = null)
+            => CompileEnvelope(modelOutput, snapshot, commitmentLedger, null);
+
+        private ActionQueueEnvelope CompileEnvelope(
+            SmallModelActionEnvelope modelOutput,
+            SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? commitmentLedger,
+            SmallModelPlanStep[]? planSteps)
         {
             var diagnostics = new List<string>();
             if (modelOutput.SchemaVersion != "small_model_action.v1")
@@ -68,14 +75,16 @@ namespace StardewAI.Core.Execution
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
 
             var items = modelOutput.Actions
-                .Select(action => CompileAction(
+                .Select((action, index) => CompileAction(
                     action,
                     snapshot,
                     modelOutput.GoalId,
                     modelOutput.ExecutionMode,
                     modelOutput.Actor,
                     diagnostics.Count > 0,
-                    commitmentLedger))
+                    commitmentLedger,
+                    index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
+                        ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
@@ -172,7 +181,7 @@ namespace StardewAI.Core.Execution
                 actionEnvelope.SchemaVersion = "unsupported_plan_schema:" + planOutput.SchemaVersion;
             }
 
-            var queue = Compile(actionEnvelope, snapshot, commitmentLedger);
+            var queue = CompileEnvelope(actionEnvelope, snapshot, commitmentLedger, expandedSteps);
             queue.CandidateAudit = planOutput.CandidateAudit;
             return queue;
         }

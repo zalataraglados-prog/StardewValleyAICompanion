@@ -71,6 +71,22 @@ public sealed partial class TeacherStorageDepositTests
         {
             var original = compiler.CompileWithPrimaryGoal(request.RankedEventCandidates, snapshot.StateHash, clock,
                 request.RequiredCandidateIds, request.PrimaryCandidateIds, request.GoalId, availableMinutes: budget, energyBudget: 100);
+            if (scenario == "explicit")
+            {
+                // No preparation override: both deliveries still precede the six-tile return walk.
+                Assert.Equal(JsonSerializer.Serialize(original.Steps.Take(3)), JsonSerializer.Serialize(plan.Steps));
+                Assert.Equal(2, plan.Steps.Count(s => s.Kind == "ship_inventory_item_to_bin"));
+                var deferred = plan.CandidateAudit.Single(a => a.CandidateId == deposit.CandidateId);
+                Assert.Contains("aggregate_time_budget_exceeded", deferred.Reasons);
+                Assert.Equal(18, deferred.CandidateMinutes);
+                Assert.Equal(9, deferred.RemainingMinutesAfter);
+                var fits = compiler.CompileJointRequest(request, snapshot, clock, 45, 100);
+                Assert.Equal(["move_to_tile", "ship_inventory_item_to_bin", "ship_inventory_item_to_bin",
+                    "move_to_tile", "transfer_material"], fits.Steps.Select(s => s.Kind));
+                Assert.Equal(9, fits.Steps[3].EstimatedMinutes);
+                Assert.Equal(0, fits.CandidateAudit.Last().RemainingMinutesAfter);
+                return;
+            }
             Assert.Equal(JsonSerializer.Serialize(original.Steps), JsonSerializer.Serialize(plan.Steps));
             Assert.Equal(2, plan.Steps.Count(s => s.Kind == "ship_inventory_item_to_bin"));
             return;

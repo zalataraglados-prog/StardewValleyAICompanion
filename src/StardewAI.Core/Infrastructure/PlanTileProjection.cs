@@ -2,11 +2,42 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
 
 internal static class PlanTileProjection
 {
+    // A target object is not a stand tile. Do not look through an action whose
+    // native outcome can move the player to an unspecified position or map.
+    internal static (int X, int Y)? EndTile(SnapshotEnvelope snapshot,
+        IReadOnlyList<SmallModelPlanStep> steps, int count)
+    {
+        var location = ReadStateFieldString(snapshot, "player", "location_id");
+        for (var i = count - 1; i >= 0; i--)
+        {
+            var step = steps[i];
+            if (step.Kind is "wait_ticks" or "close_menu" or "select_safe_item_slot" or
+                "buy_shop_item" or "sell_inventory_item" or "catch_fish" or "ship_inventory_item_to_bin")
+                continue;
+            if (MovesOnMap(step, location))
+                return (step.TargetTileX!.Value, step.TargetTileY!.Value);
+            if (step.Kind == "traverse_connector" || string.IsNullOrWhiteSpace(location) ||
+                !string.Equals(step.TargetLocation, location, StringComparison.OrdinalIgnoreCase))
+                return null;
+            int? Stand(string axis) =>
+                step.Parameters.Where(p => p.Name == "stand_tile_" + axis).ToArray() is [var p] &&
+                int.TryParse(p.Value, out var value) ? value : null;
+            return Stand("x") is int x && Stand("y") is int y ? (x, y) : null;
+        }
+        return PlayerTile(snapshot);
+    }
+
+    internal static (int X, int Y)? PlayerTile(SnapshotEnvelope snapshot) =>
+        ReadStateFieldIntOptional(snapshot, "player", "tile_x") is int x &&
+        ReadStateFieldIntOptional(snapshot, "player", "tile_y") is int y ? (x, y) : null;
+
     internal static bool MovesOnMap(SmallModelPlanStep step, string location) =>
         step.Kind == "move_to_tile" && step.TargetTileX.HasValue && step.TargetTileY.HasValue &&
         (string.IsNullOrWhiteSpace(step.TargetLocation) ||

@@ -289,9 +289,8 @@ namespace StardewAI.Core.Execution
             return parameters.ToArray();
         }
 
-        private static SmallModelActionParameter[] BuildTraverseConnectorParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static int? ConnectorPathFrom(SmallModelAction action, SnapshotEnvelope snapshot, (int X, int Y)? origin)
         {
-            var parameters = new List<SmallModelActionParameter>(action.Parameters);
             var kind = (ReadParameter(action, "connector_kind") ?? string.Empty).ToLowerInvariant();
             var targetLocation = ReadParameter(action, "expected_target_location") ?? string.Empty;
             var edge = new RouteGraphEdge(
@@ -305,41 +304,38 @@ namespace StardewAI.Core.Execution
             var connector = IsRecoveryConnectorKind(kind)
                 ? FindMatchingCurrentRouteConnector(snapshot, edge)
                 : null;
-            var pathTiles = connector.HasValue
-                ? RecoveryConnectorPathTiles(snapshot, edge, connector.Value)
+            return connector.HasValue
+                ? RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin)
                 : null;
+        }
+
+        private static SmallModelActionParameter[] BuildTraverseConnectorParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+            => ConnectorParameters(action, ConnectorPathFrom(action, snapshot, null));
+
+        private static SmallModelActionParameter[] ConnectorParameters(SmallModelAction action, int? pathTiles)
+        {
+            var parameters = new List<SmallModelActionParameter>(action.Parameters);
             if (pathTiles.HasValue)
-            {
-                SetCompilerDerivedParameter(
-                    parameters,
-                    ConnectorRouteExecutionBudgetPolicy.ShortestPathTilesParameter,
-                    pathTiles.Value.ToString());
-                var movementTileLimit =
-                    ConnectorRouteExecutionBudgetPolicy.MovementTileLimit(
-                        pathTiles.Value);
-                var estimatedTicks =
-                    ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(
-                        pathTiles.Value);
-                SetCompilerDerivedParameter(
-                    parameters,
-                    "max_movement_tiles",
-                    movementTileLimit.ToString());
-                SetCompilerDerivedParameter(
-                    parameters,
-                    "estimated_ticks",
-                    estimatedTicks.ToString());
-                SetCompilerDerivedParameter(
-                    parameters,
-                    "estimated_minutes",
-                    (ReadParameter(action, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind
-                        ? ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(pathTiles.Value)
-                        : GameClockBudgetPolicy.TicksToGameMinutes(estimatedTicks)).ToString());
-            }
+                SetConnectorBudget(parameters, pathTiles.Value,
+                    ReadParameter(action, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind);
 
             AddParameterIfMissing(parameters, "compiler_context.route_connector_source", "locations.route_connectors");
             AddParameterIfMissing(parameters, "compiler_context.current_map_collision_source", "locations.collision_grid");
             AddParameterIfMissing(parameters, "compiler_context.fresh_snapshot_replan_required", "true");
             return parameters.ToArray();
+        }
+
+        private static int SetConnectorBudget(List<SmallModelActionParameter> parameters, int pathTiles, bool recovery)
+        {
+            var limit = ConnectorRouteExecutionBudgetPolicy.MovementTileLimit(pathTiles);
+            var ticks = ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(pathTiles);
+            var minutes = recovery ? ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(pathTiles)
+                : GameClockBudgetPolicy.TicksToGameMinutes(ticks);
+            SetCompilerDerivedParameter(parameters, ConnectorRouteExecutionBudgetPolicy.ShortestPathTilesParameter, pathTiles.ToString());
+            SetCompilerDerivedParameter(parameters, "max_movement_tiles", limit.ToString());
+            SetCompilerDerivedParameter(parameters, "estimated_ticks", ticks.ToString());
+            SetCompilerDerivedParameter(parameters, "estimated_minutes", minutes.ToString());
+            return minutes;
         }
 
         private static void AddParameterIfMissing(List<SmallModelActionParameter> parameters, string name, string value)
