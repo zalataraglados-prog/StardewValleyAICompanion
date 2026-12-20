@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T14:30:45+08:00 修后复测（待合入）。** [普通预留修后复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-recheck-20261220) 更新下方七例状态，首日重放与合成腾位分列。
 - **2026-12-20T12:09:25+08:00 跨用途补测（待合入）。** [普通预留复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-consumers-20261220)记录四类动作的候选和重编结果，按下方联合分工接续。
 - **2026-12-20T05:03:33+08:00 联合接续（待合入）。** [首日示范与执行分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220) 更新 12 月 5 日首批收件待办和本轮职责。先看本节的共享资源判据，再读原预实验计划。见[技术核验摘要](../experiments/r2-lab-evidence/20261220/storage-and-plan.json)。
 

@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-20T14:30:45+08:00 实验室独立复测（待合入）。** [普通预留修后复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-recheck-20261220) 已覆盖 `55848a74` 的原 89 项和新增 7 项，首日已重新反推。下一步用同组对照检查默认入口能否在有储物需求时自主选中并按新状态续排。原有单项原生结果保留。
+
 ## 2026-12-20T12:12:40+08:00 普通用途预留与原计划重编（集成分支）
 
 原[七个反例](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-consumers-20261220)仍记录修复前行为。集成提交 `a23bee9b` 的树与该记录的 `source_tree_before_test_overlay` 一致。以下为仓库内离线回归，不代替原七例独立复测，也不表示游戏已实际扣料。
