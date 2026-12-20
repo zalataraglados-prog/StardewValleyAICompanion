@@ -22,6 +22,7 @@
     <Compile Include="..\SharedNative\CanonicalVanillaObjectUnit.cs" Link="Native\CanonicalVanillaObjectUnit.cs" />
     <Compile Include="..\SharedNative\NativeCraftingProjection.cs" Link="Native\NativeCraftingProjection.cs" />
     <Compile Include="..\SharedNative\NativeNpcQuestionReader.cs" Link="Native\NativeNpcQuestionReader.cs" />
+    <Compile Include="..\SharedNative\NativeSocialGreeting.cs" Link="Native\NativeSocialGreeting.cs" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
