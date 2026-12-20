@@ -1,5 +1,8 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-21T00:47:37+08:00 实验室接续（待合入）。** [9ce32e16 联合复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221) 八对换格稳定，连续读取时持二需一的余量仍可能被拦。已移交，整项未通过。
+
+<!-- audit_invalidation: scope=第4.18节留料与选货待首次联合复验和9ce32e16单帧余量推及连续运行; invalidated_at=2026-12-21T00:47:37+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221; reason=已完成联合复验，换格稳定但余量随账本读取顺序变化，保留单帧基线; historical_only=true -->
 > **2026-12-21T00:09:18+08:00 实验室接续（待合入）。** [83754ca9 路线复验通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221) 跨图出货 14/14、本地 265/265。独立回放仍有 40 帧计划出掉背包最后一块黏土。留料与选择未验收。
 
 <!-- audit_invalidation: scope=第4.17节跨图出货待修复及待独立复验状态; invalidated_at=2026-12-21T00:09:18+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221; reason=83754ca9已通过独立重编和绑定复验，留料与卖出选择另待联合验收; historical_only=true -->
