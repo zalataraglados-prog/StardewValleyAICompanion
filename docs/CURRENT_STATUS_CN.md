@@ -1,5 +1,8 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-20T23:15:07+08:00 实验室接续（待合入）。** [显式步行复验和成组采集](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 64 对插入交谈后反而获准的情况已清零。连续采集仍有起点与队列复核差异，已移交。
+
+<!-- audit_invalidation: scope=第4.14节显式步行待复验状态及第4.12节收获后可直接承诺同一出口的现行适用性; invalidated_at=2026-12-20T23:15:07+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220; reason=显式步行通过复验，收获未绑定站位须重新核实; historical_only=true -->
 > **2026-12-20T22:20:35+08:00 实验室复验（待合入）。** [跨段起点已通过，计价另案处理](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 169 帧复盘完成。同出口 75 组中 10 组交谈后总预算更低，受控实验确认准入倒挂，已移交。
 
 <!-- audit_invalidation: scope=第4.13节及当前页跨段起点待独立验收状态; invalidated_at=2026-12-20T22:20:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220; reason=3c8eaff2起点复验完成，分段计价另案处理; historical_only=true -->

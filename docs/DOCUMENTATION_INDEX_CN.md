@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T23:15:07+08:00 连续采集（待合入）。** [步行复验与采集预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 更新第 4.14 节验收状态，区分明确的移动步骤和动作内部的走路。
 - **2026-12-20T22:20:35+08:00 首日复盘（待合入）。** [分段计价和复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 更新第 4.13 节验收状态，保留原始移交依据。
 - **2026-12-20T21:46:05+08:00 路程复核（待合入）。** [交互后跨图预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 先核验后续行程起点，再比较整趟取舍。
 - **2026-12-20T21:32:42+08:00 研究流程复盘（待合入）。** [决策链审计与分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 从单项复查转为同类规划取舍对照，保留原生回执与监督边界。
