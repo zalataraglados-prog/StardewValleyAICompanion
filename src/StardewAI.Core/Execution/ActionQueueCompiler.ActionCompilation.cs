@@ -295,6 +295,9 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateShippingBinPrimitivePlan(action));
             blocking.AddRange(ValidateMaterialTransferPlan(action, snapshot));
             blocking.AddRange(CropSaleStockTransferPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
+            if (action.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker) &&
+                !TeacherBundleTrade.Matches(action.OptionId, action.Parameters, snapshot.StateHash, commitmentLedger))
+                blocking.Add("teacher_bundle_trade_changed");
             blocking.AddRange(CropSaleStockConsumptionPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
             blocking.AddRange(ValidateSelectSafeItemSlotPlan(action, snapshot));
             blocking.AddRange(ValidateCloseMenuPlan(action, snapshot));

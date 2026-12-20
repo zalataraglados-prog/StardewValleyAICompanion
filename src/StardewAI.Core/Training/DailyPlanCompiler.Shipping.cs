@@ -100,6 +100,7 @@ namespace StardewAI.Core.Training
                 parameters.Add(Parameter("stand_tile_y", routeStandTileY));
             }
             parameters.AddRange(ShippingContinuationStepParameters(candidate));
+            parameters.AddRange(candidate.Parameters.Where(p => p.Name == TeacherBundleTrade.Marker));
 
             steps.Add(new SmallModelPlanStep
             {

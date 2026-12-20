@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Strategy;
+using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Execution;
 
@@ -14,7 +16,9 @@ public sealed partial class ActionQueueDispatchReadinessService
         ActionQueueEnvelope queue,
         ActionQueueItem item,
         StrategyCommitmentLedger currentLedger,
-        string currentStateHash)
+        string currentStateHash,
+        SnapshotEnvelope? snapshot = null,
+        StrategyCommitmentRead? read = null)
     {
         var result = new ActionQueueDispatchReadiness
         {
@@ -25,6 +29,16 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        if (item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker))
+        {
+            result.Ready = item.Status == "pending" && snapshot?.StateHash == currentStateHash &&
+                item.OptionId == item.NormalizedCommand.OptionId &&
+                TeacherBundleTrade.Matches(item.OptionId, item.NormalizedCommand.Parameters,
+                    item.NormalizedCommand.StateHash, currentLedger, snapshot, read);
+            result.Status = result.Ready ? "ready" : "blocked";
+            result.BlockingReasons = result.Ready ? [] : ["dispatch_bundle_trade_changed"];
+            return result;
+        }
         if (item.OptionId == PreparedInventoryConsumptionContract.Consumer && currentLedger.PreparedInventoryConsumption is not null ||
             PreparedCookingConsumptionBinding.IsPresent(item.NormalizedCommand.Parameters))
         {
