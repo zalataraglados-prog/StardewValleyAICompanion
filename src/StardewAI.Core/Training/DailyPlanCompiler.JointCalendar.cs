@@ -23,17 +23,27 @@ namespace StardewAI.Core.Training
             var required = RequiredCandidateSet(rows, request.RequiredCandidateIds ?? Array.Empty<string>());
             var primary = request.PrimaryCandidateIds is null ? null : PrimaryCandidateSet(rows, request.PrimaryCandidateIds);
             var empty = DailyPlanResourceBudget.KnownEmptySlots(snapshot);
-            SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation) => CompileCore(rows, request.StateHash,
+            SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
+                PolicyEventCandidatePrediction? localWork = null) => CompileCore(rows, request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
-                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot);
+                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork);
 
             var original = Schedule(null);
-            if (empty != 0 || required.Count != 0 || primary is not { Count: > 0 } ||
+            if (required.Count != 0 || primary is not { Count: > 0 } ||
                 original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
-                original.GoalId != "goal.economy.earn_money" ||
+                original.GoalId != "goal.economy.earn_money")
+                return original;
+
+            if (request.CompareLocalWorkBeforeShipping && empty > 0 && availableMinutes.HasValue && energyBudget.HasValue &&
+                LocalWorkBeforeShipping(snapshot, rows, original, primary) is { } local)
+            {
+                var alternative = Schedule(null, local);
+                return PreservesPairAndSavesTime(original, alternative) ? alternative : original;
+            }
+            if (empty != 0 ||
                 StorageBeforeShipping(snapshot, rows, original, primary, currentTime) is not { } preparation)
                 return original;
 

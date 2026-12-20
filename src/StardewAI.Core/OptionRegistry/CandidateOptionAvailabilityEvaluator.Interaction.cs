@@ -817,7 +817,7 @@ namespace StardewAI.Core.OptionRegistry
             return lookup.Blocks(x, y);
         }
 
-        private static int? CurrentRouteDistance(
+        internal static int? CurrentRouteDistance(
             SnapshotEnvelope snapshot,
             int x,
             int y)

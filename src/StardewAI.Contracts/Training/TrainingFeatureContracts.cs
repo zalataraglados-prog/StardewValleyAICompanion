@@ -331,6 +331,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? PrimaryCandidateIds { get; set; }
 
+        [JsonPropertyName("compare_local_work_before_shipping")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CompareLocalWorkBeforeShipping { get; set; }
+
         [JsonPropertyName("ranked_event_candidates")]
         public PolicyEventCandidatePrediction[] RankedEventCandidates { get; set; } = Array.Empty<PolicyEventCandidatePrediction>();
     }
