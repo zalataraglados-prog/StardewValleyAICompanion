@@ -18,6 +18,13 @@ internal sealed class TeacherProductionTradeBudget
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
     private readonly Dictionary<string, string> evidence = new(StringComparer.Ordinal);
     private readonly HashSet<string> noSurplus = new(StringComparer.Ordinal);
+    private readonly Lazy<TeacherReplacementQuotes> quotes;
+
+    private TeacherProductionTradeBudget(SnapshotEnvelope snapshot, MaterialInventoryNode player)
+    {
+        quotes = new Lazy<TeacherReplacementQuotes>(() =>
+            new TeacherReplacementQuotes(snapshot, player, evidence.Keys.ToHashSet(StringComparer.Ordinal)));
+    }
 
     internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
         StorageExpansionDemandResult? storage)
@@ -41,7 +48,7 @@ internal sealed class TeacherProductionTradeBudget
             .Where(group => group.ToArray() is [{ AccessKind: "placed_chest", SpecialChestType: "None",
                 ActorUseAuthorized: true, LockedByOtherPlayer: false }])
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        var budget = new TeacherProductionTradeBudget();
+        var budget = new TeacherProductionTradeBudget(snapshot, player);
         foreach (var group in needs.GroupBy(n => n.Item, StringComparer.Ordinal))
         {
             var stock = supply.Slots.Where(s => s.QualifiedItemId == group.Key).ToArray();
@@ -70,11 +77,12 @@ internal sealed class TeacherProductionTradeBudget
     internal void Apply(string optionId, EventCandidate[] events, EconomicCandidate[] economic, List<string> notes)
     {
         var reported = new HashSet<(string, int)>();
-        bool Held(string item, int? slot, int quantity)
+        bool Held(string item, int? slot, int quantity, int price, string shop)
         {
             if (!slot.HasValue || !surplus.TryGetValue((item, slot.Value), out var left) || quantity <= left) return false;
             if (reported.Add((item, slot.Value)))
-                notes.Add($"{Reserved};slot={slot};tradeable={left};{evidence[item]}");
+                notes.Add($"{Reserved};slot={slot};tradeable={left};{evidence[item]}" +
+                    quotes.Value.Compare(item, slot.Value, quantity, left, price, shop, optionId == "economy.ship_items"));
             return true;
         }
 
@@ -82,7 +90,7 @@ internal sealed class TeacherProductionTradeBudget
         foreach (var row in events)
         {
             if (!row.Available && row.AllowedToday != true ||
-                !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity)) continue;
+                !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
             if (optionId == "economy.ship_items" && row.Available && row.FullShipmentContributes == true &&
                 noSurplus.Contains(row.QualifiedItemId) && row.Quantity == 1 && exceptions.Add(row.QualifiedItemId))
             {
@@ -96,7 +104,7 @@ internal sealed class TeacherProductionTradeBudget
         }
         foreach (var row in economic)
         {
-            if (!row.Available || !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity)) continue;
+            if (!row.Available || !Held(row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
             row.Available = false;
             row.BlockReasons = row.BlockReasons.Append(Reserved).ToArray();
         }
