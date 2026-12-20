@@ -1,6 +1,6 @@
 import unittest
 
-from pickup_review import next_pickups
+from pickup_review import next_pickups, review_after_batch
 
 
 def available(v):
@@ -66,3 +66,63 @@ class PickupReviewTests(unittest.TestCase):
         self.sale['kind'] = 'transfer_material'
         with self.assertRaises(ValueError):
             self.hint()
+
+    def batch_data(self):
+        from copy import deepcopy
+        self.snapshot.update(save_id=available('a'), player_id=available('p'), game_tick=1)
+        self.snapshot['state']['time'] = dict(total_days=available(1))
+        self.plan['steps'] = [self.sale]
+        after = deepcopy(self.snapshot)
+        after.update(game_tick=2, state_hash='next')
+        after['state']['player']['inventory']['value'][0]['stack'] -= 1
+        after['state']['current_location']['objects']['value'][0]['spawned_object_pickup_status'] = 'ready'
+        receipt = dict(before_state_hash='initial', option_id='executor.ship_inventory_item_to_bin',
+                       status='applied', primitive_verification_status='verified', ship_slot_index=0,
+                       ship_qualified_item_id='onion', ship_before_slot_stack=5, ship_after_slot_stack=4,
+                       ship_bin_count_before=0, ship_bin_count_after=1)
+        return receipt, after
+
+    def batch(self, *, explicit=True, change=None):
+        receipt, after = self.batch_data()
+        if change:
+            change(receipt, after)
+        return review_after_batch(self.snapshot, self.plan, [(receipt, after)],
+                                  ('Farm', 3, 7, 'onion', 0) if explicit else None)
+
+    def test_followup_requires_external_target(self):
+        self.assertFalse(self.batch(explicit=False)['review_at_end'])
+        self.assertTrue(self.batch()['review_at_end'])
+
+    def test_target_changed(self):
+        for fields in (dict(projected_harvest_quality=1), dict(qualified_item_id='other'),
+                       dict(is_spawned_object=False), dict(tile_y=8)):
+            result = self.batch(change=lambda r, a: a['state']['current_location']['objects']['value'][0].update(fields))
+            self.assertFalse(result['review_at_end'])
+
+    def test_missing_target_during_walk_cannot_resume_by_coordinate(self):
+        from copy import deepcopy
+        ship, after = self.batch_data()
+        start = deepcopy(self.snapshot)
+        start.update(game_tick=0, state_hash='start')
+        start['state']['player'].update(tile_x=available(1), tile_y=available(7))
+        walk = dict(target_location='Farm', kind='move_to_tile', target_tile_x=2, target_tile_y=7)
+        self.plan.update(state_hash='start', steps=[walk, self.sale])
+        mid = deepcopy(self.snapshot)
+        mid['state']['player'].update(tile_x=available(2), tile_y=available(7))
+        mid['state']['current_location']['objects']['value'].clear()
+        move = dict(before_state_hash='start', option_id='executor.move_to_tile',
+                    status='applied', primitive_verification_status='verified')
+        result = review_after_batch(start, self.plan, [(move, mid), (ship, after)], ('Farm', 3, 7, 'onion', 0))
+        self.assertEqual(result['statuses'][1:], ['missing_or_changed', 'ready'])
+        self.assertFalse(result['review_at_end'])
+
+    def test_reject_broken_replay(self):
+        for change in (lambda r, a: r.update(before_state_hash='stale'),
+                       lambda r, a: r.update(primitive_verification_status='failed'),
+                       lambda r, a: r.update(ship_bin_count_after=0),
+                       lambda r, a: a.update(player_id=available('other')),
+                       lambda r, a: a['state']['time'].update(total_days=available(2))):
+            with self.assertRaises(ValueError):
+                self.batch(change=change)
+        with self.assertRaises(ValueError):
+            review_after_batch(self.snapshot, self.plan, [])
