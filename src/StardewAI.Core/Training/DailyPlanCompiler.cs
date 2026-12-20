@@ -6,6 +6,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 
 namespace StardewAI.Core.Training
 {
@@ -173,6 +174,14 @@ namespace StardewAI.Core.Training
                 }
 
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                var localPlant = candidate.Kind == "plant_seed_tile" &&
+                    !string.IsNullOrEmpty(CandidateParameter(candidate, LocalPlantingSupply.Marker));
+                if (localPlant && steps.Count > 0)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", new[] { "local_planting_recheck_after_prior_work" },
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 var storageSupport = candidate.Kind is "craft_storage_item" or "place_storage_item" or "transfer_inventory_item" &&
                     !string.IsNullOrEmpty(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.TeacherStorage));
                 if (storageSupport && steps.Count > 0)
@@ -396,7 +405,7 @@ namespace StardewAI.Core.Training
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
                         (localWork is not null && primaryCandidates?.Contains(candidate.CandidateId) == true) ||
-                        storageSupport || candidate == sharedDeparture || departAt.HasValue ||
+                        localPlant || storageSupport || candidate == sharedDeparture || departAt.HasValue ||
                         candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&

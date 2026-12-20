@@ -158,6 +158,11 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateLoadCrabPotBaitPlan(action, snapshot));
             blocking.AddRange(ValidateTillSoilPlan(action, snapshot));
             blocking.AddRange(ValidatePlantSeedPlan(action, snapshot));
+            if (action.OptionId == "executor.plant_seed" && ReadParameter(action, LocalPlantingSupply.Marker) is { } stamp &&
+                (commitmentLedger is null || stamp != LocalPlantingSupply.Stamp(commitmentLedger) ||
+                 !LocalPlantingSupply.CanSpend(snapshot, commitmentLedger, ReadIntParameter(action, "inventory_slot_index"),
+                    ReadParameter(action, "seed_id"), ReadIntParameter(action, "seed_stack_available"))))
+                blocking.Add("local_planting_seed_supply_changed");
             if (CropSeedPlantingBinding.IsPresent(action.Parameters) &&
                 !CropSeedPlantingBinding.SourceMatches(action, snapshot, commitmentLedger, goalId))
                 blocking.Add("crop_seed_planting_source_binding_invalid");

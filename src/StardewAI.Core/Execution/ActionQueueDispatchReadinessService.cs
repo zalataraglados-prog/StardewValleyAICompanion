@@ -36,6 +36,17 @@ public sealed partial class ActionQueueDispatchReadinessService
         }
         if (item.OptionId is "executor.transfer_material" or "inventory.transfer_item")
             return EvaluateMaterialTransfer(item, currentLedger, currentStateHash, result);
+        if (item.OptionId == "executor.plant_seed" &&
+            item.NormalizedCommand.Parameters.Any(p => p.Name == LocalPlantingSupply.Marker))
+        {
+            result.Ready = item.Status == "pending" && item.NormalizedCommand.StateHash == currentStateHash &&
+                !CropSeedPlantingBinding.IsPresent(item.NormalizedCommand.Parameters) &&
+                item.NormalizedCommand.Parameters.Where(p => p.Name == LocalPlantingSupply.Marker).ToArray() is [var stamp] &&
+                stamp.Value == LocalPlantingSupply.Stamp(currentLedger);
+            result.Status = result.Ready ? "ready" : "blocked";
+            result.BlockingReasons = result.Ready ? [] : ["dispatch_local_planting_source_drifted"];
+            return result;
+        }
         if (CropSeedPlantingBinding.IsPresent(item.NormalizedCommand.Parameters))
         {
             result.Ready = item.Status == "pending" && CropSeedPlantingBinding.IsBound(item, currentLedger, currentStateHash);
