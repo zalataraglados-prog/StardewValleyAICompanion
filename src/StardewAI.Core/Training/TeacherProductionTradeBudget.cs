@@ -21,7 +21,7 @@ internal sealed class TeacherProductionTradeBudget
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
     private readonly Dictionary<string, string> evidence = new(StringComparer.Ordinal);
     private readonly HashSet<string> noSurplus = new(StringComparer.Ordinal);
-    private readonly HashSet<string> development = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> development = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Item, int Slot), int> replaceable = new();
     private Lazy<TeacherReplacementQuotes>? quotes;
     internal Dictionary<string, long> ReplacementGold { get; } = new(StringComparer.Ordinal);
@@ -34,11 +34,15 @@ internal sealed class TeacherProductionTradeBudget
         {
             if (item.ValueKind != JsonValueKind.Object || ReadBool(item, "is_empty") ||
                 ReadString(item, "qualified_item_id") is not { Length: > 0 } id) continue;
-            if (ReadInt(item, "category") == -16 ||
+            var category = NullableReadInt(item, "category");
+            var uses = RecurringCraftInputs.OutputCount(snapshot.GameVersion, id, category);
+            // A single possible craft (e.g. seasonal seeds) is not by itself
+            // reason to withhold ordinary produce. Do not sum recipe costs.
+            if (uses > 1 || category == -16 ||
                 item.TryGetProperty("context_tags", out var tags) && tags.ValueKind == JsonValueKind.Array &&
                 tags.EnumerateArray().Any(t => t.ValueKind == JsonValueKind.String &&
                     t.GetString() is "category_building_resources" or "category_metal_resources"))
-                development.Add(id);
+                development[id] = uses;
         }
     }
 
@@ -63,9 +67,9 @@ internal sealed class TeacherProductionTradeBudget
 
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);
         if (supply.Status != "available") return fallback;
-        budget.noSurplus.UnionWith(budget.development);
+        budget.noSurplus.UnionWith(budget.development.Keys);
         budget.quotes = new Lazy<TeacherReplacementQuotes>(() => new TeacherReplacementQuotes(snapshot, player,
-            budget.evidence.Keys.Concat(budget.development).ToHashSet(StringComparer.Ordinal)));
+            budget.evidence.Keys.Concat(budget.development.Keys).ToHashSet(StringComparer.Ordinal)));
         if (budget.development.Count > 0 &&
             !ledger.CurrencyReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active && r.CurrencyId == 0) &&
             ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) &&
@@ -74,7 +78,7 @@ internal sealed class TeacherProductionTradeBudget
             var bag = inventory.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object)
                 .ToLookup(i => NullableReadInt(i, "slot_index"));
             foreach (var slot in supply.Slots.Where(s => s.NodeId == player.NodeId &&
-                         s.AvailableQuantity == s.Stack && budget.development.Contains(s.QualifiedItemId)))
+                         s.AvailableQuantity == s.Stack && budget.development.ContainsKey(s.QualifiedItemId)))
             {
                 if (bag[slot.SlotIndex].ToArray() is [var item] && ReadString(item, "qualified_item_id") == slot.QualifiedItemId &&
                     NullableReadInt(item, "stack") == slot.Stack && NullableReadInt(item, "quality") == 0)
@@ -122,7 +126,7 @@ internal sealed class TeacherProductionTradeBudget
         var shipping = optionId == "economy.ship_items";
         bool Held(string id, string item, int? slot, int quantity, int price, string shop)
         {
-            if (development.Contains(item))
+            if (development.TryGetValue(item, out var uses))
             {
                 // Unclaimed is not surplus. Only compare a complete, currently
                 // funded replacement; do not spend the sale proceeds in advance.
@@ -135,7 +139,8 @@ internal sealed class TeacherProductionTradeBudget
                     return false;
                 }
                 if (reported.Add((item, slot ?? -1)))
-                    notes.Add($"teacher_development_stock_retained;item={item};slot={slot};no_proven_net_surplus");
+                    notes.Add($"teacher_development_stock_retained;item={item};slot={slot};no_proven_net_surplus" +
+                        (uses > 1 ? $";recurring_craft_outputs={uses}" : ""));
                 return true;
             }
             if (!slot.HasValue || !surplus.TryGetValue((item, slot.Value), out var left) || quantity <= left) return false;
