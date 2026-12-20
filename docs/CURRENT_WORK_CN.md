@@ -1,5 +1,10 @@
 # StardewAI 当前工作
 
+> **2026-12-20T21:32:42+08:00 实验室接续（待合入）。** [研究流程与决策链复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 先按同一主目标比较整趟安排，核对必要工作、顺路收益、错过期限和发展投资。原单拾取纳入同类验收，不另改个例。
+
+<!-- audit_invalidation: scope=21:13:50 仅等待采集接线的接续顺序; invalidated_at=2026-12-20T21:32:42+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220; reason=采集复查并入同类规划验收; historical_only=true -->
+> **2026-12-20T21:32:42+08:00 局部更新（合入后生效）。** 采集复查并入同类规划验收。见[研究流程与决策链审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220)。历史结果保留。
+
 > **2026-12-20T21:13:50+08:00 实验室接续（待合入）。** [出货与后续采集](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 待规划侧提供出发时记录和原单完成后的重查证据，再验是否提前打断、重复出货或追逐已消失目标。
 
 > **2026-12-20T19:13:21+08:00 实验室接续（待合入）。** [同物合堆和示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 原定出货后同一堆可重新接收物品。离线工具标出复查步骤。接续比较明确后续需求及不同执行能力，保留跨日边界。

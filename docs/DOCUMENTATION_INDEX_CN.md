@@ -11,7 +11,7 @@
 | 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
-| 当前预实验计划、真人数据接续与已完成范围 | [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
+| 当前预实验计划、真人数据接续与已完成范围 | [研究流程与最近审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) · [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
 | 教师监督、数据和模型 | [Teacher／Student 合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md) · [独立成对监督](independent-teacher-pairwise-admission.md) · [Provider 要求](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md) |
 | 动作能力的当前机器口径 | [版本目录说明](../catalogs/vanilla-1.6.15/README.md) · [动作实现对账](../catalogs/vanilla-1.6.15/action-implementation-reconciliation.json) · [能力注册表](../src/StardewAI.Contracts/Capabilities/OptionCapabilityRegistrySource.cs) |
 | 原浇水owner、顺手拾取、观察来源及恢复 | [原维护入口](money-crop-watering-maintenance.md) · [按需原生观察与接线合同](native-watering-tool-metadata-observation.md) · [当前现场交接](current-production-snapshot-handoff.md) |
@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-20T21:32:42+08:00 研究流程复盘（待合入）。** [决策链审计与分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 从单项复查转为同类规划取舍对照，保留原生回执与监督边界。
 - **2026-12-20T21:13:50+08:00 出货与后续采集（待合入）。** [候选上限与后续复查](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 区分当前要求和跨步任务。
 - **2026-12-20T19:13:21+08:00 同物复核（待合入）。** [原单减量与示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 区分合堆余量、整格容量和执行能力差异。
 - **2026-12-20T18:35:48+08:00 出发前预判（待合入）。** [可见采集物与入箱选择](LABORATORY_PREEXPERIMENT_PLAN_CN.md#visible-pickup-20261220) 分开核对物品可见性、即时可拾取性和入箱得分。

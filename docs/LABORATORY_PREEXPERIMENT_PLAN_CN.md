@@ -1,5 +1,7 @@
 # 实验室预实验计划与真人数据接续（2026-12-05）
 
+> **2026-12-20T21:32:42+08:00 实验室现行接续（待合入）。** [第 4.12 节](#decision-audit-20261220) 记录研究顺序、问题归属和当前取舍。正式训练准入不变。
+
 记录：2026-12-05T22:16:59+08:00；实验结果截止2026-12-03。本次同步已确定的技术计划和结果，未新增训练或原生实跑。文档基线`e6d52d014eec09792ed68e49d4a02effa447256a`；冻结采样来源代码`53de24c3aed1b0cc7d7ae7e41fb54e751f9c4eb7`见[#600](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/600)，本修订不合入其代码。
 
 <!-- audit_invalidation: scope=将原产品阶段接续理解为本体须等第三第四层及LLM全部完成; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
@@ -49,6 +51,9 @@
 
 ## 4. 真人数据与逻辑修复并行
 
+<!-- audit_invalidation: scope=第4节旧联合调试分工; invalidated_at=2026-12-20T21:32:42+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220; reason=实验室负责定位、数据和独立验收，生产修复由开发负责; historical_only=true -->
+> **2026-12-20T21:32:42+08:00 局部更新（合入后生效）。** 实验室负责定位、数据和独立验收，生产修复由开发负责。见[研究流程与决策链审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220)。历史结果保留。
+
 <!-- audit_invalidation: scope=第4节首份真人包尚未接收及本轮共享模块责任; invalidated_at=2026-12-20T05:03:33+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220; reason=首日原件已接收并完成局部反推，本轮透明桥与执行调试归实验室，Teacher 调度与集成归开发; historical_only=true -->
 > **2026-12-20T05:03:33+08:00 局部失效（合入后生效）。** 首日原件已接收并完成局部反推，本轮透明桥与执行调试归实验室，Teacher 调度与集成归开发。旧记录保留其当时范围。见[联合接续](#joint-storage-20261220)。
 
@@ -64,6 +69,9 @@
 ### 4.1 2026-12-20T05:03:33+08:00 首日示范、共享资源与执行分工（待合入）
 
 以 [执行修订 57b371ed](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/57b371ed74337b905bfbc894b8f4450145bf8868) 和 [Teacher 修订 c89fdc4c](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/c89fdc4c4a75cc07525e50b5be564dd4f37da222) 为接续点。双方已确认由 Teacher 集成线保留原提交合入实验室分支，避免重复移植。下列联合检查仅在临时工作树完成，未据此宣布主线合并。技术结果和校验摘要见[联合验证记录](../experiments/r2-lab-evidence/20261220/storage-and-plan.json)。
+
+<!-- audit_invalidation: scope=第4.1节本轮分工表; invalidated_at=2026-12-20T21:32:42+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220; reason=生产侧修复职责已统一，旧表仅适用于当时的联合调试; historical_only=true -->
+> **2026-12-20T21:32:42+08:00 局部更新（合入后生效）。** 生产侧修复职责已统一，旧表仅适用于当时的联合调试。见[研究流程与决策链审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220)。历史结果保留。
 
 | 谁负责 | 交付什么 | 交给另一侧的依据 |
 | --- | --- | --- |
@@ -268,7 +276,53 @@
 
 **原单优先的对照。** [离线复盘 71cbed2d](../experiments/teacher_efficiency/pickup_review.py) 在两组原单开始时分别不指定后续任务，或标记原单结束后复查同一根大葱。逐项核验移动和四次出货回执、存档与玩家、日期、背包和目标。先存组在出货前已经可捡，直接组在原单第 3 步变为可捡。只有明确标记的两组在原单完成时输出复查提示。未指定组的两条路线均无提示。此前实际拾取由测试程序指定。复盘标签来自外部，不能证明 Teacher 能跨步记住目标。未将结果送训。
 
+<!-- audit_invalidation: scope=第4.11节以单个采集任务为首要接续; invalidated_at=2026-12-20T21:32:42+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220; reason=优先核对跨活动取舍，原单复查保留为同类验收用例; historical_only=true -->
+> **2026-12-20T21:32:42+08:00 局部更新（合入后生效）。** 优先核对跨活动取舍，原单复查保留为同类验收用例。见[研究流程与决策链审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220)。历史结果保留。
+
 **下一步。** 规划侧如要表达“先卖完原单，再考虑这根大葱”，需让后续目标在出发时有记录，保留原单，完成后按新快照复查。实验室用相同材料验收，核对是否重复出货、是否提前打断、目标消失时是否取消，并保留无指定任务对照。若后续任务尚未接入，复用当前结果，不再靠增大候选上限重复试验。模型筛选仍沿第 5 节按数据准入推进。
+
+<a id="decision-audit-20261220"></a>
+### 4.12 2026-12-20T21:32:42+08:00 研究流程复盘与 Teacher 决策链审计（待合入）
+
+**工作顺序。** 实验室先从示范或异常发现问题，解释原设计，复现并区分根因，维护数据筛选、前期模型比较和独立验收。开发负责生产代码修复、集成及修前修后记录，包括桥、规划和执行。已证实的同源问题一组交付，根因之间按依赖次序处理。设计取舍先给出能区分收益的对照，再决定是否修改。保留[原全局规划](GLOBAL_DAILY_PLAN_CONTINUATION_CN.md)的生产者到消费者核验、实际回执和短原生验证，不引入第二套规划器。
+
+#### 每轮研究要回答的问题
+
+1. **目标与限制。** 从 21/21 和后续完美目标反查当日真正的约束。区分已承诺用料、最晚时点、玩家授权和可替代的发展投资。知道某个配方不代表需要一直留齐材料。真人操作困难、误点、卡顿独立标注，不能据此压低程序可完成活动的优先级。可用的游戏信息按套件实际提供范围评估。
+2. **发展与组合收益。** 从需求反查配料、工具或设施、替代来源、制作占用和最早受益时点。比较投资前后的可完成工作量、节省时间和资源、错过的机会。一个动作可推进多个目标，同一物品、同一笔收入和同一段路仅记一次。对未知的未来结果保留不确定性。
+3. **决策粒度。** 分开查看选哪趟活动、同一趟带哪些事、逐个动作怎样落地。保留每个物品的身份、边际价值、可达性和回执。比较路线时把共享移动、批量作业、空格和同品质堆叠一起核算，不能用逐项得分之和代替整趟收益。
+4. **首个分歧与同类覆盖。** 依次检查状态投影、需求与资源账、目标绑定、候选排序、联合编译、执行重排和监督。固定输入做单变量对照，同时检查相邻能力和反例。只有违反已确认规则或复现游戏错误才记逻辑缺陷。候选缺失、执行拒绝、目标取舍和缺少观察分开记录。
+5. **扩展与退出。** 同一机制的调用方一起复验。新增物品、配方、地图和技能沿能力注册、投影及原有扩展入口处理，保留来源、质量和未知状态校验。回归至少考虑未见过的同类对象及缺少能力的情形，避免依赖物品名、固定坐标、路线或本次场景数量。实际兼容范围按实测登记。没有新差异时保留结论，转向下一个能改变决策的问题。
+6. **模型与证据。** 先确认输入中确有可比选择，再用同版数据比较候选模型。区分人类意图、程序执行能力、独立偏好和真实结果。受控制恢复、顺序限制或测试干预影响的未选项，不能自动当作负样本。保留旧对照，只重核受变更影响的决策组。长期目标和验收标准稳定，每轮写明要区分的解释、判据和分支，后续路线随结果更新。
+
+#### 本轮定位
+
+基线 c800e7ff，实验室分支包含开发提交 96680ceb。[逐点数据及测试分组](../experiments/r2-lab-evidence/20261220/decision-audit.json)。使用既有原生快照、首日原件和独立测试账本，只做离线规划。真实输入与合成干预分别标识，未启动游戏、未派发动作、未更新模型。以下次数是同批关联观察，不能当作多局胜率。
+
+**方向和排序。** [方向分](../src/StardewAI.Core/Training/GrandpaTrainingSampleAdapter.cs)以潜在点数、领域权重及阻塞状态计算。[方向选择](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)按顺序尝试可绑定的方向。下述森林可规划输入均先绑定赚钱。[事件排序](../src/StardewAI.Core/Training/EventCandidateRanker.cs)对各动作估值，[主目标传递](../tools/StardewAI.LiveTrainingLoop/Program.GlobalDailyPlanComposition.cs)将该方向绑定的一组备选交给[联合编译](../src/StardewAI.Core/Training/DailyPlanCompiler.cs)。按原设计，必须项优先，其次主目标组，最后其他工作。满足一项主目标后，组内其余备选仍排在顺路事项之前。这个顺序符合既有合同，尚无依据将它定为实现错误。
+
+**农场对照。** 复用第 4.11 节 13 个可拾取观测，保持上限 4、快照、候选全集和分数不变。排名干预只移动序号，其余相对顺序保持。归属干预只将第一笔原主目标出货保留在主目标列表，其余行仍可选。两者均为编译诊断。
+
+| 主目标范围 | 原排名排入拾取 | 拾取序号提到第一 |
+|---|---:|---:|
+| 原组 | 0/13 | 0/13 |
+| 仅首笔出货 | 5/13 | 13/13 |
+
+两份走到目标旁的快照原本就把拾取排第一，仍选了四笔出货。另有两份出发快照在改序号后失去原地入箱的第一名条件，改为四笔出货，依然没有拾取。共用出货箱可以合并步行，多件投放仍分别占候选位置。不能把结果解释为模型排不出第一，也不能据此直接删掉主目标或扩大上限。
+
+**森林对照。** 首日第 54–58 帧是[野生作物收获](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Farming.cs)，与农场地面物品拾取不同。桥和候选分别给出 9、9、8、6、2 个可用收获目标。五帧角色均暂不可移动，[控制恢复](../src/StardewAI.Core/Training/NativeControlSettleRecovery.cs)仅安排等 30 个更新后重新观察。没有在这些原帧真实做出放弃采集的决策。
+
+仅在副本把可移动及可计算路线时间两个字段改为真并重算状态哈希。第 55 帧副本的收获排第 1，前往镇上的售货路线排第 98。五份副本和另外两份无需修改的第 59、61 帧均只排进镇，剩余本地目标因计划离开原地图被排除。后两帧的目标是其他地面物品，大葱已收完。上限改为 6 仍相同。要求先做排名最前的一项本地收获或拾取，七份均能编出该项及原出发候选，队列仅为待执行。跨图后拒绝原地图动作是必要保护。要比较的是出发前要不要先做当地的事。进镇不代表已经成交，强制排入也不证明多做一项一定划算。
+
+**发展需求。** [生产需求](../src/StardewAI.Core/Training/TeacherProductionDemand.cs)读取房屋报价、建设任务、储物和有依据的机器需求。[交易留料](../src/StardewAI.Core/Training/TeacherProductionTradeBudget.cs)用可用库存扣除需求并保留首次出货的限定例外。[补回报价](../src/StardewAI.Core/Training/TeacherReplacementQuotes.cs)解释取舍。首日第 59、77、78 帧分别只改普通木材购买单价及单件总额为 1 或 50，和原价 10 对照。第 77 帧房屋升级需求为 450，随身 4 份，整堆卖出再补回的账面差额为 +4、−32、−192 金。三帧各自的候选身份、排名、分数和计划选项均未随报价变化。该路径的留料限制与报价说明分离。报价没有证明可兑现的往返收益。
+
+[机器产能](../src/StardewAI.Core/Infrastructure/MachineDemandProjection.cs)已有积压、生产窗口和[加工净值](../src/StardewAI.Core/Infrastructure/MachineDemandEconomicValueProjection.cs)计算。[秘密森林](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.SecretWoodsAccess.cs)已有斧头升级前置。以上证据不能推出所有配方和工具都能按未来节省工时参与跨活动取舍，也不能推出所有发展逻辑都缺失。
+
+**执行与训练。** [已选队列刷新](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)有保持选择、不重新调用模型的路径。第 4.10 节的原生回执仅证明原单可执行。此次两个分歧都发生在派发前，未发现新证据指向执行器。[独立监督准入](independent-teacher-pairwise-admission.md)和[数据集构建](../src/StardewAI.Core/Training/PolicyTrajectoryDatasetBuilder.cs)要求独立比较。没有据此判定旧训练集已污染或候选模型失效。三组定向测试 350、183、296 项均通过，包含规则保护与拒绝用例，未覆盖所有 Mod 或全部存档。
+
+#### 下一步的判据
+
+先对照同一主目标下的整趟方案。保留原方案作基准，比较先完成必要工作和顺路事项再离开、先离开两种顺序。用实际可达、期限、可售余量、有效收获、路程与终态判断，保留必须立即走和已没有目标的反例。若只是同一主目标备选占满候选或提前选定跨图出口，按同一规划机制交开发评估，保留主目标最低要求、共享资源、执行复查和跨图保护。若受限于缺少跨期价值，再比较建造、工具升级与继续生产的回本期和替代路径。资料不足时明确保持未知，不造固定奖励。原第 4.11 节的跨步复查作为验收用例保留，不独立开物品专项。未验证的收益差异不进偏好训练。
 
 ## 5. 当前技术接续
 
