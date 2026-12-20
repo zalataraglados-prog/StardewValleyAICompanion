@@ -35,6 +35,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGreetingReceipt.cs" Link="SocialGreetingReceipt.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGiftReceipt.cs" Link="SocialGiftReceipt.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
   </ItemGroup>
 
@@ -164,6 +165,7 @@
     <Compile Include="SocialTransparentPlanningTests.SaleStock.cs" />
     <Compile Include="SocialTransparentPlanningTests.CompileChain.cs" />
     <Compile Include="SocialTransparentPlanningTests.Greeting.cs" />
+    <Compile Include="SocialGiftReceiptTests.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipTeacher.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipRouteBudget.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipAdmission.cs" />

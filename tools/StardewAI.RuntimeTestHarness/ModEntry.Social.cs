@@ -954,22 +954,7 @@ public sealed partial class ModEntry : Mod
             {
                 changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".row_exists", Before = beforeFriendshipRowExists.ToString().ToLowerInvariant(), After = afterFriendshipRowExists.ToString().ToLowerInvariant() });
             }
-            if (beforeGiftStack.HasValue && !afterGiftStack.HasValue)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].stack", Before = beforeGiftStack.Value.ToString(), After = "null" });
-                if (!string.IsNullOrWhiteSpace(beforeGiftItemId))
-                {
-                    changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].qualified_item_id", Before = beforeGiftItemId, After = string.Empty });
-                }
-            }
-            else if (beforeGiftStack.HasValue && afterGiftStack.HasValue && afterGiftStack.Value != beforeGiftStack.Value)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].stack", Before = beforeGiftStack.Value.ToString(), After = afterGiftStack.Value.ToString() });
-            }
-            if (!string.IsNullOrWhiteSpace(beforeGiftItemId) && beforeGiftItemId != afterGiftItemId)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].qualified_item_id", Before = beforeGiftItemId, After = afterGiftItemId });
-            }
+            SocialGiftReceipt.AppendSlotChanges(changedFacts, result);
             if (changedFacts.Count > 0)
             {
                 result.ChangedFacts = changedFacts.ToArray();
