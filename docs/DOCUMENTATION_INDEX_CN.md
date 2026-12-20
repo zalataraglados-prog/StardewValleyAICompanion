@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T00:09:18+08:00 出货复验与留料（待合入）。** [第 4.18 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221) 接续第 4.17 节，合并验收变卖必要性及卖出选择。
 - **2026-12-20T23:54:20+08:00 跨图出货与行程预算（待合入）。** [第 4.17 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220) 接续第 4.16 节，记录候选遗漏和留料、到账限制。
 - **2026-12-20T23:32:58+08:00 收获与拾取复验（待合入）。** [预算复验和主目标顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220) 更新第 4.15 节，分开记录可行性与主动选择。
 - **2026-12-20T23:15:07+08:00 连续采集（待合入）。** [步行复验与采集预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 更新第 4.14 节验收状态，区分明确的移动步骤和动作内部的走路。
