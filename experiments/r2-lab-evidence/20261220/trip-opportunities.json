@@ -1,0 +1,392 @@
+{
+  "recorded_at": "2026-12-20T22:20:35+08:00",
+  "baseline": "3c8eaff2614a0cf732e25fa21c0aa12813aa3670",
+  "input_lineage": "5144ac94 first-day replay requests, same snapshot hashes, isolated planning ledger, grandpa.maximum_21. No dispatch or training. Counts are correlated.",
+  "route_origin": {
+    "tests_passed": 717,
+    "control_audits_unchanged": 16,
+    "required_pickup_cases": 4,
+    "connector_minutes": 203,
+    "accepted": [
+      "59-1250",
+      "61-1350"
+    ],
+    "time_blocked": [
+      "59-1310",
+      "61-1420"
+    ]
+  },
+  "replay": {
+    "snapshots": 169,
+    "followup_requests": 12,
+    "first_audits_changed": 15,
+    "retry_audits_changed": 2,
+    "first_accepted_id_changes": 0,
+    "initial_goal": {
+      "grandpa.maximum_21": 75,
+      "goal.economy.earn_money": 67,
+      "goal.social.raise_friendships": 27
+    },
+    "final_goal": {
+      "grandpa.maximum_21": 81,
+      "goal.economy.earn_money": 64,
+      "goal.social.raise_friendships": 24
+    },
+    "changed_cases": {
+      "ship": 15,
+      "recheck": 14,
+      "narrower": 14,
+      "retimed": 14
+    },
+    "local_candidate_rows": {
+      "clear_obstacle_tile": 1727,
+      "social_talk_current": 78,
+      "collect_spawned_object": 43
+    },
+    "local_candidate_frames": {
+      "clear_obstacle_tile": 87,
+      "social_talk_current": 21,
+      "collect_spawned_object": 24
+    },
+    "scope": "Strict isolated binding probes of eligible kinds without AllowedNow and AllowedToday, not a failure count. First candidate compares empty lists as well."
+  },
+  "demonstration": {
+    "effect_rows": 169,
+    "windows": 80,
+    "linked_talks": {
+      "effects": 16,
+      "prior_link": 15,
+      "ranked": 13,
+      "audited": 13,
+      "recovery": 1,
+      "accepted": 1,
+      "first": 1
+    },
+    "definition": "Exact candidate ID overlap for introduction effects only. Replay queue inclusion is not native performance.",
+    "chains": [
+      {
+        "frames": [
+          95,
+          96,
+          97
+        ],
+        "item": "(O)18",
+        "quantity": [
+          0,
+          1,
+          0
+        ],
+        "foraging_xp": [
+          85,
+          92,
+          92
+        ],
+        "villager": "Harvey",
+        "friendship": [
+          null,
+          null,
+          45
+        ],
+        "introductions": [
+          3,
+          3,
+          4
+        ]
+      },
+      {
+        "frames": [
+          144,
+          145,
+          146
+        ],
+        "item": "(O)20",
+        "quantity": [
+          0,
+          1,
+          0
+        ],
+        "foraging_xp": [
+          92,
+          99,
+          99
+        ],
+        "villager": "Linus",
+        "friendship": [
+          20,
+          20,
+          65
+        ],
+        "introductions": [
+          19,
+          19,
+          19
+        ]
+      }
+    ],
+    "wood_before_after_craft": [
+      54,
+      4
+    ],
+    "craft_frames": [
+      74,
+      75
+    ],
+    "placement_frames": [
+      77,
+      78
+    ],
+    "masked_input_retries": 4
+  },
+  "contact": {
+    "full_frames": [
+      1,
+      169
+    ],
+    "daily_frames": 167,
+    "ready_local_talk_rows": 78,
+    "frames": 21,
+    "primary_rows": 0,
+    "first_compile_reasons": {
+      "departure_source_map_changed": 77,
+      "primary_goal_work_not_scheduled": 1
+    },
+    "accepted_after_fallback": 1,
+    "missing_fields": [
+      "locations.social_route_date_evidence",
+      "npcs.schedule_catalog"
+    ],
+    "same_day_anchor_only": "06:00 context cannot certify later presence. 0/78 certified in a separate diagnostic. Not an admission override."
+  },
+  "same_exit": {
+    "method": "Only require one existing local talk. Hold the snapshot, time, primary list, ranks, scores and candidate pool fixed. Compare identical connector IDs and exit tiles. Tile sums exclude the shared 16-tile connector allowance. Pending plans only.",
+    "attempted": 78,
+    "preserved": 75,
+    "frames": 19,
+    "blocked_after_talk": [
+      139,
+      140
+    ],
+    "no_baseline_exit": [
+      141
+    ],
+    "same_distance": 3,
+    "longer_distance": 72,
+    "reduced_budget": 10,
+    "reduced_despite_more_tiles": 8,
+    "rows": [
+      {
+        "frame": 59,
+        "villager": "Haley",
+        "direct_tiles": 111,
+        "via_tiles": [
+          74,
+          37
+        ],
+        "direct_minutes": 182,
+        "via_minutes": [
+          26,
+          76
+        ],
+        "tested_limits": [
+          101,
+          102,
+          181,
+          182
+        ]
+      },
+      {
+        "frame": 98,
+        "villager": "Vincent",
+        "direct_tiles": 37,
+        "via_tiles": [
+          9,
+          28
+        ],
+        "direct_minutes": 76,
+        "via_minutes": [
+          4,
+          63
+        ],
+        "tested_limits": [
+          66,
+          67,
+          75,
+          76
+        ]
+      },
+      {
+        "frame": 98,
+        "villager": "Caroline",
+        "direct_tiles": 37,
+        "via_tiles": [
+          21,
+          28
+        ],
+        "direct_minutes": 76,
+        "via_minutes": [
+          8,
+          63
+        ],
+        "tested_limits": [
+          70,
+          71,
+          75,
+          76
+        ]
+      },
+      {
+        "frame": 98,
+        "villager": "Jodi",
+        "direct_tiles": 37,
+        "via_tiles": [
+          21,
+          26
+        ],
+        "direct_minutes": 76,
+        "via_minutes": [
+          8,
+          60
+        ],
+        "tested_limits": [
+          67,
+          68,
+          75,
+          76
+        ]
+      },
+      {
+        "frame": 104,
+        "villager": "Evelyn",
+        "direct_tiles": 23,
+        "via_tiles": [
+          18,
+          15
+        ],
+        "direct_minutes": 56,
+        "via_minutes": [
+          7,
+          45
+        ],
+        "tested_limits": [
+          51,
+          52,
+          55,
+          56
+        ]
+      },
+      {
+        "frame": 108,
+        "villager": "Maru",
+        "direct_tiles": 43,
+        "via_tiles": [
+          38,
+          21
+        ],
+        "direct_minutes": 85,
+        "via_minutes": [
+          14,
+          53
+        ],
+        "tested_limits": [
+          66,
+          67,
+          84,
+          85
+        ]
+      },
+      {
+        "frame": 108,
+        "villager": "Evelyn",
+        "direct_tiles": 43,
+        "via_tiles": [
+          44,
+          15
+        ],
+        "direct_minutes": 85,
+        "via_minutes": [
+          16,
+          45
+        ],
+        "tested_limits": [
+          60,
+          61,
+          84,
+          85
+        ]
+      },
+      {
+        "frame": 111,
+        "villager": "Maru",
+        "direct_tiles": 34,
+        "via_tiles": [
+          29,
+          21
+        ],
+        "direct_minutes": 72,
+        "via_minutes": [
+          11,
+          53
+        ],
+        "tested_limits": [
+          63,
+          64,
+          71,
+          72
+        ]
+      },
+      {
+        "frame": 111,
+        "villager": "Evelyn",
+        "direct_tiles": 34,
+        "via_tiles": [
+          35,
+          15
+        ],
+        "direct_minutes": 72,
+        "via_minutes": [
+          13,
+          45
+        ],
+        "tested_limits": [
+          57,
+          58,
+          71,
+          72
+        ]
+      },
+      {
+        "frame": 115,
+        "villager": "Evelyn",
+        "direct_tiles": 21,
+        "via_tiles": [
+          10,
+          15
+        ],
+        "direct_minutes": 53,
+        "via_minutes": [
+          5,
+          45
+        ],
+        "tested_limits": [
+          49,
+          50,
+          52,
+          53
+        ]
+      }
+    ]
+  },
+  "budget_probe": {
+    "api": "DailyPlanCompiler.CompileJointRequest",
+    "variable": "availableMinutes only, for each direct/via pair at min-1, min, max-1, max. No game clock changes.",
+    "pairs": 64,
+    "compilations": 128,
+    "inversions": 20,
+    "both_fit": 16,
+    "neither_fits": 16,
+    "direct_only": 12,
+    "control": "6 local alternatives in frame 102",
+    "replay_match": true
+  },
+  "verdict": "Older route-origin case passed. New mixed movement pricing reverses admission under controlled caps. No statement of realized elapsed time, superiority, or model preference."
+}

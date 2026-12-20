@@ -1,5 +1,8 @@
 # StardewAI 当前工作
 
+> **2026-12-20T22:20:35+08:00 实验室复验（待合入）。** [跨段起点已通过，计价另案处理](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 开发检查跨段行走计价，实验室用等长、绕路和超时对照复验。保留换图保护与同刻日程核验。
+
+<!-- audit_invalidation: scope=第4.13节及当前页跨段起点待独立验收状态; invalidated_at=2026-12-20T22:20:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220; reason=3c8eaff2起点复验完成，分段计价另案处理; historical_only=true -->
 > **2026-12-20T22:01:49+08:00 跨段起点修复（待合入、待独立复验）。** [跨图预算对照](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 的绑定联合日计划按前序动作的明确站位或步行终点重算下一次出发。跨图使用原碰撞网格、出口站位和动态占用余量；普通步行只对增加的距离补时，不削减原操作开销或扩大步数上限。无法确认落点或路径时保留前段，后段标记 `route_origin_recheck_required`。仍须运行时按真实新快照重新绑定。
 >
 > 离线 20 组：四组要求先拾取的请求均预计 126 格、含余量 142 格、203 分钟。12:50、13:50 两组仍能排入原出口；13:10、14:20 两组只保留拾取，不再承诺来不及的后段。另 16 组原请求及时间、站位对照的候选审计与基线一致。同箱两次出货共用一次步行；后续显式入箱、放箱分别核对 6 格、7 格返程及时间不足时延后。见 [起点回归](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.cs)。未派发游戏，不代表实际到店、成交或整日提效。

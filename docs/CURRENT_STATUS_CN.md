@@ -1,5 +1,8 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-20T22:20:35+08:00 实验室复验（待合入）。** [跨段起点已通过，计价另案处理](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 169 帧复盘完成。同出口 75 组中 10 组交谈后总预算更低，受控实验确认准入倒挂，已移交。
+
+<!-- audit_invalidation: scope=第4.13节及当前页跨段起点待独立验收状态; invalidated_at=2026-12-20T22:20:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220; reason=3c8eaff2起点复验完成，分段计价另案处理; historical_only=true -->
 > **2026-12-20T21:46:05+08:00 实验室接续（待合入）。** [跨段预算已移交](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 两组晚出发对照初排可行，按指定站位重算超时 13 分钟。两组早出发仍可排入。离线复现，未改生产逻辑。
 
 > **2026-12-20T21:32:42+08:00 实验室接续（待合入）。** [研究流程与决策链复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 已复核主目标组优先、跨图重查、留料报价与监督边界。829 项定向测试通过。未确认新增执行错误，未改策略或训练数据。
