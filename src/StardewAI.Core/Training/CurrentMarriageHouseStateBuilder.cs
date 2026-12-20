@@ -64,7 +64,7 @@ public sealed class CurrentMarriageHouseStateBuilder
         };
     }
 
-    private static bool QuoteMatches(JsonElement quote, int level) =>
+    internal static bool QuoteMatches(JsonElement quote, int level) =>
         quote.ValueKind == JsonValueKind.Object && Integer(quote, "level_before", out var before) && before == level &&
         Integer(quote, "level_after", out var after) && after == level + 1 &&
         Integer(quote, "price", out var price) && price >= 0 &&

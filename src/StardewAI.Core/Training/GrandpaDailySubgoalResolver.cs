@@ -105,8 +105,9 @@ namespace StardewAI.Core.Training
                     "grandpa_max_score_already_complete"));
             }
 
-            var candidates = broadRankedCandidates ??
+            var allCandidates = broadRankedCandidates ??
                 Array.Empty<PolicyEventCandidatePrediction>();
+            var ordinary = TeacherProductionTradeBudget.WithoutCollectionOnly(allCandidates);
             var considered = new List<string>();
             foreach (var direction in sample.CandidateDirections.Where(
                          candidate =>
@@ -126,6 +127,7 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                var candidates = direction.DirectionId == "complete_full_shipment" ? allCandidates : ordinary;
                 if (!HasCandidateSurface(catalog, candidates))
                 {
                     if (RequiresCropProductionTeacherHandoff(
@@ -209,6 +211,10 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction[] rankedCandidates,
             GrandpaDailySubgoalResolution resolution)
         {
+            // A collection exception must not leak back into unrelated optional work.
+            rankedCandidates = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates,
+                resolution.GoalResolution is { Status: "resolved", DirectionId: "complete_full_shipment" }
+                    ? resolution.GoalResolution.BoundCandidateIds : null);
             if (!string.Equals(
                     resolution.GoalResolution.Status,
                     "resolved",

@@ -94,7 +94,8 @@ namespace StardewAI.Core.OptionRegistry
             string[] candidateOptionIds,
             StrategyCommitmentLedger? commitmentLedger = null,
             bool prepareSkullKey = false,
-            bool prepareStorage = false)
+            bool prepareStorage = false,
+            bool protectProductionStock = false)
         {
             if (RequiresExclusiveRecovery(snapshot))
             {
@@ -115,9 +116,13 @@ namespace StardewAI.Core.OptionRegistry
                     ? ingress
                     : new OptionAvailabilityCandidate { OptionId = optionId })
                 .ToArray();
-            var availability = Evaluate(snapshot, candidates, commitmentLedger: commitmentLedger);
-            if (prepareStorage && commitmentLedger is not null)
-                AddTeacherStorageSupport(snapshot, commitmentLedger, availability);
+            var storage = (prepareStorage || protectProductionStock) && commitmentLedger is not null
+                ? StorageExpansionDemandProjection.Evaluate(snapshot) : null;
+            var trade = protectProductionStock && commitmentLedger is not null
+                ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage) : null;
+            var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            if (prepareStorage && commitmentLedger is not null && storage is not null)
+                AddTeacherStorageSupport(snapshot, commitmentLedger, availability, storage);
             return availability;
         }
 
@@ -148,11 +153,17 @@ namespace StardewAI.Core.OptionRegistry
             var effectiveCandidates = candidates.Length > 0
                 ? candidates
                 : DefaultCandidates(includeExecutorCalibrationOptions);
+            return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null);
+        }
+
+        private OptionAvailabilityEnvelope EvaluateCandidates(SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate[] candidates, StrategyCommitmentLedger? ledger, TeacherProductionTradeBudget? trade)
+        {
             return new OptionAvailabilityEnvelope
             {
                 StateHash = snapshot.StateHash,
                 CurrentTime = ReadStateFieldInt(snapshot, "time", "time"),
-                Options = effectiveCandidates.Select(candidate => EvaluateOne(snapshot, candidate, commitmentLedger)).ToArray()
+                Options = candidates.Select(candidate => EvaluateOne(snapshot, candidate, ledger, trade: trade)).ToArray()
             };
         }
 
@@ -171,7 +182,8 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate,
             StrategyCommitmentLedger? commitmentLedger,
-            EventCandidate[]? scopedEvents = null)
+            EventCandidate[]? scopedEvents = null,
+            TeacherProductionTradeBudget? trade = null)
         {
             if (candidate.AllowCropSaleStockPreparationPreview)
                 return EvaluateSaleStockPreparationPreview(snapshot, candidate, commitmentLedger);
@@ -225,6 +237,8 @@ namespace StardewAI.Core.OptionRegistry
                 option.OptionId,
                 candidate.Parameters,
                 commitmentLedger);
+            if (option.OptionId is "economy.sell_items" or "economy.ship_items")
+                trade?.Apply(option.OptionId, eventCandidates, economicCandidates, notes);
             var socialCandidates = SocialCandidatesWithSaleStock(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
             var valueReasons = safety.MissingStateFactors.Length == 0
                 ? ValueGateBlockingReasons(

@@ -284,7 +284,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private static int StorageRecipePreference(string? qualifiedId) =>
+    internal static int StorageRecipePreference(string? qualifiedId) =>
         qualifiedId switch
         {
             "(BC)130" => 0,

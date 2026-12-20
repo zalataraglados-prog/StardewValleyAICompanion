@@ -13,13 +13,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     internal const string TeacherStorage = "grandpa_storage_support";
 
     private void AddTeacherStorageSupport(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
-        OptionAvailabilityEnvelope availability)
+        OptionAvailabilityEnvelope availability, StorageExpansionDemandResult demand)
     {
         // The calibration parent also owns relocation and machine work. Do not
         // enroll that whole option in autonomous planning or policy training.
         if (string.IsNullOrWhiteSpace(ledger.LedgerId) || ActiveMenuOpenForCandidate(snapshot)) return;
         if (TryOfferStorageDeposit(snapshot, ledger, availability)) return;
-        var demand = StorageExpansionDemandProjection.Evaluate(snapshot);
         if (demand.Status != "available") return;
         if (demand.PlacementRequired)
         {

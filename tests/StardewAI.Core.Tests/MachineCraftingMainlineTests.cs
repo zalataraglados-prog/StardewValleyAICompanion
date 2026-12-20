@@ -13,6 +13,17 @@ namespace StardewAI.Core.Tests;
 public sealed partial class MachineCraftingMainlineTests
 {
     [Fact]
+    public void TeacherProductionStockRequiresMachineDemandNotJustFirstCraft()
+    {
+        var quest = Snapshot(timesCrafted: 1, ready: true, includeQuest: true);
+        var need = Assert.Single(TeacherProductionDemand.Read(quest, new(), null));
+        Assert.Equal("(O)388", need.Item);
+        Assert.Equal(30L, need.Quantity);
+        var recipeOnly = Snapshot(timesCrafted: 0, ready: true, potentialInputs: 0);
+        Assert.Empty(TeacherProductionDemand.Read(recipeOnly, new(), null));
+    }
+
+    [Fact]
     public void LearnedMachineRecipeFlowsThroughCandidatePlanAndQueue()
     {
         var snapshot = Snapshot(timesCrafted: 2, ready: true);
