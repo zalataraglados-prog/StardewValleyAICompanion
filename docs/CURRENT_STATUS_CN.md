@@ -1,5 +1,8 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-20T23:32:58+08:00 实验室接续（待合入）。** [成组采集预算复验通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220) 95 对可行组合通过时间边界检查，4 对仍超时。默认计划仍优先处理主目标组。
+
+<!-- audit_invalidation: scope=第4.15节成组采集待修复及当前页待独立复验状态; invalidated_at=2026-12-20T23:32:58+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220; reason=caa7d2f1通过离线复验，旧计价仅作基线，分组取舍仍需比较; historical_only=true -->
 > **2026-12-20T23:15:07+08:00 实验室接续（待合入）。** [显式步行复验和成组采集](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 64 对插入交谈后反而获准的情况已清零。连续采集仍有起点与队列复核差异，已移交。
 
 <!-- audit_invalidation: scope=第4.14节显式步行待复验状态及第4.12节收获后可直接承诺同一出口的现行适用性; invalidated_at=2026-12-20T23:15:07+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220; reason=显式步行通过复验，收获未绑定站位须重新核实; historical_only=true -->

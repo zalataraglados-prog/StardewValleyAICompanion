@@ -1,0 +1,241 @@
+{
+  "recorded_at": "2026-12-20T23:32:58+08:00",
+  "baseline": "092386be616cf26170fc73e53a91b74a0a223cc0",
+  "candidate": "caa7d2f125bf0195f96b5d2ea4e835fa1a18d1b5",
+  "scope": "Offline first-day replay. Overlapping controls, not independent trials or observed duration. No dispatch, model update or approval of preference labels.",
+  "checks": {
+    "tests": 861,
+    "requests": 250,
+    "harvest": 96,
+    "pickup_including_defaults": 76,
+    "talk_controls": 78,
+    "pair_requotes": 99,
+    "retained_pairs": 95,
+    "rejected_mountain": 4,
+    "all_second_costs_match_original_projection": true,
+    "accepted_tail_minutes_match": true,
+    "accepted_pairs_exact_limit_pass_and_minus_one_fail": 95,
+    "talk_decisions_and_costs_unchanged": 78,
+    "zero_distance_minute_removed_in_queue": "T129-00"
+  },
+  "cases": [
+    {
+      "case": "S55-all",
+      "prior_plan": [
+        28,
+        29,
+        29,
+        30,
+        30,
+        30,
+        32,
+        33,
+        33
+      ],
+      "prior_validation": 18,
+      "plan": [
+        30,
+        3,
+        2,
+        3,
+        2,
+        5,
+        3,
+        3,
+        5,
+        200
+      ],
+      "validation": 256,
+      "remaining_after_first": 226
+    },
+    {
+      "case": "S55-4-5",
+      "prior_plan": [
+        30,
+        30
+      ],
+      "prior_validation": 4,
+      "plan": [
+        30,
+        2,
+        200
+      ],
+      "validation": 232,
+      "remaining_after_first": 202
+    },
+    {
+      "case": "S56-0-2",
+      "prior_plan": [
+        3,
+        3
+      ],
+      "prior_validation": 4,
+      "plan": [
+        3,
+        2,
+        200
+      ],
+      "validation": 205,
+      "remaining_after_first": 202
+    },
+    {
+      "case": "S56-1-2",
+      "prior_plan": [
+        3,
+        3
+      ],
+      "prior_validation": 4,
+      "plan": [
+        3,
+        5,
+        200
+      ],
+      "validation": 208,
+      "remaining_after_first": 205
+    },
+    {
+      "case": "S57-0-1",
+      "prior_plan": [
+        2,
+        2
+      ],
+      "prior_validation": 4,
+      "plan": [
+        2,
+        2,
+        200
+      ],
+      "validation": 204,
+      "remaining_after_first": 202
+    },
+    {
+      "case": "G098-pair",
+      "prior_plan": [
+        113
+      ],
+      "prior_validation": 120,
+      "plan": [
+        113,
+        47,
+        59
+      ],
+      "validation": 219,
+      "remaining_after_first": 106
+    },
+    {
+      "case": "G139-pair",
+      "prior_plan": [
+        60
+      ],
+      "prior_validation": 120,
+      "plan": [
+        60
+      ],
+      "validation": 60,
+      "remaining_after_first": null
+    }
+  ],
+  "fresh_replay": {
+    "original_frames": 25,
+    "unchanged_first_accepted_ids": 25,
+    "observation": "55-58 original frames require control recovery. First decision does not measure preference while blocked."
+  },
+  "priority_probe": {
+    "method": "34 requests on four movement-restored copies, repeated. Same clock, candidates, scores, ranking and original primary list retained. Wide only adds capacity. Primary variants add one or all local harvests to the primary group. Prefix and forced variants require the indicated existing harvests. The forced full-group limit is group size plus one. Times include the same first exit only when retained.",
+    "frames": [
+      {
+        "frame": 55,
+        "first_route_rank": 98,
+        "available": 9,
+        "direct": 212,
+        "wide": 212,
+        "first_local_in_primary": 230,
+        "all_local_in_primary_retains_exit": false,
+        "prefix_with_exit": {
+          "prefix1": 230,
+          "prefix2": 232,
+          "prefix3": 234
+        },
+        "forced_all_then_exit": [
+          30,
+          3,
+          2,
+          3,
+          2,
+          5,
+          3,
+          3,
+          5,
+          200
+        ]
+      },
+      {
+        "frame": 56,
+        "first_route_rank": 65,
+        "available": 8,
+        "direct": 202,
+        "wide": 202,
+        "first_local_in_primary": 203,
+        "all_local_in_primary_retains_exit": false,
+        "prefix_with_exit": {
+          "prefix1": 203,
+          "prefix2": 205,
+          "prefix3": 207
+        },
+        "forced_all_then_exit": [
+          3,
+          2,
+          2,
+          3,
+          5,
+          3,
+          5,
+          5,
+          200
+        ]
+      },
+      {
+        "frame": 57,
+        "first_route_rank": 63,
+        "available": 6,
+        "direct": 200,
+        "wide": 200,
+        "first_local_in_primary": 202,
+        "all_local_in_primary_retains_exit": false,
+        "prefix_with_exit": {
+          "prefix1": 202,
+          "prefix2": 204,
+          "prefix3": 206
+        },
+        "forced_all_then_exit": [
+          2,
+          2,
+          3,
+          3,
+          5,
+          5,
+          200
+        ]
+      },
+      {
+        "frame": 58,
+        "first_route_rank": 59,
+        "available": 2,
+        "direct": 199,
+        "wide": 199,
+        "first_local_in_primary": 203,
+        "all_local_in_primary_retains_exit": true,
+        "prefix_with_exit": {
+          "prefix1": 203,
+          "prefix2": 205
+        },
+        "forced_all_then_exit": [
+          3,
+          2,
+          200
+        ]
+      }
+    ]
+  },
+  "verdict": "Embedded collection cost and validation retest passed. Membership in the primary group determines whether the top-ranked local action precedes departure. A four-candidate cap can displace the departure. No change to default ordering."
+}
