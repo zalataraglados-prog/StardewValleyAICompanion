@@ -66,6 +66,93 @@ public sealed class StorageCraftingMainlineTests
                 item.NormalizedCommand.Steps).StepType);
     }
 
+    [Theory]
+    [InlineData("blocked_insufficient_player_inventory_materials", "storage_recipe_materials_insufficient")]
+    [InlineData("blocked_output_cannot_fit_after_material_consumption", "storage_recipe_output_cannot_fit_after_material_consumption")]
+    [InlineData("unknown", "storage_recipe_not_ready")]
+    public void StorageRechecksNativeOutputAfterSpaceChanges(string status, string expected)
+    {
+        var before = Mutate(Snapshot(), root =>
+        {
+            var player = root["player"]!;
+            var recipe = player["storage_crafting"]!["value"]!["rows"]![0]!;
+            var shortOfWood = status == "blocked_insufficient_player_inventory_materials";
+            recipe["craft_candidate_status"] = status;
+            recipe["has_ingredients_for_one"] = !shortOfWood;
+            recipe["output_inventory_acceptance_after_material_consumption"] = false;
+            recipe["craftable_count_from_player_inventory"] = shortOfWood ? 0 : 1;
+            if (shortOfWood) recipe["ingredient_rows"] = new JsonArray();
+            else recipe["ingredient_rows"]![0]!["available_count_before_this_ingredient"] = 54;
+            player["inventory"]!["value"]![0]!["stack"] = shortOfWood ? 49 : 54;
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 0;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = false;
+        });
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var blocked = evaluator.Evaluate(before, ["farm.process_machines"], true);
+        var candidate = Assert.Single(blocked.Options[0].EventCandidates.Where(c => c.Kind == "craft_storage_item"));
+        Assert.False(candidate.Available);
+        Assert.Equal(expected, Assert.Single(candidate.BlockReasons));
+        if (status != "blocked_output_cannot_fit_after_material_consumption") return;
+        var fresh = Mutate(before, root =>
+        {
+            var player = root["player"]!;
+            var recipe = player["storage_crafting"]!["value"]!["rows"]![0]!;
+            recipe["craft_candidate_status"] = "ready_for_native_personal_crafting_menu";
+            recipe["output_inventory_acceptance_after_material_consumption"] = true;
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 1;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = true;
+        });
+        Assert.True(Assert.Single(evaluator.Evaluate(fresh, ["farm.process_machines"], true)
+            .Options[0].EventCandidates.Where(c => c.Kind == "craft_storage_item")).Available);
+        Assert.False(candidate.Available);
+    }
+
+    [Theory]
+    [InlineData(30, 24, 0, true)]
+    [InlineData(30, 24, 1, false)]
+    [InlineData(24, 30, 0, true)]
+    [InlineData(24, 30, 1, false)]
+    public void StorageUsesProjectedReverseSlotDebitsNotTotalWood(int first, int last, int reservedSlot, bool ready)
+    {
+        var snapshot = Mutate(Snapshot(), root =>
+        {
+            var player = root["player"]!;
+            var inventory = player["inventory"]!["value"]!.AsArray();
+            inventory[0]!["stack"] = first;
+            var second = inventory[0]!.DeepClone();
+            second["slot_index"] = 1;
+            second["stack"] = last;
+            inventory.Add(second);
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 0;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = false;
+            var input = player["storage_crafting"]!["value"]!["rows"]![0]!["ingredient_rows"]![0]!;
+            input["available_count_before_this_ingredient"] = first + last;
+            input["reverse_slot_consumption_plan"] = JsonSerializer.SerializeToNode(new[]
+            {
+                new { slot_index = 1, qualified_item_id = "(O)388", amount = last },
+                new { slot_index = 0, qualified_item_id = "(O)388", amount = 50 - last }
+            });
+            var graph = root["farm"]!["material_inventory_graph"]!["value"]!;
+            graph["inventory_nodes"] = JsonSerializer.SerializeToNode(new[]
+            {
+                new { node_id = "player:123", inventory_kind = "player_inventory", owner_player_id = 123,
+                    actor_use_authorized = true, supply_state = "available", slots = inventory }
+            });
+        });
+        var ledger = new StrategyCommitmentLedger
+        {
+            LedgerId = "storage", PlayerId = "123", SourceStateHash = snapshot.StateHash,
+            MaterialReservations = [new() { ReservationId = "other", NodeId = "player:123",
+                SlotIndex = reservedSlot, QualifiedItemId = "(O)388", Quantity = 4, OwnerPlayerId = 123 }]
+        };
+        var option = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["farm.process_machines"], true, ledger).Options[0];
+        var craft = Assert.Single(option.EventCandidates.Where(c => c.Kind == "craft_storage_item"));
+        Assert.Equal(ready, craft.Available);
+        if (!ready) Assert.Contains("machine_recipe_material_reserved_for_other_goal:player:123#1", craft.BlockReasons);
+        Assert.Equal(4, Assert.Single(ledger.MaterialReservations).Quantity);
+    }
+
     [Fact]
     public void InventoryStorageSuppressesDuplicateAcquisition()
     {

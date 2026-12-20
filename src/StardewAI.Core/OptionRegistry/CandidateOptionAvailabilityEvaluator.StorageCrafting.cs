@@ -178,21 +178,16 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     ? "storage_item_already_in_inventory_requires_placement"
                     : "ordinary_storage_capacity_already_available");
         }
-        if (!string.Equals(
-                candidateStatus,
-                expectedReady,
-                StringComparison.Ordinal))
-        {
+        // A failed ingredient projection also sets output acceptance to false.
+        // Only a complete native consumption plan can establish a space deficit.
+        var outputFits = ReadBool(source, "output_inventory_acceptance_after_material_consumption");
+        if (candidateStatus is "blocked_insufficient_player_inventory_materials" or "blocked_insufficient_workbench_materials")
+            reasons.Add("storage_recipe_materials_insufficient");
+        else if (candidateStatus == "blocked_output_cannot_fit_after_material_consumption" ||
+            candidateStatus == expectedReady && outputFits == false)
+            reasons.Add("storage_recipe_output_cannot_fit_after_material_consumption");
+        else if (candidateStatus != expectedReady || outputFits != true)
             reasons.Add("storage_recipe_not_ready");
-        }
-        if (ReadBool(
-                source,
-                "output_inventory_acceptance_after_material_consumption") !=
-            true)
-        {
-            reasons.Add(
-                "storage_recipe_output_cannot_fit_after_material_consumption");
-        }
         if (ActiveMenuOpenForCandidate(snapshot))
         {
             reasons.Add("storage_crafting_menu_must_be_clear");
