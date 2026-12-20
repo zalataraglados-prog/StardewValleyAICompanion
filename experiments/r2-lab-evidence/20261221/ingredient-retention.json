@@ -1,0 +1,63 @@
+{
+  "baseline": "b21a1922",
+  "ingredient_fix": "f56ec616",
+  "revision": "204ae328",
+  "intermediate": {
+    "bound": 8,
+    "collection_bound": 8,
+    "collection_only": 51,
+    "collection_selected": 8,
+    "crop_review": 20,
+    "pending": 125,
+    "selected": 8,
+    "unverified": 24
+  },
+  "collection_controls": 6,
+  "scope": "Independent ranking and compilation. Frames can repeat a decision. No native dispatch, revenue or training.",
+  "version": "1.6.15",
+  "crafting": {
+    "total": 150,
+    "inputs": 42,
+    "relations": 72,
+    "multi_use": 14,
+    "sap_exact_recipes": 8,
+    "sap_distinct_outputs_in_scope": 6
+  },
+  "source": {
+    "Objects": "f29fcd49bc979537645ea0dd8735c53acb39e3b8299d9ee8258ad33c4822ff30",
+    "CraftingRecipes": "a2dd8a285ca7cae1c85dfd5ffde8924e84c66db734b49cb50e6fb21b07b9b763"
+  },
+  "original_sap": {
+    "after": {
+      "collection_only": 51,
+      "crop_review": 20,
+      "pending": 125,
+      "unverified": 24
+    },
+    "before": {
+      "bin": 51,
+      "bound": 42,
+      "crop_review": 20,
+      "pending": 125,
+      "selected": 40,
+      "shop": 51,
+      "unverified": 24
+    },
+    "frames": 169,
+    "previously_selected": {
+      "pending": 40
+    }
+  },
+  "extra_controls": 38,
+  "ingredient_scenarios": 17,
+  "quantity_and_identity_scenarios": 5,
+  "formerly_selected_followups": {
+    "no_actionable_direction": 8,
+    "raise_friendships": 21,
+    "earn_money": 11
+  },
+  "checks": {
+    "game_free": 3619,
+    "lab": 35
+  }
+}

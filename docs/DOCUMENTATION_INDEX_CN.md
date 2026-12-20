@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T02:40:01+08:00 配料用途与余量（待合入）。** [第 4.22 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ingredient-retention-20261221) 补充第 4.21 节换序的前提，区分配料留用、普通变卖与首出货专项。
 - **2026-12-21T01:38:55+08:00 本地工作与出货（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 接续第 4.20 节，单独核对换序后的两项交付及原地站位。
 - **2026-12-21T01:06:59+08:00 账本与开田评估（待合入）。** [第 4.20 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221) 更新第 4.19 节两项复验结果及适用范围。
 - **2026-12-21T00:47:37+08:00 连续读取与建产（待合入）。** [第 4.19 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221) 接续第 4.18 节，区分换格修复、余量回归和种植规划入口。
