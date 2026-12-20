@@ -7,6 +7,7 @@ using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Goals;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
@@ -21,6 +22,8 @@ namespace StardewAI.Core.Training
         private readonly WorldModelProjector projector;
         private readonly GrandpaEvaluationGoalEvaluator evaluator;
         private readonly GrandpaTrainingSampleAdapter adapter;
+        private readonly DailyPlanCompiler dailyCompiler;
+        private readonly Lazy<ActionQueueCompiler> queueCompiler;
 
         public GrandpaDailySubgoalResolver()
             : this(
@@ -35,12 +38,16 @@ namespace StardewAI.Core.Training
             GrandpaDirectionDailyCandidateBinding binding,
             WorldModelProjector projector,
             GrandpaEvaluationGoalEvaluator evaluator,
-            GrandpaTrainingSampleAdapter adapter)
+            GrandpaTrainingSampleAdapter adapter,
+            DailyPlanCompiler? dailyCompiler = null,
+            ActionQueueCompiler? queueCompiler = null)
         {
             this.binding = binding;
             this.projector = projector;
             this.evaluator = evaluator;
             this.adapter = adapter;
+            this.dailyCompiler = dailyCompiler ?? new DailyPlanCompiler();
+            this.queueCompiler = new Lazy<ActionQueueCompiler>(() => queueCompiler ?? new ActionQueueCompiler());
         }
 
         public PlanningGoalResolution Resolve(
@@ -109,6 +116,7 @@ namespace StardewAI.Core.Training
             var allCandidates = broadRankedCandidates ??
                 Array.Empty<PolicyEventCandidatePrediction>();
             var ordinary = TeacherProductionTradeBudget.WithoutCollectionOnly(allCandidates);
+            GrandpaDailySubgoalResolution? deferredCollection = null;
             var considered = new List<string>();
             foreach (var direction in sample.CandidateDirections.Where(
                          candidate =>
@@ -180,7 +188,17 @@ namespace StardewAI.Core.Training
                     PreferInitialCropReview(snapshot, commitmentLedger, bound.BoundCandidates))
                     return CropProductionTeacherHandoff(snapshot, requested, catalog, considered);
 
-                return Detailed(
+                var selected = bound.BoundCandidates;
+                var defer = false;
+                if (direction.DirectionId == "complete_full_shipment" && ordinary != allCandidates &&
+                    CollectionHasSlack(snapshot, selected))
+                {
+                    var unprotected = TeacherProductionTradeBudget.WithoutCollectionOnly(selected);
+                    if (unprotected.Length > 0) selected = unprotected;
+                    else defer = true;
+                }
+
+                var ready = Detailed(
                     new PlanningGoalResolution
                     {
                         Status = "resolved",
@@ -191,7 +209,7 @@ namespace StardewAI.Core.Training
                         Reason =
                             "current_snapshot_and_candidate_binding_ready",
                         SourceStateHash = snapshot.StateHash,
-                        BoundCandidateIds = bound.BoundCandidates
+                        BoundCandidateIds = selected
                             .Select(candidate => candidate.CandidateId)
                             .Where(id => !string.IsNullOrWhiteSpace(id))
                             .Distinct(StringComparer.Ordinal)
@@ -199,7 +217,16 @@ namespace StardewAI.Core.Training
                         BindingRuleId = bound.BindingRuleId,
                         ConsideredDirectionIds = considered.ToArray()
                     },
-                    bound.BoundCandidates);
+                    selected);
+                if (!defer) return ready;
+                deferredCollection = ready;
+            }
+
+            if (deferredCollection is not null &&
+                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary))
+            {
+                deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
+                return deferredCollection;
             }
 
             var unresolved = Result(
@@ -207,7 +234,8 @@ namespace StardewAI.Core.Training
                 requested,
                 requested,
                 snapshot.StateHash,
-                "no_current_direction_has_exact_ready_candidate_binding");
+                deferredCollection is null ? "no_current_direction_has_exact_ready_candidate_binding" :
+                    "protected_first_shipment_deferred_for_local_work");
             unresolved.ConsideredDirectionIds = considered.ToArray();
             return Detailed(unresolved);
         }

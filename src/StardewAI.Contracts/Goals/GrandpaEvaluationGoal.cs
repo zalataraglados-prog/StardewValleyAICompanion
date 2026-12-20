@@ -11,6 +11,7 @@ namespace StardewAI.Contracts.Goals
         public const string MaximumScoreEvidenceGoal = "grandpa.maximum_21";
         public const int FourCandleScore = 12;
         public const int MaximumRuleScore = 21;
+        public const int InitialEvaluationTotalDayExclusive = 224;
 
         public static bool IsMaximumScoreGoal(string? goalId)
         {
