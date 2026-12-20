@@ -3,6 +3,7 @@ using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -11,48 +12,73 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
-    // Compare against the actual batch, including its shared walk. Do not replace
-    // a deadline, a required action or a shipment with an assumed future benefit.
     private static PolicyEventCandidatePrediction? StorageBeforeShipping(SnapshotEnvelope snapshot,
-        PolicyEventCandidatePrediction[] rows, SmallModelPlanEnvelope original, ISet<string> primary)
+        PolicyEventCandidatePrediction[] rows, SmallModelPlanEnvelope original, ISet<string> primary, int currentTime)
     {
         if (original.Steps is not [{ Kind: "move_to_tile", TargetTileX: int x, TargetTileY: int y } walk, _, ..] ||
             original.Steps.Skip(1).Any(s => s.Kind != "ship_inventory_item_to_bin") ||
             rows.Where(r => r.Rank == 1).Take(2).ToArray() is not [
-                { Kind: "place_storage_item", OptionId: "farm.process_machines", Available: true,
-                  TimelineStatus: "ready_now", EnergyCost: 0, SlotIndex: int slot,
-                  TileX: int cx, TileY: int cy, BlockReasons.Length: 0 } chest] ||
-            chest.AllowedNow == false || chest.AllowedToday == false ||
-            primary.Contains(chest.CandidateId) || rows.Count(r => r.CandidateId == chest.CandidateId) != 1 ||
-            chest.LocationId != walk.TargetLocation || chest.LocationId != ReadStateFieldString(snapshot, "player", "location_id") ||
-            CandidateParameter(chest, CandidateOptionAvailabilityEvaluator.TeacherStorage) != "placement_pending" ||
-            CandidateParameter(chest, "storage_role") != "ordinary_material" ||
-            CandidateInt(chest, "inventory_stack_before") != 1 || CandidateInt(chest, "route_distance_tiles") != 0 ||
-            CandidateInt(chest, "stand_tile_x") is not int standX || CandidateInt(chest, "stand_tile_y") is not int standY ||
+                { Kind: "place_storage_item" or "transfer_inventory_item", EnergyCost: 0,
+                  SlotIndex: >= 0, TileX: int cx, TileY: int cy } prep] ||
+            primary.Contains(prep.CandidateId) || rows.Count(r => r.CandidateId == prep.CandidateId) != 1 ||
+            prep.LocationId != walk.TargetLocation || prep.LocationId != ReadStateFieldString(snapshot, "player", "location_id") ||
+            CandidateInt(prep, "stand_tile_x") is not int standX || CandidateInt(prep, "stand_tile_y") is not int standY ||
             standX != ReadStateFieldIntOptional(snapshot, "player", "tile_x") ||
             standY != ReadStateFieldIntOptional(snapshot, "player", "tile_y") ||
-            ParseCoordinate(chest.ExpectedEffect, "move_to_adjacent=") != (standX, standY) ||
             (x, y) == (standX, standY))
             return null;
 
-        var batch = original.CandidateAudit.Where(a => a.Decision == "accepted").ToArray();
-        var preparation = original.CandidateAudit.FirstOrDefault(a => a.CandidateId == chest.CandidateId);
-        if (preparation is not { CandidateMinutes: > 0 } ||
-            !preparation.Reasons.Contains("storage_recheck_after_prior_work") ||
-            batch.Length != original.Steps.Length - 1 ||
-            batch[^1].RemainingMinutesAfter is not int remaining || remaining < preparation.CandidateMinutes)
-            return null;
-
-        foreach (var accepted in batch)
+        var skipped = original.CandidateAudit.FirstOrDefault(a => a.CandidateId == prep.CandidateId);
+        if (skipped == null || !skipped.Reasons.Contains("storage_recheck_after_prior_work")) return null;
+        var batch = new List<(PolicyEventCandidatePrediction Row, SmallModelPlanCandidateAudit Cost)>();
+        foreach (var accepted in original.CandidateAudit.Where(a => a.Decision == "accepted"))
         {
             if (!primary.Contains(accepted.CandidateId) ||
-                rows.First(r => r.CandidateId == accepted.CandidateId) is not
-                    { Kind: "ship_inventory_item_to_bin", Available: true, TimelineStatus: "ready_now",
-                      ClosesAt: null, SlotIndex: int source } shipment ||
-                shipment.LocationId != chest.LocationId || source == slot ||
-                CandidateInt(shipment, "slot_index") != source) return null;
+                rows.Where(r => r.CandidateId == accepted.CandidateId).Take(2).ToArray() is not
+                    [{ Kind: "ship_inventory_item_to_bin", OptionId: "economy.ship_items", SlotIndex: int source } shipment] ||
+                shipment.LocationId != prep.LocationId || CandidateInt(shipment, "slot_index") != source)
+                return null;
+            batch.Add((shipment, accepted));
         }
-        return StoragePlacementLayoutProjection.PreservesWalk(snapshot, chest.LocationId, cx, cy, x, y)
-            ? chest : null;
+        if (batch.Count != original.Steps.Length - 1 ||
+            !PreservesPrimaryBatch(currentTime, prep, skipped.CandidateMinutes, batch)) return null;
+
+        var support = CandidateParameter(prep, CandidateOptionAvailabilityEvaluator.TeacherStorage);
+        if (prep.Kind == "place_storage_item")
+            return prep.OptionId == "farm.process_machines" && support == "placement_pending" &&
+                CandidateInt(prep, "inventory_slot_index") == prep.SlotIndex &&
+                CandidateParameter(prep, "storage_role") == "ordinary_material" &&
+                CandidateInt(prep, "inventory_stack_before") == 1 && CandidateInt(prep, "route_distance_tiles") == 0 &&
+                ParseCoordinate(prep.ExpectedEffect, "move_to_adjacent=") == (standX, standY) &&
+                StoragePlacementLayoutProjection.PreservesWalk(snapshot, prep.LocationId, cx, cy, x, y) ? prep : null;
+
+        // An existing chest changes no walkable tiles. A deposit is only useful here
+        // if the original trip by itself leaves the bag full.
+        return prep.OptionId == "inventory.transfer_item" && support == "release_inventory_slot" &&
+            CandidateInt(prep, "target_tile_x") == cx && CandidateInt(prep, "target_tile_y") == cy &&
+            System.Math.Abs((long)cx - standX) + System.Math.Abs((long)cy - standY) == 1 &&
+            DepositFreesAdditionalSlot(snapshot, prep, batch.Select(b => b.Row)) ? prep : null;
+    }
+
+    private static bool DepositFreesAdditionalSlot(SnapshotEnvelope snapshot, PolicyEventCandidatePrediction prep,
+        IEnumerable<PolicyEventCandidatePrediction> shipments)
+    {
+        if (!MaterialTransferIntentBinder.TryBuildIntent(prep.Parameters, out var intent) || intent == null ||
+            !intent.SourceNodeId.StartsWith("player:", System.StringComparison.Ordinal) ||
+            intent.Quantity <= 0 || prep.EstimatedTicks != MaterialTransferBudgetPolicy.InteractionTicks(intent.Quantity) ||
+            intent.SourceSlotIndex != prep.SlotIndex || intent.Quantity != prep.Quantity ||
+            intent.QualifiedItemId != prep.QualifiedItemId ||
+            !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph) || graph == null ||
+            graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
+            player.NodeId != intent.SourceNodeId || player.LocationId != prep.LocationId ||
+            player.Capacity <= 0 || player.Slots.Length != player.Capacity ||
+            !graph.InventoryNodes.Any(n => n.NodeId == intent.DestinationNodeId &&
+                n.TileX == prep.TileX && n.TileY == prep.TileY) ||
+            new MaterialTransferProjector().Project(graph, intent) is not { Status: "projected", SourceStackAfter: 0 })
+            return false;
+
+        return shipments.All(s => s.Quantity > 0 && player.Slots.Any(slot =>
+            slot.SlotIndex != intent.SourceSlotIndex && slot.SlotIndex == s.SlotIndex &&
+            slot.QualifiedItemId == s.QualifiedItemId && slot.Stack > s.Quantity));
     }
 }

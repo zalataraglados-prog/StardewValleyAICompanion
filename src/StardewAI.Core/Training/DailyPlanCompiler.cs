@@ -330,7 +330,8 @@ namespace StardewAI.Core.Training
                     candidate,
                     "accepted",
                     candidate == storagePreparation
-                        ? new[] { "fits_aggregate_budget", "in_place_storage_before_shipping_replan" }
+                        ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
+                            ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
                     : candidate == sharedDeparture
                         ? new[] { "fits_aggregate_budget", "shared_route_before_primary_opening" }
                         : rollingDeferred

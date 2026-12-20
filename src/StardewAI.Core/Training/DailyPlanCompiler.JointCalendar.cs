@@ -34,11 +34,11 @@ namespace StardewAI.Core.Training
             if (empty != 0 || required.Count != 0 || primary is not { Count: > 0 } ||
                 original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
                 original.GoalId != "goal.economy.earn_money" ||
-                StorageBeforeShipping(snapshot, rows, original, primary) is not { } placement)
+                StorageBeforeShipping(snapshot, rows, original, primary, currentTime) is not { } preparation)
                 return original;
 
-            var prepared = Schedule(placement);
-            return prepared.CandidateAudit.Any(a => a.CandidateId == placement.CandidateId && a.Decision == "accepted")
+            var prepared = Schedule(preparation);
+            return prepared.CandidateAudit.Any(a => a.CandidateId == preparation.CandidateId && a.Decision == "accepted")
                 ? prepared : original;
         }
 

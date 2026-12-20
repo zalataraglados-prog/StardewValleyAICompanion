@@ -7,7 +7,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class TeacherStorageDepositTests
+public sealed partial class TeacherStorageDepositTests
 {
     [Fact]
     public void FullBagUsesWholeStackAndRejectsAnOldPlanWhenAnotherTaskClaimsTheNode()
