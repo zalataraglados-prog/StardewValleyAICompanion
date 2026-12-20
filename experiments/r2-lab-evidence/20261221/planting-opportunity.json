@@ -1,0 +1,122 @@
+{
+  "baseline": "204ae328",
+  "revision": "a7d26c87",
+  "scope": "Independent ranking, compile and readiness only. No dispatch, game execution or training.",
+  "goal": "grandpa.maximum_21",
+  "originals": 169,
+  "prior_controls": 38,
+  "changed_plan_signatures": 5,
+  "signature": "accepted candidate ids, ordered step kinds, locations, tiles, estimated minutes and queue status",
+  "previous_sap_selection": {
+    "total": 40,
+    "no_seed": 15,
+    "mixed_packets": 20,
+    "mixed_projected_seed_ids": {
+      "472": 11,
+      "474": 4,
+      "475": 5
+    },
+    "ordinary_parsnip_seed": 5,
+    "watering_needed_frames": 0
+  },
+  "baseline_forced_adjacent_compiles": 11,
+  "autonomous_sowing": [
+    {
+      "frame": 23,
+      "crops": 1,
+      "seed_stock": 14,
+      "adjacent": 4,
+      "minutes": 2,
+      "single_pending": true,
+      "ready": true
+    },
+    {
+      "frame": 24,
+      "crops": 3,
+      "seed_stock": 12,
+      "adjacent": 3,
+      "minutes": 2,
+      "single_pending": true,
+      "ready": true
+    },
+    {
+      "frame": 25,
+      "crops": 6,
+      "seed_stock": 9,
+      "adjacent": 2,
+      "minutes": 2,
+      "single_pending": true,
+      "ready": true
+    },
+    {
+      "frame": 26,
+      "crops": 8,
+      "seed_stock": 7,
+      "adjacent": 1,
+      "minutes": 2,
+      "single_pending": true,
+      "ready": true
+    },
+    {
+      "frame": 27,
+      "crops": 13,
+      "seed_stock": 2,
+      "adjacent": 1,
+      "minutes": 2,
+      "single_pending": true,
+      "ready": true
+    }
+  ],
+  "controls": {
+    "original_subset": 9,
+    "derived_sowing": {
+      "day24": true,
+      "day25": false,
+      "deny": false,
+      "distant": false,
+      "dry": false,
+      "invalid-price": true,
+      "low-energy": false,
+      "mismatch": false,
+      "mixed-near": false,
+      "no-dirt-state": false,
+      "no-sites": false,
+      "only-one": true,
+      "recovery": false,
+      "wrong-season": false,
+      "wrong-slot": false
+    },
+    "derived_crop_count": {
+      "plants-13": true,
+      "plants-14": true,
+      "plants-15": false
+    }
+  },
+  "bundle_followup": {
+    "status": "open",
+    "mandatory_exact_id_only": true,
+    "horseradish": {
+      "offered_bin_frames": 18,
+      "offered_store_frames": 18,
+      "bound_bin_frames": 13,
+      "bound_store_frames": 13,
+      "planned_bin_frames": 11
+    },
+    "daffodil_and_leek_each": {
+      "offered_bin_frames": 1,
+      "offered_store_frames": 1,
+      "planned_bin_frames": 0
+    },
+    "same_trade_decision_for_held_unit": [
+      "slot-done",
+      "choice",
+      "absent",
+      "quality"
+    ],
+    "two_units_store_offer": 2
+  },
+  "checks": {
+    "game_free": 3640,
+    "lab": 41
+  }
+}

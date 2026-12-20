@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-21T05:15:06+08:00 实验室接续（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 首日 5 个播种中途快照均能排一格。春季采集包必需品仍有普通出售风险，尚未验收解决。
+
 > **2026-12-21T02:40:01+08:00 实验室接续（待合入）。** [第 4.22 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ingredient-retention-20261221) 普通赚钱不再消耗首日树液。首出货专项与明确余量另判，仍需区分规划、执行和实际到账。
 
 > **2026-12-21T01:38:55+08:00 实验室接续（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 核对 207 份离线输入，28 组可比计划缩短两项任务预算，另修正 1 组不可达站位。未计算全天收益。
