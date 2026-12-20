@@ -15,25 +15,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-
-function Write-JsonFile {
-    param([string] $Path, $Value)
-    $Value | ConvertTo-Json -Depth 96 |
-        Set-Content -LiteralPath $Path -Encoding utf8
-}
+. (Join-Path $PSScriptRoot "lib/RuntimeEvidenceCommon.ps1")
 
 function Invoke-JsonGet {
     param([string] $Url, [int] $TimeoutSeconds = 30)
     Invoke-RestMethod -Method Get -Uri $Url `
         -Headers @{ Accept = "application/json" } `
-        -TimeoutSec $TimeoutSeconds
-}
-
-function Invoke-JsonPost {
-    param([string] $Url, $Body, [int] $TimeoutSeconds = 120)
-    Invoke-RestMethod -Method Post -Uri $Url `
-        -ContentType "application/json; charset=utf-8" `
-        -Body ($Body | ConvertTo-Json -Depth 48) `
         -TimeoutSec $TimeoutSeconds
 }
 
@@ -57,12 +44,14 @@ function Wait-Health {
 }
 
 function Wait-StorageSnapshot {
-    param([string] $Url, [int] $TimeoutSeconds)
+    param([string] $Url, [int] $TimeoutSeconds, [string] $OutputPath)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     $lastStatus = "not_requested"
     while ((Get-Date) -lt $deadline) {
         try {
-            $snapshot = Invoke-JsonGet -Url $Url
+            $remaining = [Math]::Max(1, [int]($deadline - (Get-Date)).TotalSeconds)
+            $response = Get-FreshRuntimeSnapshot -Url $Url -TimeoutSeconds $remaining
+            $snapshot = $response.Value
             $storage = $snapshot.state.player.storage_placement
             $chests = $snapshot.state.current_location.chests
             $ready =
@@ -81,12 +70,19 @@ function Wait-StorageSnapshot {
                 ";storage=$($storage.status)" +
                 ";projection=$($storage.value.projection_status)" +
                 ";chests=$($chests.status)"
-            if ($ready) {
-                return $snapshot
-            }
         }
         catch {
             $lastStatus = $_.Exception.Message
+            $ready = $false
+        }
+        if ($ready) {
+            $identity = $snapshot.state.environment
+            if ($identity.training_run_id.value -cne $env:STARDEWAI_TRAINING_RUN_ID -or
+                $identity.save_isolation_path.value -ne $env:STARDEWAI_SAVE_ISOLATION_PATH) {
+                throw "Storage snapshot belongs to a different run or save root."
+            }
+            Write-Utf8Text $OutputPath $response.Raw
+            return $snapshot
         }
         Start-Sleep -Seconds 2
     }
@@ -160,11 +156,12 @@ function Find-PlacedStorage {
     return $null
 }
 
+$RuntimeRoot = (Resolve-Path -LiteralPath $RuntimeRoot).Path
 $runtimeGameDir = Join-Path $RuntimeRoot "Stardew Valley"
 $smapiExe = Join-Path $runtimeGameDir "StardewModdingAPI.exe"
 $savesPath = Join-Path $RuntimeRoot "saves"
 $snapshotUrl =
-    "http://127.0.0.1:8765/api/v1/snapshot?profile=training_machine"
+    "http://127.0.0.1:8765/api/v1/snapshot?profile=training_machine&fresh=1"
 if (-not (Test-Path -LiteralPath $smapiExe -PathType Leaf)) {
     throw "SMAPI executable not found: $smapiExe"
 }
@@ -181,48 +178,53 @@ if ([string]::IsNullOrWhiteSpace($SaveSlot)) {
     $SaveSlot = $slot.Name
 }
 
-$runDirectory = Join-Path $ProjectRoot (
-    Join-Path $OutputDirectory $RunId
-)
-New-Item -ItemType Directory -Force -Path $runDirectory |
+if ([IO.Path]::GetFileName($SaveSlot) -cne $SaveSlot -or $SaveSlot -in @(".", "..")) {
+    throw "Expected a slot name in the isolated saves directory."
+}
+$null = Assert-RuntimeSourceSaveSlot -Path (Join-Path $savesPath $SaveSlot)
+Assert-RuntimePortsUnused -Ports @(8765, 8766, 8767) -OperationName "Storage placement smoke"
+if ([string]::IsNullOrWhiteSpace($RunId) -or [IO.Path]::GetFileName($RunId) -cne $RunId -or $RunId -in @(".", "..")) {
+    throw "Expected a new run directory name."
+}
+$runDirectory = Join-Path (Resolve-RuntimeEvidenceInputPath -ProjectRoot $ProjectRoot -Path $OutputDirectory) $RunId
+New-Item -ItemType Directory -Path $runDirectory |
     Out-Null
 & (Join-Path $ProjectRoot "scripts\Deploy-TransparentBridgeToRuntime.ps1") `
-    -ProjectRoot $ProjectRoot | Out-Null
+    -ProjectRoot $ProjectRoot -RuntimeRoot $RuntimeRoot | Out-Null
 & (Join-Path $ProjectRoot "scripts\Deploy-RuntimeTestHarnessToRuntime.ps1") `
-    -ProjectRoot $ProjectRoot | Out-Null
+    -ProjectRoot $ProjectRoot -RuntimeRoot $RuntimeRoot | Out-Null
 
-$previousEnv = @{
-    STARDEWAI_TEST_SAVES = $env:STARDEWAI_TEST_SAVES
-    STARDEWAI_TEST_SLOT = $env:STARDEWAI_TEST_SLOT
-    STARDEWAI_TEST_AUTO_LOAD = $env:STARDEWAI_TEST_AUTO_LOAD
-    STARDEWAI_SAVE_ISOLATION_PATH =
-        $env:STARDEWAI_SAVE_ISOLATION_PATH
-    STARDEWAI_TRAINING_RUN_ID = $env:STARDEWAI_TRAINING_RUN_ID
-    STARDEWAI_TRAINING_MODE = $env:STARDEWAI_TRAINING_MODE
-    SDL_AUDIODRIVER = $env:SDL_AUDIODRIVER
-    ALSOFT_DRIVERS = $env:ALSOFT_DRIVERS
-}
+$previousEnv = Save-RuntimeProcessEnvironment -Names @(
+    "STARDEWAI_TEST_SAVES", "STARDEWAI_TEST_SLOT", "STARDEWAI_TEST_AUTO_LOAD",
+    "STARDEWAI_TEST_CREATE_FRESH_SAVE", "STARDEWAI_SAVE_ISOLATION_PATH",
+    "STARDEWAI_TRAINING_RUN_ID", "STARDEWAI_TRAINING_MODE", "STARDEWAI_TRAINING_OUTPUT_DIR",
+    "STARDEWAI_SUPPRESS_LOCAL_RENDER", "SDL_AUDIODRIVER", "ALSOFT_DRIVERS"
+)
 
 $process = $null
 try {
     $env:STARDEWAI_TEST_SAVES = $savesPath
     $env:STARDEWAI_TEST_SLOT = $SaveSlot
     $env:STARDEWAI_TEST_AUTO_LOAD = "true"
+    $env:STARDEWAI_TEST_CREATE_FRESH_SAVE = "false"
     $env:STARDEWAI_SAVE_ISOLATION_PATH = $savesPath
     $env:STARDEWAI_TRAINING_RUN_ID = $RunId
     $env:STARDEWAI_TRAINING_MODE = "1"
+    $env:STARDEWAI_TRAINING_OUTPUT_DIR = $runDirectory
+    $env:STARDEWAI_SUPPRESS_LOCAL_RENDER = "1"
     $env:SDL_AUDIODRIVER = "dummy"
     $env:ALSOFT_DRIVERS = "null"
 
-    $process = Start-Process -FilePath $smapiExe `
+    $process = Start-RuntimeEvidenceProcess -FilePath $smapiExe `
         -WorkingDirectory $runtimeGameDir `
-        -WindowStyle Hidden -PassThru
+        -StandardOutputPath (Join-Path $runDirectory "game.stdout.log") `
+        -StandardErrorPath (Join-Path $runDirectory "game.stderr.log")
     $health = Wait-Health `
         -Url "http://127.0.0.1:8767/health" `
-        -TimeoutSeconds 30
-    Start-Sleep -Seconds 20
+        -TimeoutSeconds $StartupTimeoutSeconds
     $initial = Wait-StorageSnapshot `
         -Url $snapshotUrl `
+        -OutputPath (Join-Path $runDirectory "initial-snapshot.json") `
         -TimeoutSeconds $StartupTimeoutSeconds
 
     $setup = [ordered]@{
@@ -241,11 +243,14 @@ try {
         target_tile_y = $TargetTileY
         qualified_item_id = $QualifiedItemId
     }
-    $setupResult = Invoke-JsonPost `
+    $setupResponse = Invoke-JsonPost `
         -Url "http://127.0.0.1:8767/api/v1/training/execute" `
-        -Body $setup
+        -Body $setup -TimeoutSeconds 120
+    Write-Utf8Text (Join-Path $runDirectory "setup-result.json") $setupResponse.Raw
+    $setupResult = $setupResponse.Value
     Start-Sleep -Milliseconds 500
-    $before = Wait-StorageSnapshot -Url $snapshotUrl -TimeoutSeconds 30
+    $before = Wait-StorageSnapshot -Url $snapshotUrl -TimeoutSeconds 30 `
+        -OutputPath (Join-Path $runDirectory "before-snapshot.json")
     $slotIndex = Read-SetupInt `
         -Result $setupResult `
         -Name "inventory_slot_index"
@@ -264,12 +269,6 @@ try {
     if ($setupResult.status -ne "applied" -or
         $slotIndex -lt 0 -or
         -not $targetLegal) {
-        Write-JsonFile `
-            (Join-Path $runDirectory "setup-result.json") `
-            $setupResult
-        Write-JsonFile `
-            (Join-Path $runDirectory "before-snapshot-rejected.json") `
-            $before
         throw "Storage placement fixture or legal range unavailable."
     }
 
@@ -298,11 +297,14 @@ try {
         expected_storage_capacity = [int]$row.actual_capacity
         storage_role = $storageRole
     }
-    $placeResult = Invoke-JsonPost `
+    $placeResponse = Invoke-JsonPost `
         -Url "http://127.0.0.1:8767/api/v1/training/execute" `
-        -Body $place
+        -Body $place -TimeoutSeconds 120
+    Write-Utf8Text (Join-Path $runDirectory "place-result.json") $placeResponse.Raw
+    $placeResult = $placeResponse.Value
     Start-Sleep -Milliseconds 500
-    $after = Wait-StorageSnapshot -Url $snapshotUrl -TimeoutSeconds 30
+    $after = Wait-StorageSnapshot -Url $snapshotUrl -TimeoutSeconds 30 `
+        -OutputPath (Join-Path $runDirectory "after-snapshot.json")
     $placed = Find-PlacedStorage `
         -Snapshot $after `
         -LocationId $locationId `
@@ -361,11 +363,6 @@ try {
         smapi_process_id = $process.Id
     }
 
-    Write-JsonFile (Join-Path $runDirectory "initial-snapshot.json") $initial
-    Write-JsonFile (Join-Path $runDirectory "setup-result.json") $setupResult
-    Write-JsonFile (Join-Path $runDirectory "before-snapshot.json") $before
-    Write-JsonFile (Join-Path $runDirectory "place-result.json") $placeResult
-    Write-JsonFile (Join-Path $runDirectory "after-snapshot.json") $after
     Write-JsonFile (Join-Path $runDirectory "summary.json") $summary
     $summary | ConvertTo-Json -Depth 12
     if (-not $passed) {
@@ -373,10 +370,8 @@ try {
     }
 }
 finally {
-    foreach ($key in $previousEnv.Keys) {
-        Set-Item -Path "env:$key" -Value $previousEnv[$key]
-    }
     if ($null -ne $process -and -not $process.HasExited) {
-        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        Stop-Process -InputObject $process -Force -ErrorAction SilentlyContinue
     }
+    Restore-RuntimeProcessEnvironment -Values $previousEnv
 }
