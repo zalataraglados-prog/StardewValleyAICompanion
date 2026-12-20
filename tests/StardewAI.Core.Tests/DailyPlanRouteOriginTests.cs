@@ -8,7 +8,7 @@ namespace StardewAI.Core.Tests;
 
 public sealed class DailyPlanRouteOriginTests
 {
-    private static SnapshotEnvelope World(bool connector = true, string gridStatus = "available") => new()
+    private static SnapshotEnvelope World(bool connector = true, string gridStatus = "available", int startX = 21) => new()
     {
         StateHash = "world",
         State = new()
@@ -16,7 +16,7 @@ public sealed class DailyPlanRouteOriginTests
             ["player"] = JsonSerializer.SerializeToElement(new
             {
                 location_id = new { status = "available", value = "Farm" },
-                tile_x = new { status = "available", value = 21 },
+                tile_x = new { status = "available", value = startX },
                 tile_y = new { status = "available", value = 1 }
             }),
             ["locations"] = JsonSerializer.SerializeToElement(new
@@ -47,6 +47,71 @@ public sealed class DailyPlanRouteOriginTests
         exit.Parameters.Single(p => p.Name == "estimated_minutes").Value = "25";
         return new() { StateHash = "world", UseJointCalendar = true, RequiredCandidateIds = ["pickup"],
             PrimaryCandidateIds = ["exit"], RankedEventCandidates = [pickup, exit] };
+    }
+
+    [Fact]
+    public void LocalStopCannotMakeAnUnaffordableExitFitByChangingWalkRates()
+    {
+        var request = Request();
+        var world = World(startX: 0);
+        var talk = request.RankedEventCandidates[0];
+        talk.Kind = "social_talk_current";
+        talk.OptionId = "social.talk_npc";
+        talk.Parameters =
+        [
+            new() { Name = "route_distance_tiles", Value = "14" },
+            new() { Name = "stand_tile_x", Value = "14" }, new() { Name = "stand_tile_y", Value = "1" },
+            new() { Name = "npc_tile_x", Value = "14" }, new() { Name = "npc_tile_y", Value = "2" },
+            new() { Name = "npc_name", Value = "test" }
+        ];
+        var exit = request.RankedEventCandidates[1];
+        exit.Parameters.Single(p => p.Name == "estimated_minutes").Value = "55";
+        var compiler = new DailyPlanCompiler();
+        var direct = new DailyPlanCompileRequest { StateHash = "world", UseJointCalendar = true,
+            RankedEventCandidates = [exit], PrimaryCandidateIds = ["exit"] };
+        Assert.Empty(compiler.CompileJointRequest(direct, world, 1500, 54, 100).Steps);
+        Assert.Single(compiler.CompileJointRequest(direct, world, 1500, 55, 100).Steps);
+        foreach (var limit in new[] { 54, 55 })
+        {
+            var late = compiler.CompileJointRequest(request, world, 1500, limit, 100);
+            Assert.Equal(["move_to_tile", "social_interact"], late.Steps.Select(s => s.Kind));
+            Assert.Contains("aggregate_time_budget_exceeded", late.CandidateAudit.Last().Reasons);
+        }
+        var fits = compiler.CompileJointRequest(request, world, 1500, 56, 100);
+        Assert.Equal([20, 1, 35], fits.Steps.Select(s => s.EstimatedMinutes));
+        Assert.Equal(0, fits.CandidateAudit.Last().RemainingMinutesAfter);
+        var queue = new ActionQueueCompiler().Compile(fits, world);
+        var items = queue.Items;
+        Assert.Equal("14", items[0].NormalizedCommand.Parameters.Single(p => p.Name == "max_movement_tiles").Value);
+
+        // Isolate duration validation from the NPC and inventory prerequisites
+        // omitted in this geometry fixture. No command is dispatched.
+        foreach (var item in items) item.Status = "pending";
+        var verifier = new TimeBudgetValidator();
+        var checkedBudget = verifier.Validate(new() { InGameTime = 1804 }, queue);
+        Assert.Equal(56, checkedBudget.RequiredMinutes);
+        Assert.True(checkedBudget.FitsRequiredPlusOptional);
+        Assert.False(verifier.Validate(new() { InGameTime = 1805 }, queue).FitsRequired);
+        items[0].NormalizedCommand.Steps.Single().EstimatedTicks--;
+        Assert.False(verifier.Validate(new() { InGameTime = 1600 }, queue).FitsRequired);
+    }
+
+    [Fact]
+    public void UnquotedLocalApproachUsesGridAndDoesNotDiscountInteraction()
+    {
+        var request = Request();
+        var visit = request.RankedEventCandidates[0];
+        visit.Kind = "interact_endpoint";
+        visit.OptionId = "economy.sell_items";
+        visit.TileX = 15;
+        visit.TileY = 1;
+        visit.ExpectedEffect = "move_to_adjacent=14,1";
+        visit.EstimatedTicks = 42;
+        var result = new DailyPlanCompiler().CompileJointRequest(request, World(startX: 0), 1500, 200, 100);
+        Assert.Equal(20, result.Steps[0].EstimatedMinutes);
+        Assert.Equal("interact", result.Steps[1].Kind);
+        Assert.True(result.Steps[1].EstimatedMinutes > 0);
+        Assert.Contains("route_origin_recheck_required", result.CandidateAudit.Last().Reasons);
     }
 
     [Fact]

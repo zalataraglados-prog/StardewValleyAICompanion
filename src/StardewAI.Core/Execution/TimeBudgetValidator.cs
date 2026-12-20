@@ -241,6 +241,11 @@ namespace StardewAI.Core.Execution
                     return EstimateRecovery(item);
                 case "executor.wait_ticks":
                     return EstimateWait(item);
+                case "executor.move_to_tile":
+                case "executor.social_interact":
+                case "executor.quest_npc_interact":
+                case "executor.quest_drop_box_donate":
+                    return EstimateJointPlanStep(item);
                 case "executor.ship_inventory_item_to_bin":
                     // Travel is a separate queue item. At the bin, charge only the
                     // compiled single-item deposit and retain its native tick floor.
@@ -301,6 +306,24 @@ namespace StardewAI.Core.Execution
                         waitTicks.Value * Math.Clamp(waitMaxSlices, 1, 3)),
                     "bounded_wait_ticks.v2")
                 : EstimateCompiledSteps(item, "bounded_wait_compiled_steps.v1");
+        }
+
+        private static DurationEstimate EstimateJointPlanStep(ActionQueueItem item)
+        {
+            // These primitives encode estimated_minutes * 60, not native update
+            // counts. Only trust an exact single-step, calendar-bound match.
+            var command = item.NormalizedCommand;
+            if (command.OptionId != item.OptionId ||
+                !command.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked") ||
+                ParameterInt(item, "budget.accepted_candidate_index") is not >= 0)
+                return Fixed(120, "unknown_option_rule.v1");
+            if (command.Steps is not [var step] || "executor." + step.StepType != item.OptionId ||
+                Parameter(item, "plan_step_kind") != step.StepType ||
+                ParameterInt(item, "estimated_minutes") is not int minutes || minutes < 1 ||
+                ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes ||
+                step.EstimatedTicks != (long)minutes * 60)
+                return Unknown("joint_plan_step.v1.duration_unknown");
+            return Fixed(minutes, "joint_plan_step.v1");
         }
 
         private static DurationEstimate EstimateConnector(ActionQueueItem item)

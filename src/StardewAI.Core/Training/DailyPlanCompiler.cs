@@ -254,11 +254,13 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                if (routeSnapshot is not null && steps.Count > 0 &&
-                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" } travel, ..])
+                if (routeSnapshot is not null &&
+                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" } travel, ..] &&
+                    (steps.Count > 0 || travel.Kind == "move_to_tile"))
                 {
                     var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
-                    if (!Execution.ActionQueueCompiler.TryBudgetContinuation(routeSnapshot, steps, travel))
+                    if (!Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
+                        CandidateInt(candidate, "route_distance_tiles")))
                     {
                         audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
                             candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
