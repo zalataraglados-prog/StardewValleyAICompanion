@@ -1,0 +1,133 @@
+{
+  "recorded_at": "2026-12-20T17:35:42+08:00",
+  "commit": "36672f9f467e5e61957de63b69f05065304bb657",
+  "scope": "isolated singleplayer game, staged native actions with constructed full inventories and fresh daily planning, no learned policy",
+  "checks": {
+    "core": {
+      "commit": "36672f9f",
+      "scope": "all",
+      "passed": 6146,
+      "trx_sha256": "4a86fcccab48f84663c0cf78a41fbc72a53dd9f9ed261bf70e6b248cc2fc4e21"
+    },
+    "backend": {
+      "commit": "36672f9f",
+      "scope": "targeted",
+      "passed": 175,
+      "trx_sha256": "1e3a319e1976ef17353a3cd7805c08ebee7bf0bceab4668c73cb726c5b910cf6"
+    },
+    "integrated": {
+      "commit": "13312633",
+      "scope": "targeted",
+      "passed": 411,
+      "trx_sha256": "cdb6b4d3b165bef606aab5d9bd9f4cdb004f92516ea2dbd42c397a8721b8ccb7"
+    },
+    "previous_core_recheck": {
+      "commit": "a5da05afae4e6b477f8aac1182fd3ed5d9d70cdf",
+      "scope": "all",
+      "passed": 6126,
+      "trx_sha256": "7da15974f550a420d37125624e7f6d2c242d1a2e7e3fd9c589406a23cff84f05",
+      "original_trx_sha256": "27f91830eaf25aa6ac4aafc42ff98dc00aac53b475a8ee6ac9ed9db65ed681db",
+      "original_trx_status": "overwritten_unavailable"
+    }
+  },
+  "deposit_and_shipping": {
+    "index_sha256": "6b9e09c8e594e925748ce6fdd18a784ee01eaad3957f9cdd5ff247c9679a89df",
+    "native_deposit": {
+      "clicks": 1,
+      "expected_item_ids": [
+        "(O)330",
+        "(O)399",
+        "(O)390",
+        "(O)92"
+      ],
+      "inventory_slots": [
+        10,
+        11,
+        7,
+        9
+      ],
+      "new_queue_matches_direct": true,
+      "planned_shipping_minutes": 28,
+      "slot_gain": 1,
+      "stale_rejected": true,
+      "transfer_ticks": 31,
+      "verified": true,
+      "wood_retained": 4
+    },
+    "native_shipping": {
+      "clicks": 1,
+      "expected_item_ids": [
+        "(O)330",
+        "(O)399",
+        "(O)390",
+        "(O)92"
+      ],
+      "expected_sale_value": 32,
+      "inventory_slots": [
+        10,
+        11,
+        7,
+        9
+      ],
+      "new_queue_matches_direct": true,
+      "pending_receipts": 4,
+      "planned_shipping_minutes": 28,
+      "remaining_minutes": [
+        6,
+        4,
+        2
+      ],
+      "settlement_verified": false,
+      "slot_gain": 1,
+      "transfer_ticks": 31,
+      "verified": true,
+      "wood_retained": 4
+    }
+  },
+  "placement": {
+    "index_sha256": "0eceb7bc403ac8cc3be072cd8ef283465ea864dbe53c810de8657f34a99cecfb",
+    "native_placement": {
+      "expected_item_ids": [
+        "(O)399",
+        "(O)390",
+        "(O)92",
+        "(O)771"
+      ],
+      "free_chest_slots": 36,
+      "new_queue_matches_direct": true,
+      "placed": true,
+      "planned_shipping_minutes": 28,
+      "shipping_executed": false,
+      "slot_gain": 1,
+      "stale_rejected": true,
+      "verified": true
+    },
+    "negative_controls": [
+      "lower_rank",
+      "tied_with_sale"
+    ]
+  },
+  "revisions": {
+    "deposit": "4ac03d1b",
+    "shipping": "36672f9f",
+    "placement": "13312633"
+  },
+  "same_snapshot_replay": {
+    "before_fix": {
+      "remaining_required_minutes": 360,
+      "allowed": false
+    },
+    "after_fix": {
+      "remaining_required_minutes": [
+        6,
+        4,
+        2
+      ],
+      "allowed": true
+    }
+  },
+  "limits": [
+    "Placement and deposit use separate scenarios. Placement stops after replan.",
+    "No overnight settlement, trip savings, unattended full day or training claim."
+  ]
+}
