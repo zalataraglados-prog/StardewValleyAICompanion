@@ -836,7 +836,9 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         request.GoalId,
         broadRankedEventCandidates,
         excludedDirections,
-        commitmentLedger);
+        commitmentLedger,
+        compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
+            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)

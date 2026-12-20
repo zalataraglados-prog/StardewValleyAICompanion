@@ -249,6 +249,7 @@
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.CatalogValidation.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.CropWindow.cs" />
+    <Compile Include="GrandpaDailySubgoalResolverTests.InitialProduction.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.Preparation.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.SaleStock.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.Shipping.cs" />
