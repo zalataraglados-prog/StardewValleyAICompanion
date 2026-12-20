@@ -15,6 +15,99 @@ public sealed class TeacherProductionTradeTests
     private const string Ship = "economy.ship_items";
 
     [Theory]
+    [InlineData(4, 4, -32)]
+    [InlineData(451, 450, -3598)]
+    public void QuoteReplacesOnlyTheProtectedPartOfAnIndivisibleSale(int sold, int replace, int net)
+    {
+        var budget = Budget(sold, true, shops: Quotes("ordinary"))!;
+        var sale = Trade(2, sold);
+        sale.UnitPrice = 2;
+        sale.ShopId = "Carpenter";
+        var notes = new List<string>();
+        budget.Apply("economy.sell_items", [sale], [], notes);
+        var detail = Assert.Single(notes);
+        Assert.Contains($";sold={sold};replace={replace};settlement=on_sale;", detail);
+        Assert.Contains($";replacement_gold={replace * 10};net_vs_keep_gold={net}", detail);
+        Assert.False(sale.Available);
+        Assert.Equal(sold, sale.Quantity);
+    }
+
+    [Theory]
+    [InlineData("low_stock")]
+    [InlineData("non_gold_sale")]
+    public void OneAffordableUnitDoesNotProveTheWholeReplacement(string scenario)
+    {
+        var budget = Budget(4, true, shops: Quotes(scenario))!;
+        var sale = Trade(2, 4);
+        sale.UnitPrice = 2;
+        sale.ShopId = "Carpenter";
+        var notes = new List<string>();
+        budget.Apply("economy.sell_items", [sale], [], notes);
+        Assert.Contains("replacement_quote=unknown", Assert.Single(notes));
+        Assert.False(sale.Available);
+    }
+
+    [Theory]
+    [InlineData("ordinary")]
+    [InlineData("barter")]
+    [InlineData("random")]
+    [InlineData("no_stock")]
+    [InlineData("currency")]
+    [InlineData("quality")]
+    [InlineData("bundle")]
+    [InlineData("wrong_item")]
+    [InlineData("side_effect")]
+    [InlineData("unknown")]
+    public void NextDayShipmentDoesNotAssumeAnUnprovenReplacement(string scenario)
+    {
+        var budget = Budget(4, true, shops: Quotes(scenario))!;
+        var unit = Trade(2, 1);
+        unit.UnitPrice = 2;
+        var notes = new List<string>();
+        budget.Apply(Ship, [unit], [], notes);
+        var detail = Assert.Single(notes);
+        Assert.Contains("settlement=next_day", detail);
+        if (scenario == "ordinary")
+            Assert.Contains("replacement_gold=10;net_vs_keep_gold=-8", detail);
+        else
+            Assert.Contains("replacement_quote=unknown", detail);
+        Assert.False(unit.Available);
+    }
+
+    private static JsonElement Quotes(string scenario)
+    {
+        var entry = new
+        {
+            qualified_item_id = scenario == "wrong_item" ? "(O)390" : Wood,
+            price = 10, total_price_for_one_purchase = 10, currency = 0, currency_balance = 500,
+            quality = scenario == "quality" ? 1 : 0, stack = scenario == "bundle" ? 5 : 1,
+            can_buy_item = true, can_afford_one_with_currency = true, could_inventory_accept = true,
+            executor_purchase_preview_enabled = true, stochastic_projection = scenario == "random",
+            action_on_purchase_count = scenario == "side_effect" ? 1 : 0,
+            trade_item = scenario == "barter" ? "CalicoEgg" : null,
+            is_recipe = false, action_when_purchased_may_discard_or_mutate = false,
+            stock = scenario switch { "no_stock" => 0, "low_stock" => 3, _ => 500 }, infinite_stock = false
+        };
+        var shop = new
+        {
+            shop_id = "Carpenter", currency = scenario == "currency" ? "2" : "0",
+            sale_preview = new
+            {
+                shop_id = "Carpenter", currency = scenario == "non_gold_sale" ? 2 : 0,
+                executor_sale_preview_enabled = true
+            },
+            stock_preview = new
+            {
+                shop_id = "Carpenter", currency = 0, executor_purchase_preview_enabled = true, entries = new[] { entry }
+            }
+        };
+        return JsonSerializer.SerializeToElement(new
+        {
+            status = scenario == "unknown" ? "unavailable" : "available", value = new { shops = new[] { shop } }
+        });
+    }
+
+    [Theory]
     [InlineData(449, true, false)]
     [InlineData(450, true, false)]
     [InlineData(451, true, true)]
@@ -108,9 +201,11 @@ public sealed class TeacherProductionTradeTests
     };
 
     private static TeacherProductionTradeBudget? Budget(int count, bool locked, int second = 0, int days = -1,
-        int reserved = 0)
+        int reserved = 0, JsonElement? shops = null)
     {
         var snapshot = MaterialTransferTestFixture.Snapshot(locked);
+        if (shops.HasValue)
+            snapshot.State["locations"] = JsonSerializer.SerializeToElement(new { shops = shops.Value });
         snapshot.SaveId = new() { Status = FieldStatus.Available, Value = "test" };
         snapshot.PlayerId = new() { Status = FieldStatus.Available, Value = "1" };
         var farm = JsonSerializer.SerializeToNode(snapshot.State["farm"])!;
