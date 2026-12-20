@@ -1,0 +1,235 @@
+{
+  "recorded_at": "2026-12-20T17:49:15+08:00",
+  "commit": "c96cc16f4154682a29b77b35d644131a222deab4",
+  "scope": "Single-player native execution, staged 2x2 test, one run per cell, no save write or model training.",
+  "setup": {
+    "start_clock": 1420,
+    "initial_snapshot_hashes_equal": true,
+    "initial_ranked_compile_requests_equal": true,
+    "starting_tile": [
+      59,
+      18
+    ],
+    "chest_tile": [
+      59,
+      17
+    ],
+    "shipping_stand": [
+      70,
+      14
+    ],
+    "pickup_stand": [
+      70,
+      16
+    ],
+    "pickup_tile": [
+      71,
+      16
+    ],
+    "first_pickup": "(O)399",
+    "quantity_per_pickup": 1,
+    "quality": 0,
+    "inventory": "12 slots full, all four shipping stacks remain nonempty. One fiber may be deposited.",
+    "early": "A,C use default preparation and replan. B,D omit only the transfer row in the control compile. Compiled sale steps match the independent direct baseline in all arms.",
+    "follow_up": "Fixed paired tasks introduced after shipping. No discard, consumption or additional sale. If blocked, return to the same chest, store fiber and retry.",
+    "measurement": "UpdateTicked count from common initial setup to end after animation, including test pacing. No conversion to wall time. Game clock displayed in 10-minute steps. Tiles counted from consecutive player tile changes."
+  },
+  "observations": {
+    "arms": [
+      {
+        "arm": "A",
+        "deposit_updates": 31,
+        "empty_after_shipping": 1,
+        "final_empty": 0,
+        "first_onion_merged": true,
+        "game_clock_end": 1420,
+        "game_interval_end": 4256,
+        "initial_empty": 0,
+        "menu_updates": 24,
+        "movement_by_leg": {
+          "approach": 2,
+          "step0": 15
+        },
+        "return_to_chest": false,
+        "second_item": "(O)16",
+        "second_pickup_ready_at_update": 336,
+        "shipping": {
+          "expected_item_ids": [
+            "(O)330",
+            "(O)399",
+            "(O)390",
+            "(O)92"
+          ],
+          "expected_sale_value": 32,
+          "inventory_slots": [
+            10,
+            11,
+            7,
+            9
+          ],
+          "pending_receipts": 4,
+          "remaining_minutes": [
+            6,
+            4,
+            2
+          ],
+          "settlement_verified": false
+        },
+        "tiles": 17,
+        "updates": 362
+      },
+      {
+        "arm": "B",
+        "deposit_updates": 31,
+        "empty_after_shipping": 0,
+        "final_empty": 0,
+        "first_onion_merged": true,
+        "game_clock_end": 1430,
+        "game_interval_end": 2656,
+        "initial_empty": 0,
+        "menu_updates": 24,
+        "movement_by_leg": {
+          "approach": 2,
+          "back": 13,
+          "out": 13,
+          "step0": 15
+        },
+        "return_to_chest": true,
+        "second_item": "(O)16",
+        "second_pickup_ready_at_update": 300,
+        "shipping": {
+          "expected_item_ids": [
+            "(O)330",
+            "(O)399",
+            "(O)390",
+            "(O)92"
+          ],
+          "expected_sale_value": 32,
+          "inventory_slots": [
+            10,
+            11,
+            7,
+            9
+          ],
+          "pending_receipts": 4,
+          "remaining_minutes": [
+            6,
+            4,
+            2
+          ],
+          "settlement_verified": false
+        },
+        "tiles": 43,
+        "updates": 700
+      },
+      {
+        "arm": "C",
+        "deposit_updates": 31,
+        "empty_after_shipping": 1,
+        "final_empty": 1,
+        "first_onion_merged": true,
+        "game_clock_end": 1420,
+        "game_interval_end": 4256,
+        "initial_empty": 0,
+        "menu_updates": 24,
+        "movement_by_leg": {
+          "approach": 2,
+          "step0": 15
+        },
+        "return_to_chest": false,
+        "second_item": "(O)399",
+        "second_pickup_ready_at_update": 336,
+        "shipping": {
+          "expected_item_ids": [
+            "(O)330",
+            "(O)399",
+            "(O)390",
+            "(O)92"
+          ],
+          "expected_sale_value": 32,
+          "inventory_slots": [
+            10,
+            11,
+            7,
+            9
+          ],
+          "pending_receipts": 4,
+          "remaining_minutes": [
+            6,
+            4,
+            2
+          ],
+          "settlement_verified": false
+        },
+        "tiles": 17,
+        "updates": 362
+      },
+      {
+        "arm": "D",
+        "deposit_updates": 0,
+        "empty_after_shipping": 0,
+        "final_empty": 0,
+        "first_onion_merged": true,
+        "game_clock_end": 1420,
+        "game_interval_end": 4096,
+        "initial_empty": 0,
+        "menu_updates": 20,
+        "movement_by_leg": {
+          "approach": 2,
+          "step0": 15
+        },
+        "return_to_chest": false,
+        "second_item": "(O)399",
+        "second_pickup_ready_at_update": 300,
+        "shipping": {
+          "expected_item_ids": [
+            "(O)330",
+            "(O)399",
+            "(O)390",
+            "(O)92"
+          ],
+          "expected_sale_value": 32,
+          "inventory_slots": [
+            10,
+            11,
+            7,
+            9
+          ],
+          "pending_receipts": 4,
+          "remaining_minutes": [
+            6,
+            4,
+            2
+          ],
+          "settlement_verified": false
+        },
+        "tiles": 17,
+        "updates": 326
+      }
+    ],
+    "direct_minus_early": {
+      "need_slot": {
+        "tiles": 26,
+        "updates": 338
+      },
+      "stackable": {
+        "tiles": 0,
+        "updates": -36
+      }
+    },
+    "index_sha256": "4e3445c9eccba52fac84fcf98ded3b39021b5072e1c1a2bdba846fb78467c75d"
+  },
+  "checks": {
+    "same_start_state": true,
+    "same_outbound_path": true,
+    "shipping_verified": true,
+    "slot_required_final_inventory_and_chest_equal": true,
+    "stackable_final_fiber_location_differs": true,
+    "save_files_unchanged": true
+  },
+  "limits": [
+    "Pickups generated after shipping and not predicted by the initial plan.",
+    "No claim of optimal recovery, expected value or overnight settlement.",
+    "Setup runs excluded for invalid compile mode, busy player or obstructed return tile."
+  ]
+}
