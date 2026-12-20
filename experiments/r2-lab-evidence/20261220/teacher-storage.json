@@ -1,0 +1,136 @@
+{
+  "tested_commit": "160b630a4231849fb0783f0beeeb1302db7a777d",
+  "recorded_at": "2026-12-20T15:34:25+08:00",
+  "scope": "isolated backend + live loop, independent singleplayer snapshots, no policy or live game",
+  "baseline": {
+    "goal": "grandpa.maximum_21",
+    "prepare_grandpa_prerequisites": true,
+    "provided_candidates": 0,
+    "manual_direction_exclusions": 0,
+    "receipt_matched": 169,
+    "queue_counts": {
+      "goal.economy.earn_money blocked": 4,
+      "goal.economy.earn_money pending": 60,
+      "goal.social.raise_friendships pending": 24,
+      "grandpa.maximum_21 blocked": 24,
+      "grandpa.maximum_21 pending": 57
+    },
+    "prior_source": "55848a74",
+    "prior_identical_goal_steps_queue_status_and_ordered_option_status": 52,
+    "storage_candidate_frames": [
+      77
+    ],
+    "storage_queues": 0,
+    "frame_77": {
+      "rank": 1,
+      "kind": "place_storage_item",
+      "candidate_tile": [
+        58,
+        18
+      ],
+      "human_next_chest_tile": [
+        58,
+        17
+      ],
+      "direction": "earn_money",
+      "planned_ship_one_each": [
+        "(O)16",
+        "(O)399",
+        "(O)390",
+        "(O)388"
+      ],
+      "reason": "storage_recheck_after_prior_work"
+    }
+  },
+  "controls": {
+    "independent": true,
+    "first_group": {
+      "default": 3,
+      "exclude_money": 3,
+      "exclude_all_directions": 7,
+      "exclusions_used_as_baseline": false
+    },
+    "second_group": {
+      "time_pairs": 5,
+      "other_sensitivity_cases": 4
+    },
+    "input_origins": {
+      "merged": "72 with test recipe and split sap 17+1 consolidated to 18",
+      "full": "same test, sap left split",
+      "place": "77",
+      "closedChest": "79 with active menu value from 78",
+      "hasSpace": "78"
+    },
+    "daytime": {
+      "merged": "earn_money",
+      "place": "earn_money",
+      "closedChest": "earn_money",
+      "without_money_all_three": "raise_friendships"
+    },
+    "at_1850": {
+      "changed_state_field": "time.time.value",
+      "remaining_minutes": 10,
+      "automatic_rejections": [
+        "earn_money",
+        "raise_friendships",
+        "complete_full_shipment"
+      ],
+      "reason": "primary_does_not_fit_current_budget",
+      "positive_cases": {
+        "craft_storage_item": {
+          "ledger_status": "ready",
+          "minutes": 1,
+          "queue": "pending",
+          "ready": true,
+          "typed_request": true
+        },
+        "place_storage": {
+          "ledger_status": "ready",
+          "minutes": 4,
+          "queue": "pending",
+          "ready": true,
+          "typed_request": true
+        },
+        "transfer_material": {
+          "ledger_status": "not_applicable",
+          "minutes": 8,
+          "queue": "pending",
+          "ready": true,
+          "typed_request": true
+        }
+      },
+      "blocked_without_storage": [
+        "full",
+        "hasSpace"
+      ],
+      "closed_chest": {
+        "first_shipment_minutes": 25,
+        "transfer_item": "(O)330",
+        "source_slot": 10,
+        "quantity": 1,
+        "chest_tile": [
+          58,
+          17
+        ],
+        "binding": "no prepared transfer or active node reservation"
+      }
+    },
+    "at_1900": {
+      "recovery_return_home": 5
+    }
+  },
+  "evidence": {
+    "private_index_sha256": "cc283cbf30a31e02f242301d40e62af5ce5917f049d7024d1198419582248e87",
+    "local_check_sha256": "3f3a616edf5013afcff50dc924a8f8e4f4c4d6a416da79e0468083a9a9bc970c",
+    "replay_source_sha256": "31e72ed25955383ff08a15e32f08bde9325139c1ced59138e5d7542cdbdc82a6",
+    "controls_source_sha256": "0dc45370a3a663e045830c8952df5ad7787f24092d33150882cfedd586fdd013",
+    "timing_source_sha256": "4697a54371c1426d7b6efbd86aac507c6f1dacaf1621a5127483241f45a3564d",
+    "dispatch_source_sha256": "9dbe1e7574ea2e3196ad19a6ade88a286f00c2fdc52a89a043e91146e0d10d64"
+  },
+  "game_requests_sent": 0,
+  "training_rows_added": 0,
+  "limits": [
+    "not one continuous trajectory",
+    "no proof of autonomous stack merge, successful inventory change or long-horizon gain"
+  ]
+}
