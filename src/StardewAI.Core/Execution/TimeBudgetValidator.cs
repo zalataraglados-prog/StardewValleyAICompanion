@@ -185,6 +185,29 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
+            if (item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+                "executor.fill_pet_bowl" or "executor.clear_obstacle" &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
+                    p.Value == "daily_plan_joint_calendar_checked"))
+            {
+                // These native steps expose only the tool/interaction cost.
+                // The plan also covers approach or settlement. Keep both floors.
+                if (item.NormalizedCommand.Steps is not [var step] || "executor." + step.StepType != item.OptionId ||
+                    Parameter(item, "plan_step_kind") != step.StepType ||
+                    ParameterInt(item, "estimated_minutes") is not int minutes || minutes <= 0 ||
+                    ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
+                    return Unknown("joint_plan_step.v1.duration_unknown");
+                return Fixed(Math.Max(minutes, TicksToMinutes(step.EstimatedTicks)), "joint_native_work.v1");
+            }
+            // These actions encode the already converted joint minutes as
+            // minutes * 60, not native update ticks. Don't convert them twice.
+            if (item.OptionId is "executor.harvest_tree_product" or "executor.harvest_fruit_tree" or
+                "executor.harvest_bush" or "executor.harvest_ginger" or "executor.rummage_garbage" &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
+                    p.Value == "daily_plan_joint_calendar_checked"))
+                return EstimateJointPlanStep(item);
             switch (item.OptionId)
             {
                 case "farm.maintain_crops":

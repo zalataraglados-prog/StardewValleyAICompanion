@@ -81,7 +81,7 @@ namespace StardewAI.Core.Training
             IReadOnlyCollection<string> excludedDirectionIds,
             StrategyCommitmentLedger? commitmentLedger,
             bool compareInitialProduction = false,
-            bool planDayClose = false)
+            bool planDayClose = false, StrategyCommitmentRead? currentRead = null)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -224,7 +224,7 @@ namespace StardewAI.Core.Training
             }
 
             if (deferredCollection is not null &&
-                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary, planDayClose))
+                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary, planDayClose, currentRead))
             {
                 deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
                 return deferredCollection;

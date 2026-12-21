@@ -51,6 +51,16 @@ internal static class PlanTileProjection
             if (step.Kind == "traverse_connector" || string.IsNullOrWhiteSpace(location) ||
                 !string.Equals(step.TargetLocation, location, StringComparison.OrdinalIgnoreCase))
                 return null;
+            if (step.Kind == "clear_obstacle")
+            {
+                // A swing does not walk onto the removed obstacle. Only carry
+                // forward a proven adjacent approach, never the target itself.
+                if (!step.SafetyConstraints.Contains("executor_requires_adjacent_target") ||
+                    step.TargetTileX is not int tx || step.TargetTileY is not int ty ||
+                    EndTile(snapshot, steps, i) is not { } prior ||
+                    !Adjacent(prior.X, prior.Y, tx, ty)) return null;
+                return prior;
+            }
             int? Stand(string axis) =>
                 step.Parameters.Where(p => p.Name == "stand_tile_" + axis).ToArray() is [var p] &&
                 int.TryParse(p.Value, out var value) ? value : null;

@@ -67,7 +67,7 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction? storagePreparation = null,
             SnapshotEnvelope? routeSnapshot = null,
             PolicyEventCandidatePrediction? localWork = null,
-            PlannedDayClose? close = null)
+            PlannedDayClose? close = null, LocalComparison? comparison = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var collectionRoutes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
@@ -85,6 +85,7 @@ namespace StardewAI.Core.Training
             var departures = new HashSet<(string, int, int, string, int, int, string)>();
             string? arrivalMap = null;
             var orderedCandidates = OrderedCandidates(candidates).ToArray();
+            if (comparison is not null) orderedCandidates = comparison.Order(orderedCandidates);
             var pendingRequired = new HashSet<string>(requiredCandidates ?? new HashSet<string>(), StringComparer.Ordinal);
             var sharedDeparture = pendingRequired.Count == 0 && calendar is not null && primaryCandidates?.Count == 1
                 ? SharedDepartureBeforeOpening(orderedCandidates, primaryCandidates.Single(), calendar, availableMinutes)
@@ -140,6 +141,18 @@ namespace StardewAI.Core.Training
                         remainingMinutes,
                         remainingEnergy,
                         remainingEnergy));
+                    continue;
+                }
+                if (comparison?.Deferred.Contains(candidate) == true)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", ["optional_local_detour_deferred"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
+                if (comparison?.Reasons.ContainsKey(candidate) == true && steps.Count > 0)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", ["optional_local_recheck_after_work"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
                 if (pendingRequired.Count > 0 && !RequiredOrPrerequisite(candidate))
@@ -267,7 +280,9 @@ namespace StardewAI.Core.Training
                 }
 
                 if (routeSnapshot is not null && steps.Count > 0 &&
-                    !RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps))
+                    (!RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps) ||
+                     !RepriceEmbeddedApproach(routeSnapshot, steps, candidate, candidateSteps,
+                         collectionRoutes, ref candidateMinutes)))
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
@@ -282,9 +297,10 @@ namespace StardewAI.Core.Training
                     var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
                     var priced = travel.Kind is "harvest_crop" or "collect_spawned_object"
                         ? TryBudgetCollection(routeSnapshot, steps, travel, candidate, collectionRoutes)
-                        : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot,
-                            TravelPrefix(steps, localWork), travel,
-                            CandidateInt(candidate, "route_distance_tiles"));
+                        : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
+                            CandidateInt(candidate, "route_distance_tiles"),
+                            candidateSteps is [_, { Kind: "clear_obstacle" }] &&
+                            !CandidateInt(candidate, "teacher_route.movement_game_minutes").HasValue);
                     if (!priced)
                     {
                         audit.Add(CandidateAudit(candidate, "skipped", new[] { "route_origin_recheck_required" },
@@ -292,6 +308,11 @@ namespace StardewAI.Core.Training
                         continue;
                     }
                     candidateMinutes += (travel.EstimatedMinutes ?? originalMinutes) - originalMinutes;
+                    if (travel.EstimatedMinutes == 0 && steps.Count > 0 &&
+                        candidateSteps is [{ Kind: "move_to_tile" }, { Kind: "clear_obstacle" } swing] &&
+                        PlanTileProjection.RouteOrigin(routeSnapshot, steps, travel.TargetLocation) is { } previous &&
+                        previous.X == travel.TargetTileX && previous.Y == travel.TargetTileY)
+                        candidateSteps = [swing];
                 }
 
                 // Recheck future hops after dispatch; admission still needs enough
@@ -402,7 +423,9 @@ namespace StardewAI.Core.Training
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
-                    candidate == storagePreparation
+                    comparison?.Reasons.TryGetValue(candidate, out var localReason) == true
+                        ? new[] { "fits_aggregate_budget", localReason }
+                    : candidate == storagePreparation
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
                     : candidate == localWork
@@ -436,6 +459,7 @@ namespace StardewAI.Core.Training
                     // Keep the selected objective through its own continuation, not
                     // unrelated work based on the old map, menu or pot network.
                     rollingHorizonReplanBarrierAccepted =
+                        comparison?.Reasons.ContainsKey(candidate) == true ||
                         (localWork is not null && primaryCandidates?.Contains(candidate.CandidateId) == true) ||
                         localPlant || storageSupport || candidate == sharedDeparture || departAt.HasValue ||
                         candidate.OptionId == "social.watch_movie" ||

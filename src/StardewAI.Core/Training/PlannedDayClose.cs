@@ -18,7 +18,7 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
     public const string ReserveParameter = "budget.planned_close_reserve";
     public const string DispatchParameter = "budget.planned_close_latest_start";
     public const string EarliestDispatchParameter = "budget.route_gate_earliest_start";
-    private readonly Dictionary<(string Map, int X, int Y), int?> returns = new();
+    private readonly Dictionary<(string Map, int X, int Y), (int? Minutes, int Adjustment)> returns = new();
     private readonly bool tomorrowCommitted = ledger is not null &&
         ReadableStatus(ReadStateFieldStatus(snapshot, "time", "total_days")) &&
         ReadStateFieldIntOptional(snapshot, "time", "total_days") is int today && today is >= 0 and < int.MaxValue &&
@@ -54,7 +54,7 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
         {
             var steps = previous.Concat(work).ToArray();
             end = PlanTileProjection.EndTile(snapshot, steps, steps.Length);
-            if (end is null && work.LastOrDefault()?.Kind is "clear_obstacle" or "plant_seed" or "water_crop" or "interact")
+            if (end is null && work.LastOrDefault()?.Kind is "plant_seed" or "water_crop" or "interact")
             {
                 // These actions stand next to the target; the object tile is not the origin.
                 var last = steps[^1];
@@ -66,9 +66,7 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
         }
         if (end is { } point && !string.IsNullOrWhiteSpace(map))
         {
-            var key = (map, point.X, point.Y);
-            if (!returns.TryGetValue(key, out var minutes))
-                returns[key] = minutes = ActionQueueCompiler.HomewardMinutes(snapshot, map, point.X, point.Y);
+            var minutes = HomeMinutes(map, point);
             if (minutes.HasValue)
             {
                 // Midnight is the start of sleep debt, not a universal quitting time.
@@ -87,6 +85,17 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
             return null;
         return Math.Max(0, AvailableMinutes(clock, []) -
             Math.Max(0, GameClockBudgetPolicy.ClockMinutesBetween(clock, GameClockBudgetPolicy.AutonomousRecoveryStartTime)));
+    }
+
+    internal int? HomeMinutes(string map, (int X, int Y) point, bool compareWork = false)
+    {
+        var key = (map, point.X, point.Y);
+        if (!returns.TryGetValue(key, out var quote))
+        {
+            var minutes = ActionQueueCompiler.HomewardMinutes(snapshot, map, point.X, point.Y, out var adjustment);
+            returns[key] = quote = (minutes, adjustment);
+        }
+        return quote.Minutes + (compareWork ? quote.Adjustment : 0);
     }
 
     internal static void Stamp(SmallModelPlanStep[] steps, int reserve, int candidateMinutes, bool home,

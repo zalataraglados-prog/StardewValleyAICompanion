@@ -336,7 +336,10 @@ static partial class Program
         var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
             selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
         if (plannedWork || homeOnly)
-            compileRequest = WithPlannedDayClose(compileRequest);
+            compileRequest = WithPlannedDayClose(compileRequest, globalTeacher && !exclusiveRecovery &&
+                !priorityStoryEventInterrupt && prepareCompositionRequest is null && !scopedRequest &&
+                primaryCandidateIds is null && string.IsNullOrEmpty(effectiveCandidateKind) &&
+                string.IsNullOrEmpty(effectiveCandidateId) && ReadString(goalResolution, "status") == "no_actionable_direction");
         if (prepareCompositionRequest is not null && !exclusiveRecovery && !priorityStoryEventInterrupt)
         {
             var prepared = prepareCompositionRequest(JsonSerializer.Deserialize<DailyPlanCompileRequest>(compileRequest, JsonOptions)!);

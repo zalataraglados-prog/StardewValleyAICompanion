@@ -11,8 +11,10 @@ public sealed partial class ActionQueueCompiler
 {
     // Estimate from the end of work, not the original player tile. Never use the
     // source map's collision grid as evidence for a different map.
-    internal static int? HomewardMinutes(SnapshotEnvelope snapshot, string map, int x, int y)
+    internal static int? HomewardMinutes(SnapshotEnvelope snapshot, string map, int x, int y,
+        out int comparisonAdjustment)
     {
+        comparisonAdjustment = 0;
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) ||
             ReadStateFieldValue(snapshot, "current_location", "home_context") is not { ValueKind: JsonValueKind.Object } home ||
             !ReadBool(home, "home_available") || !ReadBool(home, "bed_tile_has_bed") ||
@@ -42,6 +44,10 @@ public sealed partial class ActionQueueCompiler
                     first.Edge.TargetX is not int ax || first.Edge.TargetY is not int ay)
                     return null;
                 minutes += ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(first.PathTiles);
+                // Only for marginal work comparisons. Remove the difference in
+                // travel rates on this map, not the connector overhead or margin.
+                comparisonAdjustment = ConnectorRouteExecutionBudgetPolicy.WalkMinutes(first.PathTiles) -
+                    GameClockBudgetPolicy.MovementTilesToGameMinutes(first.PathTiles);
                 (map, x, y) = (first.Edge.TargetLocation, ax, ay);
             }
             if (map != target)

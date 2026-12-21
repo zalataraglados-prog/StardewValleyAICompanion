@@ -49,7 +49,8 @@ internal sealed class TeacherProductionTradeBudget
     }
 
     internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
-        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read = null)
+        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read = null,
+        IDictionary<string, long>? shortfalls = null)
     {
         var budget = new TeacherProductionTradeBudget(snapshot);
         var fallback = budget.development.Count > 0 ? budget : null;
@@ -103,16 +104,18 @@ internal sealed class TeacherProductionTradeBudget
         {
             var stock = supply.Slots.Where(s => s.QualifiedItemId == group.Key).ToArray();
             var held = stock.Where(s => s.NodeId == player.NodeId).ToArray();
+            var required = group.Sum(n => n.Quantity);
+            var stored = stock.Where(s => accessible.Contains(s.NodeId)).Sum(s => (long)s.AvailableQuantity);
+            var free = held.Sum(s => (long)s.AvailableQuantity);
+            if (shortfalls is not null && required > stored + free)
+                shortfalls[group.Key] = required - stored - free;
             if (held.Length == 0) continue;
             // A quantified use supersedes the precautionary hold. Allocate the
             // exact deficit after accessible stores and existing reservations.
             budget.development.Remove(group.Key);
             budget.noSurplus.Remove(group.Key);
-            var required = group.Sum(n => n.Quantity);
-            var stored = stock.Where(s => accessible.Contains(s.NodeId)).Sum(s => (long)s.AvailableQuantity);
             var missing = Math.Max(0, required - stored);
             if (missing == 0) continue;
-            var free = held.Sum(s => (long)s.AvailableQuantity);
             if (free <= missing) budget.noSurplus.Add(group.Key);
             // Allocate once across the bag. Leave intact small stacks for native
             // whole-stack sales; never present each slot with the same surplus.

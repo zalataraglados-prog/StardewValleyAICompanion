@@ -15,6 +15,50 @@ public sealed partial class TeacherProductionTradeTests
     private const string Ship = "economy.ship_items";
 
     [Theory]
+    [InlineData(444, false, 0, true)]
+    [InlineData(445, false, 0, false)]
+    [InlineData(445, false, 1, true)]
+    [InlineData(445, true, 0, true)]
+    public void OptionalDetourUsesTheSameSpendableStockAsSales(int held, bool locked, int reserved, bool needed)
+    {
+        var (snapshot, ledger) = Stock(held, locked, reserved: reserved, development: true);
+        static object Field(object value) => new { status = "available", value };
+        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
+        player["location_id"] = JsonSerializer.SerializeToNode(Field("FarmHouse"));
+        player["tile_x"] = JsonSerializer.SerializeToNode(Field(2));
+        player["tile_y"] = JsonSerializer.SerializeToNode(Field(2));
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.State["locations"] = JsonSerializer.SerializeToElement(new
+        {
+            collision_grid = Field(new { location_id = "FarmHouse", width = 40, height = 10, notable_tiles = Array.Empty<object>() })
+        });
+        snapshot.State["current_location"] = JsonSerializer.SerializeToElement(new
+        {
+            home_context = Field(new { home_available = true, home_location_id = "FarmHouse",
+                bed_tile_has_bed = true, bed_tile_x = 2, bed_tile_y = 1 })
+        });
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var read = new StardewAI.Core.Strategy.StrategyCommitmentRead(snapshot, _ => ledger);
+        var pickup = new PolicyEventCandidatePrediction
+        {
+            CandidateId = "stock", Kind = "collect_spawned_object", OptionId = "foraging.collect_spawned_objects",
+            LocationId = "FarmHouse", TileX = 22, TileY = 2, Available = true, TimelineStatus = "ready_now",
+            QualifiedItemId = Wood, Quantity = 1, EstimatedTicks = 19 * 60 + 30,
+            ExpectedEffect = $"spawned_object_stand_tile=21,2;qualified_item_id={Wood};max_movement_tiles=512",
+            Parameters = [new() { Name = "stand_tile_x", Value = "21" }, new() { Name = "stand_tile_y", Value = "2" },
+                new() { Name = "route_distance_tiles", Value = "19" }, new() { Name = "max_movement_tiles", Value = "512" }]
+        };
+        var plan = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, StateHash = snapshot.StateHash, GoalId = "grandpa.maximum_21",
+            PlanDayClose = true, CompareOptionalLocalWork = true, RankedEventCandidates = [pickup]
+        }, snapshot, 1800, 300, 80, ledger, read);
+        Assert.Contains(needed ? "optional_local_production_gap" : "optional_local_detour_deferred",
+            Assert.Single(plan.CandidateAudit).Reasons);
+        Assert.Equal(needed, plan.Steps.Length > 0);
+    }
+
+    [Theory]
     [InlineData(4, 4, -32)]
     [InlineData(451, 450, -3598)]
     public void QuoteReplacesOnlyTheProtectedPartOfAnIndivisibleSale(int sold, int replace, int net)

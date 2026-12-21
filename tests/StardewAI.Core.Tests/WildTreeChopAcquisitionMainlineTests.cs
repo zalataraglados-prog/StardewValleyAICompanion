@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Capabilities;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
@@ -13,6 +14,49 @@ namespace StardewAI.Core.Tests;
 public sealed class WildTreeChopAcquisitionMainlineTests
 {
     private const string OptionId = "foraging.chop_wild_tree";
+
+    [Fact]
+    public void OptionalWorkRecompilesAfterOneStatChangeInsteadOfReusingTheSecondQuote()
+    {
+        var state = JsonNode.Parse(StateJson("ready", false, false))!;
+        static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+        state["current_location"]!["home_context"] = Field(new { home_available = true, home_location_id = "FarmHouse",
+            bed_tile_has_bed = true, bed_tile_x = 2, bed_tile_y = 4 });
+        state["locations"]!["route_graph"] = Field(new { edges = new[] {
+            new { kind = "warp", from_location = "Farm", from_x = 20, from_y = 10, target_location = "FarmHouse",
+                target_x = 2, target_y = 5, resolved = true } } });
+        state["locations"]!["route_connectors"] = Field(new { location_id = "Farm", connectors = new[] {
+            new { kind = "warp", tile_x = 20, tile_y = 10, target_location = "FarmHouse",
+                target_x = 2, target_y = 5, resolved = true } } });
+        var trees = state["current_location"]!["terrain_features"]!["value"]!.AsArray();
+        var other = trees[0]!.DeepClone();
+        other["tile_x"] = 16;
+        trees.Add(other);
+        for (var before = 25; before <= 26; before++)
+        {
+            var source = Snapshot(state.ToJsonString());
+            var available = new CandidateOptionAvailabilityEvaluator().Evaluate(source, new[] { OptionId }, true);
+            var rows = new EventCandidateRanker().Rank(new BaselineTrainingReport(), available).ToArray();
+            var plan = new DailyPlanCompiler().CompileJointRequest(new()
+            {
+                StateHash = source.StateHash, GoalId = "grandpa.maximum_21", UseJointCalendar = true,
+                PlanDayClose = true, CompareOptionalLocalWork = true, RankedEventCandidates = rows
+            }, source, 900, 300, 200);
+            var accepted = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted"));
+            Assert.Contains(accepted.Reasons, reason => reason.StartsWith("optional_local_", StringComparison.Ordinal));
+            var queue = new ActionQueueCompiler().Compile(plan, source);
+            Assert.Equal("pending", queue.Status);
+            var item = Assert.Single(queue.Items, q => q.OptionId == "executor.clear_obstacle");
+            Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "expected_trees_chopped_before" && p.Value == before.ToString());
+            Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "expected_trees_chopped_after" && p.Value == (before + 1).ToString());
+            if (before == 26) break;
+            var cut = plan.Steps.Last().TargetTileX;
+            trees.RemoveAt(trees[0]!["tile_x"]!.GetValue<int>() == cut ? 0 : 1);
+            trees[0]!["tree_chop_trees_chopped_before"] = 26;
+            trees[0]!["tree_chop_trees_chopped_after"] = 27;
+            state["player"]!["tile_x"] = Field(plan.Steps.First().TargetTileX!.Value);
+        }
+    }
 
     [Fact]
     public void ReadyWildTreeReusesClearObstacleNativeAxeQueue()

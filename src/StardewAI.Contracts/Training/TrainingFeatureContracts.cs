@@ -339,6 +339,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool CompareLocalWorkBeforeShipping { get; set; }
 
+        [JsonPropertyName("compare_optional_local_work")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CompareOptionalLocalWork { get; set; }
+
         [JsonPropertyName("plan_day_close")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PlanDayClose { get; set; }

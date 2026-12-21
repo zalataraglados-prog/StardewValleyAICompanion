@@ -858,7 +858,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         excludedDirections,
         commitmentLedger,
         compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
-            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose);
+            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose,
+        currentRead: commitmentRead);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
@@ -967,8 +968,11 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
             plan = dailyPlanCompiler.CompileNativeStoryInterrupt(request.RankedEventCandidates, request.StateHash,
                 request.GoalId, availableMinutes, energyBudget);
         else if (request.UseJointCalendar)
+        {
+            var currentRead = request.PlanDayClose ? new StrategyCommitmentRead(snapshot!, commitmentRepository.Get) : null;
             plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget,
-                request.PlanDayClose ? commitmentRepository.Get(snapshot!) : null);
+                currentRead?.Ledger, currentRead);
+        }
         else plan = dailyPlanCompiler.Compile(
             request.RankedEventCandidates,
             request.StateHash,

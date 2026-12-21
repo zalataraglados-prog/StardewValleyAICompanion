@@ -14,7 +14,8 @@ namespace StardewAI.Core.Training
         // scalar-budget overloads cannot infer inventory capacity from a state hash alone.
         public SmallModelPlanEnvelope CompileJointRequest(
             DailyPlanCompileRequest request, SnapshotEnvelope snapshot, int currentTime,
-            int? availableMinutes, int? energyBudget, StardewAI.Contracts.Strategy.StrategyCommitmentLedger? plannedLedger = null)
+            int? availableMinutes, int? energyBudget, StardewAI.Contracts.Strategy.StrategyCommitmentLedger? plannedLedger = null,
+            Strategy.StrategyCommitmentRead? currentRead = null)
         {
             if (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
                 string.IsNullOrWhiteSpace(request.StateHash) || request.StateHash != snapshot.StateHash)
@@ -29,6 +30,12 @@ namespace StardewAI.Core.Training
                 var cap = PlannedDayClose.AvailableMinutes(currentTime, rows);
                 availableMinutes = Math.Min(availableMinutes ?? cap, cap);
             }
+            var comparison = request.CompareOptionalLocalWork && close is not null && primary is null &&
+                required.Count == 0 && energyBudget.HasValue && availableMinutes.HasValue &&
+                request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+                StardewAI.Contracts.Goals.GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId)
+                ? CompareLocalWork(rows, snapshot, close, plannedLedger, currentRead,
+                    availableMinutes.Value, energyBudget.Value) : null;
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
                 PolicyEventCandidatePrediction? localWork = null) => CompileCore(rows, request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
@@ -36,7 +43,7 @@ namespace StardewAI.Core.Training
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
                 emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
-                close: close);
+                close: close, comparison: comparison);
 
             var original = Schedule(null);
             if (required.Count != 0 || primary is not { Count: > 0 } ||

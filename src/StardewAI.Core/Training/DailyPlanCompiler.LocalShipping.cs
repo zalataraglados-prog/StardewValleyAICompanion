@@ -69,20 +69,6 @@ public sealed partial class DailyPlanCompiler
         !row.ClosesAt.HasValue && !row.EffectiveOpenTime.HasValue &&
         !row.Parameters.Any(p => p.Name.StartsWith("quest_", StringComparison.Ordinal));
 
-    // An explicit adjacent swing leaves the player on the approach tile, not
-    // on the obstacle. Project only this tested pair; never change a live origin.
-    private static IReadOnlyList<SmallModelPlanStep> TravelPrefix(List<SmallModelPlanStep> steps,
-        PolicyEventCandidatePrediction? localWork)
-    {
-        if (localWork?.Kind != "clear_obstacle_tile") return steps;
-        return steps switch
-        {
-            [{ Kind: "move_to_tile" } approach, { Kind: "clear_obstacle" }] => [approach],
-            [{ Kind: "clear_obstacle" }] => [],
-            _ => steps
-        };
-    }
-
     private static bool PreservesPairAndSavesTime(SmallModelPlanEnvelope original, SmallModelPlanEnvelope alternative)
     {
         var before = original.CandidateAudit.Where(a => a.Decision == "accepted").ToArray();

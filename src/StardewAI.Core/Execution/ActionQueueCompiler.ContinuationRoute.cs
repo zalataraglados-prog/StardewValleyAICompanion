@@ -12,7 +12,8 @@ public sealed partial class ActionQueueCompiler
     // Project cost only. The source snapshot, selected destination and live
     // rebind remain authoritative; no projected position is dispatched.
     internal static bool TryBudgetTravel(SnapshotEnvelope snapshot,
-        IReadOnlyList<SmallModelPlanStep> accepted, SmallModelPlanStep travel, int? quotedTiles)
+        IReadOnlyList<SmallModelPlanStep> accepted, SmallModelPlanStep travel, int? quotedTiles,
+        bool separateSwing = false)
     {
         var first = accepted.Count == 0;
         if (first && quotedTiles is > 0)
@@ -61,7 +62,11 @@ public sealed partial class ActionQueueCompiler
 
         // Preserve action overhead. A shorter continuation cannot create credit
         // for work that is still required at the destination.
-        if (next > original)
+        if (separateSwing && quotedTiles == original)
+            travel.EstimatedMinutes = Math.Max(0, travel.EstimatedMinutes.Value -
+                ConnectorRouteExecutionBudgetPolicy.WalkMinutes(original)) +
+                ConnectorRouteExecutionBudgetPolicy.WalkMinutes(next);
+        else if (next > original)
             travel.EstimatedMinutes += ConnectorRouteExecutionBudgetPolicy.WalkMinutes(next - original);
         return ApplyWalkFloor(travel, next);
     }

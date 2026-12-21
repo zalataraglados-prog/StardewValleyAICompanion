@@ -6,6 +6,75 @@ namespace StardewAI.Core.Tests;
 
 public sealed partial class DailyPlanRouteOriginTests
 {
+    private static PolicyEventCandidatePrediction Shake(int stand, int cap = 512)
+    {
+        var row = Collect(2, false, stand, 2, stand);
+        row.Kind = "harvest_tree_product";
+        row.OptionId = "foraging.harvest_tree_product";
+        row.EstimatedTicks = stand * 60 + 180;
+        row.ExpectedEffect = $"tree_product_stand_tile={stand},1;tree_product_interaction_tile={stand},2;max_movement_tiles={cap}";
+        return row;
+    }
+
+    [Theory]
+    [InlineData(12, 2, 10)]
+    [InlineData(12, 15, 3)]
+    [InlineData(12, 12, 0)]
+    public void SwingRetainsItsApproachAndEmbeddedWalkKeepsItsOwnAction(int first, int second, int tiles)
+    {
+        var (world, baseRequest) = ShippingPair(first);
+        var swing = baseRequest.RankedEventCandidates[0];
+        swing.TileY = 0;
+        swing.EstimatedTicks = first * 60 + 180;
+        var request = Pair(swing, Shake(second));
+        var compiler = new DailyPlanCompiler();
+        var tail = GameClockBudgetPolicy.TicksToGameMinutes(tiles * 60 + 180);
+        var total = GameClockBudgetPolicy.TicksToGameMinutes(swing.EstimatedTicks) + tail;
+        var plan = compiler.CompileJointRequest(request, world, 900, total, 100);
+        Assert.Equal(["move_to_tile", "clear_obstacle", "harvest_tree_product"], plan.Steps.Select(s => s.Kind));
+        Assert.Equal(tail, plan.Steps.Last().EstimatedMinutes);
+        Assert.Equal(0, plan.CandidateAudit.Last().RemainingMinutesAfter);
+        Assert.Contains("aggregate_time_budget_exceeded",
+            compiler.CompileJointRequest(request, world, 900, total - 1, 100).CandidateAudit.Last().Reasons);
+        var queue = new ActionQueueCompiler().Compile(plan, world);
+        // Geometry fixture, not a native outcome.
+        foreach (var item in queue.Items) item.Status = item.OptionId == "executor.harvest_tree_product" ? "pending" : "blocked";
+        Assert.Equal(tail, new TimeBudgetValidator().Validate(new() { InGameTime = 900 }, queue).RequiredMinutes);
+    }
+
+    [Theory]
+    [InlineData(true, 512)]
+    [InlineData(false, 1)]
+    public void EmbeddedWalkCannotRestoreAnUnknownOriginOrExceedItsOwnCap(bool unknown, int cap)
+    {
+        var first = Collect(1, true, 5, 1, 4);
+        if (unknown) first.Parameters = [];
+        var plan = new DailyPlanCompiler().CompileJointRequest(Pair(first, Shake(0, cap)),
+            World(startX: 0), 900, 100, 100);
+        Assert.Single(plan.Steps);
+        Assert.Contains("route_origin_recheck_required", plan.CandidateAudit.Last().Reasons);
+    }
+
+    [Theory]
+    [InlineData(14)]
+    [InlineData(12)]
+    public void AdjacentSwingReplacesOldWalkNotTerminalCharge(int stand)
+    {
+        var (world, request) = ShippingPair(12);
+        var first = request.RankedEventCandidates[0];
+        var second = ShippingPair(stand).Request.RankedEventCandidates[0];
+        second.TileY = 0;
+        second.Rank = 2;
+        second.CandidateId = "another";
+        first.EstimatedTicks = 12 * 60 + 180;
+        second.EstimatedTicks = stand * 60 + 180;
+        var plan = new DailyPlanCompiler().CompileJointRequest(Pair(first, second), world, 900, 200, 100);
+        Assert.Equal(stand == 12 ? 3 : 4, plan.Steps.Length);
+        if (stand != 12) Assert.Equal(GameClockBudgetPolicy.TicksToGameMinutes(120), plan.Steps[2].EstimatedMinutes);
+        Assert.Equal(GameClockBudgetPolicy.TicksToGameMinutes(second.EstimatedTicks) -
+            GameClockBudgetPolicy.TicksToGameMinutes(stand * 60), plan.Steps.Last().EstimatedMinutes);
+    }
+
     private static PolicyEventCandidatePrediction Collect(int rank, bool harvest, int targetX, int targetY,
         int standX, int cap = 512)
     {
