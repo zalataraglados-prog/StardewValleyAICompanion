@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-22T01:34:20+08:00 投资收益复验（待合入）。** [第 4.31 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#investment-20261222) 已核对单机新增价值与原版升级前置。短期报价不保证实收或整日最优。
+
 > **2026-12-22T00:14:01+08:00 生产需求复验（待合入）。** [第 4.30 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#production-demand-20261222) 32 份原件、15 份原有对照和 57 份受控输入已离线复验。实际拾取和长期收益仍待核对。
 
 > **2026-12-21T23:43:59+08:00 本地工作取舍（待合入）。** [第 4.29 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-work-value-20261221) 第 4.28 节的 103 分钟仅为旧报价。32 份原件、15 个旧对照和派生输入已离线复核，实际收益仍待连续录像核验。

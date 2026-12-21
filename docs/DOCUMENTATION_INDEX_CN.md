@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-22T01:34:20+08:00 投资收益复验（待合入）。** [第 4.31 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#investment-20261222) 接续第 4.30 节，区分完整批次、单机新增收益和原生卖出价，更新斧头报价证据。
 - **2026-12-22T00:14:01+08:00 生产需求复验（待合入）。** [第 4.30 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#production-demand-20261222) 更新第 4.29 节缺口表的适用范围，保留原路线报价。
 - **2026-12-21T23:43:59+08:00 本地工作取舍（待合入）。** [第 4.29 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-work-value-20261221) 核对第 4.28 节中的松果行程，按第 9 节区分原报价与额外成本。
 - **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 更新第 4.27 节在单人全局基线自主联合日程下的收工依据，保留历史回放范围。
