@@ -29,7 +29,8 @@ internal static class TeacherBundleDemand
 
         // Completion areas, not note visibility, define the route. The post-restoration
         // bundle is outside this vector. Duplicate bundle identities are not additive.
-        foreach (var group in rows.EnumerateArray().GroupBy(r => NullableReadInt(r, "bundle_id")))
+        foreach (var group in rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object)
+                     .GroupBy(r => NullableReadInt(r, "bundle_id")))
         {
             if (group.Key is not >= 0 || group.ToArray() is not [var row] ||
                 ReadString(row, "projection_status") != "exact" ||
@@ -41,7 +42,8 @@ internal static class TeacherBundleDemand
                 continue;
 
             var entries = slots.EnumerateArray().ToArray();
-            if (entries.Where((slot, index) => NullableReadInt(slot, "ingredient_index") != index ||
+            if (entries.Where((slot, index) => slot.ValueKind != JsonValueKind.Object ||
+                    NullableReadInt(slot, "ingredient_index") != index ||
                     !slot.TryGetProperty("completed", out var done) ||
                     done.ValueKind is not (JsonValueKind.True or JsonValueKind.False)).Any() ||
                 NullableReadInt(row, "completed_ingredient_count") != entries.Count(s => ReadBool(s, "completed")))
@@ -50,6 +52,7 @@ internal static class TeacherBundleDemand
             {
                 var id = ReadString(slot, "item_id_or_category");
                 if (ReadBool(slot, "completed") || string.IsNullOrWhiteSpace(id) || id[0] == '-' ||
+                    id.StartsWith("(O)-", StringComparison.Ordinal) ||
                     NullableReadInt(slot, "required_stack") is not int count || count <= 0 ||
                     NullableReadInt(slot, "minimum_quality") is not int quality || quality < 0) continue;
                 yield return new Need(id[0] == '(' ? id : "(O)" + id, count, quality);
@@ -60,13 +63,13 @@ internal static class TeacherBundleDemand
     // Debit the private supply projection, not the ledger. Downstream construction
     // and production then compete only for what is still free.
     internal static Dictionary<(string Item, int Slot), Limit> Reserve(SnapshotEnvelope snapshot,
-        Need[] needs, MaterialInventoryGraph graph, MaterialSupplySlot[] supply, string player, HashSet<string> accessible)
+        Need[] needs, MaterialInventoryGraph graph, MaterialSupplySlot[] supply, string player, HashSet<string> accessible,
+        TeacherMaterialGaps? gaps)
     {
         var limits = new Dictionary<(string Item, int Slot), Limit>();
-        if (needs.Length == 0 ||
-            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
-            return limits;
-        var bag = inventory.EnumerateArray().ToLookup(i => NullableReadInt(i, "slot_index"));
+        var bag = ReadStateFieldValue(snapshot, "player", "inventory") is { ValueKind: JsonValueKind.Array } inventory
+            ? inventory.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Object)
+                .ToLookup(i => NullableReadInt(i, "slot_index")) : null;
         var qualities = graph.InventoryNodes.Where(n => n.SupplyState == "available" && n.ActorUseAuthorized)
             .SelectMany(n => n.Slots.Select(s => (Key: (n.NodeId, s.SlotIndex), s.Quality)))
             .ToDictionary(p => p.Key, p => p.Quality);
@@ -76,15 +79,14 @@ internal static class TeacherBundleDemand
         {
             var stock = stockByItem[group.Key].ToArray();
             var held = stock.Where(s => s.NodeId == player).ToArray();
-            if (held.Length == 0) continue;
             foreach (var slot in held)
             {
-                if (bag[slot.SlotIndex].ToArray() is not [var item] ||
+                if (bag is null || bag[slot.SlotIndex].ToArray() is not [var item] ||
                     ReadString(item, "qualified_item_id") != group.Key || NullableReadInt(item, "stack") != slot.Stack ||
                     NullableReadInt(item, "quality") != qualities[(player, slot.SlotIndex)])
                     slot.AvailableQuantity = 0;
             }
-            Allocate(group, stock, qualities, player);
+            Allocate(group, stock, qualities, player, gaps);
             foreach (var slot in held)
                 limits[(group.Key, slot.SlotIndex)] = new Limit(slot.AvailableQuantity, slot.Stack,
                     qualities[(player, slot.SlotIndex)]);
@@ -93,7 +95,7 @@ internal static class TeacherBundleDemand
     }
 
     private static void Allocate(IEnumerable<Need> needs, MaterialSupplySlot[] stock,
-        IReadOnlyDictionary<(string Node, int Slot), int> qualities, string player)
+        IReadOnlyDictionary<(string Node, int Slot), int> qualities, string player, TeacherMaterialGaps? gaps)
     {
         foreach (var need in needs.OrderByDescending(n => n.MinimumQuality))
         {
@@ -109,6 +111,7 @@ internal static class TeacherBundleDemand
                 missing -= take;
                 if (missing == 0) break;
             }
+            gaps?.Add(need.Item, need.MinimumQuality, missing);
         }
     }
 }

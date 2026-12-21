@@ -15,18 +15,26 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    private readonly record struct Product(string Item, int Quality);
     private sealed record LocalQuote(PolicyEventCandidatePrediction Row, (int X, int Y) Stand,
-        int Minutes, int Work, int Home, int Reserve, Dictionary<string, int> Drops, bool Needed);
+        int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed);
 
     private sealed class LocalComparison
     {
         internal readonly HashSet<PolicyEventCandidatePrediction> Deferred = new();
         internal readonly Dictionary<PolicyEventCandidatePrediction, string> Reasons = new();
         internal readonly Dictionary<PolicyEventCandidatePrediction, PolicyEventCandidatePrediction> Preferred = new();
+        internal readonly HashSet<PolicyEventCandidatePrediction> Useful = new();
 
-        // Substitute only within the original slots of comparable optional jobs.
-        internal PolicyEventCandidatePrediction[] Order(PolicyEventCandidatePrediction[] rows) =>
-            rows.Select(row => Preferred.GetValueOrDefault(row, row)).ToArray();
+        // First compare equivalent sources. Within the feasible discretionary
+        // slots only, prefer a demonstrated use to an incidental detour.
+        internal PolicyEventCandidatePrediction[] Order(PolicyEventCandidatePrediction[] rows)
+        {
+            var choices = rows.Where(Reasons.ContainsKey).Select(row => Preferred.GetValueOrDefault(row, row))
+                .OrderByDescending(Useful.Contains).ToArray();
+            var index = 0;
+            return rows.Select(row => Reasons.ContainsKey(row) ? choices[index++] : row).ToArray();
+        }
     }
 
     private static LocalComparison? CompareLocalWork(PolicyEventCandidatePrediction[] rows, SnapshotEnvelope snapshot,
@@ -36,8 +44,7 @@ public sealed partial class DailyPlanCompiler
         if (ordered.Length == 0) return null;
         var result = new LocalComparison();
         var map = ReadStateFieldString(snapshot, "player", "location_id");
-        var gaps = new Dictionary<string, long>(StringComparer.Ordinal);
-        TeacherProductionTradeBudget.Create(snapshot, ledger, StorageExpansionDemandProjection.Evaluate(snapshot), read, gaps);
+        var gaps = TeacherProductionTradeBudget.AcquisitionGaps(snapshot, ledger, read);
         var quotes = new List<LocalQuote>();
         var direct = PlanTileProjection.RouteOrigin(snapshot, [], map) is { } start
             ? close.HomeMinutes(map, start, compareWork: true) : null;
@@ -62,7 +69,8 @@ public sealed partial class DailyPlanCompiler
             }
             var drops = MinimumDrops(row);
             var work = Math.Max(1, total - ConnectorRouteExecutionBudgetPolicy.WalkMinutes(tiles));
-            quotes.Add(new(row, (x, y), total, work, home, reserve.Value, drops, drops.Keys.Any(gaps.ContainsKey)));
+            quotes.Add(new(row, (x, y), total, work, home, reserve.Value, drops,
+                drops.Keys.Any(p => gaps.Needs(p.Item, p.Quality))));
         }
         if (direct is not int baseline) return result;
 
@@ -71,8 +79,8 @@ public sealed partial class DailyPlanCompiler
         // A pair is a lookahead, never two authorizations against one snapshot.
         var routes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
         foreach (var group in quotes.GroupBy(q => (q.Row.OptionId, q.Row.Kind, q.Row.ExpectedReward,
-                     Products: q.Drops.Count == 0 ? q.Row.CandidateId : string.Join("|", q.Drops.Keys.OrderBy(k => k, StringComparer.Ordinal)),
-                     Quality: ParseValue(q.Row.ExpectedEffect, "projected_harvest_quality="))))
+                     Products: q.Drops.Count == 0 ? q.Row.CandidateId : string.Join("|", q.Drops.Keys
+                         .OrderBy(k => k.Item, StringComparer.Ordinal).ThenBy(k => k.Quality)))))
         {
             var options = new List<(LocalQuote First, int Cost, int Count)>();
             foreach (var first in group)
@@ -99,6 +107,7 @@ public sealed partial class DailyPlanCompiler
                 else
                 {
                     options.Add((first, cost, count));
+                    if (first.Needed) result.Useful.Add(first.Row);
                     result.Reasons[first.Row] = count == 2 ? "optional_local_pair_replan_after_first" :
                         first.Needed ? "optional_local_production_gap" : "optional_local_short_detour";
                 }
@@ -124,14 +133,21 @@ public sealed partial class DailyPlanCompiler
             p.Name.StartsWith("teacher_route.", StringComparison.Ordinal) ||
             p.Name.StartsWith("grandpa_", StringComparison.Ordinal) || p.Name.StartsWith("reservation.", StringComparison.Ordinal));
 
-    private static Dictionary<string, int> MinimumDrops(PolicyEventCandidatePrediction row)
+    private static Dictionary<Product, int> MinimumDrops(PolicyEventCandidatePrediction row)
     {
-        var drops = new Dictionary<string, int>(StringComparer.Ordinal);
+        var drops = new Dictionary<Product, int>();
         var json = CandidateParameter(row, "tree_chop_guaranteed_minimum_outputs_json");
         if (json.Length == 0) json = CandidateParameter(row, "expected_output_items_json");
+        if (json.Length == 0 && row.Kind == "clear_obstacle_tile" &&
+            CandidateParameter(row, "clear_output_projection_status") == "exact")
+            json = CandidateParameter(row, "clear_output_items_json");
         if (json.Length == 0)
         {
-            if (row.QualifiedItemId.Length > 0 && row.Quantity > 0) drops[row.QualifiedItemId] = row.Quantity;
+            if (row.Kind == "clear_obstacle_tile" || row.QualifiedItemId.Length == 0 || row.Quantity <= 0) return drops;
+            var quality = row.Kind == "collect_spawned_object"
+                ? int.TryParse(ParseValue(row.ExpectedEffect, "projected_harvest_quality="), out var q) ? q : 0
+                : CandidateInt(row, "expected_output_quality") ?? 0;
+            if (quality >= 0) drops[new(row.QualifiedItemId, quality)] = row.Quantity;
             return drops;
         }
         try
@@ -143,8 +159,11 @@ public sealed partial class DailyPlanCompiler
                 if (item.ValueKind != JsonValueKind.Object) return new();
                 var id = ReadString(item, "qualified_item_id");
                 if (id.Length == 0) id = ReadString(item, "qualifiedItemId");
-                var amount = ReadIntOptional(item, "quantity_min") ?? ReadIntOptional(item, "quantityMin") ?? ReadInt(item, "quantity");
-                if (id.Length == 0 || amount <= 0 || ReadInt(item, "quality") != 0 || !drops.TryAdd(id, amount)) return new();
+                if (id.Length == 0) id = ReadString(item, "QualifiedItemId");
+                var amount = ReadIntOptional(item, "quantity_min") ?? ReadIntOptional(item, "quantityMin") ??
+                    ReadIntOptional(item, "quantity") ?? ReadInt(item, "Quantity");
+                var quality = ReadIntOptional(item, "quality") ?? ReadInt(item, "Quality");
+                if (id.Length == 0 || amount <= 0 || quality < 0 || !drops.TryAdd(new(id, quality), amount)) return new();
             }
         }
         catch (JsonException) { return new(); }

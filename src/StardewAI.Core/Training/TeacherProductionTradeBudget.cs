@@ -14,9 +14,29 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
 
+// Keep minimum grades separate until matching an acquisition. A total alone
+// cannot show whether an ordinary drop would help a remaining gold-only slot.
+internal sealed class TeacherMaterialGaps
+{
+    private readonly Dictionary<(string Item, int Minimum), long> missing = new();
+
+    internal void Add(string item, int minimum, long quantity)
+    {
+        if (quantity > 0) missing[(item, minimum)] = missing.GetValueOrDefault((item, minimum)) + quantity;
+    }
+
+    internal bool Needs(string item, int quality) => missing.Keys.Any(k => k.Item == item && k.Minimum <= quality);
+
+    internal void WriteTotals(IDictionary<string, long> totals)
+    {
+        foreach (var group in missing.GroupBy(m => m.Key.Item, StringComparer.Ordinal))
+            totals[group.Key] = group.Sum(m => m.Value);
+    }
+}
+
 internal sealed class TeacherProductionTradeBudget
 {
-    private const string CollectionOnly = "teacher_first_shipment_only";
+    internal const string CollectionOnly = "teacher_first_shipment_only";
     private const string Reserved = "teacher_production_material_required";
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
     private Dictionary<(string Item, int Slot), TeacherBundleDemand.Limit> bundleFree = new();
@@ -51,6 +71,23 @@ internal sealed class TeacherProductionTradeBudget
     internal static TeacherProductionTradeBudget? Create(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         StorageExpansionDemandResult? storage, StrategyCommitmentRead? read = null,
         IDictionary<string, long>? shortfalls = null)
+    {
+        var gaps = shortfalls is null ? null : new TeacherMaterialGaps();
+        var budget = Allocate(snapshot, ledger, storage, read, gaps);
+        gaps?.WriteTotals(shortfalls!);
+        return budget;
+    }
+
+    internal static TeacherMaterialGaps AcquisitionGaps(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        StrategyCommitmentRead? read)
+    {
+        var gaps = new TeacherMaterialGaps();
+        Allocate(snapshot, ledger, StorageExpansionDemandProjection.Evaluate(snapshot), read, gaps);
+        return gaps;
+    }
+
+    private static TeacherProductionTradeBudget? Allocate(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read, TeacherMaterialGaps? gaps)
     {
         var budget = new TeacherProductionTradeBudget(snapshot);
         var fallback = budget.development.Count > 0 ? budget : null;
@@ -97,7 +134,7 @@ internal sealed class TeacherProductionTradeBudget
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
         if (bundles.Length > 0)
         {
-            budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId, accessible);
+            budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId, accessible, gaps);
             budget.bundleStamp = TeacherBundleTrade.Stamp(snapshot.StateHash, ledger);
         }
         foreach (var group in needs.GroupBy(n => n.Item, StringComparer.Ordinal))
@@ -107,8 +144,7 @@ internal sealed class TeacherProductionTradeBudget
             var required = group.Sum(n => n.Quantity);
             var stored = stock.Where(s => accessible.Contains(s.NodeId)).Sum(s => (long)s.AvailableQuantity);
             var free = held.Sum(s => (long)s.AvailableQuantity);
-            if (shortfalls is not null && required > stored + free)
-                shortfalls[group.Key] = required - stored - free;
+            gaps?.Add(group.Key, 0, required - stored - free);
             if (held.Length == 0) continue;
             // A quantified use supersedes the precautionary hold. Allocate the
             // exact deficit after accessible stores and existing reservations.
@@ -131,7 +167,11 @@ internal sealed class TeacherProductionTradeBudget
         return budget.surplus.Count > 0 || budget.development.Count > 0 || budget.bundleFree.Count > 0 ? budget : null;
     }
 
-    internal bool BundleSurplus(string item, int slot, int amount, bool shipping) =>
+    internal bool TradeSurplus(string item, int slot, int amount, bool shipping, bool collectionOnly) =>
+        BundleSurplus(item, slot, amount, shipping) &&
+        (collectionOnly && shipping || !surplus.TryGetValue((item, slot), out var free) || amount <= free);
+
+    private bool BundleSurplus(string item, int slot, int amount, bool shipping) =>
         bundleFree.TryGetValue((item, slot), out var limit) &&
         amount == (shipping ? 1 : limit.Stack) && amount <= limit.Free;
 
@@ -215,11 +255,17 @@ internal sealed class TeacherProductionTradeBudget
         {
             if (!row.Available && row.AllowedToday != true) continue;
             var required = BundleHeld(row.QualifiedItemId, row.SlotIndex, row.Quantity, out var proof);
-            if (proof is not null) row.Parameters = row.Parameters.Append(proof).ToArray();
-            if (!required && !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
+            if (!required && !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId))
+            {
+                if (proof is not null) row.Parameters = row.Parameters.Append(proof).ToArray();
+                continue;
+            }
             if (!required && shipping && row.Available && row.FullShipmentContributes == true &&
                 noSurplus.Contains(row.QualifiedItemId) && row.Quantity == 1 && exceptions.Add(row.QualifiedItemId))
             {
+                if (proof is not null && row.SlotIndex is int slot)
+                    row.Parameters = row.Parameters.Append(TeacherBundleTrade.Proof(bundleStamp, row.QualifiedItemId,
+                        slot, 1, true, collectionOnly: true)).ToArray();
                 row.Parameters = row.Parameters.Append(new SmallModelActionParameter
                     { Name = CollectionOnly, Value = "true" }).ToArray();
                 continue;

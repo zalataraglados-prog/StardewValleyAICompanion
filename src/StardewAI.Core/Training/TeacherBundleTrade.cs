@@ -17,8 +17,10 @@ public static class TeacherBundleTrade
     internal static string Stamp(string hash, StrategyCommitmentLedger ledger) =>
         FormattableString.Invariant($"{hash}:{ledger.LedgerId}:{ledger.Revision}");
 
-    internal static SmallModelActionParameter Proof(string stamp, string item, int slot, int quantity, bool shipping) =>
-        new() { Name = Marker, Value = FormattableString.Invariant($"{stamp}:{shipping}:{slot}:{quantity}:{item}") };
+    internal static SmallModelActionParameter Proof(string stamp, string item, int slot, int quantity, bool shipping,
+        bool collectionOnly = false) =>
+        new() { Name = Marker, Value = (collectionOnly ? "first:" : "") +
+            FormattableString.Invariant($"{stamp}:{shipping}:{slot}:{quantity}:{item}") };
 
     internal static SmallModelActionParameter GiftProof(string stamp, string item, int slot, int stack, int quality) =>
         new() { Name = Marker, Value = FormattableString.Invariant($"{stamp}:gift:{slot}:{stack}:{quality}:{item}") };
@@ -30,7 +32,9 @@ public static class TeacherBundleTrade
         (row.OptionId is "social.gift_npc" or "quest.advance"
             ? row.Quantity == 1 && MatchesGift(row.Parameters, hash, ledger, row.QualifiedItemId, slot, null, null)
             : proof.Value == Proof(Stamp(hash, ledger), row.QualifiedItemId, slot, row.Quantity,
-                row.OptionId == "economy.ship_items").Value);
+                row.OptionId == "economy.ship_items", row.OptionId == "economy.ship_items" && row.Quantity == 1 &&
+                    row.FullShipmentContributes == true && row.Parameters.Any(p =>
+                        p.Name == TeacherProductionTradeBudget.CollectionOnly && p.Value == "true")).Value);
 
     private static bool MatchesGift(SmallModelActionParameter[] parameters, string hash,
         StrategyCommitmentLedger ledger, string item, int slot, SnapshotEnvelope? current, StrategyCommitmentRead? read)
@@ -57,16 +61,18 @@ public static class TeacherBundleTrade
         if (option is not ("executor.ship_inventory_item_to_bin" or "executor.sell_shop_item") ||
             !int.TryParse(Unique("slot_index"), out var slot) || slot < 0 ||
             !int.TryParse(Unique("quantity"), out var amount) || amount <= 0 ||
-            Unique("qualified_item_id") is not { Length: > 0 } item ||
-            Unique(Marker) != Proof(Stamp(hash, ledger), item, slot, amount,
-                option == "executor.ship_inventory_item_to_bin").Value)
+            Unique("qualified_item_id") is not { Length: > 0 } item || Unique(Marker) is not { } proof)
             return false;
+        var shipping = option == "executor.ship_inventory_item_to_bin";
+        var stamp = Stamp(hash, ledger);
+        var collectionOnly = shipping && amount == 1 && proof == Proof(stamp, item, slot, amount, true, true).Value;
+        if (!collectionOnly && proof != Proof(stamp, item, slot, amount, shipping).Value) return false;
         if (current is null) return true;
 
         // Walking to the bin can change the state hash. Check the current free
         // quantity rather than either trusting the old stock or vetoing movement.
         var budget = TeacherProductionTradeBudget.Create(current, ledger,
             StorageExpansionDemandProjection.Evaluate(current), read);
-        return budget?.BundleSurplus(item, slot, amount, option == "executor.ship_inventory_item_to_bin") == true;
+        return budget?.TradeSurplus(item, slot, amount, shipping, collectionOnly) == true;
     }
 }

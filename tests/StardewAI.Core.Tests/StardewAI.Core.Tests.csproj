@@ -217,6 +217,7 @@
     <Compile Include="TeacherProductionTradeTests.Development.cs" />
     <Compile Include="TeacherProductionTradeTests.Recurring.cs" />
     <Compile Include="TeacherProductionTradeTests.Bundles.cs" />
+    <Compile Include="TeacherProductionTradeTests.SharedDemand.cs" />
     <Compile Include="TeacherLocalPlantingTests.cs" />
     <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />

@@ -22,6 +22,15 @@ public sealed partial class TeacherProductionTradeTests
     public void OptionalDetourUsesTheSameSpendableStockAsSales(int held, bool locked, int reserved, bool needed)
     {
         var (snapshot, ledger) = Stock(held, locked, reserved: reserved, development: true);
+        var plan = LocalPlan(snapshot, ledger, Pickup(Wood, 21));
+        Assert.Contains(needed ? "optional_local_production_gap" : "optional_local_detour_deferred",
+            Assert.Single(plan.CandidateAudit).Reasons);
+        Assert.Equal(needed, plan.Steps.Length > 0);
+    }
+
+    private static StardewAI.Contracts.Execution.SmallModelPlanEnvelope LocalPlan(
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger, params PolicyEventCandidatePrediction[] rows)
+    {
         static object Field(object value) => new { status = "available", value };
         var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
         player["location_id"] = JsonSerializer.SerializeToNode(Field("FarmHouse"));
@@ -39,23 +48,11 @@ public sealed partial class TeacherProductionTradeTests
         });
         snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
         var read = new StardewAI.Core.Strategy.StrategyCommitmentRead(snapshot, _ => ledger);
-        var pickup = new PolicyEventCandidatePrediction
-        {
-            CandidateId = "stock", Kind = "collect_spawned_object", OptionId = "foraging.collect_spawned_objects",
-            LocationId = "FarmHouse", TileX = 22, TileY = 2, Available = true, TimelineStatus = "ready_now",
-            QualifiedItemId = Wood, Quantity = 1, EstimatedTicks = 19 * 60 + 30,
-            ExpectedEffect = $"spawned_object_stand_tile=21,2;qualified_item_id={Wood};max_movement_tiles=512",
-            Parameters = [new() { Name = "stand_tile_x", Value = "21" }, new() { Name = "stand_tile_y", Value = "2" },
-                new() { Name = "route_distance_tiles", Value = "19" }, new() { Name = "max_movement_tiles", Value = "512" }]
-        };
-        var plan = new DailyPlanCompiler().CompileJointRequest(new()
+        return new DailyPlanCompiler().CompileJointRequest(new()
         {
             UseJointCalendar = true, StateHash = snapshot.StateHash, GoalId = "grandpa.maximum_21",
-            PlanDayClose = true, CompareOptionalLocalWork = true, RankedEventCandidates = [pickup]
+            PlanDayClose = true, CompareOptionalLocalWork = true, RankedEventCandidates = rows
         }, snapshot, 1800, 300, 80, ledger, read);
-        Assert.Contains(needed ? "optional_local_production_gap" : "optional_local_detour_deferred",
-            Assert.Single(plan.CandidateAudit).Reasons);
-        Assert.Equal(needed, plan.Steps.Length > 0);
     }
 
     [Theory]
