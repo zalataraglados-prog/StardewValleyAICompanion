@@ -333,7 +333,6 @@ namespace StardewAI.Core.OptionRegistry
                 return MachineOutputPrediction.Unavailable("machine_data_summary_unavailable");
             }
 
-            var normalizedQualified = NormalizeObjectQualifiedId(qualifiedItemId, itemId);
             foreach (var rule in rules.EnumerateArray())
             {
                 if (rule.ValueKind != JsonValueKind.Object)
@@ -342,7 +341,7 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var requiredItemId = ReadString(rule, "required_item_id");
-                if (!MachineRuleRequiredItemMatches(requiredItemId, normalizedQualified, itemId))
+                if (!MachineItemIdentity.Matches(requiredItemId, qualifiedItemId, itemId))
                 {
                     continue;
                 }
@@ -543,7 +542,6 @@ namespace StardewAI.Core.OptionRegistry
                 return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
             }
 
-            var normalizedQualified = NormalizeObjectQualifiedId(qualifiedItemId, itemId);
             if (!string.IsNullOrWhiteSpace(matchedRuleId))
             {
                 foreach (var rule in rules.EnumerateArray())
@@ -564,25 +562,13 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var requiredItemId = ReadString(rule, "required_item_id");
-                if (MachineRuleRequiredItemMatches(requiredItemId, normalizedQualified, itemId))
+                if (MachineItemIdentity.Matches(requiredItemId, qualifiedItemId, itemId))
                 {
                     return ReadAdditionalConsumedSummary(rule, inventoryStacks);
                 }
             }
 
             return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
-        }
-
-        private static bool MachineRuleRequiredItemMatches(string requiredItemId, string normalizedQualifiedItemId, string itemId)
-        {
-            if (string.IsNullOrWhiteSpace(requiredItemId))
-            {
-                return false;
-            }
-
-            return string.Equals(requiredItemId, normalizedQualifiedItemId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(requiredItemId, itemId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(NormalizeObjectQualifiedId(requiredItemId, requiredItemId), normalizedQualifiedItemId, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string SanitizeStatus(string value)

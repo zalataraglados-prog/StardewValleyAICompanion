@@ -78,12 +78,7 @@ internal static class MachineDemandProjectionEvaluator
         var cropWave = MachineCropWaveProjectionEvaluator.Evaluate(
             snapshot,
             recipe,
-            inputs.SelectMany(input => new[]
-            {
-                input.QualifiedItemId,
-                input.ItemId,
-                Unqualify(input.QualifiedItemId)
-            }).ToArray(),
+            inputs.Select(input => MachineItemIdentity.Object(input.QualifiedItemId, input.ItemId)).ToArray(),
             commitmentLedger);
         var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
         var windowMinutes = cropWave.Days >= 0
@@ -463,20 +458,17 @@ internal static class MachineDemandProjectionEvaluator
                 {
                     continue;
                 }
-                var required = ReadString(fields, "item_id");
-                var sourceSuffix =
-                    ReadString(quest, "runtime_type", "unknown") +
-                    ":" + ReadString(quest, "id", "unknown");
-                if (outputs.Any(output =>
+                var type = ReadString(quest, "runtime_type", "unknown");
+                var required = MachineItemIdentity.Quest(type, ReadString(fields, "item_id"));
+                if (required.Length == 0) continue;
+                var sourceSuffix = type + ":" + ReadString(quest, "id", "unknown");
+                if (type != "CraftingQuest" && outputs.Any(output =>
                     ExactTaskOutput(output) &&
-                    SameItem(
-                        required,
-                        output.QualifiedItemId,
-                        output.ItemId)))
+                    MachineItemIdentity.Matches(required, output.QualifiedItemId, output.ItemId)))
                 {
                     sources.Add("ordinary_quest:" + sourceSuffix);
                 }
-                else if (SameItem(required, qualifiedId, itemId))
+                else if (string.Equals(required, MachineItemIdentity.Machine(qualifiedId, itemId), StringComparison.Ordinal))
                 {
                     sources.Add(
                         "ordinary_quest_machine_item:" + sourceSuffix);
@@ -525,10 +517,10 @@ internal static class MachineDemandProjectionEvaluator
             {
                 var requiredId = ReadString(ingredient, "item_id");
                 var preservesId = ReadString(ingredient, "preserves_item_id");
-                if (outputs.Any(output => SameItem(requiredId, output.QualifiedItemId, output.ItemId) &&
+                if (outputs.Any(output => MachineItemIdentity.Matches(requiredId, output.QualifiedItemId, output.ItemId) &&
                     (string.IsNullOrWhiteSpace(preservesId) ||
                      string.Equals(output.PreservedItemId, "DROP_IN", StringComparison.OrdinalIgnoreCase) ||
-                     SameItem(preservesId, output.PreservedItemId, output.PreservedItemId))))
+                     MachineItemIdentity.Matches(preservesId, output.PreservedItemId, ""))))
                 {
                     sources.Add("raccoon_bundle:ingredient:" + ReadInt(ingredient, "ingredient_index"));
                 }
@@ -586,26 +578,6 @@ internal static class MachineDemandProjectionEvaluator
             StringComparison.Ordinal) &&
         (!string.IsNullOrWhiteSpace(output.QualifiedItemId) ||
          !string.IsNullOrWhiteSpace(output.ItemId));
-
-    private static bool SameItem(string requiredId, string qualifiedId, string itemId)
-    {
-        if (string.IsNullOrWhiteSpace(requiredId))
-        {
-            return false;
-        }
-        return string.Equals(requiredId, qualifiedId, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(requiredId, itemId, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Unqualify(requiredId), Unqualify(itemId), StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Unqualify(requiredId), Unqualify(qualifiedId), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string Unqualify(string itemId)
-    {
-        var close = itemId.IndexOf(')');
-        return itemId.StartsWith("(", StringComparison.Ordinal) && close >= 0 && close + 1 < itemId.Length
-            ? itemId.Substring(close + 1)
-            : itemId;
-    }
 
     private static string[] ReadStringArray(JsonElement row, string property) =>
         row.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Array

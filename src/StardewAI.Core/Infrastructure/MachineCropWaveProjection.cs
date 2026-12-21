@@ -26,7 +26,7 @@ internal static class MachineCropWaveProjectionEvaluator
     {
         var acceptedIds = acceptedInputIds
             .Where(id => !string.IsNullOrWhiteSpace(id))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToHashSet(StringComparer.Ordinal);
         var staticRules = ReadStaticMachineRules(recipe);
         var cropTags = ReadCropCatalogTags(snapshot);
         var crops = ReadStateFieldValue(snapshot, "farm", "crops");
@@ -40,9 +40,10 @@ internal static class MachineCropWaveProjectionEvaluator
                     var itemId = ReadString(row, "harvest_item_id");
                     var qualifiedId = ReadString(row, "harvest_item_qualified_id");
                     var units = Math.Max(1, ReadInt(row, "harvest_min_stack", 1));
-                    cropTags.TryGetValue(ItemIdentity(itemId, qualifiedId), out var tags);
+                    var identity = MachineItemIdentity.Object(qualifiedId, itemId);
+                    cropTags.TryGetValue(identity, out var tags);
                     var processMinutes = StaticProcessMinutes(staticRules, itemId, qualifiedId, tags ?? Array.Empty<string>(), units);
-                    var accepted = acceptedIds.Contains(itemId) || acceptedIds.Contains(qualifiedId) || processMinutes > 0;
+                    var accepted = acceptedIds.Contains(identity) || processMinutes > 0;
                     return new CropWaveRow(
                         accepted,
                         ReadInt(row, "days_until_next_harvest_if_watered", -1),
@@ -119,9 +120,8 @@ internal static class MachineCropWaveProjectionEvaluator
                     row.HarvestItemQualifiedId,
                     row.HarvestContextTags ?? Array.Empty<string>(),
                     row.MinimumUnitsPerWave),
-                AcceptedByCurrentProbe = acceptedIds.Contains(row.HarvestItemId) ||
-                    acceptedIds.Contains(row.HarvestItemQualifiedId) ||
-                    acceptedIds.Contains(Unqualify(row.HarvestItemQualifiedId))
+                AcceptedByCurrentProbe = acceptedIds.Contains(
+                    MachineItemIdentity.Object(row.HarvestItemQualifiedId, row.HarvestItemId))
             })
             .Where(row => row.NextDay.HasValue && (row.AcceptedByCurrentProbe || row.ProcessMinutes > 0))
             .ToArray();
@@ -214,7 +214,7 @@ internal static class MachineCropWaveProjectionEvaluator
                 HasItemPlacedTrigger(trigger.Trigger) &&
                 string.IsNullOrWhiteSpace(trigger.Condition) &&
                 (string.IsNullOrWhiteSpace(trigger.RequiredItemId) ||
-                 SameItem(trigger.RequiredItemId, qualifiedItemId, itemId)) &&
+                 MachineItemIdentity.Matches(trigger.RequiredItemId, qualifiedItemId, itemId)) &&
                 RequiredTagsMatch(trigger.RequiredTags, contextTags) &&
                 trigger.RequiredCount <= stack))
             .Select(rule => rule.ProcessMinutes)
@@ -259,7 +259,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static Dictionary<string, string[]> ReadCropCatalogTags(SnapshotEnvelope snapshot)
     {
-        var result = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var catalog = ReadStateFieldValue(snapshot, "farm", "crop_catalog");
         if (!catalog.HasValue || catalog.Value.ValueKind != JsonValueKind.Array)
         {
@@ -267,7 +267,7 @@ internal static class MachineCropWaveProjectionEvaluator
         }
         foreach (var row in catalog.Value.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object))
         {
-            result[ItemIdentity(ReadString(row, "harvest_item_id"), ReadString(row, "harvest_item_qualified_id"))] =
+            result[MachineItemIdentity.Object(ReadString(row, "harvest_item_qualified_id"), ReadString(row, "harvest_item_id"))] =
                 ReadStringArray(row, "harvest_context_tags");
         }
         return result;
@@ -288,23 +288,6 @@ internal static class MachineCropWaveProjectionEvaluator
         var next = row.FirstHarvestTotalDay + wave * row.RegrowDays.Value;
         return next <= row.LastInSeasonHarvestTotalDay ? next : null;
     }
-
-    private static bool SameItem(string requiredId, string qualifiedId, string itemId) =>
-        string.Equals(requiredId, qualifiedId, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(requiredId, itemId, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(Unqualify(requiredId), Unqualify(itemId), StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(Unqualify(requiredId), Unqualify(qualifiedId), StringComparison.OrdinalIgnoreCase);
-
-    private static string Unqualify(string itemId)
-    {
-        var close = itemId.IndexOf(')');
-        return itemId.StartsWith("(", StringComparison.Ordinal) && close >= 0 && close + 1 < itemId.Length
-            ? itemId.Substring(close + 1)
-            : itemId;
-    }
-
-    private static string ItemIdentity(string itemId, string qualifiedItemId) =>
-        !string.IsNullOrWhiteSpace(qualifiedItemId) ? qualifiedItemId : itemId;
 
     private static int MinimumPositive(IEnumerable<int> values)
     {
