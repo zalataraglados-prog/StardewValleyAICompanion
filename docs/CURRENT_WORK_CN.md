@@ -1,5 +1,9 @@
 # StardewAI 当前工作
 
+## 2026-12-21T17:41:04+08:00 研发 AI 访问限制（#614）
+
+负责人已发布 README 禁令（`e4d58908`）；现行裁决见[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)。下一步：接续相关研发工作前先核实模型及配额来源，停止不合规或无法确认的工作流，按 [#614](https://github.com/zalataraglados-prog/StardewValleyAICompanion/issues/614) 完成隔离、历史风险审计和负责人确认。当前仅完成声明与文档同步，不宣称技术隔离或历史审计通过；原业务恢复点、实验结果及训练准入保持。
+
 ## 2026-12-13T05:50:24+08:00 附属语言功能的决策范围（合入后生效）
 
 复核 #605 和 `d1fd8fbe`，按[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)撤销预定接法。本体继续原计划，不新增语言开发任务。到评估附属 Mod 时，先复核实际游玩中的时序与误判，再决定支持范围。本次仅修正文档，未验证语音性能或交互能力。下方保留[近期记录复核](#doc-review-20261213)与 Teacher 原生接续。
