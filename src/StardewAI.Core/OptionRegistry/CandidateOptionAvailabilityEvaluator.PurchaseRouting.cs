@@ -6,6 +6,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
@@ -335,6 +336,10 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = routeReasons,
                 Parameters = route.Parameters
                     .Concat(continuation)
+                    .Concat(gate.CloseTime is int close &&
+                        ReadParameterInt(route.Parameters, ConnectorRouteExecutionBudgetPolicy.FollowupMinutes) > 0
+                        ? new[] { Parameter(ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt, close.ToString(CultureInfo.InvariantCulture)) }
+                        : Array.Empty<SmallModelActionParameter>())
                     .Concat(openApproach
                         ? new[] { Parameter("shop_route.intermediate_warp_open", "true") }
                         : Array.Empty<SmallModelActionParameter>())

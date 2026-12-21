@@ -295,13 +295,13 @@ namespace StardewAI.Core.Training
 
                 // Recheck future hops after dispatch; admission still needs enough
                 // budget for the itinerary, not just for the first leg.
-                var followupMinutes = calendar is not null && !rollingDeferred && candidate.Kind == "route_connector_tile"
-                    ? Math.Max(0, CandidateInt(candidate, "social_route.projected_followup_minutes") ?? 0)
-                    : 0;
+                var routeMinutes = calendar is not null && !rollingDeferred
+                    ? AdmissionRouteMinutes(candidate, candidateMinutes) : candidateMinutes;
+                var ticketMinutes = 0;
                 if (!rollingDeferred && candidate.OptionId == "social.watch_movie" &&
                     CandidateInt(candidate, "continuation.movie_tickets_missing") is int missing && missing is 1 or 2)
-                    followupMinutes += candidate.Kind == "buy_shop_item" ? missing - 1 : missing + 1;
-                var requiredMinutes = (int)Math.Min(int.MaxValue, (long)candidateMinutes + followupMinutes);
+                    ticketMinutes = candidate.Kind == "buy_shop_item" ? missing - 1 : missing + 1;
+                var requiredMinutes = (int)Math.Min(int.MaxValue, (long)routeMinutes + ticketMinutes);
                 if (remainingMinutes.HasValue && requiredMinutes > remainingMinutes.Value)
                 {
                     audit.Add(CandidateAudit(
@@ -333,10 +333,10 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred, departAt);
+                var calendarBlock = calendar?.BlockReason(candidate, candidateMinutes, rollingDeferred, departAt, routeMinutes);
                 if (calendarBlock is not null)
                 {
-                    audit.Add(CandidateAudit(candidate, "skipped", new[] { calendarBlock }, candidateMinutes,
+                    audit.Add(CandidateAudit(candidate, "skipped", new[] { calendarBlock }, routeMinutes,
                         remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }

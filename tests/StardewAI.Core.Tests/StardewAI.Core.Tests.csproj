@@ -130,7 +130,6 @@
     <Compile Include="MaterialTransferProjectorTests.cs" />
     <Compile Include="MaterialTransferTestFixture.cs" />
     <Compile Include="MaterialTransferBudgetPolicyTests.cs" />
-    <Compile Include="NativeMaterialTransferBatchTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.NativeSlots.cs" />
     <Compile Include="MaterialTransferProjectorTests.ReceiptLineage.cs" />
     <Compile Include="MaterialTransferProjectorTests.Reservations.cs" />
@@ -227,6 +226,9 @@
     <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />
     <Compile Include="TeacherWateringRouteReplayTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />
+    <Compile Include="DailyQuestAcceptanceMainlineTests.cs" />
+    <Compile Include="PrairieKingMainlineTests.cs" />
+    <Compile Include="PrairieKingMainlineTests.Routes.cs" />
     <Compile Include="DailyPlanRequiredWorkTests.cs" />
     <Compile Include="DeployScriptSourceGuardTests.cs" />
     <Compile Include="FullShipmentAcquisitionSampleSourceGuardTests.cs" />

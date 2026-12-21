@@ -89,7 +89,7 @@ public sealed class DailyQuestAcceptanceMainlineTests
             new[] { "quest.accept_daily" },
             includeExecutorCalibrationOptions: true);
 
-    private static string StateJson(int playerX, bool canAccept) => $$"""
+    internal static string StateJson(int playerX, bool canAccept) => $$"""
     {
       "player": {
         "location_id":{"value":"Town","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},

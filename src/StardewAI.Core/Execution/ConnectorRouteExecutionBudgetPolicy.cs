@@ -7,6 +7,10 @@ public static class ConnectorRouteExecutionBudgetPolicy
     public const string ShortestPathTilesParameter =
         "compiler_context.route_shortest_path_tiles";
     public const string RecoveryRouteStepKind = "rolling_route_home_connector";
+    internal const string FollowupMinutes = "route.projected_followup_minutes";
+    internal const string SocialFollowupMinutes = "social_route.projected_followup_minutes";
+    internal const string FirstClosesAt = "route.first_connector_closes_at";
+    internal const string ServiceClosesAt = "shop_route.service_closes_at";
 
     // Planning runs while the world keeps moving, so a fresh native path can
     // need a short bounded detour around characters or transient occupancy.

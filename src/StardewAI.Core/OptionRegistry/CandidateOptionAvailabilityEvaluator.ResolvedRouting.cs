@@ -6,6 +6,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -31,7 +32,8 @@ namespace StardewAI.Core.OptionRegistry
 
         private static IEnumerable<ResolvedRoutePlan> FindResolvedRoutePlans(
             SnapshotEnvelope snapshot, string startLocation, string targetLocation, EventCandidate[] routeCandidates,
-            Func<JsonElement, bool>? includeEdge = null)
+            Func<JsonElement, bool>? includeEdge = null,
+            string? followupParameter = ConnectorRouteExecutionBudgetPolicy.FollowupMinutes)
         {
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
             if (!graph.HasValue ||
@@ -60,6 +62,17 @@ namespace StardewAI.Core.OptionRegistry
                     string.Equals(ReadParameter(candidate.Parameters, "connector_kind"), firstEdge.Kind, StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(ReadParameter(candidate.Parameters, "expected_target_location"), firstEdge.TargetLocation, StringComparison.OrdinalIgnoreCase) &&
                     ArrivalMatches(candidate.Parameters, firstEdge.TargetX, firstEdge.TargetY));
+                // Different destinations can reuse the very same connector instance.
+                // Never attach a destination's remaining cost to the shared source.
+                if (followupParameter is not null && firstConnectorCandidate is not null && path.Length > 1 &&
+                    ProjectedRouteFollowupMinutes(path) is > 0 and var minutes)
+                {
+                    var parameters = firstConnectorCandidate.Parameters.ToList();
+                    parameters.Add(Parameter(followupParameter, minutes.ToString()));
+                    if (firstConnectorCandidate.ClosesAt is int close)
+                        parameters.Add(Parameter(ConnectorRouteExecutionBudgetPolicy.FirstClosesAt, close.ToString()));
+                    firstConnectorCandidate = CloneCandidate(firstConnectorCandidate, parameters: parameters.ToArray());
+                }
                 plans.Add(new ResolvedRoutePlan(
                     path,
                     firstConnectorCandidate,
@@ -76,6 +89,30 @@ namespace StardewAI.Core.OptionRegistry
                 .ThenBy(plan => plan.Path[0].Kind, StringComparer.Ordinal)
                 .ThenBy(plan => plan.Path[0].FromY)
                 .ThenBy(plan => plan.Path[0].FromX);
+        }
+
+        private static int ProjectedRouteFollowupMinutes(TransparentRouteEdge[] path)
+        {
+            var minutes = 0;
+            for (var index = 1; index < path.Length; index++)
+            {
+                var arrival = path[index - 1];
+                var next = path[index];
+                if (arrival.Kind is not ("warp" or "locked_door_warp" or "action_warp" or "building_door") ||
+                    next.Kind is not ("warp" or "locked_door_warp" or "action_warp" or "building_door") ||
+                    arrival.TargetX is not int arrivalX || arrival.TargetY is not int arrivalY ||
+                    next.FromX is not int nextX || next.FromY is not int nextY)
+                    continue;
+
+                // This is only the budget on the projected itinerary. A real
+                // arrival still requires a fresh route and native collision check.
+                var distance = Math.Abs((long)arrivalX - nextX) + Math.Abs((long)arrivalY - nextY);
+                var approachTiles = (int)Math.Min(ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles,
+                    Math.Max(0, distance - 1));
+                minutes += GameClockBudgetPolicy.TicksToGameMinutes(
+                    ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(approachTiles));
+            }
+            return minutes;
         }
 
         private static EventCandidate? FirstRouteActionCandidate(

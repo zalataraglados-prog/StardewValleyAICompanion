@@ -14,7 +14,8 @@ namespace StardewAI.Core.OptionRegistry
         private static ResolvedRoutePlan? FindIngressDetourHop(
             SnapshotEnvelope snapshot, string current, EventCandidate[] connectors, NativeSaveIngressDetour detour) =>
             FindResolvedRoutePlans(snapshot, current, detour.Waypoint, connectors, edge =>
-                    !string.Equals(ReadString(edge, "target_location"), detour.Origin, StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(ReadString(edge, "target_location"), detour.Origin, StringComparison.OrdinalIgnoreCase),
+                    followupParameter: null)
                 .FirstOrDefault(plan => plan.FirstActionCandidate is { Available: true, Kind: "route_connector_tile" });
 
         private static EventCandidate? BindIngressDetourHop(ResolvedRoutePlan? plan, NativeSaveIngressDetour detour)
