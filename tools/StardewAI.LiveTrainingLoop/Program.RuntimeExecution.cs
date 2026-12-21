@@ -447,11 +447,13 @@ static partial class Program
                 currentStateHash,
                 itemQueueId,
                 sourcePlanningOptionId);
-            if (itemIndex == 0 && precompiledTransfer && !useDailyPlan && seedPrefix is null &&
-                selectedQueueDecision is null && queue["items"] is JsonArray allItems && allItems.Count == queueItems.Length &&
+            if (executionRequest.OptionId == "executor.transfer_material" && seedPrefix is null &&
+                (!options.UseDailyPlan || useDailyPlan) && string.IsNullOrWhiteSpace(options.ExecutorOptionId) &&
                 !options.UseTeacherPreferenceQueue && !options.UseOwnedSupportingQueueBoundary &&
                 activeObjectiveContinuation is null && compiledCommandStateHash == currentStateHash)
-                await TryBatchMaterialTransfersAsync(http, options, queueItems, executionRequest, dispatchReadiness);
+                await TryBatchMaterialTransfersAsync(http, options, queueItems, itemIndex, attemptedCount,
+                    executionRequest, dispatchReadiness, selectedQueueDecision, selectedQueueIndex,
+                    currentBeforeSnapshot, selectedQueueGoalId);
             var (execution, _) = await PostJournaledExecutionRequestAsync(
                 executorHttp, options, iteration, attemptedCount + 1, executionRequest, currentBeforeSnapshotPath);
             attemptedCount++;
@@ -511,13 +513,33 @@ static partial class Program
                 execution["primitive_verification_status"] = "stale_after_snapshot";
                 execution["primitive_verification_reasons"] = new JsonArray("after_snapshot_not_fresh");
             }
-            if (executionRequest.MaterialTransferBatch is not null)
+            if (executionRequest.MaterialTransferBatch is { } batch)
             {
-                attemptedCount = RecordMaterialBatch(execution, executionRequest, queueItems, afterSnapshot.Fresh);
+                var group = queueItems[itemIndex..(itemIndex + batch.Following.Length + 1)];
+                attemptedCount += RecordMaterialBatch(execution, executionRequest, group, afterSnapshot.Fresh) - 1;
+                var complete = execution["selected_queue_candidate_completed"]!.GetValue<bool>();
+                if (complete)
+                {
+                    itemIndex += batch.Following.Length;
+                    currentBeforeSnapshot = afterSnapshot.Snapshot;
+                    currentBeforeSnapshotPath = afterPath;
+                    currentStateHash = ReadString(currentBeforeSnapshot, "state_hash");
+                    if (selectedQueueDecision is not null)
+                    {
+                        selectedQueueIndex = QueueReplanFilter.ReadAcceptedCandidateIndex(group[^1]);
+                        selectedCandidateId = selectedQueueDecision.CandidateAt(selectedQueueIndex).CandidateId;
+                        effectiveDecisionArtifacts.SelectCandidate(selectedCandidateId, selectedQueueIndex);
+                        effectiveDecisionArtifacts.Stamp(execution);
+                    }
+                    else if (itemIndex + 1 < queueItems.Length)
+                        execution["selected_queue_candidate_completed"] = false;
+                }
+                execution["source"] = options.ExecutorFeedbackSource;
                 await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
                 stepResults.Add(execution.DeepClone());
                 finalExecution = execution;
-                break;
+                if (!complete || useDailyPlan) break;
+                continue;
             }
             await SettleMuseumOutputCustodyAsync(http, options, item, execution, currentBeforeSnapshot, afterSnapshot.Snapshot);
             await SettleRainTotemMaterialReservationsAsync(

@@ -7,31 +7,69 @@ using StardewAI.SharedNative;
 
 static partial class Program
 {
-    // Only an explicit mechanical queue may share a snapshot boundary. Selected
-    // objectives, prepared leases and owned prefixes have per-step obligations.
     private static async Task TryBatchMaterialTransfersAsync(HttpClient http, LiveTrainingOptions options,
-        JsonObject[] items, TrainingExecutionRequest first, JsonObject? readiness)
+        JsonObject[] queue, int start, int attempted, TrainingExecutionRequest first, JsonObject? readiness,
+        SelectedQueueDecisionLease? lease, int selectedIndex, JsonObject snapshot, string goal)
     {
-        if (items.Length is < 2 or > 36 || items.Length > options.MaxQueueItemAttempts ||
-            first.OptionId != "executor.transfer_material" || first.ExecutionMode != "training_singleplayer" ||
+        var limit = Math.Min(36, Math.Min(queue.Length - start, options.MaxQueueItemAttempts - attempted));
+        if (limit < 2 || first.OptionId != "executor.transfer_material" || first.ExecutionMode != "training_singleplayer" ||
             readiness?.Deserialize<ActionQueueDispatchReadiness>(JsonOptions) is not { Ready: true, Status: "not_applicable" } initial ||
-            items.Any(i => ReadString(i, "option_id") != first.OptionId ||
-                ReadString(i, "runtime_queue_id") != first.QueueId ||
-                ReadString(i["normalized_command"] as JsonObject, "state_hash") != first.BeforeStateHash))
-            return;
+            HasPriorityStoryEventInterrupt(snapshot)) return;
 
+        // Only consecutive, already selected lines can share the current view.
+        // A different chest, a lease boundary or an intervening action ends this group.
         var checks = new List<ActionQueueDispatchReadiness> { initial };
         var following = new List<TrainingExecutionRequest>();
-        foreach (var item in items.Skip(1))
+        MaterialTransferBatch? accepted = null;
+        for (var offset = 0; offset < limit; offset++)
         {
+            var item = queue[start + offset];
+            if (ReadString(item, "option_id") != first.OptionId ||
+                ReadString(item, "runtime_queue_id") != first.QueueId ||
+                ReadString(item["normalized_command"] as JsonObject, "state_hash") != first.BeforeStateHash) break;
+            SelectedQueueCandidateLock? selected = null;
+            if (lease is not null)
+            {
+                var index = QueueReplanFilter.ReadAcceptedCandidateIndex(item);
+                if (index != selectedIndex + offset) break;
+                selected = lease.CandidateAt(index);
+                if (selected.OptionId != "inventory.transfer_item" || selected.ObjectiveContinuation is not null ||
+                    EffectiveDecisionArtifactTracker.ReadRawQueueItemCandidateId(item) != selected.CandidateId) break;
+                // Check the full remaining cost once, including the head, before any clicks.
+                if (offset == 1 && !ValidateSelectedQueueBoundary(options, snapshot, queue[start..],
+                    selectedIndex, index).Allowed) return;
+            }
+            if (offset == 0) continue;
+            var planned = BuildExecutionRequest(options, item, first.BeforeStateHash, first.QueueId, first.SourcePlanningOptionId);
+            if (planned.MaterialTransferIntent?.SourceNodeId != first.MaterialTransferIntent?.SourceNodeId ||
+                planned.MaterialTransferIntent?.DestinationNodeId != first.MaterialTransferIntent?.DestinationNodeId ||
+                planned.StandTileX != first.StandTileX || planned.StandTileY != first.StandTileY) break;
+
+            if (selected is not null)
+            {
+                var fresh = await BuildQueueFromSelectedCandidateAsync(http, options, first.BeforeStateHash, goal, selected);
+                if (ExecutableQueueItems(fresh.Queue) is not [var refreshed] ||
+                    ReadString(refreshed, "option_id") != first.OptionId) break;
+                var current = BuildExecutionRequest(options, refreshed, first.BeforeStateHash, first.QueueId, selected.OptionId);
+                if (current.LocationId != planned.LocationId || current.TargetTileX != planned.TargetTileX ||
+                    current.TargetTileY != planned.TargetTileY || current.StandTileX != planned.StandTileX ||
+                    current.StandTileY != planned.StandTileY ||
+                    JsonSerializer.Serialize(current.MaterialTransferIntent) != JsonSerializer.Serialize(planned.MaterialTransferIntent) ||
+                    JsonSerializer.Serialize(current.MaterialTransferProjection) != JsonSerializer.Serialize(planned.MaterialTransferProjection))
+                    break;
+            }
             var check = await ReadDispatchReadinessAsync(http, options, item, first.BeforeStateHash, first.QueueId);
-            if (check?.Deserialize<ActionQueueDispatchReadiness>(JsonOptions) is not { Ready: true, Status: "not_applicable" } ready)
-                return;
+            var ready = check?.Deserialize<ActionQueueDispatchReadiness>(JsonOptions);
+            if (ready is null || ready.CurrentLedgerId != initial.CurrentLedgerId ||
+                ready.CurrentLedgerRevision != initial.CurrentLedgerRevision) return;
+            if (!ready.Ready || ready.Status != "not_applicable") break;
             checks.Add(ready);
-            following.Add(BuildExecutionRequest(options, item, first.BeforeStateHash, first.QueueId, first.SourcePlanningOptionId));
+            following.Add(planned);
+            var batch = new MaterialTransferBatch { Following = following.ToArray(), DispatchChecks = checks.ToArray() };
+            if (!NativeMaterialTransferBatch.Compatible(first, batch)) break;
+            accepted = batch;
         }
-        var batch = new MaterialTransferBatch { Following = following.ToArray(), DispatchChecks = checks.ToArray() };
-        if (NativeMaterialTransferBatch.Compatible(first, batch)) first.MaterialTransferBatch = batch;
+        first.MaterialTransferBatch = accepted;
     }
 
     private static int RecordMaterialBatch(JsonObject execution, TrainingExecutionRequest first, JsonObject[] items, bool fresh)

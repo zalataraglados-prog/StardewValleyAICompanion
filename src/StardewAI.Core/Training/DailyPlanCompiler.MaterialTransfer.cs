@@ -10,6 +10,27 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // A completed transfer leaves the actor at its stand. Keep the second
+    // transfer and its own budget/identity, not a second walk to that same tile.
+    private static bool SharesTransferStand(SmallModelPlanStep? previous, SmallModelPlanStep[] steps)
+    {
+        if (previous is not { Kind: "transfer_material" } ||
+            steps is not [{ Kind: "move_to_tile" } walk, { Kind: "transfer_material" } next] ||
+            previous.TargetLocation != next.TargetLocation || walk.TargetLocation != next.TargetLocation ||
+            previous.TargetTileX != next.TargetTileX || previous.TargetTileY != next.TargetTileY)
+            return false;
+        static string? Value(SmallModelPlanStep step, string name) =>
+            step.Parameters.FirstOrDefault(p => p.Name == name)?.Value;
+        return walk.TargetTileX.HasValue && walk.TargetTileY.HasValue &&
+            Value(previous, "stand_tile_x") == walk.TargetTileX.Value.ToString() &&
+            Value(previous, "stand_tile_y") == walk.TargetTileY.Value.ToString() &&
+            Value(previous, "source_node_id") == Value(next, "source_node_id") &&
+            Value(previous, "destination_node_id") == Value(next, "destination_node_id") &&
+            !previous.Parameters.Concat(next.Parameters).Any(p =>
+                CropSaleStockMaterialTransferBinding.IsControlParameter(p.Name) ||
+                p.Name == PreparedMaterialTransferContract.BindingParameter);
+    }
+
     private static IEnumerable<SmallModelPlanStep> TransferInventoryItemSteps(
         PolicyEventCandidatePrediction candidate)
     {

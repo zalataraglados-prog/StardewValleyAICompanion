@@ -361,6 +361,8 @@ namespace StardewAI.Core.Training
                     (pendingRequired.Contains(candidate.CandidateId) ||
                      primaryCandidates?.Count == 1 && primaryCandidates.Contains(candidate.CandidateId)))
                     buy.Parameters = buy.Parameters.Append(Parameter("visit.explicit_order", "true")).ToArray();
+                if (SharesTransferStand(steps.LastOrDefault(), acceptedSteps))
+                    acceptedSteps = acceptedSteps[1..];
                 steps.AddRange(acceptedSteps);
                 if (departure is { } hop)
                 {
