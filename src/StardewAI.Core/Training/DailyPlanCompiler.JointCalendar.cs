@@ -14,7 +14,7 @@ namespace StardewAI.Core.Training
         // scalar-budget overloads cannot infer inventory capacity from a state hash alone.
         public SmallModelPlanEnvelope CompileJointRequest(
             DailyPlanCompileRequest request, SnapshotEnvelope snapshot, int currentTime,
-            int? availableMinutes, int? energyBudget)
+            int? availableMinutes, int? energyBudget, StardewAI.Contracts.Strategy.StrategyCommitmentLedger? plannedLedger = null)
         {
             if (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
                 string.IsNullOrWhiteSpace(request.StateHash) || request.StateHash != snapshot.StateHash)
@@ -23,13 +23,20 @@ namespace StardewAI.Core.Training
             var required = RequiredCandidateSet(rows, request.RequiredCandidateIds ?? Array.Empty<string>());
             var primary = request.PrimaryCandidateIds is null ? null : PrimaryCandidateSet(rows, request.PrimaryCandidateIds);
             var empty = DailyPlanResourceBudget.KnownEmptySlots(snapshot);
+            var close = request.PlanDayClose ? new PlannedDayClose(snapshot, currentTime, plannedLedger) : null;
+            if (close is not null)
+            {
+                var cap = PlannedDayClose.AvailableMinutes(currentTime, rows);
+                availableMinutes = Math.Min(availableMinutes ?? cap, cap);
+            }
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
                 PolicyEventCandidatePrediction? localWork = null) => CompileCore(rows, request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
-                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork);
+                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
+                close: close);
 
             var original = Schedule(null);
             if (required.Count != 0 || primary is not { Count: > 0 } ||
@@ -152,13 +159,24 @@ namespace StardewAI.Core.Training
                     return "aggregate_calendar_day_end_exceeded";
                 // A gate on the first map only needs to be crossed by its own deadline.
                 // A destination service must still be open after the remaining transit.
-                var firstClose = CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt);
-                var destinationClose = CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt)
-                    ?? (candidate.ClosesAt != firstClose ? candidate.ClosesAt : null);
+                var destinationClose = DestinationClose(candidate);
                 if (destinationClose.HasValue && !ValidClock(destinationClose.Value))
                     return "aggregate_calendar_window_invalid";
                 return destinationClose.HasValue && trip > GameClockBudgetPolicy.ClockMinutesBetween(start, destinationClose.Value)
                     ? "aggregate_calendar_window_missed" : null;
+            }
+
+            private static int? DestinationClose(PolicyEventCandidatePrediction candidate) =>
+                CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt) ??
+                (candidate.ClosesAt != CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt)
+                    ? candidate.ClosesAt : null);
+
+            internal static int LatestFirstFinish(PolicyEventCandidatePrediction row, int onward, bool rollingWait)
+            {
+                var cutoff = GameClockBudgetPolicy.ClockMinutesBetween(0, rollingWait
+                    ? GameClockBudgetPolicy.DayEndTime : row.ClosesAt ?? GameClockBudgetPolicy.DayEndTime);
+                return !rollingWait && onward > 0 && DestinationClose(row) is int service
+                    ? Math.Min(cutoff, GameClockBudgetPolicy.ClockMinutesBetween(0, service) - onward) : cutoff;
             }
 
             internal SmallModelPlanStep Annotate(SmallModelPlanStep step, int candidateMinutes)

@@ -42,11 +42,23 @@ namespace StardewAI.Core.Execution
                 string.Equals(item.OptionId, "recovery.stabilize_day", StringComparison.Ordinal) ||
                 item.OptionId == "executor.traverse_connector" &&
                 Parameter(item, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind);
-            var deadlineTime = recoveryQueue
+            var pending = queue.Items.Where(item => item.Status == "pending").ToArray();
+            var planned = pending.Length > 0 && pending.All(item =>
+                ParameterInt(item, Training.PlannedDayClose.ReserveParameter) is >= 0 and <= 1440 &&
+                ParameterInt(item, Training.PlannedDayClose.DispatchParameter) is >= 0 and <= 1560 &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked"));
+            var goingHome = planned && pending.All(item =>
+                item.OptionId == "executor.traverse_connector" &&
+                Parameter(item, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind ||
+                item.OptionId == "executor.sleep" && item.NormalizedCommand.Parameters.Any(p =>
+                    p.Name == "safety_constraint" && p.Value == "terminal_sleep_only_via_recovery_candidate"));
+            var deadlineTime = recoveryQueue || planned
                 ? GameClockBudgetPolicy.DayEndTime
                 : GameClockBudgetPolicy.AutonomousRecoveryStartTime;
-            var safetyBufferMinutes = recoveryQueue
-                ? GameClockBudgetPolicy.RecoverySafetyBufferMinutes
+            var safetyBufferMinutes = (recoveryQueue || planned) && !goingHome
+                ? GameClockBudgetPolicy.RecoverySafetyBufferMinutes +
+                    (planned ? ParameterInt(pending[^1], Training.PlannedDayClose.ReserveParameter)!.Value : 0)
                 : 0;
             var available = Math.Max(
                 0,
@@ -65,6 +77,10 @@ namespace StardewAI.Core.Execution
                 .Where(item => item.EstimatedMinutes >= 0)
                 .Sum(item => item.EstimatedMinutes);
             var blockReasons = new List<string>();
+            var missedStart = planned && GameClockBudgetPolicy.ClockMinutesBetween(0, currentTime) >
+                ParameterInt(pending[0], Training.PlannedDayClose.DispatchParameter)!.Value;
+            if (missedStart)
+                blockReasons.Add("planned_dispatch_window_missed");
             var hasUnknownRequiredDuration = items.Any(item => item.ScheduleRole != "optional" && item.EstimatedMinutes < 0);
             var hasUnknownOptionalDuration = items.Any(item => item.ScheduleRole == "optional" && item.EstimatedMinutes < 0);
             if (hasUnknownRequiredDuration)
@@ -94,8 +110,8 @@ namespace StardewAI.Core.Execution
                 AvailableMinutes = available,
                 RequiredMinutes = required,
                 OptionalMinutes = optional,
-                FitsRequired = !hasUnknownRequiredDuration && required <= available,
-                FitsRequiredPlusOptional = !hasUnknownRequiredDuration && !hasUnknownOptionalDuration && required + optional <= available,
+                FitsRequired = !missedStart && !hasUnknownRequiredDuration && required <= available,
+                FitsRequiredPlusOptional = !missedStart && !hasUnknownRequiredDuration && !hasUnknownOptionalDuration && required + optional <= available,
                 ExecutionProfile = PerfectHumanProfile,
                 Items = items,
                 BlockReasons = blockReasons.ToArray()

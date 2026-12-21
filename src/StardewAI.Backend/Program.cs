@@ -778,9 +778,18 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         request.StateHash == snapshot.StateHash &&
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
+    var plannedTeacher = request.PlanDayClose && !useStructuredPolicy && !request.PriorityStoryEventInterrupt &&
+        request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+        request.StateHash == snapshot.StateHash && GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
+    var planDayClose = plannedTeacher &&
+        (request.CandidateOptionIds.Length == 0 || request.CandidateOptionIds is ["farm.maintain_crops"]) &&
+        request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0;
     var availability = request.PriorityStoryEventInterrupt
         ? availabilityEvaluator.Evaluate(snapshot, request.CandidateOptionIds, commitmentLedger: commitmentLedger)
-        : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)
+        : plannedTeacher && request.Candidates is [{ OptionId: "recovery.stabilize_day" } save] &&
+            save.Parameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true")
+        ? availabilityEvaluator.Evaluate(snapshot, request.Candidates, commitmentLedger: commitmentLedger)
+        : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose)
         ? availabilityEvaluator.Evaluate(
             snapshot,
             new[] { "recovery.stabilize_day" },
@@ -813,7 +822,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 prepareStorage: prepareTeacherSupport,
                 protectProductionStock: prepareTeacherSupport,
                 commitmentRead: commitmentRead,
-                prepareLocalPlanting: prepareTeacherSupport);
+                prepareLocalPlanting: prepareTeacherSupport, planDayClose: planDayClose);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)
@@ -849,7 +858,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         excludedDirections,
         commitmentLedger,
         compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
-            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0);
+            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
@@ -939,7 +948,12 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer || !request.CompileActionQueue ||
         request.RequiredCandidateIds is not null || request.PrimaryCandidateIds is not null))
         return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot, an action queue, and no scheduled work" });
-    var availableMinutes = jointTime.HasValue
+    if (request.PlanDayClose && (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
+        request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer))
+        return Results.UnprocessableEntity(new { detail = "planned close requires a single-player joint day" });
+    var availableMinutes = request.PlanDayClose && jointTime.HasValue
+        ? PlannedDayClose.AvailableMinutes(jointTime.Value, request.RankedEventCandidates)
+        : jointTime.HasValue
         ? DailyPlanBudgetReader.AvailablePlanMinutes(jointTime.Value, request.RankedEventCandidates)
         : DailyPlanBudgetReader.AvailablePlanMinutes(snapshot, request.RankedEventCandidates);
     var energyBudget = request.UseJointCalendar ? DailyPlanBudgetReader.JointEnergyBudget(snapshot)
@@ -953,7 +967,8 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
             plan = dailyPlanCompiler.CompileNativeStoryInterrupt(request.RankedEventCandidates, request.StateHash,
                 request.GoalId, availableMinutes, energyBudget);
         else if (request.UseJointCalendar)
-            plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget);
+            plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget,
+                request.PlanDayClose ? commitmentRepository.Get(snapshot!) : null);
         else plan = dailyPlanCompiler.Compile(
             request.RankedEventCandidates,
             request.StateHash,

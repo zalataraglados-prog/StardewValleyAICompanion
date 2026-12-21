@@ -257,6 +257,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PrepareGrandpaPrerequisites { get; set; }
 
+        [JsonPropertyName("plan_day_close")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PlanDayClose { get; set; }
+
         [JsonPropertyName("priority_story_event_interrupt")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PriorityStoryEventInterrupt { get; set; }
@@ -334,6 +338,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("compare_local_work_before_shipping")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool CompareLocalWorkBeforeShipping { get; set; }
+
+        [JsonPropertyName("plan_day_close")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PlanDayClose { get; set; }
 
         [JsonPropertyName("ranked_event_candidates")]
         public PolicyEventCandidatePrediction[] RankedEventCandidates { get; set; } = Array.Empty<PolicyEventCandidatePrediction>();

@@ -776,7 +776,8 @@ namespace StardewAI.Core.Execution
         private static RecoveryRoutePlanResult BuildReachableRoutePlan(
             SnapshotEnvelope snapshot,
             string currentLocation,
-            string targetLocation)
+            string targetLocation,
+            (int X, int Y)? origin = null)
         {
 
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
@@ -836,7 +837,7 @@ namespace StardewAI.Core.Execution
                     continue;
                 }
 
-                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value);
+                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin);
                 if (!pathTiles.HasValue)
                 {
                     observedBlocks.Add("recovery_current_connector_start_segment_unreachable");

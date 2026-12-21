@@ -80,7 +80,8 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction[] broadRankedCandidates,
             IReadOnlyCollection<string> excludedDirectionIds,
             StrategyCommitmentLedger? commitmentLedger,
-            bool compareInitialProduction = false)
+            bool compareInitialProduction = false,
+            bool planDayClose = false)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -223,7 +224,7 @@ namespace StardewAI.Core.Training
             }
 
             if (deferredCollection is not null &&
-                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary))
+                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary, planDayClose))
             {
                 deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
                 return deferredCollection;

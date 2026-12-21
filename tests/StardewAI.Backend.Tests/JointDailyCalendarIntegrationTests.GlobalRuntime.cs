@@ -38,6 +38,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
         using var handler = new PrimaryRuntimeHandler { Reselect = true };
         var result = await BuildPrimaryRuntime(handler, global, joint, owned);
         Assert.Equal(global && joint && !owned, handler.PreparePrerequisites);
+        Assert.Equal(global && joint && !owned, handler.CompileRequest!.PlanDayClose);
         Assert.Equal(primary, handler.CompileRequest!.CompareLocalWorkBeforeShipping);
         Assert.Equal(pool, handler.CompileRequest!.RankedEventCandidates.Length);
         Assert.Equal(primary, handler.CompileRequest.PrimaryCandidateIds is not null);
@@ -205,6 +206,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     private sealed class PrimaryRuntimeHandler : HttpMessageHandler
     {
         internal string Reply { get; init; } = "current";
+        internal bool ArcadeOnly { get; init; }
         internal string ResolutionStatus { get; init; } = "resolved";
         internal bool EmptyBinding { get; init; }
         internal string PrimaryFailure { get; init; } = "";
@@ -245,6 +247,11 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 }
                 var optional = Work("optional", 1, 42);
                 var primary = Work("primary", 2, PrimaryFailure is "time" or "wrong_state" or "absent" ? 4800 : 420);
+                if (ArcadeOnly)
+                {
+                    optional.OptionId = primary.OptionId = "minigame.play_prairie_king";
+                    optional.Kind = primary.Kind = "route_connector_tile";
+                }
                 if (PrimaryNpc.Length > 0)
                 {
                     primary.OptionId = "social.talk_npc";

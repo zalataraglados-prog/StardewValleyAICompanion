@@ -66,7 +66,8 @@ namespace StardewAI.Core.Training
             int? emptyInventorySlots = null,
             PolicyEventCandidatePrediction? storagePreparation = null,
             SnapshotEnvelope? routeSnapshot = null,
-            PolicyEventCandidatePrediction? localWork = null)
+            PolicyEventCandidatePrediction? localWork = null,
+            PlannedDayClose? close = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var collectionRoutes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
@@ -302,6 +303,17 @@ namespace StardewAI.Core.Training
                     CandidateInt(candidate, "continuation.movie_tickets_missing") is int missing && missing is 1 or 2)
                     ticketMinutes = candidate.Kind == "buy_shop_item" ? missing - 1 : missing + 1;
                 var requiredMinutes = (int)Math.Min(int.MaxValue, (long)routeMinutes + ticketMinutes);
+                if (close is not null && remainingMinutes.HasValue && requiredMinutes <= remainingMinutes.Value)
+                {
+                    var tail = close.Reserve(candidate, steps, candidateSteps, rollingDeferred);
+                    if (!tail.HasValue)
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "planned_return_unverified" },
+                            requiredMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    requiredMinutes += tail.Value;
+                }
                 if (remainingMinutes.HasValue && requiredMinutes > remainingMinutes.Value)
                 {
                     audit.Add(CandidateAudit(
@@ -319,7 +331,8 @@ namespace StardewAI.Core.Training
                 var mineStone = !rollingDeferred && CandidateParameter(candidate, "execution_option_id") == "executor.mine_stone";
                 var unknownStoneCost = mineStone && candidate.EnergyCost < 0;
                 if (unknownStoneCost || remainingEnergy.HasValue &&
-                    (effectiveEnergyCost > remainingEnergy.Value || mineStone && effectiveEnergyCost == remainingEnergy.Value))
+                    (effectiveEnergyCost > remainingEnergy.Value ||
+                     (mineStone || close is not null && effectiveEnergyCost > 0) && effectiveEnergyCost == remainingEnergy.Value))
                 {
                     audit.Add(CandidateAudit(
                         candidate,
@@ -356,6 +369,10 @@ namespace StardewAI.Core.Training
                         nextRemainingEnergy))
                     .Select(step => calendar?.Annotate(step, candidateMinutes) ?? step)
                     .ToArray();
+                if (close is not null)
+                    PlannedDayClose.Stamp(acceptedSteps, requiredMinutes - candidateMinutes, candidateMinutes,
+                        PlannedDayClose.IsHomeAction(candidate),
+                        JointCalendarBudget.LatestFirstFinish(candidate, routeMinutes - candidateMinutes, rollingDeferred));
                 if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
                     candidate.OptionId == "economy.buy_supplies" &&
                     (pendingRequired.Contains(candidate.CandidateId) ||

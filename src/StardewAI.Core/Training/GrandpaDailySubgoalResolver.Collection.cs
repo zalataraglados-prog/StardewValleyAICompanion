@@ -34,7 +34,7 @@ public sealed partial class GrandpaDailySubgoalResolver
     }
 
     private bool HasLocalAlternative(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
-        string goal, PolicyEventCandidatePrediction[] ordinary)
+        string goal, PolicyEventCandidatePrediction[] ordinary, bool planDayClose)
     {
         // With no bound direction the live loop drops unrequested purchases.
         // Probe only the first accepted job, not a route, a wait or a bare quote.
@@ -47,8 +47,9 @@ public sealed partial class GrandpaDailySubgoalResolver
         var plan = dailyCompiler.CompileJointRequest(new DailyPlanCompileRequest
         {
             StateHash = snapshot.StateHash, GoalId = goal, MaxCandidates = 1, UseJointCalendar = true,
-            RankedEventCandidates = rows
-        }, snapshot, clock, DailyPlanResourceBudget.AvailablePlanMinutes(clock, rows), energy);
+            RankedEventCandidates = rows, PlanDayClose = planDayClose
+        }, snapshot, clock, planDayClose ? PlannedDayClose.AvailableMinutes(clock, rows)
+            : DailyPlanResourceBudget.AvailablePlanMinutes(clock, rows), energy, ledger);
         return plan.CandidateAudit.FirstOrDefault(a => a.Decision == "accepted") is { } accepted &&
             rows.Where(r => r.CandidateId == accepted.CandidateId).ToArray() is
                 [{ Available: true, TimelineStatus: "ready_now", AllowedNow: not false, AllowedToday: not false,

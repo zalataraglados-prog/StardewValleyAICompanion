@@ -12,10 +12,11 @@ public static class NativeSleepTargetProjection
     public static NativeSleepApproachTile? SelectApproachTile(
         SnapshotEnvelope snapshot,
         int bedX,
-        int bedY)
+        int bedY,
+        (int X, int Y)? origin = null)
     {
-        var startX = ReadStateFieldIntOptional(snapshot, "player", "tile_x");
-        var startY = ReadStateFieldIntOptional(snapshot, "player", "tile_y");
+        var startX = origin?.X ?? ReadStateFieldIntOptional(snapshot, "player", "tile_x");
+        var startY = origin?.Y ?? ReadStateFieldIntOptional(snapshot, "player", "tile_y");
         var grid = ReadStateFieldValue(snapshot, "locations", "collision_grid");
         if (!startX.HasValue ||
             !startY.HasValue ||

@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
@@ -10,10 +11,14 @@ static partial class Program
         HttpClient http, LiveTrainingOptions options, JsonObject queue, JsonObject item,
         string? snapshotUrlOverride, string? snapshotProfileOverride)
     {
-        if (QueueContainsRecoveryWork(queue))
-            return null;
+        var planned = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            item["normalized_command"]?["parameters"] is JsonArray parameters &&
+            parameters.OfType<JsonObject>().Any(p => ReadString(p, "name") == StardewAI.Core.Training.PlannedDayClose.DispatchParameter);
+        var recovery = QueueContainsRecoveryWork(queue);
+        if (recovery && !planned) return null;
         var clock = await ReadCurrentSnapshotAsync(http, options);
-        if (!GameClockBudgetPolicy.RecoveryWindowStarted(ReadInGameTime(clock.Snapshot)))
+        var now = ReadInGameTime(clock.Snapshot);
+        if (planned ? PlannedDispatchFits(item, now, recovery) : !GameClockBudgetPolicy.RecoveryWindowStarted(now))
             return null;
 
         var fresh = await ReadExecutionSnapshotAsync(http, options, forceRefresh: true,

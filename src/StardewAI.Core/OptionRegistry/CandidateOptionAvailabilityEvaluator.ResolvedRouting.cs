@@ -69,6 +69,14 @@ namespace StardewAI.Core.OptionRegistry
                 {
                     var parameters = firstConnectorCandidate.Parameters.ToList();
                     parameters.Add(Parameter(followupParameter, minutes.ToString()));
+                    if (path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
+                        e.Kind is "warp" or "locked_door_warp" or "action_warp" or "building_door") &&
+                        path[^1].TargetX is int endX && path[^1].TargetY is int endY)
+                    {
+                        parameters.Add(Parameter("route.projected_end_map", path[^1].TargetLocation));
+                        parameters.Add(Parameter("route.projected_end_x", endX.ToString()));
+                        parameters.Add(Parameter("route.projected_end_y", endY.ToString()));
+                    }
                     if (firstConnectorCandidate.ClosesAt is int close)
                         parameters.Add(Parameter(ConnectorRouteExecutionBudgetPolicy.FirstClosesAt, close.ToString()));
                     firstConnectorCandidate = CloneCandidate(firstConnectorCandidate, parameters: parameters.ToArray());

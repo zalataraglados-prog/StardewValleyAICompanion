@@ -1488,7 +1488,13 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     useDailyPlanDecisionLease = false;
                     nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue);
                     if (ReadString(dailyPlan.Queue, "status") == "pending" && !string.IsNullOrWhiteSpace(currentDayKey))
+                    {
                         globalNativeSaveRecoveryDayKey = currentDayKey;
+                        ReleaseDecisionLease();
+                        activeObjectiveContinuation = null;
+                        deferredObjectiveContinuationForDailyMaintenance = null;
+                        deferredObjectiveContinuationForCapacityRecovery = null;
+                    }
                     AppendProgress(options, "global_primary_budget_recovery", iteration, lastStateHash,
                         ReadString(dailyPlan.Queue, "queue_id"),
                         "reason=" + ReadString(recovery, "reason") + " next=original_native_save_boundary");

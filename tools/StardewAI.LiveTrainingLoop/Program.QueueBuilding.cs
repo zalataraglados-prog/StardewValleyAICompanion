@@ -118,6 +118,10 @@ static partial class Program
         var autonomousTeacher = !scopedRequest && prepareCompositionRequest is null && !priorityStoryEventInterrupt &&
             QueueReplanFilter.IsGlobalBaselineTeacher(options);
         var globalTeacher = autonomousTeacher && activeObjectiveContinuation is null;
+        var maintenance = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            candidateOptionIdsOverride is [StageOneDailyMaintenancePreemptionPolicy.CandidateOptionId] &&
+            candidateKindOverride == StageOneDailyMaintenancePreemptionPolicy.CandidateKind &&
+            candidateParameters.Count == 0 && !priorityStoryEventInterrupt && prepareCompositionRequest is null;
         // A connector owns no stock. Reapply the autonomous budget at the
         // destination without widening the locked objective to the whole pool.
         var resumeStock = autonomousTeacher &&
@@ -143,10 +147,15 @@ static partial class Program
             priority_story_event_interrupt = nativeStoryInterrupt,
             include_blocked_options = false
         }, JsonOptions);
-        if (excludedDirectionIds is { Length: > 0 })
+        var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
+            candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
+        if (autonomousTeacher || maintenance || closing || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
-            rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
+            if (autonomousTeacher || maintenance || closing) rerank["plan_day_close"] = true;
+            if (excludedDirectionIds is { Length: > 0 })
+                rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
             rankRequest = rerank.ToJsonString(JsonOptions);
         }
         var ranking = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/baseline/rank-options", rankRequest);
@@ -221,6 +230,10 @@ static partial class Program
             QueueReplanFilter.FilterCandidateId(
                 selectedCandidates,
                 effectiveCandidateId);
+        if (globalTeacher && !exclusiveRecovery)
+            selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
+                .Where(row => HasWorkPurpose(row, primaryCandidateIds))
+                .Select(row => row.DeepClone()).ToArray());
         if (primaryCandidateIds is not null)
         {
             var present = selectedCandidates.Select(node => ReadString(node?.AsObject(), "candidate_id")).ToHashSet(StringComparer.Ordinal);
@@ -319,6 +332,11 @@ static partial class Program
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
         var compileActionQueue = true;
+        var plannedWork = (autonomousTeacher || maintenance) && !exclusiveRecovery;
+        var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
+            selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
+        if (plannedWork || homeOnly)
+            compileRequest = WithPlannedDayClose(compileRequest);
         if (prepareCompositionRequest is not null && !exclusiveRecovery && !priorityStoryEventInterrupt)
         {
             var prepared = prepareCompositionRequest(JsonSerializer.Deserialize<DailyPlanCompileRequest>(compileRequest, JsonOptions)!);
@@ -333,6 +351,8 @@ static partial class Program
                     globalTeacher && ReadString(goalResolution, "direction_id") == "earn_money"));
         var plan = response["plan"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include plan");
         VerifyGlobalDailyPrimaryResponse(plan, primaryCandidateIds);
+        if (homeOnly && (autonomousTeacher || maintenance) && options.RequireNativeSaveBoundary)
+            ranking["global_primary_budget_recovery"] = new JsonObject { ["reason"] = "native_home_action_selected" };
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
@@ -361,7 +381,11 @@ static partial class Program
         }
         if (options.RequireNativeSaveBoundary)
         {
-            var recoveryReason = guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
+            var recoveryReason = plannedWork && (maintenance && selectedCandidates.Count > 0 ||
+                globalTeacher && ReadString(goalResolution, "status") == "no_actionable_direction") &&
+                IsPinnedEmptyDailyCompile(stateHash, plan, queue) && ExhaustedDay(plan)
+                    ? "no_feasible_goal_or_productive_work_before_return"
+                    : guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
                 ReadString(goalResolution, "status") == "no_actionable_direction" && selectedCandidates.Count == 0 &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
                     ? "no_goal_backed_trade_or_other_work_available"
@@ -526,7 +550,10 @@ static partial class Program
         var response = await PostJsonStringAsync(
             http,
             options.BackendUrl + "/api/v1/planner/daily-plan/compile",
-            WithJointDailyCalendar(compileRequest, options));
+            WithJointDailyCalendar(QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                (selectedCandidate.OptionId != "recovery.stabilize_day" ||
+                 selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction))
+                    ? WithPlannedDayClose(compileRequest) : compileRequest, options));
         var plan = response["plan"]?.AsObject() ?? throw new InvalidOperationException(
             "selected queue candidate response did not include plan");
         var queue = response["action_queue"]?.AsObject() ?? throw new InvalidOperationException(

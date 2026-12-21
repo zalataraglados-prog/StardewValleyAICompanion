@@ -1,0 +1,75 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
+
+namespace StardewAI.Core.Execution;
+
+public sealed partial class ActionQueueCompiler
+{
+    // Estimate from the end of work, not the original player tile. Never use the
+    // source map's collision grid as evidence for a different map.
+    internal static int? HomewardMinutes(SnapshotEnvelope snapshot, string map, int x, int y)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) ||
+            ReadStateFieldValue(snapshot, "current_location", "home_context") is not { ValueKind: JsonValueKind.Object } home ||
+            !ReadBool(home, "home_available") || !ReadBool(home, "bed_tile_has_bed") ||
+            ReadNullableInt(home, "bed_tile_x") is not int bedX || ReadNullableInt(home, "bed_tile_y") is not int bedY ||
+            ReadString(home, "home_location_id") is not { Length: > 0 } target || string.IsNullOrWhiteSpace(map))
+            return null;
+        var current = ReadStateFieldString(snapshot, "player", "location_id");
+        var minutes = GameClockBudgetPolicy.TicksToGameMinutes(240); // recovery_sleep_immediately
+        if (map == current && map == target)
+        {
+            if (PlanTileProjection.RouteGrid(snapshot) is null ||
+                NativeSleepTargetProjection.SelectApproachTile(snapshot, bedX, bedY, (x, y)) is not { } stand)
+                return null;
+            return minutes + ConnectorRouteExecutionBudgetPolicy.WalkMinutes(stand.Distance);
+        }
+
+        if (map != target)
+        {
+            if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_graph")) ||
+                ReadStateFieldValue(snapshot, "locations", "route_graph") is not { ValueKind: JsonValueKind.Object } graph)
+                return null;
+            if (map == current)
+            {
+                if (PlanTileProjection.RouteGrid(snapshot) is null ||
+                    BuildReachableRoutePlan(snapshot, map, target, (x, y)).Step is not { } first ||
+                    first.PathTiles > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+                    first.Edge.TargetX is not int ax || first.Edge.TargetY is not int ay)
+                    return null;
+                minutes += ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(first.PathTiles);
+                (map, x, y) = (first.Edge.TargetLocation, ax, ay);
+            }
+            if (map != target)
+            {
+                // Remote service/gated transport needs new live eligibility; a
+                // structural edge alone is not a promise of evening passage.
+                var edges = ReadResolvedRouteGraphEdges(graph)
+                    .Where(e => e.Kind is "warp" or "building_door" or "touch_action_warp").ToArray();
+                var suffix = FindResolvedRouteGraphPath(edges, map, target);
+                if (suffix.Length == 0) return null;
+                foreach (var edge in suffix)
+                {
+                    if (edge.FromX is not int fx || edge.FromY is not int fy ||
+                        edge.TargetX is not int tx || edge.TargetY is not int ty ||
+                        Distance(x, y, fx, fy) is not int distance)
+                        return null;
+                    minutes += ConnectorRouteExecutionBudgetPolicy.RecoveryTravelGameMinutes(distance);
+                    (x, y) = (tx, ty);
+                }
+            }
+        }
+        if (Distance(x, y, bedX, bedY) is not int toBed) return null;
+        return minutes + ConnectorRouteExecutionBudgetPolicy.WalkMinutes(toBed);
+    }
+
+    private static int? Distance(int x, int y, int endX, int endY)
+    {
+        var distance = Math.Abs((long)x - endX) + Math.Abs((long)y - endY);
+        return distance <= ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ? (int)distance : null;
+    }
+}

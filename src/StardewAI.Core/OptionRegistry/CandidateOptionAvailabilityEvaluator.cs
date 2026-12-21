@@ -98,9 +98,10 @@ namespace StardewAI.Core.OptionRegistry
             bool prepareStorage = false,
             bool protectProductionStock = false,
             StrategyCommitmentRead? commitmentRead = null,
-            bool prepareLocalPlanting = false)
+            bool prepareLocalPlanting = false,
+            bool planDayClose = false)
         {
-            if (RequiresExclusiveRecovery(snapshot))
+            if (RequiresExclusiveRecovery(snapshot, planDayClose))
             {
                 return Evaluate(
                     snapshot,
@@ -124,6 +125,12 @@ namespace StardewAI.Core.OptionRegistry
             var trade = protectProductionStock
                 ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage, commitmentRead) : null;
             var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            // The control plane still owns menu, dialogue and animation recovery.
+            // Only suppress the clock-generated ordinary trip, including its repair prefix.
+            if (planDayClose)
+                foreach (var recovery in availability.Options.Where(row => row.OptionId == "recovery.stabilize_day"))
+                    recovery.EventCandidates = recovery.EventCandidates
+                        .Where(row => row.CandidateId != "recovery:return_home").ToArray();
             if (protectProductionStock)
                 availability.TeacherTradeReplacementGold = trade?.ReplacementGold ?? new(StringComparer.Ordinal);
             if (prepareStorage && commitmentLedger is not null && storage is not null)
@@ -144,10 +151,10 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
         }
 
-        public static bool RequiresExclusiveRecovery(SnapshotEnvelope snapshot)
+        public static bool RequiresExclusiveRecovery(SnapshotEnvelope snapshot, bool planDayClose = false)
         {
             var time = ReadStateFieldInt(snapshot, "time", "time");
-            return GameClockBudgetPolicy.RecoveryWindowStarted(time) ||
+            return (planDayClose ? time >= 2400 : GameClockBudgetPolicy.RecoveryWindowStarted(time)) ||
                 OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) ||
                 Infrastructure.SleepPromptResumeProjection.IsAvailable(snapshot);
         }

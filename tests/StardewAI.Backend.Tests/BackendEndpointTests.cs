@@ -1942,7 +1942,7 @@ namespace StardewAI.Backend.Tests
                 });
         }
 
-        private sealed class InMemoryStrategyCommitmentRepository : IStrategyCommitmentRepository
+        internal sealed class InMemoryStrategyCommitmentRepository : IStrategyCommitmentRepository
         {
             private readonly CropCommitmentLedgerService service = new();
             private readonly MaterialReservationLedgerService materialService = new();
