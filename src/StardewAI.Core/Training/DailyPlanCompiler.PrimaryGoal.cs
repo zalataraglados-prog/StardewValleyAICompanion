@@ -130,8 +130,10 @@ public sealed partial class DailyPlanCompiler
         var gap = TicksToMinutes(calendar.RemainingWaitTicks(shop));
         // Keep the original admission budget even if the early hop has to be
         // repeated after an interrupt. Charge only the actual accepted step.
-        if (CandidateInt(shop, "estimated_minutes") is not int minutes || minutes <= 0 || minutes >= gap ||
-            minutes > availableMinutes.Value - gap || minutes > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
+        if (CandidateInt(shop, "estimated_minutes") is not int minutes || minutes <= 0 || minutes >= gap)
+            return null;
+        var trip = AdmissionRouteMinutes(shop, minutes);
+        if (trip > availableMinutes.Value - gap || trip > GameClockBudgetPolicy.ClockMinutesBetween(opens, closes))
             return null;
         return rows.FirstOrDefault(row => IsReadyMailOnHop(row, shop, nextMap, x, y, minutes));
     }

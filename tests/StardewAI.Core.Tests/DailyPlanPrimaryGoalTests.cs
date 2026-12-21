@@ -106,6 +106,7 @@ public sealed class DailyPlanPrimaryGoalTests
     [InlineData("missing_identity")]
     [InlineData("different_duration")]
     [InlineData("short_window")]
+    [InlineData("long_suffix")]
     [InlineData("entrance")]
     [InlineData("blocked")]
     [InlineData("extra_gate")]
@@ -123,6 +124,8 @@ public sealed class DailyPlanPrimaryGoalTests
         if (fault == "missing_identity") mail.Parameters.Single(p => p.Name == "continuation.mail_id").Value = "";
         if (fault == "different_duration") mail.Parameters.Single(p => p.Name == "estimated_minutes").Value = "1";
         if (fault == "short_window") shop.ClosesAt = 930;
+        if (fault == "long_suffix")
+            shop.Parameters = [..shop.Parameters, new() { Name = "route.projected_followup_minutes", Value = "186" }];
         if (fault == "entrance") shop.Parameters.Single(p => p.Name == "continuation.target_location").Value = "Farm";
         if (fault == "blocked") mail.AllowedNow = false;
         if (fault == "extra_gate") shop.GateReasons = ["shop_entrance_not_open_yet", "locked"];

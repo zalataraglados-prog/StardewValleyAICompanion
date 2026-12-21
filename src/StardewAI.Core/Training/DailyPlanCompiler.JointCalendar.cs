@@ -92,6 +92,19 @@ namespace StardewAI.Core.Training
             return required;
         }
 
+        private static int AdmissionRouteMinutes(PolicyEventCandidatePrediction candidate, int first)
+        {
+            if (candidate.Kind != "route_connector_tile" || candidate.OptionId == "recovery.stabilize_day")
+                return first;
+            // Frozen social inputs use their original name. Both fields describe
+            // the same unpaid legs, never two separate reservations.
+            var suffix = Math.Max(0, CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FollowupMinutes)
+                ?? CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes) ?? 0);
+            var projected = (int)Math.Min(int.MaxValue, (long)first + suffix);
+            // The fishing window already prices the whole route plus its terminal reserve.
+            return Math.Max(projected, CandidateInt(candidate, "master_angler_time_budget_required_minutes") ?? 0);
+        }
+
         private sealed class JointCalendarBudget
         {
             private readonly int sourceTime;
@@ -118,7 +131,7 @@ namespace StardewAI.Core.Training
             }
 
             internal string? BlockReason(PolicyEventCandidatePrediction candidate, int minutes, bool rollingWait,
-                int? departAt = null)
+                int? departAt = null, int? routeMinutes = null)
             {
                 var start = GameClockBudgetPolicy.AddClockMinutes(sourceTime, elapsedMinutes);
                 var finish = GameClockBudgetPolicy.AddClockMinutes(start, minutes);
@@ -132,7 +145,19 @@ namespace StardewAI.Core.Training
                 if (rollingWait) return null;
                 if (opens.HasValue && start < (departAt ?? opens.Value))
                     return "aggregate_calendar_window_not_open";
-                return candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value
+                if (candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value)
+                    return "aggregate_calendar_window_missed";
+                if (routeMinutes is not int trip || trip <= minutes) return null;
+                if (trip > GameClockBudgetPolicy.ClockMinutesBetween(start, GameClockBudgetPolicy.DayEndTime))
+                    return "aggregate_calendar_day_end_exceeded";
+                // A gate on the first map only needs to be crossed by its own deadline.
+                // A destination service must still be open after the remaining transit.
+                var firstClose = CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt);
+                var destinationClose = CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt)
+                    ?? (candidate.ClosesAt != firstClose ? candidate.ClosesAt : null);
+                if (destinationClose.HasValue && !ValidClock(destinationClose.Value))
+                    return "aggregate_calendar_window_invalid";
+                return destinationClose.HasValue && trip > GameClockBudgetPolicy.ClockMinutesBetween(start, destinationClose.Value)
                     ? "aggregate_calendar_window_missed" : null;
             }
 
