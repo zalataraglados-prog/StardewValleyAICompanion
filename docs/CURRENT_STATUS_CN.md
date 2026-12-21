@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 下方 19 点截止仅适用于旧版或保留原契约的请求。32 份原件与 15 项离线对照已复验，未据此认定游戏实跑通过。
+
 > **2026-12-21T21:28:38+08:00 跨图出发预算（待合入）。** [第 4.27 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-retest-20261221) 取代第 4.26 节的待复验状态。21 项单候选检查通过，32 份原钟点默认计划的入选目标、动作类型序列和队列状态未变。不代表原生到达。
 
 > **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 跨日重放中，时间耗尽时已生成返家队列。部分跨图预算只检查首段，尚未完成修后复验。

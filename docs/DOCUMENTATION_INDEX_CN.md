@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 更新第 4.27 节在单人全局基线自主联合日程下的收工依据，保留历史回放范围。
 - **2026-12-21T21:28:38+08:00 跨图出发预算（待合入）。** [第 4.27 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-retest-20261221) 给出第 4.26 节的修后对照与适用范围。
 - **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 区分跨日返家与跨图预算，保留同箱验收结论。
 - **2026-12-21T14:23:54+08:00 同箱存取入口（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 接续显式转移验收，更新日计划合批范围和下一步。
