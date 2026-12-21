@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 跨日重放中，时间耗尽时已生成返家队列。部分跨图预算只检查首段，尚未完成修后复验。
+
 > **2026-12-21T14:23:54+08:00 同箱存取（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 同箱普通转移已经从日计划入口原生复验，实际 30 项共 7 次开箱。
 
 > **2026-12-21T14:06:31+08:00 实验室复验（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 更新前条待验范围。自主交易与赠礼在首日必留筛查中未再动用唯一必交材料。同箱原生显式队列已通过，默认日计划仍未自动合批。

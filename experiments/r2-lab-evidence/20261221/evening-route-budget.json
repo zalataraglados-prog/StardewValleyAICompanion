@@ -1,0 +1,185 @@
+{
+  "baseline": "164ab8145c059e1fc718a5fd08cd45ff8ed7c3a9",
+  "kind": "offline_daily_plan_comparison",
+  "native_game_executed": false,
+  "model_training_or_admission": false,
+  "multiday_planner": [
+    {
+      "recovery_start": "1900",
+      "temporary_change": false,
+      "snapshot_count": 24,
+      "returned_home_plan": [
+        "R1-150",
+        "R1-151",
+        "R1-152"
+      ],
+      "blocked_in_item_menu": [
+        "R1-164",
+        "R1-165"
+      ],
+      "other_pending": 19
+    },
+    {
+      "recovery_start": "2000",
+      "temporary_change": true,
+      "snapshot_count": 24,
+      "returned_home_plan": [
+        "R1-162",
+        "R1-163"
+      ],
+      "blocked_in_item_menu": [
+        "R1-164",
+        "R1-165"
+      ],
+      "other_pending": 20
+    }
+  ],
+  "single_candidate_checks": [
+    {
+      "snapshot": "R1-065",
+      "clock": 1310,
+      "available": 350,
+      "first": 49,
+      "projected_remaining_connectors": 179,
+      "single_candidate": "accepted",
+      "full_plan_categories": [
+        "ship",
+        "prairie-king-route"
+      ]
+    },
+    {
+      "snapshot": "R1-066",
+      "clock": 1310,
+      "available": 350,
+      "first": 49,
+      "projected_remaining_connectors": 179,
+      "single_candidate": "accepted",
+      "full_plan_categories": [
+        "ship",
+        "prairie-king-route"
+      ]
+    },
+    {
+      "snapshot": "R1-067",
+      "clock": 1310,
+      "available": 350,
+      "first": 49,
+      "projected_remaining_connectors": 179,
+      "single_candidate": "accepted",
+      "full_plan_categories": [
+        "ship",
+        "prairie-king-route"
+      ]
+    },
+    {
+      "snapshot": "R1-139",
+      "clock": 1730,
+      "available": 90,
+      "first": 55,
+      "projected_remaining_connectors": 173,
+      "single_candidate": "accepted",
+      "full_plan_categories": [
+        "social"
+      ]
+    },
+    {
+      "snapshot": "R1-140",
+      "clock": 1730,
+      "available": 90,
+      "first": 56,
+      "projected_remaining_connectors": 173,
+      "single_candidate": "accepted",
+      "full_plan_categories": [
+        "social"
+      ]
+    },
+    {
+      "snapshot": "R1-141",
+      "clock": 1800,
+      "available": 60,
+      "first": 105,
+      "projected_remaining_connectors": 173,
+      "single_candidate": "skipped",
+      "full_plan_categories": [
+        "social",
+        "collect-spawned-object"
+      ]
+    },
+    {
+      "snapshot": "R1-144",
+      "clock": 1800,
+      "available": 60,
+      "first": 112,
+      "projected_remaining_connectors": 173,
+      "single_candidate": "skipped",
+      "full_plan_categories": [
+        "collect-spawned-object"
+      ]
+    },
+    {
+      "snapshot": "R1-147",
+      "clock": 1810,
+      "available": 50,
+      "first": 112,
+      "projected_remaining_connectors": 173,
+      "single_candidate": "skipped",
+      "full_plan_categories": [
+        "recovery"
+      ]
+    },
+    {
+      "snapshot": "R1-152",
+      "clock": 1850,
+      "available": 10,
+      "first": 80,
+      "projected_remaining_connectors": 179,
+      "single_candidate": "skipped",
+      "full_plan_categories": [
+        "recovery"
+      ]
+    }
+  ],
+  "temporary_clock_control": {
+    "snapshot": "D2-current",
+    "recovery_start": 2000,
+    "available": 60,
+    "first": 23,
+    "remaining_connector_estimates": {
+      "prairie-king-route": 224,
+      "quest.accept_daily": 115
+    },
+    "accepted": "prairie-king-route:FarmHouse",
+    "first_hop_only": true
+  },
+  "scope": "Minutes are model allowances. The suffix is independently computed with the existing social projection. Isolated admission is not default selection or proof of execution. Filtering reuses the original candidate pool as a control and does not predict the next snapshot.",
+  "same_pool_continuation_probe": [
+    {
+      "caseName": "D2-current",
+      "kind": "prairie_king",
+      "completedByHop": false,
+      "original": 47,
+      "filtered": 1
+    },
+    {
+      "caseName": "R1-065",
+      "kind": "prairie_king",
+      "completedByHop": false,
+      "original": 45,
+      "filtered": 1
+    },
+    {
+      "caseName": "R1-066",
+      "kind": "prairie_king",
+      "completedByHop": false,
+      "original": 45,
+      "filtered": 1
+    },
+    {
+      "caseName": "R1-067",
+      "kind": "prairie_king",
+      "completedByHop": false,
+      "original": 45,
+      "filtered": 1
+    }
+  ]
+}

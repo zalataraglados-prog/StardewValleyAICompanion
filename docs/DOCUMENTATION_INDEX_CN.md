@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 区分跨日返家与跨图预算，保留同箱验收结论。
 - **2026-12-21T14:23:54+08:00 同箱存取入口（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 接续显式转移验收，更新日计划合批范围和下一步。
 - **2026-12-21T14:06:31+08:00 收集包与同箱存取（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 接续第 4.23 节，区分原生显式队列与日计划。
 - **2026-12-21T05:15:06+08:00 首日续种与收集包（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 更新第 4.22 节留料后改选的结果，另查真实存档中的必交缺口。
