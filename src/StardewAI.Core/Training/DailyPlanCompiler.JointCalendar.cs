@@ -36,14 +36,16 @@ namespace StardewAI.Core.Training
                 StardewAI.Contracts.Goals.GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId)
                 ? CompareLocalWork(rows, snapshot, close, plannedLedger, currentRead,
                     availableMinutes.Value, energyBudget.Value) : null;
+            var refreshExtras = request.CompareOptionalLocalWork && close is not null && primary is { Count: > 0 } &&
+                request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer;
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
-                PolicyEventCandidatePrediction? localWork = null) => CompileCore(rows, request.StateHash,
+                PolicyEventCandidatePrediction? localWork = null, bool probePair = false) => CompileCore(rows, request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
                 emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
-                close: close, comparison: comparison);
+                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair);
 
             var original = Schedule(null);
             if (required.Count != 0 || primary is not { Count: > 0 } ||
@@ -51,11 +53,20 @@ namespace StardewAI.Core.Training
                 original.GoalId != "goal.economy.earn_money")
                 return original;
 
-            if (request.CompareLocalWorkBeforeShipping && empty > 0 && availableMinutes.HasValue && energyBudget.HasValue &&
-                LocalWorkBeforeShipping(snapshot, rows, original, primary) is { } local)
+            if (request.CompareLocalWorkBeforeShipping && empty > 0 && availableMinutes.HasValue && energyBudget.HasValue)
             {
-                var alternative = Schedule(null, local);
-                return PreservesPairAndSavesTime(original, alternative) ? alternative : original;
+                // The reverse-order proof needs the old two-job counterfactual.
+                // Never dispatch that probe, even when the reversal fails.
+                var baseline = refreshExtras &&
+                    original.Steps is [{ Kind: "move_to_tile" }, { Kind: "ship_inventory_item_to_bin" }] &&
+                    original.CandidateAudit.Any(a => a.Reasons.Contains("optional_local_recheck_after_work")) &&
+                    rows.Any(r => primary.Contains(r.CandidateId) && r.AvailableStack > 1)
+                    ? Schedule(null, probePair: true) : original;
+                if (LocalWorkBeforeShipping(snapshot, rows, baseline, primary) is { } local)
+                {
+                    var alternative = Schedule(null, local);
+                    if (PreservesPairAndSavesTime(baseline, alternative)) return alternative;
+                }
             }
             if (empty != 0 ||
                 StorageBeforeShipping(snapshot, rows, original, primary, currentTime) is not { } preparation)

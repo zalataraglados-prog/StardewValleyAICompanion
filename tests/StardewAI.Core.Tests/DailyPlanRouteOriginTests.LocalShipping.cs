@@ -59,7 +59,39 @@ public sealed partial class DailyPlanRouteOriginTests
     }
 
     private static SmallModelPlanEnvelope SchedulePair(SnapshotEnvelope world, DailyPlanCompileRequest request) =>
-        new DailyPlanCompiler().CompileJointRequest(request, world, 900, 400, 50);
+        new DailyPlanCompiler().CompileJointRequest(request, world, 900, request.PlanDayClose ? 780 : 400, 50);
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(21, false)]
+    public void AutonomousShippingRetainsProvenReversalButDoesNotFillRemainingSlots(int distance, bool shorter)
+    {
+        var (world, request) = ShippingPair(distance);
+        request.PlanDayClose = request.CompareOptionalLocalWork = true;
+        var plan = SchedulePair(world, request);
+        Assert.Equal("ship_inventory_item_to_bin", plan.Steps.Last().Kind);
+        Assert.Equal(shorter, plan.Steps.Any(s => s.Kind == "clear_obstacle"));
+        Assert.Contains(plan.CandidateAudit.Single(a => a.CandidateId == "clear").Reasons,
+            r => r == (shorter ? "shorter_local_work_before_same_shipment" : "optional_local_recheck_after_work"));
+    }
+
+    [Fact]
+    public void AutonomousShippingDoesNotLeaseThreeIndependentSwingsAfterDeposit()
+    {
+        var (world, request) = ShippingPair(15, stack: 1);
+        var second = ShippingPair(4).Request.RankedEventCandidates[0];
+        var third = ShippingPair(13).Request.RankedEventCandidates[0];
+        second.CandidateId = "second";
+        third.CandidateId = "third";
+        request.RankedEventCandidates = [..request.RankedEventCandidates, second, third];
+        request.PlanDayClose = true;
+        var legacy = SchedulePair(world, request);
+        Assert.Equal(3, legacy.Steps.Count(s => s.Kind == "clear_obstacle"));
+        request.CompareOptionalLocalWork = true;
+        var plan = SchedulePair(world, request);
+        Assert.Equal(["move_to_tile", "ship_inventory_item_to_bin"], plan.Steps.Select(s => s.Kind));
+        Assert.Equal(3, plan.CandidateAudit.Count(a => a.Reasons.Contains("optional_local_recheck_after_work")));
+    }
 
     [Theory]
     [InlineData("swing")]

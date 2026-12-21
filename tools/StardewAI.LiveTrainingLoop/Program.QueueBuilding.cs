@@ -337,9 +337,9 @@ static partial class Program
             selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
         if (plannedWork || homeOnly)
             compileRequest = WithPlannedDayClose(compileRequest, globalTeacher && !exclusiveRecovery &&
-                !priorityStoryEventInterrupt && prepareCompositionRequest is null && !scopedRequest &&
-                primaryCandidateIds is null && string.IsNullOrEmpty(effectiveCandidateKind) &&
-                string.IsNullOrEmpty(effectiveCandidateId) && ReadString(goalResolution, "status") == "no_actionable_direction");
+                string.IsNullOrEmpty(effectiveCandidateKind) && string.IsNullOrEmpty(effectiveCandidateId) &&
+                (primaryCandidateIds is { Length: > 0 } ||
+                 primaryCandidateIds is null && ReadString(goalResolution, "status") == "no_actionable_direction"));
         if (prepareCompositionRequest is not null && !exclusiveRecovery && !priorityStoryEventInterrupt)
         {
             var prepared = prepareCompositionRequest(JsonSerializer.Deserialize<DailyPlanCompileRequest>(compileRequest, JsonOptions)!);

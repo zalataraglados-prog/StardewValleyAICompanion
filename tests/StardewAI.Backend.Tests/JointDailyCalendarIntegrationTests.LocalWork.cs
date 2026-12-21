@@ -89,13 +89,45 @@ public sealed partial class JointDailyCalendarIntegrationTests
     }
 
     [Fact]
-    public async Task LocalWorkActualGlobalRequestOptsInOnlyWithoutADirection()
+    public async Task LocalWorkActualGlobalRequestOptsInWithOrWithoutADirection()
     {
         using var unresolved = new PrimaryRuntimeHandler { ResolutionStatus = "no_actionable_direction" };
         await BuildPrimaryRuntime(unresolved, true, true, false);
         Assert.True(unresolved.CompileRequest!.CompareOptionalLocalWork);
         using var resolved = new PrimaryRuntimeHandler { Reselect = true };
         await BuildPrimaryRuntime(resolved, true, true, false);
-        Assert.False(resolved.CompileRequest!.CompareOptionalLocalWork);
+        Assert.True(resolved.CompileRequest!.CompareOptionalLocalWork);
+        using var owned = new PrimaryRuntimeHandler { Reselect = true };
+        await BuildPrimaryRuntime(owned, true, true, true);
+        Assert.False(owned.CompileRequest!.CompareOptionalLocalWork);
+    }
+
+    [Fact]
+    public void LocalWorkBoundJobKeepsItsOwnStepsAndDefersUnboundHarvestAndSwings()
+    {
+        var primary = LocalJob(60, 1, false);
+        var a = LocalJob(61, 2, true);
+        var b = LocalJob(59, 3, true);
+        var c = LocalJob(63, 4, false);
+        var legacy = OptionalLocal([primary, a, b, c], compare: false, primary: [primary.CandidateId]);
+        Assert.Equal(4, legacy.CandidateAudit.Count(x => x.Decision == "accepted"));
+        var plan = OptionalLocal([primary, a, b, c], primary: [primary.CandidateId]);
+        Assert.Equal(primary.CandidateId, Assert.Single(plan.CandidateAudit.Where(x => x.Decision == "accepted")).CandidateId);
+        Assert.All(plan.CandidateAudit.Skip(1), x => Assert.Contains("optional_local_recheck_after_work", x.Reasons));
+        Assert.Equal(primary.CandidateId, Assert.Single(plan.PrimaryCandidateIds!));
+        Assert.Single(OptionalLocal([a]).Steps.Where(s => s.Kind == "clear_obstacle"));
+    }
+
+    [Fact]
+    public void LocalWorkRetainsBoundDependentAndRequiredRows()
+    {
+        var primary = LocalJob(60, 1, false);
+        var bound = LocalJob(61, 2, true);
+        var dependent = LocalJob(59, 3, true);
+        dependent.Parameters = [..dependent.Parameters, new() { Name = "quest_id", Value = "example" }];
+        var plan = OptionalLocal([primary, bound, dependent], primary: [primary.CandidateId, bound.CandidateId]);
+        Assert.Equal(3, plan.CandidateAudit.Count(x => x.Decision == "accepted"));
+        var required = OptionalLocal([primary, bound], primary: [primary.CandidateId], required: [bound.CandidateId]);
+        Assert.Equal(2, required.CandidateAudit.Count(x => x.Decision == "accepted"));
     }
 }

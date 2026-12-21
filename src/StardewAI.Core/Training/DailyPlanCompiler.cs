@@ -67,7 +67,7 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction? storagePreparation = null,
             SnapshotEnvelope? routeSnapshot = null,
             PolicyEventCandidatePrediction? localWork = null,
-            PlannedDayClose? close = null, LocalComparison? comparison = null)
+            PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false)
         {
             var steps = new List<SmallModelPlanStep>();
             var collectionRoutes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
@@ -149,7 +149,9 @@ namespace StardewAI.Core.Training
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
-                if (comparison?.Reasons.ContainsKey(candidate) == true && steps.Count > 0)
+                if (steps.Count > 0 && (comparison?.Reasons.ContainsKey(candidate) == true ||
+                    refreshExtras && primaryScheduled && !RequiredOrPrerequisite(candidate) &&
+                    !PrimaryOrPrerequisite(candidate) && candidate != beforePrimary && Discretionary(candidate)))
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", ["optional_local_recheck_after_work"],
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
