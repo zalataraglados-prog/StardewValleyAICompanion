@@ -17,10 +17,11 @@ public sealed class RuntimeMachineCraftingExecutorTests
         Assert.Contains("page.receiveLeftClick(pair.Key.bounds.Center.X", sharedPage);
         Assert.Contains("page.receiveLeftClick(target.X, target.Y", executor);
         Assert.Contains("ProjectNativePersonalCraftIngredients", executor);
-        Assert.Contains("unit_sale_price = unitSalePrice", executor);
-        Assert.Contains(
-            "total_sale_value = (long)unitSalePrice * amount",
-            executor);
+        var row = RuntimeHarnessSources.RepositoryFile("src", "SharedNative", "NativeCraftingProjection.cs");
+        Assert.Contains("SharedNative.NativeCraftingProjection.Consumption(null, slot, item, amount, quoteStore)", executor);
+        Assert.Contains("unitSalePrice = Math.Max(0, item.salePrice())", row);
+        Assert.Contains("(long)unitSalePrice * amount", row);
+        Assert.Contains("quoteStore ? item.sellToStorePrice(-1L) : null", row);
         Assert.Contains("exact_ingredient_and_output_multiset_verified", executor);
         Assert.Contains("native_recipe_count_increment_verified", executor);
         Assert.DoesNotContain("consumeIngredients(", executor);
@@ -44,9 +45,12 @@ public sealed class RuntimeMachineCraftingExecutorTests
         Assert.Contains("live.PlayerRemaining", locked);
         var bridge = RuntimeHarnessSources.RepositoryFile(
             "src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MachineCrafting.cs");
-        const string sharedRow = "SharedNative.NativeCraftingProjection.WorkbenchConsumption(";
+        const string sharedRow = "SharedNative.NativeCraftingProjection.Consumption(";
         Assert.Contains(sharedRow, bench);
         Assert.Contains(sharedRow, bridge);
+        Assert.Contains("HasStoreQuotes(request.IngredientRowsJson)", locked);
+        Assert.Contains("out var materialRows, quoteStore: true", bridge);
+        Assert.Contains("output.Item, quoteStore: true", bridge);
         Assert.Contains("projectedIngredients.Remaining", personal);
     }
 

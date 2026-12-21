@@ -22,6 +22,7 @@ internal sealed record MachineDemandProjection(
     string EconomicValueStatus,
     int BacklogProcessingNetValue,
     int CapacityDeficitProcessingNetValue,
+    MachineDemandEconomicValue StoreValue,
     int PlacedSameMachineCount,
     int InventorySameMachineCount,
     int IdleSameMachineCount,
@@ -150,16 +151,13 @@ internal static class MachineDemandProjectionEvaluator
             outputMachineData.ValueKind == JsonValueKind.Object
                 ? outputMachineData
                 : default;
-        var economicValue =
-            MachineDemandEconomicValueProjection.Evaluate(
-                inputs,
-                windowMinutes,
-                fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray(),
-                inventorySameMachineCount,
-                ReadInt(
-                    machineData,
-                    "additional_consumed_item_count",
-                    -1) == 0);
+        var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
+        var noExtras = ReadInt(machineData, "additional_consumed_item_count", -1) == 0;
+        // Preserve the historical salePrice diagnostic. Never use it as a missing store quote.
+        var economicValue = MachineDemandEconomicValueProjection.Evaluate(
+            inputs, windowMinutes, fleetMinutes, inventorySameMachineCount, noExtras);
+        var storeValue = MachineDemandEconomicValueProjection.Evaluate(
+            inputs, windowMinutes, fleetMinutes, inventorySameMachineCount, noExtras, useStorePrices: true);
 
         var machineScale = taskSources.Length > 0
             ? "collection_scale_one_off"
@@ -223,6 +221,7 @@ internal static class MachineDemandProjectionEvaluator
             economicValue.Status,
             economicValue.BacklogNetValue,
             economicValue.CapacityDeficitNetValue,
+            storeValue,
             fleet.Rows.Length,
             inventorySameMachineCount,
             fleet.Rows.Count(row => row.BusyMinutes == 0),
@@ -264,7 +263,8 @@ internal static class MachineDemandProjectionEvaluator
                     "unit_sale_price",
                     out var inputSalePrice),
                 inputSalePrice,
-                ReadPredictedOutputs(row)))
+                ReadPredictedOutputs(row),
+                TryReadNonnegativeInt(row, "sell_to_store_price", out var storePrice) ? storePrice : null))
             .ToArray();
     }
 
@@ -413,7 +413,8 @@ internal static class MachineDemandProjectionEvaluator
             salePriceKnown,
             salePrice,
             stackKnown ? stack : 0,
-            requiredCountKnown ? requiredCount : 0);
+            requiredCountKnown ? requiredCount : 0,
+            TryReadNonnegativeInt(output, "sell_to_store_price", out var storePrice) ? storePrice : null);
     }
 
     private static bool TryReadNonnegativeInt(

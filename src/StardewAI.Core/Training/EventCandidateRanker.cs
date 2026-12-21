@@ -250,13 +250,13 @@ namespace StardewAI.Core.Training
                     }
                     if (candidate.Kind == "collect_machine_output_tile")
                     {
-                        urgencySignal = 0.04 + MachineOutputValueSignal(candidate.ExpectedEffect);
+                        urgencySignal = 0.04 + MachineOutputValueSignal(candidate.ExpectedEffect, goalId);
                     }
                     if (candidate.Kind == "load_machine_input_tile")
                     {
                         urgencySignal = 0.035 +
                             MachineInputOpportunityCostSignal(
-                                candidate.ExpectedEffect) +
+                                candidate.ExpectedEffect, goalId) +
                             MachineSupportContinuationSignal(
                                 candidate.ExpectedEffect) +
                             anvilDemand.EffectiveDemandScore *
@@ -505,12 +505,16 @@ namespace StardewAI.Core.Training
             return Math.Round(Math.Clamp(value.Value * 0.0005, -0.05, 0.08), 4);
         }
 
-        private static double MachineOutputValueSignal(string expectedEffect)
+        private static bool UseStoreQuotes(string goalId) =>
+            goalId is "goal.economy.earn_money" or "grandpa.maximum_21";
+
+        private static double MachineOutputValueSignal(string expectedEffect, string goalId)
         {
-            var totalValue = ParseDouble(expectedEffect, "output_total_value=");
+            var moneyGoal = UseStoreQuotes(goalId);
+            var totalValue = moneyGoal ? null : ParseDouble(expectedEffect, "output_total_value=");
             if (!totalValue.HasValue)
             {
-                var unitPrice = ParseDouble(expectedEffect, "output_sale_price=");
+                var unitPrice = ParseDouble(expectedEffect, moneyGoal ? "output_store_price=" : "output_sale_price=");
                 var stack = ParseDouble(expectedEffect, "output_stack=");
                 if (unitPrice.HasValue && stack.HasValue)
                 {
@@ -523,7 +527,7 @@ namespace StardewAI.Core.Training
                 : 0;
         }
 
-        private static double MachineInputOpportunityCostSignal(string expectedEffect)
+        private static double MachineInputOpportunityCostSignal(string expectedEffect, string goalId)
         {
             if (expectedEffect.Contains("machine_input_batch_unknown=true", StringComparison.Ordinal)) return 0;
             var utilityDelta = ParseDouble(
@@ -541,7 +545,10 @@ namespace StardewAI.Core.Training
                         -0.04,
                         0.08)
                     : 0;
-            var predictedNetValue = ParseDouble(expectedEffect, "predicted_output_net_value=");
+            var moneyGoal = UseStoreQuotes(goalId);
+            var predictedNetValue = ParseDouble(expectedEffect,
+                moneyGoal ? "machine_input_store_net_value=" : "predicted_output_net_value=");
+            if (moneyGoal && !predictedNetValue.HasValue) return utilitySignal;
             if (predictedNetValue.HasValue)
             {
                 return Math.Round(

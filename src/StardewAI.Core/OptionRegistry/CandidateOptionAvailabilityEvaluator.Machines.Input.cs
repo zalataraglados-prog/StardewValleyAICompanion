@@ -148,13 +148,9 @@ namespace StardewAI.Core.OptionRegistry
                             ? AnvilLoadoutExpectedEffect(
                                 anvilLoadout)
                             : string.Empty;
-                    var supportContinuation =
-                        MachineSupportIntentProjection.Load(
-                            supportIntent,
-                            MachineSupportIntentProjection
-                                .CurrentInputNetValue(
-                                    machine,
-                                    input));
+                    var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
+                        machine, input, useStorePrices: true);
+                    var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet);
                     var reservationGuard = supportIntent is null ||
                         commitmentLedger is null
                             ? null
@@ -196,6 +192,7 @@ namespace StardewAI.Core.OptionRegistry
                             (!string.IsNullOrWhiteSpace(itemId) ? ";item_id=" + itemId : string.Empty) +
                             ";input_stack_available=" + inputStack +
                             ";input_sale_price=" + inputSalePrice +
+                            (storeNet.HasValue ? ";machine_input_store_net_value=" + storeNet.Value : string.Empty) +
                             (prediction.RequiredInputCount > 0
                                 ? ";machine_input_opportunity_cost=" + (long)inputSalePrice * prediction.RequiredInputCount
                                 : ";machine_input_batch_unknown=true") +

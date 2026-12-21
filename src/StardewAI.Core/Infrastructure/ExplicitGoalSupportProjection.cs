@@ -139,16 +139,16 @@ internal static class ExplicitGoalSupportProjection
 
         var economicStatus = Parse(
             expectedEffect,
-            "machine_economic_value_status=");
+            "machine_store_value_status=");
         var materialStatus = Parse(
             expectedEffect,
-            "machine_craft_material_opportunity_cost_status=");
+            "machine_store_material_cost_status=");
         var grossBenefit = ParseInt(
             expectedEffect,
-            "machine_capacity_deficit_processing_net_value=");
+            "machine_store_increment=");
         var opportunityCost = ParseInt(
             expectedEffect,
-            "machine_craft_material_opportunity_cost=");
+            "machine_store_material_cost=");
         if (!string.Equals(
                 economicStatus,
                 "bounded_current_backlog_positive",

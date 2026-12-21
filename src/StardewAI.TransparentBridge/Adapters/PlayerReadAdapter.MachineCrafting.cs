@@ -75,12 +75,12 @@ public sealed partial class PlayerReadAdapter
             }
 
             var remaining = player.Items.Select(item => Math.Max(0, item?.Stack ?? 0)).ToArray();
-            var firstPlan = TryConsumeOneCraft(recipe, player.Items, remaining, out var materialRows)
+            var firstPlan = TryConsumeOneCraft(recipe, player.Items, remaining, out var materialRows, quoteStore: true)
                 ? materialRows
                 : ReadUnavailableMaterialRows(recipe, player.Items);
             var craftable = ProjectCraftableCount(recipe, player.Items);
             var output = outputs[0];
-            var workbenchSources = ReadWorkbenchCraftingSources(recipe, player, output.Item);
+            var workbenchSources = ReadWorkbenchCraftingSources(recipe, player, output.Item, quoteStore: true);
             var acceptsOutputAfterConsumption = craftable.Count > 0 &&
                 InventoryAcceptsAfterConsumption(player.Items, remaining, output.Item);
             var potentialInputs = ReadPotentialMachineInputs(output, player);
@@ -216,7 +216,8 @@ public sealed partial class PlayerReadAdapter
         CraftingRecipe recipe,
         IList<Item?> inventory,
         int[] remainingStacks,
-        out object[] materialRows)
+        out object[] materialRows,
+        bool quoteStore = false)
     {
         var rows = new List<object>();
         var allSatisfied = true;
@@ -235,18 +236,7 @@ public sealed partial class PlayerReadAdapter
                 var amount = Math.Min(requiredRemaining, remainingStacks[slot]);
                 remainingStacks[slot] -= amount;
                 requiredRemaining -= amount;
-                var unitSalePrice = Math.Max(
-                    0,
-                    item!.salePrice());
-                consumed.Add(new
-                {
-                    slot_index = slot,
-                    qualified_item_id = item.QualifiedItemId,
-                    amount,
-                    unit_sale_price = unitSalePrice,
-                    total_sale_value =
-                        (long)unitSalePrice * amount
-                });
+                consumed.Add(SharedNative.NativeCraftingProjection.Consumption(null, slot, item!, amount, quoteStore));
             }
             rows.Add(new
             {
@@ -291,7 +281,8 @@ public sealed partial class PlayerReadAdapter
     private static object[] ReadWorkbenchCraftingSources(
         CraftingRecipe recipe,
         Farmer player,
-        Item output)
+        Item output,
+        bool quoteStore = false)
     {
         var farm = Game1.getFarm();
         if (farm is null)
@@ -359,7 +350,7 @@ public sealed partial class PlayerReadAdapter
                     link.NativeContainerNodeIds,
                     playerRemaining,
                     containerRemaining,
-                    out ingredientRows);
+                    out ingredientRows, quoteStore);
             ingredientRows ??= Array.Empty<object>();
             var craftable = topologyMatches
                 ? ProjectWorkbenchCraftableCount(
@@ -459,7 +450,8 @@ public sealed partial class PlayerReadAdapter
         IReadOnlyList<string> containerNodeIds,
         int[] playerRemaining,
         int[][] containerRemaining,
-        out object[]? materialRows)
+        out object[]? materialRows,
+        bool quoteStore = false)
     {
         var rows = new List<object>();
         var allSatisfied = true;
@@ -479,7 +471,7 @@ public sealed partial class PlayerReadAdapter
                 ingredient.Key,
                 ref required,
                 "player:" + Game1.player.UniqueMultiplayerID,
-                consumed);
+                consumed, quoteStore);
             for (var index = 0; index < containers.Count && required > 0; index++)
             {
                 ConsumeWorkbenchIngredient(
@@ -488,7 +480,7 @@ public sealed partial class PlayerReadAdapter
                     ingredient.Key,
                     ref required,
                     containerNodeIds[index],
-                    consumed);
+                    consumed, quoteStore);
             }
             rows.Add(new
             {
@@ -510,7 +502,8 @@ public sealed partial class PlayerReadAdapter
         string requirement,
         ref int required,
         string sourceNodeId,
-        ICollection<object> consumed)
+        ICollection<object> consumed,
+        bool quoteStore)
     {
         for (var slot = inventory.Count - 1; slot >= 0 && required > 0; slot--)
         {
@@ -524,8 +517,8 @@ public sealed partial class PlayerReadAdapter
             var amount = Math.Min(required, remaining[slot]);
             remaining[slot] -= amount;
             required -= amount;
-            consumed.Add(SharedNative.NativeCraftingProjection.WorkbenchConsumption(
-                sourceNodeId, slot, item, amount));
+            consumed.Add(SharedNative.NativeCraftingProjection.Consumption(
+                sourceNodeId, slot, item, amount, quoteStore));
         }
     }
 
@@ -608,6 +601,7 @@ public sealed partial class PlayerReadAdapter
                     stack = input.Stack,
                     quality = input.Quality,
                     unit_sale_price = unitSalePrice,
+                    sell_to_store_price = input.sellToStorePrice(-1L),
                     stack_total_sale_value =
                         (long)unitSalePrice *
                         input.Stack,

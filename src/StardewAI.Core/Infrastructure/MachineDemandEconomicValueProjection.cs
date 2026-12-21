@@ -10,7 +10,8 @@ internal sealed record PotentialMachineDemandInput(
     int Stack,
     bool UnitSalePriceKnown,
     int UnitSalePrice,
-    PredictedMachineDemandOutput[] Outputs)
+    PredictedMachineDemandOutput[] Outputs,
+    int? StorePrice = null)
 {
     // A native drop-in uses one stack. Remainders in other slots or grades
     // are not an authorized load, even when the item id is identical.
@@ -31,7 +32,8 @@ internal sealed record PredictedMachineDemandOutput(
     bool SalePriceKnown,
     int UnitSalePrice,
     int Stack,
-    int RequiredCount);
+    int RequiredCount,
+    int? StorePrice = null);
 
 internal sealed record MachineDemandEconomicValue(
     string Status,
@@ -45,7 +47,8 @@ internal static class MachineDemandEconomicValueProjection
         int windowMinutes,
         int[] fleetMinutes,
         int inventoryMachines,
-        bool noAdditionalConsumedItems)
+        bool noAdditionalConsumedItems,
+        bool useStorePrices = false)
     {
         if (!noAdditionalConsumedItems)
         {
@@ -66,7 +69,7 @@ internal static class MachineDemandEconomicValueProjection
         var rows = new List<EconomicInputRow>();
         foreach (var input in inputs)
         {
-            if (!input.UnitSalePriceKnown)
+            if (useStorePrices ? input.StorePrice is null : !input.UnitSalePriceKnown)
             {
                 return new(
                     "incomplete_input_sale_value",
@@ -75,7 +78,7 @@ internal static class MachineDemandEconomicValueProjection
             }
             if (input.Outputs.Length == 0 ||
                 input.Outputs.Any(output =>
-                    !output.SalePriceKnown ||
+                    (useStorePrices ? output.StorePrice is null : !output.SalePriceKnown) ||
                     output.Stack <= 0 ||
                     output.RequiredCount <= 0 || output.AdditionalConsumedItemCount > 0))
             {
@@ -89,9 +92,9 @@ internal static class MachineDemandEconomicValueProjection
                 .Select(output => new
                 {
                     OutputTotalValue =
-                        (long)output.UnitSalePrice * output.Stack,
+                        (long)(useStorePrices ? output.StorePrice!.Value : output.UnitSalePrice) * output.Stack,
                     InputTotalValue =
-                        (long)input.UnitSalePrice *
+                        (long)(useStorePrices ? input.StorePrice!.Value : input.UnitSalePrice) *
                         output.RequiredCount,
                     output.RequiredCount,
                     output.ProcessMinutes

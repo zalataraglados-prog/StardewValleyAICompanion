@@ -245,6 +245,10 @@ public sealed partial class MachineCraftingMainlineTests
                                 "required_additional_machine_count=1;" +
                                 "machine_economic_value_status=" +
                                 economicStatus + ";" +
+                                "machine_store_value_status=" + economicStatus + ";" +
+                                "machine_store_increment=" + grossBenefit + ";" +
+                                "machine_store_material_cost_status=complete_exact_native_consumption_sale_value;" +
+                                "machine_store_material_cost=" + materialCost + ";" +
                                 "machine_capacity_deficit_processing_net_value=" +
                                 grossBenefit + ";" +
                                 "machine_craft_material_opportunity_cost_status=" +
@@ -287,9 +291,14 @@ public sealed partial class MachineCraftingMainlineTests
             timesCrafted: 2,
             ready: true,
             potentialInputs: 2,
-            processMinutes: 4000);
+            processMinutes: 700);
         var root = JsonNode.Parse(
             JsonSerializer.Serialize(original.State))!.AsObject();
+        root["player"]!["machine_crafting"]!["value"]![
+            "rows"]![0]!["potential_loadable_inputs"]![0]![
+            "accepting_contexts"]![0]!["predicted_output"]!
+            .AsObject()
+            .Remove("sell_to_store_price");
         root["player"]!["machine_crafting"]!["value"]![
             "rows"]![0]!["potential_loadable_inputs"]![0]![
             "accepting_contexts"]![0]!["predicted_output"]!

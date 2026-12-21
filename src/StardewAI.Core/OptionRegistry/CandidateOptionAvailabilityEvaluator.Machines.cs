@@ -422,6 +422,7 @@ namespace StardewAI.Core.OptionRegistry
                         ? Math.Max(0, ReadInt(heldItem, "sale_price"))
                         : 0;
                     var outputTotalValue = outputSalePrice * outputStack;
+                    var outputStorePrice = ReadNullableInt(machine, "held_item_sell_to_store_price");
                     var outputContextTags = heldItem.ValueKind == JsonValueKind.Object
                         ? ReadStringArray(heldItem, "context_tags")
                         : Array.Empty<string>();
@@ -547,6 +548,7 @@ namespace StardewAI.Core.OptionRegistry
                             ";output_stack=" + outputStack +
                             ";output_sale_price=" + outputSalePrice +
                             ";output_total_value=" + outputTotalValue +
+                            (outputStorePrice is >= 0 ? ";output_store_price=" + outputStorePrice.Value : string.Empty) +
                             ";machine_value_basis=held_item_sale_price_times_stack" +
                             ";authoritative_route_sources_json=" + JsonSerializer.Serialize(
                                 ReadArray(machine, "output_authoritative_route_sources")) +

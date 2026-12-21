@@ -182,7 +182,7 @@ public sealed partial class ModEntry
         var projection = ProjectNativeWorkbenchIngredients(
             recipe,
             inventories,
-            chests.Select(row => row.NodeId).ToArray());
+            chests.Select(row => row.NodeId).ToArray(), HasStoreQuotes(request.IngredientRowsJson));
         if (!projection.Satisfied ||
             !JsonEquivalent(projection.RowsJson, request.IngredientRowsJson))
         {
@@ -375,7 +375,7 @@ public sealed partial class ModEntry
 
         // The approach and mutex wait span multiple ticks. Recheck under the actual locks.
         var live = ProjectNativeWorkbenchIngredients(active.Recipe, active.Inventories,
-            active.Chests.Select(row => row.NodeId).ToArray());
+            active.Chests.Select(row => row.NodeId).ToArray(), HasStoreQuotes(request.IngredientRowsJson));
         if (!live.Satisfied || !JsonEquivalent(live.RowsJson, request.IngredientRowsJson) ||
             !Game1.player.craftingRecipes.TryGetValue(request.RecipeName, out var times) ||
             times != request.TimesCraftedBefore)
@@ -589,7 +589,8 @@ public sealed partial class ModEntry
     private static WorkbenchIngredientProjection ProjectNativeWorkbenchIngredients(
         CraftingRecipe recipe,
         IReadOnlyList<IInventory> containers,
-        IReadOnlyList<string> containerNodeIds)
+        IReadOnlyList<string> containerNodeIds,
+        bool quoteStore)
     {
         var playerRemaining = Game1.player.Items
             .Select(item => Math.Max(0, item?.Stack ?? 0))
@@ -624,7 +625,7 @@ public sealed partial class ModEntry
                 ref required,
                 "player:" + Game1.player.UniqueMultiplayerID,
                 consumed,
-                consumedBySourceAndId);
+                consumedBySourceAndId, quoteStore);
             for (var index = 0; index < containers.Count && required > 0; index++)
             {
                 ConsumeProjectedWorkbenchIngredient(
@@ -634,7 +635,7 @@ public sealed partial class ModEntry
                     ref required,
                     containerNodeIds[index],
                     consumed,
-                    consumedBySourceAndId);
+                    consumedBySourceAndId, quoteStore);
             }
             rows.Add(new
             {
@@ -677,7 +678,8 @@ public sealed partial class ModEntry
         ref int required,
         string sourceNodeId,
         ICollection<object> rows,
-        IDictionary<string, int> consumedBySourceAndId)
+        IDictionary<string, int> consumedBySourceAndId,
+        bool quoteStore)
     {
         for (var slot = inventory.Count - 1; slot >= 0 && required > 0; slot--)
         {
@@ -691,8 +693,8 @@ public sealed partial class ModEntry
             var amount = Math.Min(required, remaining[slot]);
             remaining[slot] -= amount;
             required -= amount;
-            rows.Add(SharedNative.NativeCraftingProjection.WorkbenchConsumption(
-                sourceNodeId, slot, item, amount));
+            rows.Add(SharedNative.NativeCraftingProjection.Consumption(
+                sourceNodeId, slot, item, amount, quoteStore));
             var key = sourceNodeId + "|" + item.QualifiedItemId;
             consumedBySourceAndId[key] =
                 consumedBySourceAndId.TryGetValue(key, out var old)

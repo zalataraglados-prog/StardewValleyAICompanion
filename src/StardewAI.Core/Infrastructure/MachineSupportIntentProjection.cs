@@ -205,11 +205,13 @@ internal static class MachineSupportIntentProjection
 
     public static int? CurrentInputNetValue(
         JsonElement machine,
-        JsonElement input)
+        JsonElement input,
+        bool useStorePrices = false)
     {
+        var priceKey = useStorePrices ? "sell_to_store_price" : "sale_price";
         if (!TryReadInt(
                 input,
-                "sale_price",
+                priceKey,
                 out var inputSalePrice) ||
             inputSalePrice < 0 ||
             !input.TryGetProperty(
@@ -218,7 +220,7 @@ internal static class MachineSupportIntentProjection
             output.ValueKind != JsonValueKind.Object ||
             !TryReadInt(
                 output,
-                "sale_price",
+                priceKey,
                 out var outputSalePrice) ||
             outputSalePrice < 0 ||
             !TryReadInt(output, "stack", out var outputStack) ||

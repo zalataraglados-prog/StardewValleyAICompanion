@@ -423,7 +423,8 @@ public sealed partial class ModEntry
             return BlockedWithPrimitive(request, primitiveKind, requested, CraftMachineObservedEffect(request), primitiveKind + "_output_projection_drifted");
         }
 
-        var projectedIngredients = ProjectNativePersonalCraftIngredients(recipe, Game1.player.Items);
+        var projectedIngredients = ProjectNativePersonalCraftIngredients(recipe, Game1.player.Items,
+            HasStoreQuotes(request.IngredientRowsJson));
         if (!projectedIngredients.Satisfied ||
             !JsonEquivalent(projectedIngredients.RowsJson, request.IngredientRowsJson))
         {
@@ -631,7 +632,34 @@ public sealed partial class ModEntry
                     StringComparison.Ordinal));
     }
 
-    private static ProjectedCraftIngredients ProjectNativePersonalCraftIngredients(CraftingRecipe recipe, IList<Item?> inventory)
+    // Replay the requested wire format; the subsequent comparison still requires exact native rows.
+    private static bool HasStoreQuotes(string? rows)
+    {
+        if (string.IsNullOrWhiteSpace(rows)) return false;
+        try
+        {
+            using var document = JsonDocument.Parse(rows);
+            if (document.RootElement.ValueKind != JsonValueKind.Array) return false;
+            foreach (var ingredient in document.RootElement.EnumerateArray())
+            {
+                if (ingredient.ValueKind != JsonValueKind.Object ||
+                    (!ingredient.TryGetProperty("reverse_slot_consumption_plan", out var plan) &&
+                     !ingredient.TryGetProperty("native_consumption_plan", out plan)) ||
+                    plan.ValueKind != JsonValueKind.Array) continue;
+                foreach (var entry in plan.EnumerateArray())
+                    if (entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("sell_to_store_price", out _))
+                        return true;
+            }
+        }
+        catch (JsonException)
+        {
+            // JsonEquivalent rejects the malformed request regardless of the projected format.
+        }
+        return false;
+    }
+
+    private static ProjectedCraftIngredients ProjectNativePersonalCraftIngredients(
+        CraftingRecipe recipe, IList<Item?> inventory, bool quoteStore)
     {
         var remaining = inventory.Select(item => Math.Max(0, item?.Stack ?? 0)).ToArray();
         var rows = new List<object>();
@@ -659,15 +687,7 @@ public sealed partial class ModEntry
                 var amount = Math.Min(required, remaining[slot]);
                 remaining[slot] -= amount;
                 required -= amount;
-                var unitSalePrice = Math.Max(0, item.salePrice());
-                consumed.Add(new
-                {
-                    slot_index = slot,
-                    qualified_item_id = item.QualifiedItemId,
-                    amount,
-                    unit_sale_price = unitSalePrice,
-                    total_sale_value = (long)unitSalePrice * amount
-                });
+                consumed.Add(SharedNative.NativeCraftingProjection.Consumption(null, slot, item, amount, quoteStore));
                 consumedById[item.QualifiedItemId] = consumedById.TryGetValue(item.QualifiedItemId, out var old) ? old + amount : amount;
             }
             rows.Add(new

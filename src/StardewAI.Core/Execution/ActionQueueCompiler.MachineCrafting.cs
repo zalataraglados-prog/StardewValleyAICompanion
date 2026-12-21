@@ -119,7 +119,8 @@ namespace StardewAI.Core.Execution
                           ";machine_craft_material_opportunity_cost_status=" +
                           materialOpportunityCost.Status +
                           ";machine_craft_material_opportunity_cost=" +
-                          materialOpportunityCost.TotalSaleValue
+                          materialOpportunityCost.TotalSaleValue +
+                          MachineCraftMaterialOpportunityCostProjection.StoreEvidence(demand, ingredientRows, usesWorkbench)
                         : "machine_acquisition_route_support_json=" +
                           acquisitionSupportJson,
                     goalId);

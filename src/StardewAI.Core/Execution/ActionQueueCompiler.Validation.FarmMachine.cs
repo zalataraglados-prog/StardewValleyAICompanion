@@ -1166,6 +1166,10 @@ namespace StardewAI.Core.Execution
                         reasons.Add("collect_machine_output_item_mismatch");
                     }
 
+                    if (ReadIntParameter(action, "output_store_price") is int quoted &&
+                        (quoted != NullableReadInt(machine.Value, "held_item_sell_to_store_price") ||
+                         ReadIntParameter(action, "output_stack") != NullableReadInt(heldItem, "stack")))
+                        reasons.Add("collect_machine_output_store_quote_drifted");
                     if (!InventoryMayAcceptMachineOutput(snapshot, heldItem))
                     {
                         reasons.Add("collect_machine_output_inventory_cannot_accept_item");
@@ -1481,13 +1485,11 @@ namespace StardewAI.Core.Execution
                         targetLocation ?? string.Empty,
                         targetX.Value,
                         targetY.Value);
-                var supportContinuation =
-                    MachineSupportIntentProjection.Load(
-                        supportIntent,
-                        MachineSupportIntentProjection
-                            .CurrentInputNetValue(
-                                machine.Value,
-                                selectedInput.Value));
+                var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
+                    machine.Value, selectedInput.Value, useStorePrices: true);
+                if (ReadIntParameter(action, "machine_input_store_net_value") is int quotedNet && quotedNet != storeNet)
+                    reasons.Add("load_machine_input_store_quote_drifted");
+                var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet);
                 if ((supportIntent is not null ||
                      !string.IsNullOrWhiteSpace(ReadParameter(
                          action,

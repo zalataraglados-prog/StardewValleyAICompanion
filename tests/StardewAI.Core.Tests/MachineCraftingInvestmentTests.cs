@@ -28,10 +28,12 @@ public sealed partial class MachineCraftingMainlineTests
             input["quality"] = rows.Count;
             input["stack"] = stack;
             input["unit_sale_price"] = 15;
+            input["sell_to_store_price"] = 15;
             var output = input["accepting_contexts"]![0]!["predicted_output"]!;
             output["required_count"] = required;
             output["effective_minutes_until_ready"] = minutes;
             output["sale_price"] = 15 * required + net;
+            output["sell_to_store_price"] = 15 * required + net;
             rows.Add(input);
         }
         recipe["potential_loadable_input_count"] = rows.Count;
@@ -41,6 +43,99 @@ public sealed partial class MachineCraftingMainlineTests
         snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
         snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
         return snapshot;
+    }
+
+    private static SnapshotEnvelope StoreQuote(int? material, int? ingredient, int? product, bool kiln = false)
+    {
+        var snapshot = kiln ? Investment(0, 0, 10, (230, 30, 20)) : Investment(0, 0, 5, (5, 120, 75));
+        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
+        var recipe = player["machine_crafting"]!["value"]!["rows"]![0]!;
+        var materials = recipe["ingredient_rows"]!.AsArray();
+        if (kiln)
+        {
+            materials[0]!["required_count"] = 20;
+            var wood = materials[0]!["reverse_slot_consumption_plan"]![0]!;
+            wood["amount"] = 20;
+            wood["unit_sale_price"] = 10;
+            wood["total_sale_value"] = 200;
+            materials.Add(JsonNode.Parse("""
+                {"requirement_id_or_category":"334","required_count":2,"satisfied":true,"reverse_slot_consumption_plan":[
+                {"slot_index":1,"qualified_item_id":"(O)334","amount":2,"unit_sale_price":120,"total_sale_value":240,"sell_to_store_price":60}]}
+                """));
+        }
+        materials[0]!["reverse_slot_consumption_plan"]![0]!["sell_to_store_price"] = material;
+        var input = recipe["potential_loadable_inputs"]![0]!;
+        var output = input["accepting_contexts"]![0]!["predicted_output"]!;
+        if (kiln)
+        {
+            input["unit_sale_price"] = 10;
+            output["sale_price"] = 120;
+        }
+        input["sell_to_store_price"] = ingredient;
+        output["sell_to_store_price"] = product;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
+    }
+
+    [Theory]
+    [InlineData(2, 15, 150, true)]
+    [InlineData(3, 15, 150, false)]
+    [InlineData(2, 20, 150, false)]
+    [InlineData(2, 15, 135, false)]
+    [InlineData(null, 15, 150, false)]
+    [InlineData(2, null, 150, false)]
+    [InlineData(2, 15, null, false)]
+    public void MoneySupportNeedsThreeNativeSaleQuotes(int? cost, int? input, int? output, bool supported)
+    {
+        var snapshot = StoreQuote(cost, input, output);
+        Assert.Equal(75, Demand(snapshot).BacklogProcessingNetValue);
+        AssertInvestment(snapshot, supported);
+    }
+
+    [Fact]
+    public void CraftSupportRechecksStoreIncrementEvenIfLegacyPriceIsUnchanged()
+    {
+        const string goal = "goal.economy.earn_money";
+        var original = StoreQuote(2, 15, 150);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(original,
+            ["farm.establish_supported_machine_capacity"], commitmentLedger: new() { LedgerId = "ledger:machine-support" });
+        var ranked = Assert.Single(new EventCandidateRanker().Rank(new BaselineTrainingReport(), available, goal));
+        Assert.Equal("15", Parameter(ranked.Parameters, "goal_support_net_benefit"));
+        var fresh = StoreQuote(2, 15, 135);
+        var plan = new DailyPlanCompiler().Compile([ranked], fresh.StateHash, goal);
+        var queue = new ActionQueueCompiler().Compile(plan, fresh, BindCraftSupportIntent(plan, fresh.StateHash));
+        Assert.Contains("craft_machine_item_goal_support_projection_drifted", queue.Items.SelectMany(i => i.BlockingReasons));
+    }
+
+    [Theory]
+    [InlineData("native_consumption_plan", true)]
+    [InlineData("reverse_slot_consumption_plan", false)]
+    public void StoreMaterialsUseTheActualSplitAndRejectShortPlans(string key, bool workbench)
+    {
+        var row = JsonNode.Parse("""
+            {"required_count":3,"items":[{"amount":1,"sell_to_store_price":5},{"amount":2,"sell_to_store_price":8}]}
+            """)!;
+        row[key] = row["items"]!.DeepClone();
+        MachineCraftMaterialOpportunityCost Reprice() => MachineCraftMaterialOpportunityCostProjection.Evaluate(
+            JsonSerializer.SerializeToElement(new[] { row }), workbench, useStorePrices: true);
+        Assert.Equal(21, Reprice().TotalSaleValue);
+        row[key]![1]!["amount"] = 1;
+        Assert.Equal("incomplete_consumption_plan_quantity", Reprice().Status);
+    }
+
+    [Fact]
+    public void CharcoalQuoteDoesNotFinanceKiln()
+    {
+        var snapshot = StoreQuote(2, 2, 15, kiln: true);
+        Assert.Equal(460, Demand(snapshot).BacklogProcessingNetValue);
+        var ingredients = snapshot.State["player"].GetProperty("machine_crafting").GetProperty("value")
+            .GetProperty("rows")[0].GetProperty("ingredient_rows");
+        var cost = MachineCraftMaterialOpportunityCostProjection.Evaluate(ingredients, false, useStorePrices: true);
+        Assert.Equal(160, cost.TotalSaleValue);
+        Assert.Equal(-275, Demand(snapshot).StoreValue.BacklogNetValue - cost.TotalSaleValue);
+        Assert.Equal(0, Demand(snapshot).StoreValue.CapacityDeficitNetValue);
+        AssertInvestment(snapshot, false);
     }
 
     private static MachineDemandProjection Demand(SnapshotEnvelope snapshot) =>

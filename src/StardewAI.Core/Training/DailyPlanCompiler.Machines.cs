@@ -57,6 +57,7 @@ namespace StardewAI.Core.Training
             AddParsedParameter(parameters, candidate.ExpectedEffect, "output_stack");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "output_sale_price");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "output_total_value");
+            AddParsedParameter(parameters, candidate.ExpectedEffect, "output_store_price");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "machine_value_basis");
             parameters.Add(Parameter("machine_harvest_experience_raw", CandidateParameter(candidate, "machine_harvest_experience_raw")));
             parameters.Add(Parameter("expected_skill_experience_deltas_json", CandidateParameter(candidate, "expected_skill_experience_deltas_json")));
@@ -175,6 +176,7 @@ namespace StardewAI.Core.Training
             AddParsedParameter(parameters, candidate.ExpectedEffect, "machine_additional_consumed_items");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "machine_additional_consumed_available");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_output_net_value");
+            AddParsedParameter(parameters, candidate.ExpectedEffect, "machine_input_store_net_value");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_output_rule_required_item_id");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_output_rule_id");
             AddParsedParameter(parameters, candidate.ExpectedEffect, "predicted_output_preserve_type");

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using StardewValley;
 
 namespace StardewAI.SharedNative;
@@ -7,18 +8,16 @@ namespace StardewAI.SharedNative;
 internal static class NativeCraftingProjection
 {
     // Both ends compare the serialized row, including its exact price evidence.
-    public static object WorkbenchConsumption(string nodeId, int slot, Item item, int amount)
+    private sealed record ConsumptionRow(
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? source_node_id,
+        int slot_index, string qualified_item_id, int amount, int unit_sale_price, long total_sale_value,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? sell_to_store_price);
+
+    public static object Consumption(string? nodeId, int slot, Item item, int amount, bool quoteStore)
     {
         var unitSalePrice = Math.Max(0, item.salePrice());
-        return new
-        {
-            source_node_id = nodeId,
-            slot_index = slot,
-            qualified_item_id = item.QualifiedItemId,
-            amount,
-            unit_sale_price = unitSalePrice,
-            total_sale_value = (long)unitSalePrice * amount
-        };
+        return new ConsumptionRow(nodeId, slot, item.QualifiedItemId, amount, unitSalePrice,
+            (long)unitSalePrice * amount, quoteStore ? item.sellToStorePrice(-1L) : null);
     }
 
     // Use the reverse-slot recipe projection. A partly consumed stack still occupies a slot.

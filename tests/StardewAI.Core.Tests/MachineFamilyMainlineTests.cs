@@ -413,6 +413,42 @@ public sealed class MachineFamilyMainlineTests
     }
 
     [Fact]
+    public void MoneyRankingAndQueueUseStorePricesForLoadAndCollection()
+    {
+        const string goal = "goal.economy.earn_money";
+        var family = (MachineFamily)Families.First()[0];
+        var state = System.Text.Json.Nodes.JsonNode.Parse(FamilySnapshot(family))!;
+        var machines = state["farm"]!["machines"]!["value"]!;
+        var input = machines[1]!["loadable_inputs"]![0]!;
+        input["sell_to_store_price"] = 10;
+        (double Score, double Harvest) Rank(int price)
+        {
+            machines[0]!["held_item_sell_to_store_price"] = price;
+            input["predicted_output"]!["sell_to_store_price"] = price;
+            var snapshot = Snapshot(state.ToJsonString());
+            var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["farm.process_machines"], true);
+            var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability, goal);
+            var load = ranked.Single(c => c.Kind == "load_machine_input_tile");
+            var harvest = ranked.Single(c => c.Kind == "collect_machine_output_tile");
+            foreach (var candidate in new[] { load, harvest })
+            {
+                var plan = new DailyPlanCompiler().Compile([candidate], snapshot.StateHash, goal);
+                var compiler = new ActionQueueCompiler();
+                Assert.Equal("pending", compiler.Compile(plan, snapshot).Status);
+                var quote = plan.Steps.Last().Parameters.Single(p =>
+                    p.Name is "output_store_price" or "machine_input_store_net_value");
+                quote.Value = "999";
+                Assert.Equal("blocked", compiler.Compile(plan, snapshot).Status);
+            }
+            return (load.Score, harvest.Score);
+        }
+        var low = Rank(5);
+        var high = Rank(150);
+        Assert.True(high.Score > low.Score);
+        Assert.True(high.Harvest > low.Harvest);
+    }
+
+    [Fact]
     public void SupportedMachineLoadRejectsNonPositiveCurrentInput()
     {
         var family = (MachineFamily)Families
@@ -627,7 +663,7 @@ public sealed class MachineFamilyMainlineTests
     private static string LoadableInput(MachineFamily family)
     {
         return """
-        [{"slot_index":0,"item_id":"INPUT_ID","qualified_item_id":"INPUT_QID","stack":2,"quality":0,"sale_price":INPUT_PRICE,"predicted_output":{"status":"available","training_eligibility_status":"exact_current_snapshot_probe_supported","source":"MachineDataUtility.GetOutputItem(probe:true)","matched_rule_id":"family_rule","required_item_id":"INPUT_QID","required_count":1,"additional_consumed_item_count":0,"effective_minutes_until_ready":DURATION,"item":{"item_id":"OUTPUT_ID","qualified_item_id":"OUTPUT_QID","stack":1,"quality":0,"sale_price":OUTPUT_PRICE},"sale_price":OUTPUT_PRICE,"stack":1,"quality":0},"probe_source":"Object.performObjectDropInAction(probe:true)","load_executor_status":"covered_for_runtime_load"}]
+        [{"slot_index":0,"item_id":"INPUT_ID","qualified_item_id":"INPUT_QID","stack":2,"quality":0,"sale_price":INPUT_PRICE,"sell_to_store_price":INPUT_PRICE,"predicted_output":{"status":"available","training_eligibility_status":"exact_current_snapshot_probe_supported","source":"MachineDataUtility.GetOutputItem(probe:true)","matched_rule_id":"family_rule","required_item_id":"INPUT_QID","required_count":1,"additional_consumed_item_count":0,"effective_minutes_until_ready":DURATION,"item":{"item_id":"OUTPUT_ID","qualified_item_id":"OUTPUT_QID","stack":1,"quality":0,"sale_price":OUTPUT_PRICE},"sale_price":OUTPUT_PRICE,"sell_to_store_price":OUTPUT_PRICE,"stack":1,"quality":0},"probe_source":"Object.performObjectDropInAction(probe:true)","load_executor_status":"covered_for_runtime_load"}]
         """
         .Replace("INPUT_ID", family.InputItemId)
         .Replace("INPUT_QID", family.InputQualifiedId)
