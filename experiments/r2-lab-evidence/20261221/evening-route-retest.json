@@ -1,0 +1,220 @@
+{
+  "revision": "6dece78d6b8d98b7fc486db50415a2e84629a4b0",
+  "base": "164ab814",
+  "change": "d52e7c43",
+  "type": "offline_snapshot_replay",
+  "native_actions": false,
+  "training": false,
+  "inputs": 32,
+  "checks": [
+    {
+      "frame": "R1-065",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 48,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-065",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 49,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-065",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 227,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-065",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 228,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-065",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 350,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-066",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 48,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-066",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 49,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-066",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 227,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-066",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 228,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-066",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 350,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-067",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 48,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-067",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 49,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-067",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 227,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-067",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 228,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-067",
+      "first": 49,
+      "projected_remaining": 179,
+      "budget": 350,
+      "before": "accepted",
+      "after": "accepted",
+      "debited": 49
+    },
+    {
+      "frame": "R1-139",
+      "first": 55,
+      "projected_remaining": 173,
+      "budget": 90,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-140",
+      "first": 56,
+      "projected_remaining": 173,
+      "budget": 90,
+      "before": "accepted",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-141",
+      "first": 105,
+      "projected_remaining": 173,
+      "budget": 60,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-144",
+      "first": 112,
+      "projected_remaining": 173,
+      "budget": 60,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-147",
+      "first": 112,
+      "projected_remaining": 173,
+      "budget": 50,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    },
+    {
+      "frame": "R1-152",
+      "first": 80,
+      "projected_remaining": 179,
+      "budget": 10,
+      "before": "skipped",
+      "after": "skipped",
+      "debited": 0
+    }
+  ],
+  "1900": {
+    "temporary": false,
+    "compared": 32,
+    "changed": []
+  },
+  "2000": {
+    "temporary": true,
+    "compared": 24,
+    "changed": [
+      "D2-current"
+    ]
+  },
+  "indoor_control": {
+    "available": 60,
+    "saloon": 247,
+    "town_board": 138,
+    "previous": "traverse_connector",
+    "new": "sleep",
+    "note": "20:00 temporary recovery clock only. No native arrival or completed-day claim."
+  }
+}
