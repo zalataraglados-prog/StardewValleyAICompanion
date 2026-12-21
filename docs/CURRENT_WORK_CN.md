@@ -4,7 +4,40 @@
 
 负责人已发布 README 禁令（`e4d58908`）；现行裁决见[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)。下一步：接续相关研发工作前先核实模型及配额来源，停止不合规或无法确认的工作流，按 [#614](https://github.com/zalataraglados-prog/StardewValleyAICompanion/issues/614) 完成隔离、历史风险审计和负责人确认。当前仅完成声明与文档同步，不宣称技术隔离或历史审计通过；原业务恢复点、实验结果及训练准入保持。
 
+## 2026-12-13T05:50:24+08:00 附属语言功能的决策范围（合入后生效）
+
+复核 #605 和 `d1fd8fbe`，按[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)撤销预定接法。本体继续原计划，不新增语言开发任务。到评估附属 Mod 时，先复核实际游玩中的时序与误判，再决定支持范围。本次仅修正文档，未验证语音性能或交互能力。下方保留[近期记录复核](#doc-review-20261213)与 Teacher 原生接续。
+
+<a id="doc-review-20261213"></a>
+
+## 2026-12-13T05:49:16+08:00 文档记录复核（合入后生效）
+
+核对 `e6d52d01..d1fd8fbe` 的五次主线合入。#604、#606、#607、#605、#603 每版目录均与 Git 的 324 项一致。逐次按第一父提交比对，新增行中的 91 处相对链接均可定位，含 59 处带锚点的引用。旧文中的“待合入”只描述撰写当时的状态，不能据此判断今天的 PR 状态或功能验收结果。
+
+#603 带入的 10 条工作标题只列日期。按 Git 记录给这些条目、[专题接续](GLOBAL_DAILY_PLAN_CONTINUATION_CN.md)及状态摘要补充提交来源，补全 305 至 308 的失效指向。提交时间只能定位文字入库，缺少独立记录的实跑时间和原件仍未判定。继续沿下方 Teacher 接续点核验买饵、上饵，本次没有新增游戏或训练结果。
+
+<details>
+<summary>本次范围内的 9 份公开技术摘要及 SHA-256</summary>
+
+以下按 `d1fd8fbe` 的 Git 原始字节计算。可从该提交提取对应 Git blob 后校验，避免工作区换行转换。摘要能解析且能按哈希复核，不代表已独立重放私有原件。
+
+| 文件 | SHA-256 |
+| --- | --- |
+| [architecture-screen.json](../experiments/r2-lab-evidence/20261125/architecture-screen.json) | `50988319ea59073993b93b6c3a55fab3ffd56dbf08c504e6262ee7c0be5ad66e` |
+| [clearance-tool-preconditions.json](../experiments/r2-lab-evidence/20261125/clearance-tool-preconditions.json) | `25fd409ff1c29c7776ee437a14019c26405b88e7a6a099e78676ccf47435b432` |
+| [cross-day-comparison.json](../experiments/r2-lab-evidence/20261125/cross-day-comparison.json) | `bdbe37b2d707640a693216aae9fa9f0565e5a6a379dd614c40d67d6e63c92228` |
+| [npc-recovery-native.json](../experiments/r2-lab-evidence/20261125/npc-recovery-native.json) | `8a6a2fbbd5d2872d05d4c45c6386584859007f83a2be0b26ac7098ea9b9f14dc` |
+| [neural-tuning-new-day.json](../experiments/r2-lab-evidence/20261126/neural-tuning-new-day.json) | `a55ab7adf7ea9e0668039c5cde11486a9f054759c0a0f30fbab68d9503731930` |
+| [ordinary-warp-current-stand.json](../experiments/r2-lab-evidence/20261126/ordinary-warp-current-stand.json) | `fe98d70bdb29f32559740be38f32be589e2c2d0f29836143600d84b6e4f23eb8` |
+| [rank-input-correction.json](../experiments/r2-lab-evidence/20261126/rank-input-correction.json) | `4829c9ee357096ca358c556a9465a5e0978e96d0c834ff73bb78ed3b06f1f6a6` |
+| [laboratory-plan-and-status.json](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) | `d1ffa75da68be007b6830fdb90d975af8e736e98a05f12412c320a33c45fe183` |
+| [teacher-replay-and-ablation.json](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json) | `6f3373d9b4ecba3734bb6d1ea60d7c780fb9c955e08e02e3605953eb3cb96324` |
+
+</details>
+
 ## 2026-12-12：蟹笼补给后的重排与营业前共用路段
+
+> 记录来源　[5c4c3e99](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/5c4c3e993d2a2ec891db3ed8ed8bad23ba69df98) · 2026-12-12T20:18:40+08:00（提交时间）。
 
 下节所列短程原生验收已在 `ac9d9135` 做到买笼、关闭菜单、放置和后续钓鱼、采集。仅一笔扣款，5125 → 3625，蟹笼 0 → 1，放置后对应格 1 → 0。该版本没有上饵：仍按旧队列回农场出货一块石头。合成存档不进入训练，未验整天效率。
 
@@ -18,6 +51,8 @@
 
 ## 2026-12-12：从已知缺分项接回原生准备动作
 
+> 记录来源　[ac9d9135](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/ac9d91355eef486b25070ebf6b0bc14b57f4444d) · 2026-12-12T18:52:44+08:00（提交时间）。
+
 承接下文“仍在排查的策略问题”。本轮修的是目标绑定、续行和交易约束，不是学习权重，也不是证明全局收益最优。使用受控观察的封存输入离线重算，不计入训练，不将 pending 当作游戏成功。
 
 - 蟹笼：商品与潜在捕获分开；在当前原生候选上重核准备动作。无营业时间的本地放置、上饵、收取仅在没有明确拒绝、当前位置和参数可重建时接受；同一背包格不得再安排售出或出货。路线与开店使用已有刷新边界，按商店、用途、库存、数量、价格、品质和产出续行，沿用原有购买安全等待与运行时重检。刷新失效且同一店内已无可执行项时，当日释放该报价，不把开店当成交。
@@ -29,6 +64,8 @@
 
 ## 2026-12-12：社区中心跨图解锁与商店交易截断
 
+> 记录来源　[c7761554](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/c77615544603f7ed76d56e618b799ca989f877fb) · 2026-12-12T17:13:53+08:00（提交时间）。
+
 两处工程修补均使用封存输入离线验证，未把模拟执行当成原生复验。
 
 - 社区中心：远处的 `community_center_not_current_location` 会遮住尚未解锁的卷轴；反过来，未加载地图的 `note_appears=false` 也不能否定首次工艺室读卷轴。远程路线现按原版 `numberOfCompleteBundles` 的完整位、`shouldNoteAppearInArea` 的区域未完成位及与透明桥共用的普通区域门槛判断。金库须已完成四包；特殊事件区域不推断，缺完整位图的旧投影沿用原行为，到场后仍须验证实际卷轴、站位、互斥和支付。修前反例三项失败；两次观察的14份快照（8种状态）在相同候选、排序和日编译入口对照，4份远程输入的错误付款路线由8条降为0，10份场内结果不变。
@@ -38,17 +75,23 @@
 
 ## 2026-12-12：保留已编译的商店回答机械续行
 
+> 记录来源　[78075543](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/7807554309f3f69d994225b4042d35557c80c648) · 2026-12-12T16:33:03+08:00（提交时间）。
+
 受控观察到铁匠柜台原生交互已成功打开`Blacksmith`问答，原队列下一步已有`Shop`回答；运行器却在每次交互后重新生成经济候选，因有问答菜单而得到空候选/空队列，随后通用恢复正确拒绝把问题当普通对话关闭。修补在运行器中仅保留同一已选候选/索引、同一商店和续行目的、同一当前地图、实际存在的唯一回答；须有fresh且verified的前一步、剩余执行预算、非剧情问答。没有新增策略选择，不修改原候选生产者、菜单关闭规则或原生回答白名单。
 
 同一原生封存输入重放：旧刷新队列`blocked/0 items`；保留原回答后无需再选候选，原编译器在fresh输入仍编出`pending/1 item`。123项运行器/菜单恢复/选队列/售货相关回归通过，含跨候选、跨索引、商店/地图/问题不符、回答缺失/重复、剧情和不可用菜单等反例。原件不变；离线结果不冒充已在新版本实际回答或完成购买，原生复验另记。
 
 ## 2026-12-12：延期候选不能覆盖独立前提
 
+> 记录来源　[fec2a6c4](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/fec2a6c4d18da355ae8d95f9a1d23a0f08e30ed7) · 2026-12-12T16:27:54+08:00（提交时间）。
+
 离线检查确认：`CanEnterTimeline`原来仅凭`AllowedNow=false/AllowedToday=true`让不可用候选进入时间轴，导致资金不足、受保护售货物、未支持商品等独立阻塞被误当作等开门即可解决。新增正反例修前5失败/4通过；修补只在排序入口保留无阻塞或明确原生时间阻塞的延期候选，不改现有候选生产者、通用时间调度器或原执行器，也不推断未来收入。
 
 修后排序/时间轴/日计划相关151项通过。同一封存输入的118个排序结果变为61个：57个带独立阻塞的延期候选被排除，原57个无阻塞延期候选逐项保留；源指纹不变。受控合成友谊实验仅供排障，不进入正式训练，也不证明策略效率或21分完成。原夏2生产保存点及首收任务不因此被替代。
 
 ## 2026-12-12：夏2维护接续的离线预检完成
+
+> 记录来源　[d459584c](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/d459584c719f226e9b3294caa4d6cd7288546dcf) · 2026-12-12T07:03:21+08:00（提交时间）。
 
 `27c0e253`完整CI47556143834通过。已读取`main@1decda7f`新增的实验室/真人数据并行计划，本次不改其数据或训练安排。沿原夏2封存输入、原作物计划、已接受过夜证书和同源资源账本调用原规划核：总日141的下一步为返回Farm，原过滤器确认8格实际待浇水，不重新买种或种植；去掉已接受过夜记录时仍正确返回`crop_teacher_run_day_advanced_without_verified_save_boundary`。读证和规划约3.2秒，7项直接输入指纹保持不变。
 
@@ -134,11 +177,15 @@
 
 ## 2026-12-06：Product专用读证入口的通道身份修补
 
+> 记录来源　[27c0e253](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/27c0e253a6eac695778276651ae4c8c05b68ace4) · 2026-12-06T02:50:52+08:00（提交时间）。
+
 离线检查确认`ReadVerifiedProduct`曾直接沿用同时兼容Runtime/Product的通用`ReadFrame`，但未像原Product队列入口一样固定Product通道。三个同输入对照（原Product、独立Product协议副本、仅端点改为Runtime的协议副本）修前全部接受，误放行后者；新增真实结构单测先得到1失败/1通过，失败精确为“本应抛出但没有异常”，不是环境或编译失败。
 
 修补只在Product专用入口要求原`/api/v1/product/execute`。通用读取器、旧执行器/生产者、Runtime默认能力和原Product授权/身份/哈希检查不改；`FunctionalRouteReplayer`与诊断脚本自动复用该边界，不另造验证器。相同清单/字节修后两个合法Product接受、错配Runtime按固定原因拒绝；33项相关回归通过，含原Runtime单动作/连续队列仍可读取、合法Product通过及拒绝授权仍拒绝。32份原输入指纹未变。协议副本不当真实游戏结果/训练数据，本轮未开游戏；未宣称Teacher策略或首收改善。
 
 ## 2026-12-06：离线排障有效性试验
+
+> 记录来源　[550ce8c8](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/550ce8c87f64150b0761d1265e40c33d447b3599) · 2026-12-06T02:35:04+08:00（提交时间）。
 
 不是只复跑成功样本：相同四输入在旧消费者约2.5秒重现取锄误拒、修补版约6.7秒接受；四种故障注入（外来run、错配前帧、SHA不符、缺捕获）均识别。另发现诊断器原先只比“rejected”，负例变成其他拒绝原因仍会报绿；现在负例必须固定`expected_rejection`并精确比较，真实blocked负例仍匹配，人为加错run的原因漂移被报告为差异。该6例批次约6.4秒完成，合计识别5种人为异常，32份原输入哈希均未改。
 
@@ -154,6 +201,8 @@
 
 ## 2026-12-05：先离线抓契约错误，再做必要原生观察
 
+> 记录来源　[41454c00](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/41454c008587f92cbb7841f2087122cf28c17750) · 2026-12-05T22:13:13+08:00（提交时间）。
+
 新增只读 `scripts/Test-NativeContractReplay.ps1`：用保留的真实队列、前后快照及回执调用现成严格消费者，不另写模拟器、不执行动作、不更新原件或训练数据。队列证明与单动作证明显式分开；部分种植完成可验证已发生的动作，不能伪装整队列完成。缺文件/哈希不符单列为输入问题，成功声明不等于消费通过，原生blocked样本继续拒绝。
 
 首批8个真实样本约48.3秒完成：7个合法样本接受，1个真实blocked样本保持拒绝，无额外差异。相同取锄原件在修补前消费者约3.4秒复现误拒，修补后接受，未开游戏。首次清单将部分原始候选队列误当最终机械队列，造成的诊断误报保留；修正清单引用实际执行路径，不修改消费者来迁就诊断。另将原候选生产者→方向绑定→全局解析的售货库存一致性检查扩为5组实物/预留边界，保留数量篡改、陈旧账本及全预留反例。
@@ -161,6 +210,8 @@
 后续先运行受影响接口族的短回归和已封存真实样本，只对新增原生效果/碰撞/动画做最短游戏验证；不为每个修补重跑整天。此处只证明接口兼容，不证明所有动作、Teacher策略、中期效率或21分通过。完整使用方式与边界见 [离线排障](GLOBAL_DAILY_PLAN_CONTINUATION_CN.md#离线排障先于新增原生观察2026-12-05)。原夏2保存点和首收任务不变，本轮未启动游戏。
 
 ## 2026-12-05：#602 准备任务与方向重选
+
+> 记录来源　[f24932c7](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/f24932c7fe75d839801a44f5893daf9befb7ed00) · 2026-12-05T01:26:54+08:00（提交时间）。
 
 **最新接续：首日原生闭环已完成。** 固定版`aa6fbc8c`（完整CI47515501162通过）实际买齐8粒蓝莓、取回锄头、耕8格、种8株、清除布局周边杂物、浇完8株，并原生过夜至第2年夏2日。旧第39轮锄头清草留空耕地的误报在同一目标位置已实际关闭，原共享owner也接受后续动作。原生保存证明、四文件指纹与独立XML核对一致：8株蓝莓进入生长阶段1，资金5125；新四文件已按原指纹封存，原父存档未改。未完成首收、全生产周期、中期效率或三年21分验证，也没有模型训练。
 
@@ -199,7 +250,7 @@ PR #603 的售货准备审查反馈已复现并修正：原候选按共享账本
 - 友情产数有两个连续断点：原启动配置的路线校准未传入实际消费者；对完整封存送礼组仅补同一校准，原消费者可追加1条Product轨迹，但原dataset仍接受0／拒绝1，原因`independent_teacher_preference_required`。必须补齐原认可的独立Teacher比较／重放证明，不能把追加行或送礼成功称为学习闭环通过。
 - 最新已受测提交的Core3101通过，Backend56失败／4127通过，集中项先按共同原因归因，不把测试数当bug数。三年Teacher本批60验证／94尝试后因同一状态的blocked队列8次停止，原件保留，未重启；最后真实保存仍夏12早晨。新方案先收口输入／完整监督与既有回归，再按机制补Product覆盖、做固定因果对照与一次选型；动作排序和目标／路线shadow研究分开，既有交接与正式合同不重开。当前没有启动新的模型或采样实验。
 
-<!-- audit_invalidation: scope=307及此前把SourceCandidate.Rank称独立先验并据含Teacher后排序输入的分数解释干净泛化/模型优劣的部分; invalidated_at=2026-11-26T02:15:21+08:00; superseded_by=lab-causal-input-correction-308; reason=原件与实际producer-trajectory-encoder链证明Teacher答案排序回流输入且其他family为ID排序; historical_only=true -->
+<!-- audit_invalidation: scope=307及此前把SourceCandidate.Rank称独立先验并据含Teacher后排序输入的分数解释干净泛化/模型优劣的部分; invalidated_at=2026-11-26T02:15:21+08:00; superseded_by=CURRENT_WORK_CN.md#lab-causal-input-correction-308; reason=原件与实际producer-trajectory-encoder链证明Teacher答案排序回流输入且其他family为ID排序; historical_only=true -->
 
 
 <a id="lab-neural-tuning-new-day-307"></a>
@@ -212,7 +263,7 @@ PR #603 的售货准备审查反馈已复现并修正：原候选按共享账本
 - 后续顺序调整为先补独立Product存档日与任务覆盖，再冻结评测和做必要调参；CatBoost仍为部署评估候选，未证明架构胜者。最终型号、实际Provider、整机8GiB及正式训练仍未完成；#570交接不因此重开，三年测评保持与准备工作并行。
 - 三年Teacher在夏12第64尝试／32验证后，8次普通过图未通过。原生事实证明玩家脚底bbox与Sebastian只贴边，整格代理却误判占位；现仅修正普通warp当前邻格的认可，保留真实碰撞、门锁与原移动／超时。新增21例、整合Core3101/3101、两个Mod Release构建通过。最后原生保存仍夏12早晨，15:10尾部未保存；补丁原生复验及完整三年目标尚未完成。[机制和范围](../experiments/r2-lab-evidence/20261126/ordinary-warp-current-stand.json)。
 
-<!-- audit_invalidation: scope=306的神经网络系统调参尚未完成及夏12作为最新原生保存后的当前测评状态; invalidated_at=2026-11-26T01:37:13+08:00; superseded_by=lab-neural-tuning-new-day-307; reason=按日调参与独立春15评测完成且夏12停点有原生碰撞因果和针对修补; historical_only=true -->
+<!-- audit_invalidation: scope=306的神经网络系统调参尚未完成及夏12作为最新原生保存后的当前测评状态; invalidated_at=2026-11-26T01:37:13+08:00; superseded_by=CURRENT_WORK_CN.md#lab-neural-tuning-new-day-307; reason=按日调参与独立春15评测完成且夏12停点有原生碰撞因果和针对修补; historical_only=true -->
 
 
 <a id="lab-cross-day-comparison-306"></a>
@@ -225,15 +276,19 @@ PR #603 的售货准备审查反馈已复现并修正：原候选按共享账本
 - 补水问题的真实前提是清障工具存于农场箱子，背包只有喷壶／鱼竿。原生取镐、显式清障、接近补水点、空壶补水及浇水均通过；原保存流程再浇最后一株，原生保存为夏12日06:00，镐与水量38保留，四文件关系及新进程读回核对一致。完整三年目标尚未完成，受控恢复不冒充从Day0独立完成整局。
 - 另修正一个已复现的Core缺口：原几何修路把杂草／普通石头视为可清，却未核验携带工具。现在缺工具阻塞整队，合法原生工具槽／种类随修路绑定；原Runtime拒绝及twig／artifact精确资源合同保留。新增42例、相邻110/110、Core3080/3080通过；同一封存无工具帧修后blocked、已取镐帧pending且绑定槽6，原件SHA不变。[范围和证据哈希](../experiments/r2-lab-evidence/20261125/clearance-tool-preconditions.json)。
 
-<!-- audit_invalidation: scope=305此前仅48或108次拟合与夏11补水停点作为当前技术状态; invalidated_at=2026-11-25T23:45:00+08:00; superseded_by=lab-cross-day-comparison-306; reason=独立跨日数据与84次研究横评完成且原生取工具清障补水保存到夏12; historical_only=true -->
+<!-- audit_invalidation: scope=305此前仅48或108次拟合与夏11补水停点作为当前技术状态; invalidated_at=2026-11-25T23:45:00+08:00; superseded_by=CURRENT_WORK_CN.md#lab-cross-day-comparison-306; reason=独立跨日数据与84次研究横评完成且原生取工具清障补水保存到夏12; historical_only=true -->
+
+<a id="lab-305-resume"></a>
 
 ## 2026-11-25T20:33:41+08:00 Teacher普通NPC问答恢复与长期测评接续（305，待合入）
 - 2026-11-25T22:16:00+08:00 续跑首批于22:13:56保留新失败并停止，18尝试／2验证；最后错误为`executor.water_crop: no_reachable_water_source`连续8次，尚未产生夏12保存点。上条“已启动”保留当时事实，不能继续表述为长测正在执行。夏11原生保存及新进程冷读证明有效，Alex问题已解决；当前补水失败是否为代码bug尚待真实18号快照／队列／执行回执及原实现因果核对，不以报错文本直接定性。原批次和原四文件不覆盖，不自动重跑同一失败。
 
+<a id="lab-305-expansion"></a>
+
 - 2026-11-25T22:12:00+08:00 `95e0dbbe`原生针对复验完成：Alex原回答20→50、seen 52=true，普通回复正常关闭，原生回家睡眠后保存为第1年夏11日06:00；独立XML日期／身份／金额与游戏一致，四文件备份恰对应保存前原件。原生证据不再是“只测了回答”，[公开回执及哈希](../experiments/r2-lab-evidence/20261125/npc-recovery-native.json)记录保存及其后新进程冷读：日期／身份／金额一致，Alex仍为50，原四文件SHA未变。三年Teacher新控制器`37072`于22:11:28启动，`teacher-year3-r2-20261125-0001`从该真实暖存档继续原全局计划；尚未证明三年目标，实际状态以本机`teacher-three-year-r2/state.json`为准。此前失败、未保存尾部和原存档均保留，不重跑已验收模块作本修补的前置。
 - 同时完成架构扩展：新增RankSVM、XGBoost、LightGBM、MLP、残差MLP、TabM、PCA+FT-Transformer与Deep Sets共8种实现／60次拟合，其中5种神经网络／30次；连同既有两种实现／48次，累计10种实现／108次。57/60在15验证对上全对，另3次PCA+FT为14/15、13/15、14/15；7个验证决策仅来自2个存档日，原prior rank本身即13/15，且2对特征差与训练完全重复，不能据此宣布模型等效或最终胜者。独立重载60个模型核对报告一致，test9成绩继续封存。小MLP另经原C#编码器及ONNX Runtime CPU核对505候选／37对，最大误差约9.54e-7、排序零变化；编码加评分p95约5.08ms，仍非实际Provider／旧机整机8GiB验收。[冻结范围、架构结果与部署摘要](../experiments/r2-lab-evidence/20261125/architecture-screen.json)。独立Product存档日产数已备好，原生实跑资源按保存点轮换，离线选型与长测并行，正式训练未启动。
 
-<!-- audit_invalidation: scope=本节此前长测暂停及模型仅两条路线48次拟合的当前状态; invalidated_at=2026-11-25T22:12:00+08:00; superseded_by=305原生保存和架构扩展增量; reason=95e0原生关闭与保存通过并启动新暖存档续跑且60次架构拟合完成; historical_only=true -->
+<!-- audit_invalidation: scope=本节此前长测暂停及模型仅两条路线48次拟合的当前状态; invalidated_at=2026-11-25T22:12:00+08:00; superseded_by=CURRENT_WORK_CN.md#lab-305-expansion; reason=95e0原生关闭与保存通过并启动新暖存档续跑且60次架构拟合完成; historical_only=true -->
 
 - 2026-11-25T22:00:54+08:00 原生回答已经实测：`e21e5787` 经原菜单选择 Alex `summer_Wed_01_01`，友谊20→50、seen-response 52由false→true。随后仍在夏10停止：普通回复的`isQuestion=false`，原生`responses`数组却残留3项，旧关闭规则因此误拒。原版`DialogueBox.checkDialogue`不清除该数组，原生点击按当前问题状态分派；本补正增加当前character问题／回调两项只读事实，仅明确为普通NPC回复时容许残留数组和陈旧地点问题key，保留真实问题、回调、事件及睡眠提示拒绝。真实结构回归红5失败／70通过→75/75，全量Core3038/3038，两Mod Release构建均0警告0错误。回答证明不等于过夜证明；修正版的“回答→普通回复关闭→原生保存”尚待复验，长测当前暂停，不把存活的隔离游戏进程当持续Teacher运行。
 
@@ -245,7 +300,7 @@ PR #603 的售货准备审查反馈已复现并修正：原候选按共享账本
 - 完整夹具在旧恢复接线下复现无候选；补正后定向37/37、Core可移植全量3000/3000，Bridge与Harness完整Release构建均0警告0错误。初始测试未纳入显式清单及简化夹具缺字段的记录均保留，不当作生产bug证据。原生复验／续跑由本机D盘独立批次进行，结果以实际状态及回执为准；本条记录时尚未宣称原生复验完成。
 - 模型已完成两轮各24拟合，共48拟合，但只有线性与CatBoost两条路线；参数／随机种子不计成不同架构。后续扩大候选调查和独立Product存档日，既有9行test封存、旧结果与配置锁不改；Provider／旧机整机8GiB及最终模型定型仍未完成。
 
-<!-- audit_invalidation: scope=把安排并行当作Teacher长期验证持续运行的状态; invalidated_at=2026-11-25T20:33:41+08:00; superseded_by=305及实际运行记录; reason=核对确认原批次失败后未恢复且用户要求异步继续; historical_only=true -->
+<!-- audit_invalidation: scope=把安排并行当作Teacher长期验证持续运行的状态; invalidated_at=2026-11-25T20:33:41+08:00; superseded_by=CURRENT_WORK_CN.md#lab-305-resume; reason=核对确认原批次失败后未恢复且用户要求异步继续; historical_only=true -->
 
 <!-- audit_invalidation: scope=304及更早实验数字或下一步作为当前预实验状态的解释; invalidated_at=2026-12-05T22:16:59+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md; reason=后续连续学习和条件准入已完成，现将技术范围与当前接续同步入库，旧数值和原生事实保留; historical_only=true -->
 > **2026-12-05T22:16:59+08:00 范围更新（待合入）。** 下方304记录当时受限产数/显示，现行预实验接续见[当前计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md)；旧验收不追溯改写。

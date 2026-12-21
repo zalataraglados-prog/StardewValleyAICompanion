@@ -55,6 +55,9 @@
 
 产品后期阶段的先后顺序不再在本文件重复维护，统一以 [COMPANION_PRODUCT_ROADMAP_CN.md](COMPANION_PRODUCT_ROADMAP_CN.md) 为准。
 
+<!-- audit_invalidation: scope=第三条中将 voice 和 LLM interaction 列作必补项目; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=组合产品的具体语言功能也需先试验; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 下方组合体验顺序不预定语音或 LLM 交付项。原有游戏能力阶段不变。见[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。
+
 <!-- audit_invalidation: scope=后期产品路线第三条将拟人和LLM与本体stable 1.0串行绑定; invalidated_at=2026-12-12T17:08:29+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212; reason=本体与拟人增强改为分别交付; historical_only=true -->
 > **2026-12-12T17:08:29+08:00 局部失效。** 下列第三条的增强体验施工顺序仅用于组合产品。本体不再等待附属 Mod，Stage 1、Stage 2 与长期适配的技术依赖保持。见[本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)。
 

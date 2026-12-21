@@ -15,7 +15,7 @@
 
 项目希望让 AI 伙伴能够根据真实游戏状态自主规划和行动，通过原版游戏机制完成种田、探索和日常事务，并逐步实现与玩家共同生活、协作游玩的体验。
 
-按[产品规划](docs/COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)，本体提供完美玩家 AI 和原有的非 LLM 设置，可独立运行。第三、第四层拟人增强与 LLM 交互由可选的拟人增强附属 Mod 提供。
+按[产品规划](docs/COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212)，本体提供完美玩家 AI 和原有的非 LLM 设置，可独立运行。第三、第四层拟人增强及 LLM 相关功能归可选附属 Mod。[语言接入的具体形式要等试验后再定](docs/COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。
 
 **目前仍处于开发与测试阶段，尚未达到完整、稳定的公开使用状态。**
 
