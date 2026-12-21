@@ -34,10 +34,9 @@ public sealed partial class PlannedDayClose
             !NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(active, out var entries))
             return true;
 
-        // NPC.checkSchedule queues a departure, possibly behind another path.
-        // Allow one clock update of uncertainty. This is a planning margin,
-        // not an upper bound on native delays. Past orders cannot overrule sight.
-        const int departureGraceMinutes = 10;
+        // NPC.checkSchedule queues a departure, not an arrival. Seeing an NPC
+        // in transit does not cancel that order. A later return ends the veto;
+        // a possible delay never extends the window for a dedicated journey.
         int previous = -1;
         int? awayFrom = null;
         var earliest = 0;
@@ -50,16 +49,17 @@ public sealed partial class PlannedDayClose
                 !NpcCurrentLoadedSchedulePresenceResolver.IsNativeScheduleTime(time))
                 return true; // Do not use a partial sequence: a missing row could be a return.
             previous = time;
-            if (time < clock) continue;
+            if (time == 0) continue; // Initial placement, not a departure.
             var at = GameClockBudgetPolicy.ClockMinutesBetween(0, time);
             if (target != map)
             {
-                awayFrom ??= at + departureGraceMinutes;
+                awayFrom ??= at;
                 continue;
             }
-            if (awayFrom is int start && start < at)
+            if (awayFrom is int start)
             {
                 if (arrival >= at) earliest = at;
+                // Reaching the map entrance at departure is already too late.
                 else latest = Math.Min(latest, start - 1);
             }
             awayFrom = null;

@@ -207,16 +207,16 @@ public sealed partial class JointDailyCalendarIntegrationTests
         };
     }
 
-    private static SnapshotEnvelope WithVisitSchedule(string variant = "")
+    private static SnapshotEnvelope WithVisitSchedule(string variant = "", int clock = 1900)
     {
-        var source = Evening(1900);
+        var source = Evening(clock);
         var schedule = new
         {
             name = "Visitor", schedule_key = "spring", schedule_loaded = variant != "unloaded",
             follow_schedule = variant != "stationary", ignore_schedule_today = variant == "ignored",
             entries = new[]
             {
-                new { time = 1800, target_location_name = "House" },
+                new { time = 1800, target_location_name = variant == "before" ? "Town" : "House" },
                 new { time = variant == "already" ? 1900 : variant == "return" ? 2050 : 2100, target_location_name = "House" },
                 new { time = variant == "return" ? 2110 : 2200,
                     target_location_name = variant == "invalid" ? "" : variant == "return" ? "Town" : "House" }
@@ -278,11 +278,56 @@ public sealed partial class JointDailyCalendarIntegrationTests
     }
 
     [Fact]
-    public void PlannedCloseRechecksSocialDelayInEitherDirection()
+    public void PlannedCloseDoesNotAssumeAnInTransitNpcWillRemainOnTheObservedMap()
     {
         var source = WithVisitSchedule();
-        // Arrival 21:09 is still inside the departure uncertainty interval.
-        var early = new ActionQueueCompiler().Compile(ScheduleClose(source, ScheduledVisit(86)), source);
+        var npcs = JsonNode.Parse(source.State["npcs"].GetRawText())!;
+        var orders = new JsonArray(new JsonObject
+        {
+            ["time"] = 1830, ["target_location_name"] = "House", ["route_count"] = 107,
+            ["adjacent_route_pixel_distance"] = 6720, ["end_behavior"] = "visitor_sleep"
+        });
+        npcs["schedules"]!["value"]![0]!["entries"] = orders;
+        SmallModelPlanEnvelope Visit()
+        {
+            source.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+            return ScheduleClose(source, ScheduledVisit());
+        }
+        Assert.Contains("projected_social_schedule_conflict", Assert.Single(Visit().CandidateAudit).Reasons);
+        // A later return supersedes that order; a visit still needs a fresh observation.
+        orders.Add(new JsonObject { ["time"] = 1840, ["target_location_name"] = "Town" });
+        Assert.Single(Visit().Steps);
+        orders.Add(new JsonObject { ["time"] = 1850, ["target_location_name"] = "Elsewhere" });
+        Assert.Empty(Visit().Steps);
+        orders.Add(new JsonObject { ["time"] = 2120, ["target_location_name"] = "Town" });
+        Assert.Empty(Visit().Steps);
+        orders[3]!["time"] = 2100;
+        Assert.Single(Visit().Steps);
+    }
+
+    [Theory]
+    [InlineData(107, true)]
+    [InlineData(117, false)]
+    [InlineData(118, false)]
+    public void PlannedCloseEntryAtOrAfterDepartureDoesNotBuyAnotherClockStep(int onward, bool allowed)
+    {
+        var source = WithVisitSchedule("before", clock: 1850);
+        var npcs = JsonNode.Parse(source.State["npcs"].GetRawText())!;
+        npcs["schedules"]!["value"]![0]!["entries"]![1]!["time"] = 2130;
+        source.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+        // 18:50 + 43 + 117 reaches the map entrance at 21:30, not the NPC.
+        var plan = ScheduleClose(source, ScheduledVisit(onward));
+        Assert.Equal(allowed, plan.Steps.Length > 0);
+        if (!allowed)
+            Assert.Contains("projected_social_schedule_conflict", Assert.Single(plan.CandidateAudit).Reasons);
+    }
+
+    [Fact]
+    public void PlannedCloseRechecksSocialDelayInEitherDirection()
+    {
+        var source = WithVisitSchedule("before");
+        // Admission before 21:00 is not a promise of contact. Recheck at dispatch.
+        var early = new ActionQueueCompiler().Compile(ScheduleClose(source, ScheduledVisit(76)), source);
         var item = Assert.Single(early.Items);
         Assert.Equal("pending", item.Status);
         Assert.True(Dispatch(item, 1900, false));

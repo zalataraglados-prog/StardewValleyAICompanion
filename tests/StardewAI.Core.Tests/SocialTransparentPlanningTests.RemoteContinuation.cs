@@ -414,14 +414,16 @@ public sealed partial class SocialTransparentPlanningTests
         Assert.Equal("executor.close_menu", Assert.Single(queue.Items).OptionId);
     }
 
-    [Fact]
-    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite()
+    [Theory]
+    [InlineData(830)]
+    [InlineData(930)]
+    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite(int departure)
     {
         var npc = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
             .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
         var schedule = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"].GetProperty("schedules").GetRawText())!;
         schedule["value"]![0]!["entries"] = new JsonArray(new JsonObject
-            { ["time"] = 930, ["target_location_name"] = "OtherMap" });
+            { ["time"] = departure, ["target_location_name"] = "OtherMap" });
         SmallModelPlanEnvelope Plan(bool local, bool planned)
         {
             npc[0]!["location_id"] = local ? "Town" : "Destination";
