@@ -1,0 +1,181 @@
+{
+ "version": "d03b8442",
+ "day_one_baseline": "a7d26c87",
+ "agent_snapshot_baseline": "d45d0406",
+ "tests": {
+  "StardewAI.Backend.Tests": 48,
+  "StardewAI.Core.Tests": 320
+ },
+ "changed_by_group": {
+  "R1": 11,
+  "C1": 12,
+  "I1": 4,
+  "E1": 1,
+  "D2": 1
+ },
+ "same_input": 217,
+ "originals": 169,
+ "comparisons": 38,
+ "additional_variants": 5,
+ "other_snapshots": 5,
+ "first_day_changed": [
+  "R1-063",
+  "R1-065",
+  "R1-066",
+  "R1-067",
+  "R1-068",
+  "R1-069",
+  "R1-070",
+  "R1-071",
+  "R1-072",
+  "R1-077",
+  "R1-078"
+ ],
+ "day_one_exposure_frames": {
+  "old offered economy.sell_items/(O)16": 18,
+  "old offered economy.ship_items/(O)16": 18,
+  "old offered gift/(O)16": 13,
+  "old bound economy.sell_items/(O)16": 13,
+  "old bound economy.ship_items/(O)16": 13,
+  "old used economy.ship_items/(O)16": 11,
+  "old offered economy.sell_items/(O)18": 1,
+  "old offered economy.ship_items/(O)18": 1,
+  "old offered economy.sell_items/(O)20": 1,
+  "old offered economy.ship_items/(O)20": 1
+ },
+ "new_exposures_in_screen": 0,
+ "day_two_1510": [
+  "gift_only_dandelion_route",
+  "talk_route"
+ ],
+ "native_explicit_queue_only": true,
+ "observed_menu_windows": 7,
+ "native": [
+  {
+   "step": "02-stash",
+   "count": 4,
+   "ticks": 37,
+   "clicks": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "units": [
+    3,
+    1,
+    2,
+    4
+   ]
+  },
+  {
+   "step": "03-withdraw",
+   "count": 6,
+   "ticks": 41,
+   "clicks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "step": "04-return",
+   "count": 6,
+   "ticks": 41,
+   "clicks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "step": "05-withdraw",
+   "count": 5,
+   "ticks": 39,
+   "clicks": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "step": "06-return",
+   "count": 5,
+   "ticks": 39,
+   "clicks": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "units": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "step": "07-withdraw",
+   "count": 2,
+   "ticks": 103,
+   "clicks": [
+    17,
+    55
+   ],
+   "units": [
+    17,
+    55
+   ]
+  },
+  {
+   "step": "08-return",
+   "count": 2,
+   "ticks": 33,
+   "clicks": [
+    1,
+    1
+   ],
+   "units": [
+    17,
+    55
+   ]
+  }
+ ],
+ "reconciliation_cases": 21,
+ "replay_scope": "Isolated maximum_21, no model updates. Count per frame, not independent days.",
+ "private_index_sha256": "f5e32e4548346ef9172cd2df95abf6d5adb1a061a4451b5a7c4e5cbb695590fc"
+}

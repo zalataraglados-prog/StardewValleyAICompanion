@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-21T14:06:31+08:00 收集包与同箱存取（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 接续第 4.23 节，区分原生显式队列与日计划。
 - **2026-12-21T05:15:06+08:00 首日续种与收集包（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 更新第 4.22 节留料后改选的结果，另查真实存档中的必交缺口。
 - **2026-12-21T02:40:01+08:00 配料用途与余量（待合入）。** [第 4.22 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ingredient-retention-20261221) 补充第 4.21 节换序的前提，区分配料留用、普通变卖与首出货专项。
 - **2026-12-21T01:38:55+08:00 本地工作与出货（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 接续第 4.20 节，单独核对换序后的两项交付及原地站位。
