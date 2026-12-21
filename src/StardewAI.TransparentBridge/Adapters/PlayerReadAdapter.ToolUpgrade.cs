@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using StardewAI.Contracts.Execution;
 using StardewValley;
 using StardewValley.GameData.Tools;
 using StardewValley.Internal;
@@ -131,10 +132,8 @@ public sealed partial class PlayerReadAdapter
         int sourceSlot)
     {
         foreach (var pair in Game1.toolData
-                     .Where(pair => string.Equals(
-                         pair.Value.ConventionalUpgradeFrom,
-                         current.ItemId,
-                         StringComparison.Ordinal))
+                     .Where(pair => ToolUpgradeIdentity.Matches(
+                         pair.Value.ConventionalUpgradeFrom, current.ItemId, current.QualifiedItemId))
                      .OrderBy(pair => pair.Value.UpgradeLevel)
                      .ThenBy(pair => pair.Key, StringComparer.Ordinal))
         {
@@ -145,7 +144,7 @@ public sealed partial class PlayerReadAdapter
             }
 
             ToolUpgradeData? upgrade = ShopBuilder.GetToolUpgradeData(pair.Value, player);
-            if (upgrade is null || !string.Equals(upgrade.RequireToolId, current.ItemId, StringComparison.Ordinal))
+            if (upgrade is null || !ToolUpgradeIdentity.Matches(upgrade.RequireToolId, current.ItemId, current.QualifiedItemId))
                 continue;
             var tradeQid = string.IsNullOrWhiteSpace(upgrade.TradeItemId)
                 ? string.Empty
@@ -153,8 +152,9 @@ public sealed partial class PlayerReadAdapter
             var tradeAvailable = string.IsNullOrWhiteSpace(tradeQid)
                 ? 0
                 : player.Items.Where(item => item?.QualifiedItemId == tradeQid).Sum(item => item!.Stack);
-            var requirementsSatisfied = player.Money >= upgrade.Price &&
-                (string.IsNullOrWhiteSpace(tradeQid) || tradeAvailable >= upgrade.TradeItemAmount);
+            var requirementsSatisfied = player.Money >= upgrade.Price && upgrade.Price > 0 &&
+                upgrade.TradeItemAmount > 0 && !string.IsNullOrWhiteSpace(tradeQid) &&
+                tradeAvailable >= upgrade.TradeItemAmount;
             return new NextAxeUpgradeProjection(
                 true,
                 sourceSlot,

@@ -1,9 +1,27 @@
 using System.Text.RegularExpressions;
+using StardewAI.Contracts.Execution;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class ToolUpgradeMainlineSourceGuardTests
 {
+    [Theory]
+    [InlineData("Axe", "CopperAxe")]
+    [InlineData("CopperAxe", "SteelAxe")]
+    [InlineData("SteelAxe", "GoldAxe")]
+    [InlineData("GoldAxe", "IridiumAxe")]
+    public void ConventionalAndShopRequirementsAcceptOnlyTheCurrentTool(string current, string target)
+    {
+        var qualified = "(T)" + current;
+        Assert.True(ToolUpgradeIdentity.Matches(current, current, qualified));
+        Assert.True(ToolUpgradeIdentity.Matches(qualified, current, qualified));
+        Assert.False(ToolUpgradeIdentity.Matches("(O)" + current, current, qualified));
+        Assert.False(ToolUpgradeIdentity.Matches(qualified, current, "(O)" + current));
+        Assert.False(ToolUpgradeIdentity.Matches("(T)" + target, current, qualified));
+        Assert.False(ToolUpgradeIdentity.Matches(qualified, target, qualified));
+        Assert.False(ToolUpgradeIdentity.Matches(null, current, qualified));
+    }
+
     [Fact]
     public void TransparentProjectionUsesLiveNativeToolDataContract()
     {

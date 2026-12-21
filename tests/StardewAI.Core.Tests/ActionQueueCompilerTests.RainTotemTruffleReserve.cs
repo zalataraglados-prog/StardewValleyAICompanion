@@ -268,8 +268,14 @@ public sealed partial class ActionQueueCompilerTests
             row.Value == "(O)334");
     }
 
-    [Fact]
-    public void NativeAxeUpgradePriceTamperFailsClosedBeforeExecution()
+    [Theory]
+    [InlineData("tool_upgrade_price_gold", "1999")]
+    [InlineData("tool_upgrade_trade_available_before", "4")]
+    [InlineData("tool_upgrade_money_before", "1999")]
+    [InlineData("tool_upgrade_source_slot_index", "2")]
+    [InlineData("tool_upgrade_target_level", "2")]
+    [InlineData("tool_upgrade_source_qualified_item_id", "(O)Axe")]
+    public void NativeAxeUpgradePriceTamperFailsClosedBeforeExecution(string name, string replacement)
     {
         using var fixture = TruffleReserveFixture.Create(
             "adult_pig_open",
@@ -292,8 +298,8 @@ public sealed partial class ActionQueueCompilerTests
         var step = Assert.Single(plan.Steps.Where(row =>
             row.Kind == "submit_tool_upgrade"));
         step.Parameters = step.Parameters.Select(row =>
-            row.Name == "tool_upgrade_price_gold"
-                ? RainReserveParameter(row.Name, "1999")
+            row.Name == name
+                ? RainReserveParameter(row.Name, replacement)
                 : row).ToArray();
 
         var item = Assert.Single(new ActionQueueCompiler()

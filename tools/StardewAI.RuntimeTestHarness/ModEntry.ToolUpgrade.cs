@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Internal;
@@ -176,12 +177,17 @@ public sealed partial class ModEntry
         if (!Game1.toolData.TryGetValue(
                 request.ToolUpgradeTargetItemId,
                 out var targetData) ||
-            targetData.ConventionalUpgradeFrom != request.ToolUpgradeSourceItemId ||
+            !ToolUpgradeIdentity.Matches(targetData.ConventionalUpgradeFrom,
+                request.ToolUpgradeSourceItemId, request.ToolUpgradeSourceQualifiedItemId) ||
             ItemRegistry.Create(
                 request.ToolUpgradeTargetQualifiedItemId,
                 allowNull: true) is not Axe targetAxe ||
+            targetAxe.ItemId != request.ToolUpgradeTargetItemId ||
+            targetAxe.QualifiedItemId != request.ToolUpgradeTargetQualifiedItemId ||
             targetAxe.UpgradeLevel != request.ToolUpgradeTargetLevel ||
             ShopBuilder.GetToolUpgradeData(targetData, Game1.player) is not { } upgrade ||
+            !ToolUpgradeIdentity.Matches(upgrade.RequireToolId,
+                request.ToolUpgradeSourceItemId, request.ToolUpgradeSourceQualifiedItemId) ||
             upgrade.Price != request.ToolUpgradePriceGold ||
             upgrade.TradeItemAmount != request.ToolUpgradeTradeAmount ||
             ItemRegistry.QualifyItemId(upgrade.TradeItemId) !=
