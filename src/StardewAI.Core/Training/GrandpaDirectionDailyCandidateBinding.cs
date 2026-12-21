@@ -358,6 +358,11 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                if (!TeacherBundleTrade.Matches(candidate, snapshot.StateHash, commitmentLedger))
+                {
+                    rejectionDetails.Add("teacher_bundle_trade_changed:" + candidate.CandidateId);
+                    continue;
+                }
                 var hasEvidence = RequiresCurrentPreparationEvidence(request.DirectionId, candidate)
                     ? HasCurrentPreparationEvidence(request.DirectionId, candidate, snapshot,
                         commitmentLedger, preparationByOption, out var evidenceReason)

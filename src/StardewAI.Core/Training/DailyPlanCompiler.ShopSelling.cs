@@ -81,6 +81,7 @@ namespace StardewAI.Core.Training
                         Parameter("expected_shop_id", candidate.ShopId)
                     }
                     .Concat(candidate.Parameters.Where(parameter =>
+                        parameter.Name == TeacherBundleTrade.Marker ||
                         parameter.Name.StartsWith("continuation.", StringComparison.Ordinal)))
                     .ToArray()
                 },

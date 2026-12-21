@@ -115,9 +115,14 @@ static partial class Program
                 : Array.Empty<object>();
         var scopedRequest = candidateOptionIdsOverride is not null || candidateParametersOverride is not null ||
             candidateKindOverride is not null || candidateIdOverride is not null || maxCandidatesOverride.HasValue || goalIdOverride is not null;
-        var globalTeacher = !scopedRequest && prepareCompositionRequest is null &&
-            !priorityStoryEventInterrupt && activeObjectiveContinuation is null &&
+        var autonomousTeacher = !scopedRequest && prepareCompositionRequest is null && !priorityStoryEventInterrupt &&
             QueueReplanFilter.IsGlobalBaselineTeacher(options);
+        var globalTeacher = autonomousTeacher && activeObjectiveContinuation is null;
+        // A connector owns no stock. Reapply the autonomous budget at the
+        // destination without widening the locked objective to the whole pool.
+        var resumeStock = autonomousTeacher &&
+            (ReadString(activeObjectiveContinuation, "kind") is "economy_shipping" or "economy_sale" ||
+             ReadString(activeObjectiveContinuation, "option_id") is "social.gift_npc" or "quest.advance");
         var rankRequest = JsonSerializer.Serialize(new
         {
             goal_id = requestedGoalId,
@@ -134,7 +139,7 @@ static partial class Program
                 ? candidateOptionIds
                 : Array.Empty<string>(),
             candidates = explicitCandidates,
-            prepare_grandpa_prerequisites = globalTeacher,
+            prepare_grandpa_prerequisites = globalTeacher || resumeStock,
             priority_story_event_interrupt = nativeStoryInterrupt,
             include_blocked_options = false
         }, JsonOptions);
@@ -448,6 +453,8 @@ static partial class Program
         var availabilityRequest = JsonSerializer.Serialize(new
         {
             state_hash = stateHash,
+            refresh_teacher_gift = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                selectedCandidate.OptionId is "social.gift_npc" or "quest.advance",
             candidates = new[]
             {
                 new

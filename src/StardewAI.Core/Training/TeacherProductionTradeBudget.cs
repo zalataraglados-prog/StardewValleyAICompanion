@@ -19,6 +19,8 @@ internal sealed class TeacherProductionTradeBudget
     private const string CollectionOnly = "teacher_first_shipment_only";
     private const string Reserved = "teacher_production_material_required";
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
+    private Dictionary<(string Item, int Slot), TeacherBundleDemand.Limit> bundleFree = new();
+    private string bundleStamp = string.Empty;
     private readonly Dictionary<string, string> evidence = new(StringComparer.Ordinal);
     private readonly HashSet<string> noSurplus = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> development = new(StringComparer.Ordinal);
@@ -59,7 +61,8 @@ internal sealed class TeacherProductionTradeBudget
             ledger.SaveId != snapshot.SaveId.Value) return fallback;
         var needs = TeacherProductionDemand.Read(snapshot, ledger, storage)
             .Where(n => n.Quantity > 0 && !string.IsNullOrWhiteSpace(n.Item)).ToArray();
-        if ((needs.Length == 0 && fallback is null) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+        var bundles = TeacherBundleDemand.Read(snapshot).ToArray();
+        if ((needs.Length == 0 && bundles.Length == 0 && fallback is null) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId ||
             graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
             player.NodeId != "player:" + ledger.PlayerId)
@@ -91,6 +94,11 @@ internal sealed class TeacherProductionTradeBudget
             .Where(group => group.ToArray() is [{ AccessKind: "placed_chest", SpecialChestType: "None",
                 ActorUseAuthorized: true, LockedByOtherPlayer: false }])
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        if (bundles.Length > 0)
+        {
+            budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId, accessible);
+            budget.bundleStamp = TeacherBundleTrade.Stamp(snapshot.StateHash, ledger);
+        }
         foreach (var group in needs.GroupBy(n => n.Item, StringComparer.Ordinal))
         {
             var stock = supply.Slots.Where(s => s.QualifiedItemId == group.Key).ToArray();
@@ -117,13 +125,62 @@ internal sealed class TeacherProductionTradeBudget
             budget.evidence[group.Key] = $"item={group.Key};required={required};stored={stored};free_in_bag={free};shortfall={missing};" +
                 "sources=" + string.Join(",", group.Select(n => n.Source).Distinct(StringComparer.Ordinal));
         }
-        return budget.surplus.Count > 0 || budget.development.Count > 0 ? budget : null;
+        return budget.surplus.Count > 0 || budget.development.Count > 0 || budget.bundleFree.Count > 0 ? budget : null;
+    }
+
+    internal bool BundleSurplus(string item, int slot, int amount, bool shipping) =>
+        bundleFree.TryGetValue((item, slot), out var limit) &&
+        amount == (shipping ? 1 : limit.Stack) && amount <= limit.Free;
+
+    internal bool GiftSurplus(string item, int slot, int stack, int quality) =>
+        bundleFree.TryGetValue((item, slot), out var limit) &&
+        limit.Free >= 1 && limit.Stack == stack && limit.Quality == quality;
+
+    internal void GuardBundleGift(EventCandidate row)
+    {
+        if (bundleFree.Count == 0) return;
+        var slot = row.SlotIndex;
+        var item = row.QualifiedItemId;
+        // A last-observed NPC can provide a travel lock but not a current gift.
+        if (slot is null && row.AvailabilityClass == "last_observed_social_target_route_only")
+        {
+            if (!int.TryParse(row.Parameters.FirstOrDefault(p => p.Name == "continuation.slot_index")?.Value,
+                    out var locked)) return;
+            slot = locked;
+            item = row.Parameters.FirstOrDefault(p => p.Name == "continuation.qualified_item_id")?.Value ?? "";
+        }
+        if (slot is not int index || !bundleFree.TryGetValue((item, index), out var limit)) return;
+        if (limit.Free < 1)
+        {
+            row.Available = false;
+            row.AllowedNow = false;
+            row.BlockReasons = row.BlockReasons.Append("teacher_bundle_material_required").ToArray();
+        }
+        else if (row.SlotIndex.HasValue && (row.Available || row.Kind == "social_gift_current" &&
+                     row.BlockReasons.Contains("social_npc_not_in_player_location")))
+        {
+            row.Parameters = row.Parameters.Append(TeacherBundleTrade.GiftProof(bundleStamp, item, index,
+                limit.Stack, limit.Quality)).ToArray();
+        }
     }
 
     internal void Apply(string optionId, EventCandidate[] events, EconomicCandidate[] economic, List<string> notes)
     {
         var reported = new HashSet<(string, int)>();
         var shipping = optionId == "economy.ship_items";
+        bool BundleHeld(string item, int? slot, int quantity, out SmallModelActionParameter? proof)
+        {
+            proof = null;
+            if (slot is not int index || !bundleFree.TryGetValue((item, index), out var limit)) return false;
+            if (BundleSurplus(item, index, quantity, shipping))
+            {
+                proof = TeacherBundleTrade.Proof(bundleStamp, item, index, quantity, shipping);
+                return false;
+            }
+            if (reported.Add((item, index)))
+                notes.Add($"teacher_bundle_material_required;item={item};slot={index};tradeable={limit.Free}");
+            return true;
+        }
         bool Held(string id, string item, int? slot, int quantity, int price, string shop)
         {
             if (development.TryGetValue(item, out var uses))
@@ -153,9 +210,11 @@ internal sealed class TeacherProductionTradeBudget
         var exceptions = new HashSet<string>(StringComparer.Ordinal);
         foreach (var row in events)
         {
-            if (!row.Available && row.AllowedToday != true ||
-                !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
-            if (optionId == "economy.ship_items" && row.Available && row.FullShipmentContributes == true &&
+            if (!row.Available && row.AllowedToday != true) continue;
+            var required = BundleHeld(row.QualifiedItemId, row.SlotIndex, row.Quantity, out var proof);
+            if (proof is not null) row.Parameters = row.Parameters.Append(proof).ToArray();
+            if (!required && !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
+            if (!required && shipping && row.Available && row.FullShipmentContributes == true &&
                 noSurplus.Contains(row.QualifiedItemId) && row.Quantity == 1 && exceptions.Add(row.QualifiedItemId))
             {
                 row.Parameters = row.Parameters.Append(new SmallModelActionParameter
@@ -164,13 +223,16 @@ internal sealed class TeacherProductionTradeBudget
             }
             row.Available = false;
             row.AllowedNow = false;
-            row.BlockReasons = row.BlockReasons.Append(Reserved).ToArray();
+            row.BlockReasons = row.BlockReasons.Append(required ? "teacher_bundle_material_required" : Reserved).ToArray();
         }
         foreach (var row in economic)
         {
-            if (!row.Available || !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
+            if (!row.Available) continue;
+            var required = BundleHeld(row.QualifiedItemId, row.SlotIndex, row.Quantity, out var proof);
+            if (proof is not null) row.Parameters = row.Parameters.Append(proof).ToArray();
+            if (!required && !Held(row.CandidateId, row.QualifiedItemId, row.SlotIndex, row.Quantity, row.UnitPrice, row.ShopId)) continue;
             row.Available = false;
-            row.BlockReasons = row.BlockReasons.Append(Reserved).ToArray();
+            row.BlockReasons = row.BlockReasons.Append(required ? "teacher_bundle_material_required" : Reserved).ToArray();
         }
     }
 

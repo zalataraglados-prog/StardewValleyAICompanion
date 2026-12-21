@@ -3,6 +3,7 @@ using StardewValley;
 using StardewValley.Characters;
 using StardewValley.Monsters;
 using StardewAI.TransparentBridge.State;
+using StardewAI.SharedNative;
 using SObject = StardewValley.Object;
 
 namespace StardewAI.TransparentBridge.Adapters;
@@ -295,6 +296,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
 
     private static object[] ReadSocialInteractions(IEnumerable<NPC> npcs, Farmer? player)
     {
+        var pending = player is null ? Array.Empty<StardewValley.Quests.SocializeQuest>() : NativeSocialGreeting.Pending(player);
         return npcs
             .Where(npc => npc is not null)
             .Select(npc =>
@@ -310,7 +312,8 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
                 var friendshipRowExists = player is not null && player.friendshipData.TryGetValue(npc.Name, out friendship);
                 var friendshipPoints = friendshipRowExists ? friendship!.Points : 0;
                 var talkedToToday = friendshipRowExists && friendship!.TalkedToToday;
-                var expectedTalkDelta = player is null ? null : ExpectedTalkDelta(npc, player, friendship, socialQuerySupported);
+                var finalCount = pending.Length == 0 ? 0 : pending.Count(q => NativeSocialGreeting.IsFinal(q, npc.Name));
+                var expectedTalkDelta = player is null ? null : ExpectedTalkDelta(npc, player, friendship, socialQuerySupported, finalCount);
                 var npcCurrentLocation = npc.currentLocation;
                 var instanceLoaded = npcCurrentLocation is not null &&
                     npcCurrentLocation.characters.Any(c => ReferenceEquals(c, npc));
@@ -370,7 +373,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
             .ToArray();
     }
 
-    private static int? ExpectedTalkDelta(NPC npc, Farmer player, Friendship? friendship, bool socialQuerySupported)
+    private static int? ExpectedTalkDelta(NPC npc, Farmer player, Friendship? friendship, bool socialQuerySupported, int finalCount)
     {
         if (!socialQuerySupported)
         {
@@ -381,8 +384,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
             return 0;
         }
 
-        var raw = player.hasBuff("statue_of_blessings_4") ? 60 : 20;
-        return ApplyFriendshipChange(npc, player, friendship?.Points ?? 0, raw);
+        return NativeSocialGreeting.Project(npc, player, friendship?.Points ?? 0, finalCount).Total;
     }
 
     private static object[] ReadGiftTastes(IEnumerable<NPC> npcs, Farmer? player)
@@ -468,30 +470,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
             _ => (int)(20f * friendshipMultiplier)
         };
 
-        return ApplyFriendshipChange(npc, player, friendshipPoints, raw);
-    }
-
-    private static int ApplyFriendshipChange(NPC npc, Farmer player, int friendshipPoints, int raw)
-    {
-        if (raw > 0 && player.stats.Get("Book_Friendship") != 0)
-        {
-            raw = (int)(raw * 1.1f);
-        }
-        if (raw > 0 && npc.SpeaksDwarvish() && !player.canUnderstandDwarves)
-        {
-            return 0;
-        }
-        if (raw > 0 && npc.isDivorcedFrom(player))
-        {
-            return 0;
-        }
-        if (npc.Equals(player.getSpouse()))
-        {
-            raw = (int)(raw * 0.66f);
-        }
-
-        var maxPoints = (Utility.GetMaximumHeartsForCharacter(npc) + 1) * NPC.friendshipPointsPerHeartLevel - 1;
-        return Math.Max(0, Math.Min(friendshipPoints + raw, maxPoints)) - friendshipPoints;
+        return NativeSocialGreeting.Change(npc, player, friendshipPoints, raw);
     }
 
     private static string TasteLabel(int taste)

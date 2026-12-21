@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.RuntimePrimitives;
+using StardewAI.SharedNative;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
@@ -30,7 +31,7 @@ public sealed partial class ModEntry
                 "Material transfer execution failed and was blocked: " + ex,
                 LogLevel.Error);
             CompleteMaterialTransferBlocked(
-                active,
+                activeMaterialTransfer ?? active,
                 "material_transfer_execution_exception:" + ex.GetType().Name);
         }
     }
@@ -179,6 +180,12 @@ public sealed partial class ModEntry
             return;
         }
 
+        var batch = BindTransferBatch(pending, source, destination, out var batchFailure);
+        if (batchFailure is not null)
+        {
+            pending.Completion.SetResult(MaterialTransferBlocked(pending, null, batchFailure));
+            return;
+        }
         activeMaterialTransfer = new ActiveMaterialTransfer(
             pending,
             location,
@@ -190,7 +197,7 @@ public sealed partial class ModEntry
             intent.ExpectedSourceStack,
             destinationQuantityBefore,
             sourceItem!,
-            MaterialQuantity(source, intent));
+            MaterialQuantity(source, intent), batch);
     }
 
     private void TickMaterialTransfer()
@@ -202,6 +209,11 @@ public sealed partial class ModEntry
         }
 
         active.ElapsedTicks++;
+        if (active.Failure is not null)
+        {
+            FinishBlockedTransfer(active);
+            return;
+        }
         if (!Context.IsWorldReady ||
             !ReferenceEquals(Game1.currentLocation, active.Location))
         {
@@ -357,17 +369,17 @@ public sealed partial class ModEntry
 
     private void TickMaterialTransferClick(ActiveMaterialTransfer active)
     {
-        var request = active.Pending.Request;
+        var request = active.Request;
         var intent = request.MaterialTransferIntent!;
         var projection = request.MaterialTransferProjection!;
-        if (active.ClickCount >= intent.Quantity)
-        {
-            active.Stage = MaterialTransferStage.CloseMenu;
-            active.StageStartedAt = active.ElapsedTicks;
-            return;
-        }
         if (Game1.activeClickableMenu is not ItemGrabMenu menu ||
             !ReferenceEquals(menu.sourceItem, active.Chest) ||
+            menu.heldItem is not null || Game1.player.TilePoint != active.Stand ||
+            Game1.eventUp || Game1.dialogueUp || active.Chest.giftbox.Value ||
+            active.Chest.fridge.Value || !active.Chest.playerChest.Value ||
+            active.Chest.SpecialChestType != Chest.SpecialChestTypes.None ||
+            !active.Location.objects.TryGetValue(active.Target.ToVector2(), out var target) ||
+            !ReferenceEquals(target, active.Chest) || Game1.player.UniqueMultiplayerID != active.ActorId ||
             !active.Chest.GetMutex().IsLockHeld() ||
             !MaterialChestActorUseAuthorized(active.Chest))
         {
@@ -378,9 +390,25 @@ public sealed partial class ModEntry
         var source = active.SourceIsPlayer
             ? Game1.player.Items
             : active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID);
+        var destination = active.SourceIsPlayer
+            ? active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID)
+            : Game1.player.Items;
+        if (MaterialQuantity(destination, intent) != active.DestinationQuantityBefore + active.Transferred ||
+            MaterialQuantity(source, intent) != active.SourceQuantityBefore - active.Transferred)
+        {
+            CompleteMaterialTransferBlocked(active, "material_transfer_quantity_drifted");
+            return;
+        }
+        if (active.Transferred == intent.Quantity)
+        {
+            if (ContinueTransferBatch(active, source)) return;
+            active.Stage = MaterialTransferStage.CloseMenu;
+            active.StageStartedAt = active.ElapsedTicks;
+            return;
+        }
         var sourceSlotIndex = MaterialSourceReferenceIndex(source, active.SourceItem);
         var before = ItemAt(source, sourceSlotIndex);
-        var expectedBefore = active.SourceStackBefore - active.ClickCount;
+        var expectedBefore = active.SourceStackBefore - active.Transferred;
         if (!MatchesMaterialTransferItem(before, intent) ||
             before!.Stack != expectedBefore)
         {
@@ -389,6 +417,12 @@ public sealed partial class ModEntry
         }
 
         var sourceMenu = active.SourceIsPlayer ? menu.inventory : menu.ItemsToGrabMenu;
+        if (!ReferenceEquals(ItemAt(sourceMenu.actualInventory, sourceSlotIndex), before) ||
+            !TransferFits(active, destination, before, intent.Quantity - active.Transferred))
+        {
+            CompleteMaterialTransferBlocked(active, "material_transfer_live_slot_or_capacity_changed");
+            return;
+        }
         var position = InventorySlotScreenPosition(sourceMenu, sourceSlotIndex);
         if (!position.HasValue)
         {
@@ -396,18 +430,33 @@ public sealed partial class ModEntry
             return;
         }
 
+        Game1.player.GetItemReceiveBehavior(before, out var normalInventory, out _);
+        var ordinary = normalInventory && !before.IsRecipe && before.GetType() == typeof(StardewValley.Object) &&
+            before.maximumStackSize() > 1 && (active.SourceIsPlayer || destination.Any(stack => stack is null ||
+                stack.canStackWith(before) && stack.maximumStackSize() - stack.Stack >= before.Stack));
+        var units = NativeMaterialTransferBatch.ClickUnits(intent, active.Transferred, ordinary);
+        if (active.ClickCount == 0 && !string.IsNullOrEmpty(request.QueueItemId) &&
+            !attemptedTransfers.Add((request.RunId, request.QueueId, request.QueueItemId)))
+        {
+            CompleteMaterialTransferBlocked(active, "material_transfer_already_attempted");
+            return;
+        }
         // InventoryMenu.rightClick reads oldKBState; Shift would take half a stack.
         var oldKeyboard = Game1.oldKBState;
         try
         {
             Game1.oldKBState = default;
-            menu.receiveRightClick(position.Value.X, position.Value.Y, playSound: true);
+            active.WholeClick = units > 1;
+            active.ClickCount++;
+            if (units > 1)
+                menu.receiveLeftClick(position.Value.X, position.Value.Y, playSound: true);
+            else
+                menu.receiveRightClick(position.Value.X, position.Value.Y, playSound: true);
         }
         finally
         {
             Game1.oldKBState = oldKeyboard;
         }
-        active.ClickCount++;
         var sourceAfter = active.SourceIsPlayer
             ? Game1.player.Items
             : active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID);
@@ -416,12 +465,16 @@ public sealed partial class ModEntry
             : Game1.player.Items;
         var sourceStackAfter = MaterialSourceReferenceStack(sourceAfter, active.SourceItem, intent);
         var destinationQuantityAfter = MaterialQuantity(destinationAfter, intent);
-        if (sourceStackAfter != active.SourceStackBefore - active.ClickCount ||
-            destinationQuantityAfter != active.DestinationQuantityBefore + active.ClickCount ||
+        var expectedMoved = active.Transferred + units;
+        if (sourceStackAfter != active.SourceStackBefore - expectedMoved ||
+            MaterialQuantity(sourceAfter, intent) != active.SourceQuantityBefore - expectedMoved ||
+            destinationQuantityAfter != active.DestinationQuantityBefore + expectedMoved ||
             destinationQuantityAfter > projection.DestinationQuantityAfter)
         {
             CompleteMaterialTransferBlocked(active, "material_transfer_native_click_postcondition_failed");
+            return;
         }
+        active.Transferred = expectedMoved;
     }
 
     private static bool MaterialChestActorUseAuthorized(Chest chest)
@@ -441,7 +494,7 @@ public sealed partial class ModEntry
     private void CompleteMaterialTransfer(ActiveMaterialTransfer active)
     {
         StopAllMovement();
-        var intent = active.Pending.Request.MaterialTransferIntent!;
+        var intent = active.Request.MaterialTransferIntent!;
         var source = active.SourceIsPlayer
             ? Game1.player.Items
             : active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID);
@@ -451,12 +504,11 @@ public sealed partial class ModEntry
         var sourceAfter = MaterialSourceReferenceStack(source, active.SourceItem, intent);
         var destinationAfter = MaterialQuantity(destination, intent);
         activeMaterialTransfer = null;
-        active.Pending.Completion.SetResult(MaterialTransferResult(
-            active,
-            "applied",
-            sourceAfter,
-            destinationAfter,
-            Array.Empty<string>()));
+        var exact = sourceAfter == active.SourceStackBefore - intent.Quantity &&
+            MaterialQuantity(source, intent) == active.SourceQuantityBefore - intent.Quantity &&
+            destinationAfter == active.DestinationQuantityBefore + intent.Quantity;
+        FinishTransferReceipt(active, sourceAfter, destinationAfter, exact
+            ? Array.Empty<string>() : new[] { "material_transfer_quantity_changed_at_unlock" });
     }
 
     private void CompleteMaterialTransferBlocked(
@@ -470,7 +522,16 @@ public sealed partial class ModEntry
         {
             Game1.exitActiveMenu();
         }
-        var intent = active.Pending.Request.MaterialTransferIntent!;
+        active.Failure = reasons;
+        active.StageStartedAt = active.ElapsedTicks;
+        FinishBlockedTransfer(active);
+    }
+
+    private void FinishBlockedTransfer(ActiveMaterialTransfer active)
+    {
+        if (active.Chest.GetMutex().IsLockHeld() &&
+            active.ElapsedTicks - active.StageStartedAt <= MaterialTransferBudgetPolicy.UnlockWaitTicks) return;
+        var intent = active.Request.MaterialTransferIntent!;
         var source = active.SourceIsPlayer
             ? Game1.player.Items
             : active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID);
@@ -480,12 +541,7 @@ public sealed partial class ModEntry
         var sourceAfter = MaterialSourceReferenceStack(source, active.SourceItem, intent);
         var destinationAfter = MaterialQuantity(destination, intent);
         activeMaterialTransfer = null;
-        active.Pending.Completion.SetResult(MaterialTransferResult(
-            active,
-            "blocked",
-            sourceAfter,
-            destinationAfter,
-            reasons));
+        FinishTransferReceipt(active, sourceAfter, destinationAfter, active.Failure!);
     }
 
     private static TrainingExecutionResult MaterialTransferBlocked(
@@ -512,7 +568,7 @@ public sealed partial class ModEntry
         int destinationAfter,
         string[] reasons)
     {
-        var request = active.Pending.Request;
+        var request = active.Request;
         var sourceItems = active.SourceIsPlayer ? Game1.player.Items :
             active.Chest.GetItemsForPlayer(Game1.player.UniqueMultiplayerID);
         var sourceSlotAfter = MaterialSourceReferenceIndex(sourceItems, active.SourceItem);
@@ -531,8 +587,12 @@ public sealed partial class ModEntry
             RequestedEffect = MaterialTransferRequestedEffect(request),
             ObservedEffect = "source_stack_after=" + sourceAfter +
                 ";destination_quantity_after=" + destinationAfter +
+                ";native_click_count=" + active.ClickCount +
+                ";native_click_kind=" + (active.ClickCount == 0 ? "none" : active.WholeClick ? "whole_left" : "unit_right") +
+                ";verified_units=" + active.Transferred +
                 ";menu_opened=" + active.NativeMenuOpened.ToString().ToLowerInvariant() +
-                ";lock_released=" + (!active.Chest.GetMutex().IsLockHeld()).ToString().ToLowerInvariant(),
+                (active.Batch is null ? ";lock_released=" : ";lock_released_at_line_end=") +
+                (!active.Chest.GetMutex().IsLockHeld()).ToString().ToLowerInvariant(),
             StartedAt = active.StartedAt,
             CompletedAt = DateTimeOffset.UtcNow.ToString("O"),
             ActualTicks = active.ElapsedTicks,
@@ -643,9 +703,12 @@ public sealed partial class ModEntry
             int sourceStackBefore,
             int destinationQuantityBefore,
             Item sourceItem,
-            int sourceQuantityBefore)
+            int sourceQuantityBefore,
+            TransferBatch? batch)
         {
             Pending = pending;
+            Batch = batch;
+            Request = batch?.Current ?? pending.Request;
             Location = location;
             Chest = chest;
             Target = target;
@@ -660,12 +723,17 @@ public sealed partial class ModEntry
             MaxTicks = Math.Max(
                 600,
                 path.Count * 90 +
-                pending.Request.MaterialTransferIntent!.Quantity * 8 +
+                Request.MaterialTransferIntent!.Quantity * 8 +
                 360);
             StartedAt = DateTimeOffset.UtcNow.ToString("O");
         }
 
         public PendingExecution Pending { get; }
+        public TrainingExecutionRequest Request { get; }
+        public TransferBatch? Batch { get; }
+        public long ActorId { get; } = Game1.player.UniqueMultiplayerID;
+        public int Transferred { get; set; }
+        public string[]? Failure { get; set; }
         public GameLocation Location { get; }
         public Chest Chest { get; }
         public Point Target { get; }
@@ -684,6 +752,7 @@ public sealed partial class ModEntry
         public int PathIndex { get; set; }
         public int StuckTicks { get; set; }
         public int ClickCount { get; set; }
+        public bool WholeClick { get; set; }
         public bool NativeMenuOpened { get; set; }
         public Vector2 LastPosition { get; set; }
     }

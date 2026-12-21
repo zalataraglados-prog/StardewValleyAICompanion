@@ -403,6 +403,10 @@ namespace StardewAI.Contracts.Options
 
     public sealed class OptionAvailabilityRequest
     {
+        [JsonPropertyName("refresh_teacher_gift")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool RefreshTeacherGift { get; set; }
+
         [JsonPropertyName("state_hash")]
         public string? StateHash { get; set; }
 

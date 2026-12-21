@@ -165,9 +165,22 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.Equal("primary", enabled["primary_candidate_ids"]![0]!.GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("economy_shipping", true, true)]
+    [InlineData("economy_sale", true, true)]
+    [InlineData("economy_purchase", true, false)]
+    [InlineData("economy_shipping", false, false)]
+    public async Task OnlyAutonomousTradeContinuationsRequestFreshStockChecks(string kind, bool global, bool prepare)
+    {
+        using var handler = new PrimaryRuntimeHandler();
+        await BuildPrimaryRuntime(handler, global, true, false, continuation: new JsonObject { ["kind"] = kind });
+        Assert.Equal(prepare, handler.PreparePrerequisites);
+        Assert.Null(handler.CompileRequest!.PrimaryCandidateIds);
+    }
+
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildPrimaryRuntime(
         PrimaryRuntimeHandler handler, bool global, bool joint, bool owned, bool requireNativeSave = false,
-        JsonObject[]? suppressed = null)
+        JsonObject[]? suppressed = null, JsonObject? continuation = null)
     {
         using var http = new HttpClient(handler, disposeHandler: false);
         var options = new LiveTrainingOptions
@@ -186,7 +199,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
             .GetMethod("BuildQueueFromDailyPlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         Assert.Equal(13, method.GetParameters().Length);
         return await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)method.Invoke(null,
-            [http, options, "source", suppressed ?? Array.Empty<JsonObject>(), null, null, null, null, null, null, false, null, hook])!;
+            [http, options, "source", suppressed ?? Array.Empty<JsonObject>(), null, null, null, null, null, null, false, continuation, hook])!;
     }
 
     private sealed class PrimaryRuntimeHandler : HttpMessageHandler
