@@ -13,7 +13,7 @@ namespace StardewAI.Core.Training;
 
 // One joint compilation, not a persistent prediction about tomorrow's map.
 // Compare each prefix plus its own escape. Only elapsed work is debited.
-public sealed class PlannedDayClose(SnapshotEnvelope snapshot, int clock, StrategyCommitmentLedger? ledger = null)
+public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock, StrategyCommitmentLedger? ledger = null)
 {
     public const string ReserveParameter = "budget.planned_close_reserve";
     public const string DispatchParameter = "budget.planned_close_latest_start";

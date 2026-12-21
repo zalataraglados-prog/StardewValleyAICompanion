@@ -415,6 +415,38 @@ public sealed partial class SocialTransparentPlanningTests
     }
 
     [Fact]
+    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite()
+    {
+        var npc = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
+            .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
+        var schedule = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"].GetProperty("schedules").GetRawText())!;
+        schedule["value"]![0]!["entries"] = new JsonArray(new JsonObject
+            { ["time"] = 930, ["target_location_name"] = "OtherMap" });
+        SmallModelPlanEnvelope Plan(bool local, bool planned)
+        {
+            npc[0]!["location_id"] = local ? "Town" : "Destination";
+            var snapshot = CompleteSocialSnapshot(socialInteractionValue: npc.ToJsonString(), scheduleField: schedule.ToJsonString(),
+                routeConnectorsValue: """{"location_id":"Town","connectors":[{"kind":"warp","tile_x":12,"tile_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true}]}""",
+                routeGraphValue: """
+                    {"edges":[
+                      {"kind":"warp","from_location":"Town","from_x":12,"from_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true},
+                      {"kind":"building_door","from_location":"Hall","from_x":6,"from_y":5,"target_location":"Destination","target_x":3,"target_y":9,"resolved":true}]}
+                    """);
+            var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["social.talk_npc"]);
+            var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability, "grandpa.maximum_21");
+            return new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
+            {
+                StateHash = snapshot.StateHash, UseJointCalendar = true, PlanDayClose = planned, RankedEventCandidates = ranked
+            }, snapshot, 900, 480, 270);
+        }
+        Assert.Equal("traverse_connector", Assert.Single(Plan(false, false).Steps).Kind);
+        var conflict = Plan(false, true);
+        Assert.Empty(conflict.Steps);
+        Assert.Contains("projected_social_schedule_conflict", Assert.Single(conflict.CandidateAudit).Reasons);
+        Assert.Contains(Plan(true, true).Steps, step => step.Kind == "social_interact");
+    }
+
+    [Fact]
     public void ProjectedDoorUsesFirstLiveGateAndOnlyItsVerifiedTimeOverride()
     {
         var social = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]

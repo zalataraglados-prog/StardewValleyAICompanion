@@ -35,7 +35,8 @@ public static partial class QueueReplanFilter
             if (node is not JsonObject item || !IsExclusiveTimeBudgetSkip(item) &&
                 !(ReadString(item, "decision") == "skipped" &&
                     (ContainsOnlyReason(item["reasons"], "planned_return_unverified") ||
-                     ContainsOnlyReason(item["reasons"], "aggregate_route_gate_window_missed"))))
+                     ContainsOnlyReason(item["reasons"], "aggregate_route_gate_window_missed") ||
+                     ContainsOnlyReason(item["reasons"], "projected_social_schedule_conflict"))))
                 return false;
             var id = ReadString(item, "candidate_id");
             if (string.IsNullOrWhiteSpace(id) || !seen.Add(id))

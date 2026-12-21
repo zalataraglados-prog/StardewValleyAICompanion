@@ -178,6 +178,9 @@ namespace StardewAI.Core.Training
                 (candidate.ClosesAt != CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt)
                     ? candidate.ClosesAt : null);
 
+            internal int ProjectedFinishMinute(int minutes) =>
+                GameClockBudgetPolicy.ClockMinutesBetween(0, sourceTime) + elapsedMinutes + minutes;
+
             internal static (int? Earliest, int Latest) FirstFinishWindow(
                 PolicyEventCandidatePrediction row, int onward, bool rollingWait)
             {

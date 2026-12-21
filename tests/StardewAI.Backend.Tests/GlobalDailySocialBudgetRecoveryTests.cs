@@ -8,6 +8,7 @@ public sealed class GlobalDailySocialBudgetRecoveryTests
     [Theory]
     [InlineData("aggregate_time_budget_exceeded")]
     [InlineData("aggregate_route_gate_window_missed")]
+    [InlineData("projected_social_schedule_conflict")]
     public void ReleasesR4TalkLockAndKeepsOtherRankedWorkAvailable(string reason)
     {
         var (objective, ranking, queue) = R4Queue();

@@ -32,7 +32,7 @@ static partial class Program
                     reasons.All(reason => reason?.ToString() is
                         "aggregate_time_budget_exceeded" or "aggregate_energy_budget_exceeded" or
                         "aggregate_calendar_window_missed" or "aggregate_route_gate_window_missed" or
-                        "planned_return_unverified");
+                        "projected_social_schedule_conflict" or "planned_return_unverified");
             });
         }
         // Each direction is considered at most once on this exact snapshot.

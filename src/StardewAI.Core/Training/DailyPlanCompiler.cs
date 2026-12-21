@@ -354,6 +354,20 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                (int? Earliest, int Latest) window = default;
+                if (close is not null)
+                {
+                    var onward = routeMinutes - candidateMinutes;
+                    window = JointCalendarBudget.FirstFinishWindow(candidate, onward, rollingDeferred);
+                    if (!rollingDeferred && !close.AllowsSocialTrip(candidate, calendar!.ProjectedFinishMinute(routeMinutes),
+                        onward, ref window))
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", new[] { "projected_social_schedule_conflict" },
+                            routeMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                }
+
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
                 var nextRemainingEnergy = remainingEnergy.HasValue ? Math.Max(0, remainingEnergy.Value - effectiveEnergyCost) : (int?)null;
                 var acceptedSteps = waitSteps
@@ -371,8 +385,7 @@ namespace StardewAI.Core.Training
                     .ToArray();
                 if (close is not null)
                     PlannedDayClose.Stamp(acceptedSteps, requiredMinutes - candidateMinutes, candidateMinutes,
-                        PlannedDayClose.IsHomeAction(candidate),
-                        JointCalendarBudget.FirstFinishWindow(candidate, routeMinutes - candidateMinutes, rollingDeferred));
+                        PlannedDayClose.IsHomeAction(candidate), window);
                 if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
                     candidate.OptionId == "economy.buy_supplies" &&
                     (pendingRequired.Contains(candidate.CandidateId) ||

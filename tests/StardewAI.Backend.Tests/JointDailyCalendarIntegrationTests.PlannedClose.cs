@@ -183,11 +183,9 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.Empty(Plan().Steps);
     }
 
-    [Fact]
-    public void PlannedCloseRechecksIntermediateGateAtDispatch()
+    private static PolicyEventCandidatePrediction ScheduledVisit(int onward = 90)
     {
-        var source = Evening(1900);
-        var row = new PolicyEventCandidatePrediction
+        return new PolicyEventCandidatePrediction
         {
             CandidateId = "visit", OptionId = "social.talk_npc", Kind = "route_connector_tile",
             Rank = 1, LocationId = "Farm", TileX = 72, TileY = 16, TimelineStatus = "ready_now",
@@ -197,13 +195,112 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 new() { Name = "expected_arrival_tile_x", Value = "3" },
                 new() { Name = "expected_arrival_tile_y", Value = "9" },
                 new() { Name = "estimated_minutes", Value = "43" },
-                new() { Name = "social_route.projected_followup_minutes", Value = "60" },
+                new() { Name = "continuation.npc_name", Value = "Visitor" },
+                new() { Name = "continuation.option_id", Value = "social.talk_npc" },
+                new() { Name = "continuation.target_location", Value = "Town" },
+                new() { Name = "social_route.remaining_connector_count", Value = "2" },
+                new() { Name = "social_route.position_source", Value = "npcs.social_interaction.current_loaded_instance" },
+                new() { Name = "social_route.projected_followup_minutes", Value = onward.ToString() },
                 new() { Name = "route.projected_end_map", Value = "Town" },
                 new() { Name = "route.projected_end_x", Value = "5" },
-                new() { Name = "route.projected_end_y", Value = "12" },
-                new() { Name = "route.earliest_first_finish_minute", Value = "1183" },
-                new() { Name = "route.latest_first_finish_minute", Value = "1192" }]
+                new() { Name = "route.projected_end_y", Value = "12" }]
         };
+    }
+
+    private static SnapshotEnvelope WithVisitSchedule(string variant = "")
+    {
+        var source = Evening(1900);
+        var schedule = new
+        {
+            name = "Visitor", schedule_key = "spring", schedule_loaded = variant != "unloaded",
+            follow_schedule = variant != "stationary", ignore_schedule_today = variant == "ignored",
+            entries = new[]
+            {
+                new { time = 1800, target_location_name = "House" },
+                new { time = variant == "already" ? 1900 : variant == "return" ? 2050 : 2100, target_location_name = "House" },
+                new { time = variant == "return" ? 2110 : 2200,
+                    target_location_name = variant == "invalid" ? "" : variant == "return" ? "Town" : "House" }
+            }
+        };
+        source.State["npcs"] = JsonSerializer.SerializeToElement(new
+        {
+            schedules = new { status = variant == "unknown" ? "unavailable" : "available",
+                value = variant == "duplicate" ? new[] { schedule, schedule } : new[] { schedule } }
+        });
+        return source;
+    }
+
+    [Theory]
+    [InlineData("social.talk_npc", "")]
+    [InlineData("social.gift_npc", "already")]
+    public void PlannedCloseSkipsDedicatedTripWhenObservedNpcWillLeave(string option, string variant)
+    {
+        var source = WithVisitSchedule(variant);
+        var visit = ScheduledVisit(variant == "already" ? 174 : 90);
+        visit.OptionId = option;
+        visit.Parameters.Single(p => p.Name == "continuation.option_id").Value = option;
+        var legacy = new DailyPlanCompiler().CompileWithJointCalendar([visit], source.StateHash, 1900, availableMinutes: 360);
+        Assert.Single(legacy.Steps);
+        var local = Chop();
+        local.Rank = 2;
+        var plan = ScheduleClose(source, visit, local);
+        Assert.Contains("projected_social_schedule_conflict", Assert.Single(plan.CandidateAudit, a => a.CandidateId == "visit").Reasons);
+        Assert.Equal("clear_obstacle", Assert.Single(plan.Steps).Kind);
+    }
+
+    [Theory]
+    [InlineData("ignored")]
+    [InlineData("stationary")]
+    [InlineData("unloaded")]
+    [InlineData("duplicate")]
+    [InlineData("unknown")]
+    [InlineData("invalid")]
+    [InlineData("return")]
+    public void PlannedCloseDoesNotInferAbsenceOrNewPosition(string variant)
+    {
+        var step = Assert.Single(ScheduleClose(WithVisitSchedule(variant), ScheduledVisit()).Steps);
+        Assert.Equal("traverse_connector", step.Kind);
+        Assert.Equal("FarmHouse", step.Parameters.Single(p => p.Name == "expected_target_location").Value);
+    }
+
+    [Fact]
+    public void PlannedCloseOmitsSocialVetoWithoutIdentifiableRouteAndObservation()
+    {
+        foreach (var key in new[] { "social_route.position_source", "route.projected_end_map",
+            "continuation.npc_name", "social_route.projected_followup_minutes" })
+        {
+            var row = ScheduledVisit();
+            row.Parameters.Single(p => p.Name == key).Value = key == "social_route.position_source"
+                ? "continuation.last_observed_current_loaded_instance" : "";
+            var plan = ScheduleClose(WithVisitSchedule(), row);
+            Assert.DoesNotContain(plan.CandidateAudit, a => a.Reasons.Contains("projected_social_schedule_conflict"));
+        }
+    }
+
+    [Fact]
+    public void PlannedCloseRechecksSocialDelayInEitherDirection()
+    {
+        var source = WithVisitSchedule();
+        // Arrival 21:09 is still inside the departure uncertainty interval.
+        var early = new ActionQueueCompiler().Compile(ScheduleClose(source, ScheduledVisit(86)), source);
+        var item = Assert.Single(early.Items);
+        Assert.Equal("pending", item.Status);
+        Assert.True(Dispatch(item, 1900, false));
+        Assert.False(Dispatch(item, 1901, false));
+        source = WithVisitSchedule("return");
+        var afterReturn = new ActionQueueCompiler().Compile(ScheduleClose(source, ScheduledVisit()), source);
+        item = Assert.Single(afterReturn.Items);
+        Assert.True(Dispatch(item, 1900, false));
+        Assert.False(Dispatch(item, 1856, false));
+    }
+
+    [Fact]
+    public void PlannedCloseRechecksIntermediateGateAtDispatch()
+    {
+        var source = Evening(1900);
+        var row = ScheduledVisit(60);
+        row.Parameters = [..row.Parameters, new() { Name = "route.earliest_first_finish_minute", Value = "1183" },
+            new() { Name = "route.latest_first_finish_minute", Value = "1192" }];
         var plan = ScheduleClose(source, row);
         var queue = new ActionQueueCompiler().Compile(plan, source);
         var item = Assert.Single(queue.Items);
