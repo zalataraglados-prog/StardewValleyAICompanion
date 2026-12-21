@@ -249,6 +249,7 @@ internal static class MachineSupportIntentProjection
         }
 
         var requiredCount = RequiredInputCount(input);
+        if (requiredCount <= 0 || TryReadInt(input, "stack", out var stack) && stack < requiredCount) return null;
         var value =
             (long)outputSalePrice * outputStack -
             (long)inputSalePrice * requiredCount;
@@ -269,7 +270,7 @@ internal static class MachineSupportIntentProjection
                 out var projectedRequiredCount) &&
             projectedRequiredCount > 0
                 ? projectedRequiredCount
-                : 1;
+                : 0;
     }
 
     public static string ExpectedEffectSuffix(

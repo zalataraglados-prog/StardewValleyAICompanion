@@ -515,6 +515,9 @@ namespace StardewAI.Core.Execution
             expectedEffect += OptionalEffect(action, "qualified_item_id");
             expectedEffect += OptionalEffect(action, "item_id");
             expectedEffect += OptionalEffect(action, "input_stack_available");
+            expectedEffect += OptionalEffect(action, "machine_input_required_count");
+            expectedEffect += OptionalEffect(action, "input_sale_price");
+            expectedEffect += OptionalEffect(action, "machine_input_opportunity_cost");
             expectedEffect += OptionalEffect(action, "predicted_output_qualified_item_id");
             expectedEffect += OptionalEffect(action, "predicted_output_item_id");
             expectedEffect += OptionalEffect(action, "predicted_output_context_tags_json");

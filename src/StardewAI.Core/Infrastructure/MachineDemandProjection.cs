@@ -74,11 +74,12 @@ internal static class MachineDemandProjectionEvaluator
             outputs);
         var potentialInputCount = Math.Max(0, ReadInt(recipe, "potential_loadable_input_count"));
         var backlogUnits = inputs.Sum(input => Math.Max(0, input.Stack));
+        var batches = inputs.Sum(input => input.Cycles);
         var fleet = ReadFleetCapacity(snapshot, qualifiedId);
         var cropWave = MachineCropWaveProjectionEvaluator.Evaluate(
             snapshot,
             recipe,
-            inputs.Select(input => MachineItemIdentity.Object(input.QualifiedItemId, input.ItemId)).ToArray(),
+            inputs,
             commitmentLedger);
         var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
         var windowMinutes = cropWave.Days >= 0
@@ -89,7 +90,7 @@ internal static class MachineDemandProjectionEvaluator
         var capacity = cycleMinutes > 0 && windowMinutes > 0
             ? fleet.Rows.Sum(row => Math.Max(0, windowMinutes - row.BusyMinutes) / cycleMinutes)
             : 0;
-        var deficit = Math.Max(0, backlogUnits - capacity);
+        var deficit = Math.Max(0, batches - capacity);
         var capacityPerNewMachine = cycleMinutes > 0 && windowMinutes > 0
             ? windowMinutes / cycleMinutes
             : 0;
@@ -106,7 +107,7 @@ internal static class MachineDemandProjectionEvaluator
                 Math.Max(0, serviceWindowMinutes - Math.Max(0, row.BusyMinutes - windowMinutes)) / cycleMinutes)
             : 0;
         var arrivalWaveDeficit = serviceWindowMinutes > 0
-            ? Math.Max(0, cropWave.Units - capacityBetweenWaves)
+            ? Math.Max(0, cropWave.Batches - capacityBetweenWaves)
             : 0;
         var capacityPerNewMachineBetweenWaves = cycleMinutes > 0 && serviceWindowMinutes > 0
             ? serviceWindowMinutes / cycleMinutes
@@ -139,7 +140,7 @@ internal static class MachineDemandProjectionEvaluator
              windowMinutes <= latestBuildLead +
              MinimumCraftAndPlacementLeadMinutes);
         var horizonComplete = cycleMinutes > 0 &&
-            ((inputs.Length > 0 && backlogUnits > 0) || (cropWave.Days >= 0 && cropWave.ServiceIntervalDays > 0));
+            (batches > 0 || (cropWave.Batches > 0 && cropWave.ServiceIntervalDays > 0));
         var productionRequired = horizonComplete && requiredAdditional > 0 && buildWindowOpen;
         var collectionRequired = ReadInt(recipe, "times_crafted") == 0;
         var machineData =
@@ -152,7 +153,9 @@ internal static class MachineDemandProjectionEvaluator
         var economicValue =
             MachineDemandEconomicValueProjection.Evaluate(
                 inputs,
-                deficit,
+                windowMinutes,
+                fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray(),
+                inventorySameMachineCount,
                 ReadInt(
                     machineData,
                     "additional_consumed_item_count",
@@ -189,6 +192,8 @@ internal static class MachineDemandProjectionEvaluator
             ? potentialInputCount > 0
                 ? "incomplete_legacy_input_count_without_lossless_rows"
                 : "complete_no_current_probed_input_backlog"
+            : inputs.Any(input => input.BatchSize == 0)
+                ? "incomplete_or_ambiguous_input_batch_size"
             : cycleMinutes <= 0
                 ? "incomplete_native_output_duration_unavailable"
                 : "bounded_one_day_workshop_service_horizon_no_live_crop_wave";

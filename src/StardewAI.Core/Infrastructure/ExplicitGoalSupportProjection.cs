@@ -205,7 +205,7 @@ internal static class ExplicitGoalSupportProjection
             opportunityCost.Value,
             netBenefit,
             score,
-            "current_capacity_deficit_processing_gain_exceeds_material_opportunity_cost");
+            "one_additional_machine_window_gain_exceeds_material_opportunity_cost");
     }
 
     public static bool IsSupported(ExplicitGoalSupportDemand? demand) =>

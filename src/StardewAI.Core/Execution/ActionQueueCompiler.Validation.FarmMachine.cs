@@ -1466,6 +1466,12 @@ namespace StardewAI.Core.Execution
             if (machine.HasValue && selectedInput.HasValue &&
                 targetX.HasValue && targetY.HasValue)
             {
+                if (!CandidateOptionAvailabilityEvaluator.MachineLoadQuoteMatches(snapshot, machine.Value,
+                    selectedInput.Value, ReadIntParameter(action, "machine_input_required_count"),
+                    ReadIntParameter(action, "input_sale_price"), ReadIntParameter(action, "machine_input_opportunity_cost"),
+                    ReadIntParameter(action, "predicted_output_net_value"),
+                    ReadIntParameter(action, "machine_additional_consumed_total_value")))
+                    reasons.Add("load_machine_input_batch_quote_drifted");
                 var supportIntent =
                     MachineSupportIntentProjection.SelectForLoad(
                         commitmentLedger,

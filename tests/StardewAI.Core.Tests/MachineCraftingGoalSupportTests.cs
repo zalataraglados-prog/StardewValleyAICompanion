@@ -20,7 +20,7 @@ public sealed partial class MachineCraftingMainlineTests
             timesCrafted: 2,
             ready: true,
             potentialInputs: 2,
-            processMinutes: 4000);
+            processMinutes: 700);
         var ledger = new StrategyCommitmentLedger
         {
             LedgerId = "ledger:machine-support"
@@ -76,7 +76,7 @@ public sealed partial class MachineCraftingMainlineTests
             timesCrafted: 2,
             ready: true,
             potentialInputs: 2,
-            processMinutes: 4000);
+            processMinutes: 700);
         var initialLedger = new StrategyCommitmentLedger
         {
             LedgerId = "ledger:machine-support"
@@ -170,7 +170,7 @@ public sealed partial class MachineCraftingMainlineTests
             timesCrafted: 2,
             ready: true,
             potentialInputs: 2,
-            processMinutes: 4000);
+            processMinutes: 700);
         var availability =
             new CandidateOptionAvailabilityEvaluator()
                 .Evaluate(

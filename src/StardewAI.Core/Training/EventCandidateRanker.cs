@@ -525,6 +525,7 @@ namespace StardewAI.Core.Training
 
         private static double MachineInputOpportunityCostSignal(string expectedEffect)
         {
+            if (expectedEffect.Contains("machine_input_batch_unknown=true", StringComparison.Ordinal)) return 0;
             var utilityDelta = ParseDouble(
                 expectedEffect,
                 "anvil_reforge_expected_utility_delta=");
@@ -554,10 +555,11 @@ namespace StardewAI.Core.Training
 
             var predictedOutputValue = ParseDouble(expectedEffect, "predicted_output_total_value=");
             var opportunityCost = ParseDouble(expectedEffect, "machine_input_opportunity_cost=") ??
-                ParseDouble(expectedEffect, "input_sale_price=");
+                ParseDouble(expectedEffect, "input_sale_price=") * (ParseInt(expectedEffect, "machine_input_required_count=") ?? 1);
             if (predictedOutputValue.HasValue)
             {
-                var netValue = predictedOutputValue.Value - (opportunityCost ?? 0);
+                var netValue = predictedOutputValue.Value - (opportunityCost ?? 0) -
+                    (ParseDouble(expectedEffect, "machine_additional_consumed_total_value=") ?? 0);
                 return Math.Round(
                     Math.Clamp(
                         netValue * 0.0003,

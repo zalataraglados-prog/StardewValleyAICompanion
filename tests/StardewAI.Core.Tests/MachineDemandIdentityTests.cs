@@ -107,11 +107,13 @@ public sealed class MachineDemandIdentityTests
         var recipe = JsonSerializer.SerializeToElement(new
         {
             output_qualified_item_id = "(BC)99", output_item_id = "99",
-            potential_loadable_inputs = new[] { new { item_id = "24", qualified_item_id = source } },
+            potential_loadable_inputs = new[] { new { item_id = "24", qualified_item_id = source,
+                accepting_contexts = new[] { new { predicted_output = new { status = "available", required_count = 1,
+                    effective_minutes_until_ready = 5, item = new { item_id = "123" } } } } } },
             output_machine_data = new { output_rules = new[] { new
             {
                 output_item = new { item_id = "123" }, minutes_until_ready = 5,
-                triggers = new[] { new { trigger = "ItemPlacedInMachine", required_item_id = source } }
+                triggers = new[] { new { trigger = "ItemPlacedInMachine", required_item_id = source, required_count = 1 } }
             } } }
         });
         var rows = JsonSerializer.SerializeToNode(recipe)!.AsObject();

@@ -12,6 +12,43 @@ namespace StardewAI.Core.Tests;
 
 public sealed class MachineFamilyMainlineTests
 {
+    [Theory]
+    [InlineData(5, 15, 150, 0, 75)]
+    [InlineData(10, 2, 15, 0, -5)]
+    [InlineData(5, 15, 150, 10, 65)]
+    public void LoadQuoteBindsTheFullBatchAndOnlyOnceForAdditionalMaterial(
+        int count, int price, int output, int extra, int net)
+    {
+        var state = System.Text.Json.Nodes.JsonNode.Parse(FamilySnapshot(
+            new MachineFamily("Test", "(BC)12", "433", "(O)433", "395", "(O)395", price, output, 120)))!;
+        var machine = state["farm"]!["machines"]!["value"]![1]!;
+        var input = machine["loadable_inputs"]![0]!;
+        input["stack"] = count;
+        state["player"]!["inventory"]!["value"]![0]!["stack"] = count;
+        input["predicted_output"]!["required_count"] = count;
+        if (extra > 0)
+        {
+            state["player"]!["inventory"]!["value"]![1] = JsonSerializer.SerializeToNode(new
+                { slot_index = 1, qualified_item_id = "(O)388", item_id = "388", stack = 1, is_empty = false });
+            input["predicted_output"]!["additional_consumed_item_count"] = 1;
+            machine["machine_data"]!["additional_consumed_item_count"] = 1;
+            machine["machine_data"]!["additional_consumed_items"] = JsonSerializer.SerializeToNode(
+                new[] { new { qualified_item_id = "(O)388", amount = 1, sale_price = extra } });
+        }
+        var snapshot = Snapshot(state.ToJsonString());
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["farm.process_machines"], true);
+        var load = Assert.Single(new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability)
+            .Where(c => c.Kind == "load_machine_input_tile"));
+        Assert.Contains($";input_sale_price={price};", load.ExpectedEffect);
+        Assert.Contains($";machine_input_opportunity_cost={price * count};", load.ExpectedEffect);
+        Assert.Contains($";predicted_output_net_value={net};", load.ExpectedEffect);
+        var plan = new DailyPlanCompiler().Compile([load], snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.True(queue.Status == "pending", string.Join(";", queue.Items.SelectMany(i => i.BlockingReasons)));
+        plan.Steps.Last().Parameters.Single(p => p.Name == "machine_input_required_count").Value = "1";
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, snapshot).Status);
+    }
+
     public static IEnumerable<object[]> Families => new[]
     {
         new object[] { new MachineFamily("Preserves Jar", "(BC)15", "24", "(O)24", "342", "(O)342", 35, 210, 4000) },

@@ -84,7 +84,8 @@ namespace StardewAI.Core.OptionRegistry
                         itemId,
                         matchedRuleId,
                         inventoryStacks);
-            if (!additionalConsumed.HasValue)
+            if (!additionalConsumed.HasValue ||
+                ReadInt(predictedOutput, "additional_consumed_item_count") > 0 && additionalConsumed.Value.TotalValue == 0)
             {
                 return MachineOutputPrediction.Unavailable("machine_native_probe_additional_consumption_unpriced");
             }
@@ -108,9 +109,10 @@ namespace StardewAI.Core.OptionRegistry
                 outputSalePrice = Math.Max(0, ReadInt(outputItem, "sale_price"));
             }
 
-            var totalValue = outputSalePrice * Math.Max(1, outputStack);
+            var required = trainingContract.Kind == "complete_distribution" ? 1 : ReadInt(predictedOutput, "required_count");
+            var totalValue = (long)outputSalePrice * Math.Max(1, outputStack);
             var additionalValue = additionalConsumed.Value.TotalValue;
-            var netValue = totalValue - inputSalePrice - additionalValue;
+            var netValue = totalValue - (long)inputSalePrice * required - additionalValue;
             var suffix = string.Empty;
             if (!string.IsNullOrWhiteSpace(outputQualifiedId))
             {
@@ -137,7 +139,7 @@ namespace StardewAI.Core.OptionRegistry
                     : "machine_native_probe_sale_price") +
                 ";predicted_output_total_value=" + totalValue +
                 ";machine_additional_consumed_total_value=" + additionalValue +
-                ";predicted_output_net_value=" + netValue;
+                (required > 0 ? ";predicted_output_net_value=" + netValue : string.Empty);
             if (trainingContract.Kind ==
                 "complete_distribution")
             {
@@ -313,10 +315,10 @@ namespace StardewAI.Core.OptionRegistry
                     predictedOutput,
                     "additional_consumed_item_count",
                     -1),
-                Math.Max(1, ReadInt(predictedOutput, "required_count")),
+                required,
                 minutesUntilReady >= 0
                     ? minutesUntilReady
-                    : (int?)null);
+                    : (int?)null, netValue, additionalValue);
         }
 
         private static MachineOutputPrediction PredictMachineOutputFromSummary(
@@ -404,9 +406,10 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var outputSalePrice = copyPrice ? inputSalePrice : Math.Max(0, ReadInt(outputItem, "sale_price"));
-                var totalValue = outputSalePrice * Math.Max(1, outputStack);
+                var required = SummaryBatchSize(rule, qualifiedItemId, itemId);
+                var totalValue = (long)outputSalePrice * Math.Max(1, outputStack);
                 var additionalValue = additionalConsumed.HasValue ? additionalConsumed.Value.TotalValue : 0;
-                var netValue = totalValue - inputSalePrice - additionalValue;
+                var netValue = totalValue - (long)inputSalePrice * required - additionalValue;
                 var suffix = string.Empty;
                 if (!string.IsNullOrWhiteSpace(outputQualifiedId))
                 {
@@ -422,7 +425,7 @@ namespace StardewAI.Core.OptionRegistry
                     ";predicted_output_price_source=" + (copyPrice ? "copy_price_from_transparent_input_sale_price" : "output_item_sale_price") +
                     ";predicted_output_total_value=" + totalValue +
                     ";machine_additional_consumed_total_value=" + additionalValue +
-                    ";predicted_output_net_value=" + netValue +
+                    (required > 0 ? ";predicted_output_net_value=" + netValue : string.Empty) +
                     ";predicted_output_rule_required_item_id=" + requiredItemId;
                 if (additionalConsumed.HasValue && !string.IsNullOrWhiteSpace(additionalConsumed.Value.ConsumedItems))
                 {
@@ -451,13 +454,30 @@ namespace StardewAI.Core.OptionRegistry
                     Array.Empty<string>(),
                     "[]",
                     -1,
-                    -1,
+                    required,
                     minutesUntilReady >= 0
                         ? minutesUntilReady
                         : (int?)null);
             }
 
             return MachineOutputPrediction.Unavailable("machine_data_no_exact_required_item_match");
+        }
+
+        private static int SummaryBatchSize(JsonElement rule, string qualified, string raw)
+        {
+            var size = NullableReadInt(rule, "required_count");
+            if (rule.TryGetProperty("triggers", out var triggers) && triggers.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var trigger in triggers.EnumerateArray())
+                {
+                    if (trigger.ValueKind != JsonValueKind.Object ||
+                        !MachineItemIdentity.Matches(ReadString(trigger, "required_item_id"), qualified, raw)) continue;
+                    var count = ReadInt(trigger, "required_count");
+                    if (count <= 0 || size.HasValue && count != size) return 0;
+                    size = count;
+                }
+            }
+            return size.GetValueOrDefault();
         }
 
         private static AdditionalConsumedSummary? ReadAdditionalConsumedSummary(JsonElement rule, IReadOnlyDictionary<string, int> inventoryStacks)
@@ -484,9 +504,9 @@ namespace StardewAI.Core.OptionRegistry
                     return null;
                 }
 
-                var amount = Math.Max(1, ReadInt(item, "amount"));
+                var amount = ReadInt(item, "amount");
                 var salePrice = ReadInt(item, "sale_price");
-                if (salePrice <= 0)
+                if (amount <= 0 || salePrice <= 0 || (long)amount * salePrice > int.MaxValue - total)
                 {
                     return null;
                 }
@@ -600,6 +620,21 @@ namespace StardewAI.Core.OptionRegistry
             return itemId.StartsWith("(", StringComparison.Ordinal) ? itemId : "(O)" + itemId;
         }
 
+        internal static bool MachineLoadQuoteMatches(SnapshotEnvelope snapshot, JsonElement machine, JsonElement input,
+            int? count, int? unit, int? cost, int? net, int? additional)
+        {
+            // Explicit unpriced native requests carry no planning quote.
+            if (count is null && unit is null && cost is null && net is null && additional is null) return true;
+            var price = Math.Max(0, ReadInt(input, "sale_price"));
+            var projection = PredictMachineOutputFromProbe(input,
+                machine.TryGetProperty("machine_data", out var data) ? data : default,
+                ReadString(input, "qualified_item_id"), ReadString(input, "item_id"), price, InventoryStacksByQualifiedId(snapshot));
+            if (projection is not { RequiredInputCount: > 0 } quote)
+                return count is null && cost is null && net is null;
+            return count == quote.RequiredInputCount && count <= ReadInt(input, "stack") &&
+                unit == price && cost == (long)price * count && quote.NetValue == net && quote.AdditionalValue == additional;
+        }
+
         private readonly struct MachineOutputPrediction
         {
             public MachineOutputPrediction(
@@ -612,7 +647,7 @@ namespace StardewAI.Core.OptionRegistry
                 string authoritativeRouteSourcesJson,
                 int additionalConsumedItemCount,
                 int requiredInputCount,
-                int? effectiveMinutesUntilReady)
+                int? effectiveMinutesUntilReady, long? netValue = null, int? additionalValue = null)
             {
                 Status = status;
                 ValueBasis = valueBasis;
@@ -624,7 +659,12 @@ namespace StardewAI.Core.OptionRegistry
                 AdditionalConsumedItemCount = additionalConsumedItemCount;
                 RequiredInputCount = requiredInputCount;
                 EffectiveMinutesUntilReady = effectiveMinutesUntilReady;
+                NetValue = netValue;
+                AdditionalValue = additionalValue;
             }
+
+            public long? NetValue { get; }
+            public int? AdditionalValue { get; }
 
             public string Status { get; }
 

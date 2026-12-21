@@ -90,6 +90,8 @@ namespace StardewAI.Core.OptionRegistry
                     var incubatorPrediction =
                         ReadIncubatorPrediction(input);
                     var blockReasons = new List<string>();
+                    if (prediction.RequiredInputCount > inputStack)
+                        blockReasons.Add("machine_input_incomplete_batch");
                     if (machineBusy)
                     {
                         blockReasons.Add("machine_input_target_busy");
@@ -194,7 +196,9 @@ namespace StardewAI.Core.OptionRegistry
                             (!string.IsNullOrWhiteSpace(itemId) ? ";item_id=" + itemId : string.Empty) +
                             ";input_stack_available=" + inputStack +
                             ";input_sale_price=" + inputSalePrice +
-                            ";machine_input_opportunity_cost=" + inputSalePrice +
+                            (prediction.RequiredInputCount > 0
+                                ? ";machine_input_opportunity_cost=" + (long)inputSalePrice * prediction.RequiredInputCount
+                                : ";machine_input_batch_unknown=true") +
                             ";machine_input_value_basis=" + prediction.ValueBasis +
                             ";machine_output_rule_count=" + outputRuleCount +
                             ";machine_has_output_rule=" + hasMachineDataOutput.ToString().ToLowerInvariant() +
