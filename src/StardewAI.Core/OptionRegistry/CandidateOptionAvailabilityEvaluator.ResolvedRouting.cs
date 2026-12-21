@@ -64,12 +64,13 @@ namespace StardewAI.Core.OptionRegistry
                     ArrivalMatches(candidate.Parameters, firstEdge.TargetX, firstEdge.TargetY));
                 // Different destinations can reuse the very same connector instance.
                 // Never attach a destination's remaining cost to the shared source.
-                if (followupParameter is not null && firstConnectorCandidate is not null && path.Length > 1 &&
-                    ProjectedRouteFollowupMinutes(path) is > 0 and var minutes)
+                if (followupParameter is not null && firstConnectorCandidate is not null)
                 {
                     var parameters = firstConnectorCandidate.Parameters.ToList();
-                    parameters.Add(Parameter(followupParameter, minutes.ToString()));
-                    if (path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
+                    var minutes = ProjectedRouteFollowupMinutes(path, firstConnectorCandidate, parameters);
+                    if (minutes > 0)
+                        parameters.Add(Parameter(followupParameter, minutes.ToString()));
+                    if (minutes > 0 && path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
                         e.Kind is "warp" or "locked_door_warp" or "action_warp" or "building_door") &&
                         path[^1].TargetX is int endX && path[^1].TargetY is int endY)
                     {
@@ -77,9 +78,10 @@ namespace StardewAI.Core.OptionRegistry
                         parameters.Add(Parameter("route.projected_end_x", endX.ToString()));
                         parameters.Add(Parameter("route.projected_end_y", endY.ToString()));
                     }
-                    if (firstConnectorCandidate.ClosesAt is int close)
+                    if (minutes > 0 && firstConnectorCandidate.ClosesAt is int close)
                         parameters.Add(Parameter(ConnectorRouteExecutionBudgetPolicy.FirstClosesAt, close.ToString()));
-                    firstConnectorCandidate = CloneCandidate(firstConnectorCandidate, parameters: parameters.ToArray());
+                    if (parameters.Count != firstConnectorCandidate.Parameters.Length)
+                        firstConnectorCandidate = CloneCandidate(firstConnectorCandidate, parameters: parameters.ToArray());
                 }
                 plans.Add(new ResolvedRoutePlan(
                     path,
@@ -99,9 +101,18 @@ namespace StardewAI.Core.OptionRegistry
                 .ThenBy(plan => plan.Path[0].FromX);
         }
 
-        private static int ProjectedRouteFollowupMinutes(TransparentRouteEdge[] path)
+        private static int ProjectedRouteFollowupMinutes(TransparentRouteEdge[] path,
+            EventCandidate first, List<SmallModelActionParameter> parameters)
         {
             var minutes = 0;
+            var gates = new ProjectedGateWindow();
+            // Current-map gates already include native exceptions. Prefer that
+            // binding to nominal graph hours, even when an override clears both.
+            if (first.AvailabilityClass == "windowed_route_connector")
+                gates.IncludeHours(first.EffectiveOpenTime, first.ClosesAt, 0);
+            else
+                gates.Include(path[0], 0);
+            var knownPrefix = true;
             for (var index = 1; index < path.Length; index++)
             {
                 var arrival = path[index - 1];
@@ -110,7 +121,11 @@ namespace StardewAI.Core.OptionRegistry
                     next.Kind is not ("warp" or "locked_door_warp" or "action_warp" or "building_door") ||
                     arrival.TargetX is not int arrivalX || arrival.TargetY is not int arrivalY ||
                     next.FromX is not int nextX || next.FromY is not int nextY)
+                {
+                    knownPrefix = false;
+                    gates.Include(next, null);
                     continue;
+                }
 
                 // This is only the budget on the projected itinerary. A real
                 // arrival still requires a fresh route and native collision check.
@@ -119,7 +134,9 @@ namespace StardewAI.Core.OptionRegistry
                     Math.Max(0, distance - 1));
                 minutes += GameClockBudgetPolicy.TicksToGameMinutes(
                     ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(approachTiles));
+                gates.Include(next, knownPrefix ? minutes : null);
             }
+            gates.AppendTo(parameters);
             return minutes;
         }
 

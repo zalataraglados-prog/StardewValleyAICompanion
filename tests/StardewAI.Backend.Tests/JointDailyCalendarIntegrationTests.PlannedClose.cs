@@ -184,6 +184,40 @@ public sealed partial class JointDailyCalendarIntegrationTests
     }
 
     [Fact]
+    public void PlannedCloseRechecksIntermediateGateAtDispatch()
+    {
+        var source = Evening(1900);
+        var row = new PolicyEventCandidatePrediction
+        {
+            CandidateId = "visit", OptionId = "social.talk_npc", Kind = "route_connector_tile",
+            Rank = 1, LocationId = "Farm", TileX = 72, TileY = 16, TimelineStatus = "ready_now",
+            Parameters = [
+                new() { Name = "connector_kind", Value = "warp" },
+                new() { Name = "expected_target_location", Value = "FarmHouse" },
+                new() { Name = "expected_arrival_tile_x", Value = "3" },
+                new() { Name = "expected_arrival_tile_y", Value = "9" },
+                new() { Name = "estimated_minutes", Value = "43" },
+                new() { Name = "social_route.projected_followup_minutes", Value = "60" },
+                new() { Name = "route.projected_end_map", Value = "Town" },
+                new() { Name = "route.projected_end_x", Value = "5" },
+                new() { Name = "route.projected_end_y", Value = "12" },
+                new() { Name = "route.earliest_first_finish_minute", Value = "1183" },
+                new() { Name = "route.latest_first_finish_minute", Value = "1192" }]
+        };
+        var plan = ScheduleClose(source, row);
+        var queue = new ActionQueueCompiler().Compile(plan, source);
+        var item = Assert.Single(queue.Items);
+        Assert.True(item.Status == "pending", string.Join(";", item.BlockingReasons));
+        var world = new WorldModelProjector().Project(source, plan.GoalId, plan.ExecutionMode);
+        foreach (var (clock, fits) in new[] { (1859, false), (1900, true), (1909, true), (1910, false) })
+        {
+            world.InGameTime = clock;
+            Assert.Equal(fits, Dispatch(item, clock, false));
+            Assert.Equal(fits, new TimeBudgetValidator().Validate(world, queue).FitsRequiredPlusOptional);
+        }
+    }
+
+    [Fact]
     public void PlannedCloseUsesEndOfOutboundTripAndOnlyDebitsFirstLeg()
     {
         var route = new PolicyEventCandidatePrediction

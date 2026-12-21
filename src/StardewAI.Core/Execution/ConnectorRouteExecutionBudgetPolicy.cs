@@ -11,6 +11,8 @@ public static class ConnectorRouteExecutionBudgetPolicy
     internal const string SocialFollowupMinutes = "social_route.projected_followup_minutes";
     internal const string FirstClosesAt = "route.first_connector_closes_at";
     internal const string ServiceClosesAt = "shop_route.service_closes_at";
+    internal const string EarliestGateFinish = "route.earliest_first_finish_minute";
+    internal const string LatestGateFinish = "route.latest_first_finish_minute";
 
     // Planning runs while the world keeps moving, so a fresh native path can
     // need a short bounded detour around characters or transient occupancy.

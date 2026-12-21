@@ -14,6 +14,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [Theory]
     [InlineData("time")]
     [InlineData("energy")]
+    [InlineData("gate")]
     public async Task GlobalRuntimeReselectsBeforeSavingWhenAnotherDirectionFits(string failure)
     {
         using var handler = new PrimaryRuntimeHandler { PrimaryFailure = failure, Reselect = true };
@@ -258,6 +259,16 @@ public sealed partial class JointDailyCalendarIntegrationTests
                     primary.Parameters = [new SmallModelActionParameter { Name = "npc_name", Value = PrimaryNpc }];
                 }
                 if (PrimaryFailure == "energy") primary.EnergyCost = 200;
+                if (PrimaryFailure == "gate")
+                {
+                    primary.Kind = "route_connector_tile";
+                    primary.OptionId = "social.talk_npc";
+                    primary.Parameters = [
+                        new() { Name = "connector_kind", Value = "warp" },
+                        new() { Name = "expected_target_location", Value = "Town" },
+                        new() { Name = "estimated_minutes", Value = "10" },
+                        new() { Name = "route.latest_first_finish_minute", Value = "549" }];
+                }
                 var recovery = Work("native-recovery", 1, 60);
                 recovery.OptionId = "recovery.stabilize_day";
                 recovery.Kind = "recovery_sleep_immediately";

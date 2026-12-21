@@ -77,8 +77,9 @@ namespace StardewAI.Core.Execution
                 .Where(item => item.EstimatedMinutes >= 0)
                 .Sum(item => item.EstimatedMinutes);
             var blockReasons = new List<string>();
-            var missedStart = planned && GameClockBudgetPolicy.ClockMinutesBetween(0, currentTime) >
-                ParameterInt(pending[0], Training.PlannedDayClose.DispatchParameter)!.Value;
+            var now = GameClockBudgetPolicy.ClockMinutesBetween(0, currentTime);
+            var missedStart = planned && (now > ParameterInt(pending[0], Training.PlannedDayClose.DispatchParameter) ||
+                now < ParameterInt(pending[0], Training.PlannedDayClose.EarliestDispatchParameter));
             if (missedStart)
                 blockReasons.Add("planned_dispatch_window_missed");
             var hasUnknownRequiredDuration = items.Any(item => item.ScheduleRole != "optional" && item.EstimatedMinutes < 0);

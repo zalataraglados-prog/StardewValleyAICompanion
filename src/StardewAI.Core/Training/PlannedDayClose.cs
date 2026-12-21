@@ -17,6 +17,7 @@ public sealed class PlannedDayClose(SnapshotEnvelope snapshot, int clock, Strate
 {
     public const string ReserveParameter = "budget.planned_close_reserve";
     public const string DispatchParameter = "budget.planned_close_latest_start";
+    public const string EarliestDispatchParameter = "budget.route_gate_earliest_start";
     private readonly Dictionary<(string Map, int X, int Y), int?> returns = new();
     private readonly bool tomorrowCommitted = ledger is not null &&
         ReadableStatus(ReadStateFieldStatus(snapshot, "time", "total_days")) &&
@@ -88,16 +89,20 @@ public sealed class PlannedDayClose(SnapshotEnvelope snapshot, int clock, Strate
             Math.Max(0, GameClockBudgetPolicy.ClockMinutesBetween(clock, GameClockBudgetPolicy.AutonomousRecoveryStartTime)));
     }
 
-    internal static void Stamp(SmallModelPlanStep[] steps, int reserve, int candidateMinutes, bool home, int windowEnd)
+    internal static void Stamp(SmallModelPlanStep[] steps, int reserve, int candidateMinutes, bool home,
+        (int? Earliest, int Latest) window)
     {
         int left = candidateMinutes;
-        var cutoff = Math.Min(windowEnd, GameClockBudgetPolicy.ClockMinutesBetween(0, GameClockBudgetPolicy.DayEndTime)
+        var cutoff = Math.Min(window.Latest, GameClockBudgetPolicy.ClockMinutesBetween(0, GameClockBudgetPolicy.DayEndTime)
             - (home ? 0 : GameClockBudgetPolicy.RecoverySafetyBufferMinutes) - reserve);
         foreach (var step in steps)
         {
             step.Parameters = [..step.Parameters,
                 new() { Name = ReserveParameter, Value = reserve.ToString() },
                 new() { Name = DispatchParameter, Value = (cutoff - left).ToString() }];
+            if (window.Earliest is int opens && opens > left)
+                step.Parameters = [..step.Parameters,
+                    new() { Name = EarliestDispatchParameter, Value = (opens - left).ToString() }];
             left = Math.Max(0, left - (step.EstimatedMinutes ?? 0));
         }
     }

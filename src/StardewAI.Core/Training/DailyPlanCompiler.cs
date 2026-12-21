@@ -372,7 +372,7 @@ namespace StardewAI.Core.Training
                 if (close is not null)
                     PlannedDayClose.Stamp(acceptedSteps, requiredMinutes - candidateMinutes, candidateMinutes,
                         PlannedDayClose.IsHomeAction(candidate),
-                        JointCalendarBudget.LatestFirstFinish(candidate, routeMinutes - candidateMinutes, rollingDeferred));
+                        JointCalendarBudget.FirstFinishWindow(candidate, routeMinutes - candidateMinutes, rollingDeferred));
                 if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
                     candidate.OptionId == "economy.buy_supplies" &&
                     (pendingRequired.Contains(candidate.CandidateId) ||

@@ -93,6 +93,31 @@ public sealed partial class PrairieKingMainlineTests
     }
 
     [Fact]
+    public void ProjectedDoorRejectsLateDestinationButKeepsOtherJobOnSameExit()
+    {
+        var source = RemoteBoardAndSaloon(true);
+        var locations = JsonNode.Parse(source.State["locations"].GetRawText())!;
+        locations["route_graph"]!["value"]!["edges"]![1]!["gate"] = new JsonObject
+        {
+            ["effective_open_time"] = 900, ["effective_close_time"] = 1248,
+            ["allowed_on_capture_date"] = true, ["allowed_now"] = true
+        };
+        source.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        source.StateHash = SnapshotHash.ComputeStateHash(source.State);
+        var rows = RankRoutes(source);
+        var arcade = rows.Single(c => c.OptionId == "minigame.play_prairie_king");
+        var board = rows.Single(c => c.OptionId == "quest.accept_daily");
+        arcade.Rank = 1;
+        board.Rank = 2;
+        // 55 + 173 minutes to the door. Exactly 12:48 is already closed.
+        Assert.Single(Schedule(source, 859, 500, arcade).Steps);
+        var plan = Schedule(source, 900, 500, arcade, board);
+        Assert.Equal(board.CandidateId, Assert.Single(plan.CandidateAudit, a => a.Decision == "accepted").CandidateId);
+        Assert.Contains("aggregate_route_gate_window_missed",
+            Assert.Single(plan.CandidateAudit, a => a.CandidateId == arcade.CandidateId).Reasons);
+    }
+
+    [Fact]
     public void SameExitDoesNotGiveTwoDestinationsTheSameBudget()
     {
         var snapshot = RemoteBoardAndSaloon(false);

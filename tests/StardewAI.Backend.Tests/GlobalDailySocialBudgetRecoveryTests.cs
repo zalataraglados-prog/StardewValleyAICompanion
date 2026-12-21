@@ -5,10 +5,13 @@ namespace StardewAI.Backend.Tests;
 
 public sealed class GlobalDailySocialBudgetRecoveryTests
 {
-    [Fact]
-    public void ReleasesR4TalkLockAndKeepsOtherRankedWorkAvailable()
+    [Theory]
+    [InlineData("aggregate_time_budget_exceeded")]
+    [InlineData("aggregate_route_gate_window_missed")]
+    public void ReleasesR4TalkLockAndKeepsOtherRankedWorkAvailable(string reason)
     {
         var (objective, ranking, queue) = R4Queue();
+        queue["candidate_audit"]![0]!["reasons"] = new JsonArray(reason);
         Assert.False(QueueReplanFilter.ShouldReleaseUnavailableContinuation(objective, ranking));
         Assert.True(QueueReplanFilter.ShouldReleaseTimeBlockedRouteContinuation(objective, ranking, queue));
 

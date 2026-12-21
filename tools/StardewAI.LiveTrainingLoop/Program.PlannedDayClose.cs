@@ -21,7 +21,7 @@ static partial class Program
             node?["reasons"] is JsonArray { Count: > 0 } reasons && reasons.All(r => r?.ToString() is
                 "aggregate_time_budget_exceeded" or "aggregate_energy_budget_exceeded" or
                 "aggregate_calendar_window_missed" or "aggregate_calendar_day_end_exceeded" or
-                "planned_return_unverified" or "mine_stone_energy_cost_unavailable"));
+                "aggregate_route_gate_window_missed" or "planned_return_unverified" or "mine_stone_energy_cost_unavailable"));
 
     // No goal or continuation owns a speculative excursion. Keep real local
     // work (including unbound maintenance) but not travel just to fill time.
@@ -41,9 +41,14 @@ static partial class Program
             item["normalized_command"]?["parameters"] is not JsonArray parameters) return false;
         var bounds = parameters.OfType<JsonObject>()
             .Where(p => ReadString(p, "name") == PlannedDayClose.DispatchParameter).ToArray();
+        var lower = parameters.OfType<JsonObject>()
+            .Where(p => ReadString(p, "name") == PlannedDayClose.EarliestDispatchParameter).ToArray();
+        var now = GameClockBudgetPolicy.ClockMinutesBetween(0, time);
+        if (lower.Length > 0 && (lower.Length != 1 || !int.TryParse(ReadString(lower[0], "value"), out var opens) ||
+            now < opens)) return false;
         return bounds is [var bound] && int.TryParse(ReadString(bound, "value"), out var lastStart) &&
             lastStart <= GameClockBudgetPolicy.ClockMinutesBetween(0, GameClockBudgetPolicy.DayEndTime)
                 - (recovery ? 0 : GameClockBudgetPolicy.RecoverySafetyBufferMinutes) &&
-            GameClockBudgetPolicy.ClockMinutesBetween(0, time) <= lastStart;
+            now <= lastStart;
     }
 }

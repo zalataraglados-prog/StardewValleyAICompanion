@@ -150,6 +150,13 @@ namespace StardewAI.Core.Training
                     return "aggregate_calendar_window_invalid";
                 // A bounded wait observes a new source; it does not execute the deferred interaction.
                 if (rollingWait) return null;
+                if (candidate.Kind == "route_connector_tile")
+                {
+                    var at = GameClockBudgetPolicy.ClockMinutesBetween(0, finish);
+                    if (at < CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish) ||
+                        at > CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish))
+                        return "aggregate_route_gate_window_missed";
+                }
                 if (opens.HasValue && start < (departAt ?? opens.Value))
                     return "aggregate_calendar_window_not_open";
                 if (candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value)
@@ -171,12 +178,17 @@ namespace StardewAI.Core.Training
                 (candidate.ClosesAt != CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt)
                     ? candidate.ClosesAt : null);
 
-            internal static int LatestFirstFinish(PolicyEventCandidatePrediction row, int onward, bool rollingWait)
+            internal static (int? Earliest, int Latest) FirstFinishWindow(
+                PolicyEventCandidatePrediction row, int onward, bool rollingWait)
             {
+                var route = !rollingWait && row.Kind == "route_connector_tile";
                 var cutoff = GameClockBudgetPolicy.ClockMinutesBetween(0, rollingWait
                     ? GameClockBudgetPolicy.DayEndTime : row.ClosesAt ?? GameClockBudgetPolicy.DayEndTime);
-                return !rollingWait && onward > 0 && DestinationClose(row) is int service
-                    ? Math.Min(cutoff, GameClockBudgetPolicy.ClockMinutesBetween(0, service) - onward) : cutoff;
+                if (route && CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish) is int gate)
+                    cutoff = Math.Min(cutoff, gate);
+                if (!rollingWait && onward > 0 && DestinationClose(row) is int service)
+                    cutoff = Math.Min(cutoff, GameClockBudgetPolicy.ClockMinutesBetween(0, service) - onward);
+                return (route ? CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish) : null, cutoff);
             }
 
             internal SmallModelPlanStep Annotate(SmallModelPlanStep step, int candidateMinutes)

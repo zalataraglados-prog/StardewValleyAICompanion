@@ -40,6 +40,7 @@ namespace StardewAI.Core.Infrastructure
         public int? TargetY { get; }
 
         internal bool? RequiresFriendship { get; set; }
+        internal JsonElement Source { get; init; }
 
         public bool Matches(TransparentRouteEdge candidate) =>
             string.Equals(Kind, candidate.Kind, StringComparison.OrdinalIgnoreCase) &&
@@ -84,7 +85,8 @@ namespace StardewAI.Core.Infrastructure
                     ReadNullableInt(edge, "target_x"),
                     ReadNullableInt(edge, "target_y"))
                 {
-                    RequiresFriendship = ReadFriendshipGate(edge)
+                    RequiresFriendship = ReadFriendshipGate(edge),
+                    Source = edge
                 })
                 .Where(edge =>
                     !string.IsNullOrWhiteSpace(edge.Kind) &&
