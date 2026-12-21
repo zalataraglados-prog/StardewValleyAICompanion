@@ -1,0 +1,171 @@
+{
+  "baseline": "d03b8442",
+  "candidate": "74e9ac24",
+  "screen": "seven explicit groups on one native chest with an independent day-three save copy",
+  "lab_entry": {
+    "caller": "day.deposit / day.transfer_items",
+    "observed_sessions": 7,
+    "moves": 1,
+    "items": [
+      {
+        "units": [
+          3,
+          1,
+          2,
+          4
+        ],
+        "clicks": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "ticks": 37
+      },
+      {
+        "units": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clicks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ticks": 41
+      },
+      {
+        "units": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clicks": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ticks": 41
+      },
+      {
+        "units": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clicks": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ticks": 39
+      },
+      {
+        "units": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "clicks": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "ticks": 39
+      },
+      {
+        "units": [
+          17,
+          55
+        ],
+        "clicks": [
+          17,
+          55
+        ],
+        "ticks": 103
+      },
+      {
+        "units": [
+          17,
+          55
+        ],
+        "clicks": [
+          1,
+          1
+        ],
+        "ticks": 33
+      }
+    ],
+    "unchanged": 4,
+    "caller_sha256": "46e0edcb0822b54ad31f736a6c3ba430aae21528907375f9c6063b3daffb28c9",
+    "adapter_sha256": "e67b8c0105cf742b093378f8a8f49b8e7c0a54ffb7b36e16e52160f08e9341ff",
+    "frames_sha256": "201ef39f0defe7b83ee0deb8e4c3a84b63f2b63df7989f29f07b3be3b5de8b07"
+  },
+  "daily_entry": {
+    "previous_moves": 23,
+    "current_moves": 0,
+    "requests": 7,
+    "observed_menu_windows": 7,
+    "transactions": [
+      {
+        "stacks": 4,
+        "clicks": 4,
+        "ticks": 37
+      },
+      {
+        "stacks": 6,
+        "clicks": 6,
+        "ticks": 41
+      },
+      {
+        "stacks": 6,
+        "clicks": 6,
+        "ticks": 41
+      },
+      {
+        "stacks": 5,
+        "clicks": 5,
+        "ticks": 39
+      },
+      {
+        "stacks": 5,
+        "clicks": 5,
+        "ticks": 39
+      },
+      {
+        "stacks": 2,
+        "clicks": 72,
+        "ticks": 103
+      },
+      {
+        "stacks": 2,
+        "clicks": 2,
+        "ticks": 33
+      }
+    ],
+    "frame_digest": "8e07d9616fb67f94c26d28efd1c36f68ae1d0cededd9cdc61b7369d457e921be",
+    "save_copy_hashes_unchanged": 4
+  },
+  "training": false
+}
