@@ -142,6 +142,39 @@ public sealed partial class MachineCraftingMainlineTests
         MachineDemandProjectionEvaluator.Evaluate(snapshot,
             snapshot.State["player"].GetProperty("machine_crafting").GetProperty("value").GetProperty("rows")[0]);
 
+    [Theory]
+    [InlineData(1, 2, false, 29, 375, "production_capacity_requirement")]
+    [InlineData(5, 2, false, 25, 375, "production_capacity_requirement")]
+    [InlineData(30, 2, false, 0, 0, "no_proven_current_requirement")]
+    [InlineData(30, 0, false, 0, 0, "collection_path_requirement")]
+    [InlineData(30, 2, true, 0, 0, "priority_task_requirement")]
+    public void NetLoadableStockDoesNotEraseIndependentDemand(int held, int crafted, bool task,
+        int free, int gross, string demandClass)
+    {
+        var s = Snapshot(crafted, true, potentialInputs: 30, includeQuest: task, processMinutes: 120);
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        var recipe = player["machine_crafting"]!["value"]!["rows"]![0]!;
+        recipe["potential_loadable_input_count"] = 1;
+        var input = recipe["potential_loadable_inputs"]![0]!;
+        input["sell_to_store_price"] = 15;
+        input["accepting_contexts"]![0]!["predicted_output"]!["required_count"] = 5;
+        input["accepting_contexts"]![0]!["predicted_output"]!["sell_to_store_price"] = 150;
+        var source = new { slot_index = 2, qualified_item_id = "(O)262", stack = 30, quality = 0 };
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["slots"]!.AsArray()
+            .Add(JsonSerializer.SerializeToNode(source));
+        player["inventory"]!["value"]!.AsArray().Add(JsonSerializer.SerializeToNode(source));
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var ledger = MaterialLedger(1, StrategyCommitmentStatuses.Active, "player:123", 2, "(O)262", held);
+        var demand = MachineDemandProjectionEvaluator.Evaluate(s, JsonSerializer.SerializeToElement(recipe), ledger);
+        Assert.Equal(free, demand.BacklogInputUnits);
+        if (free == 0) Assert.Equal("complete_current_inputs_reserved", demand.HorizonStatus);
+        Assert.Equal(gross, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(demandClass, demand.DemandClass);
+    }
+
     private static void AssertInvestment(SnapshotEnvelope snapshot, bool supported)
     {
         const string goal = "goal.economy.earn_money";
@@ -152,6 +185,87 @@ public sealed partial class MachineCraftingMainlineTests
         var plan = new DailyPlanCompiler().Compile([Assert.Single(ranked)], snapshot.StateHash, goal);
         var queue = new ActionQueueCompiler().Compile(plan, snapshot, BindCraftSupportIntent(plan, snapshot.StateHash));
         Assert.Equal("pending", queue.Status);
+    }
+
+    private static SnapshotEnvelope UntilHarvest(SnapshotEnvelope s, int clock, int days, int busy = 0)
+    {
+        var time = JsonSerializer.SerializeToNode(s.State["time"])!;
+        time["time"]!["value"] = clock;
+        s.State["time"] = JsonSerializer.SerializeToElement(time);
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
+            harvest_item_id = "262", harvest_item_qualified_id = "(O)262", harvest_min_stack = 4,
+            days_until_next_harvest_if_watered = days, regrow_days = 2 } });
+        if (busy > 0)
+            farm["machines"]!["value"]![0]!["minutes_until_ready"] = busy;
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        return s;
+    }
+
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 225)]
+    [InlineData(true, true, 0)]
+    public void ManualCapacityUsesOnlyAnUnambiguousClock(bool original, bool alias, int gain)
+    {
+        var s = UntilHarvest(Investment(0, 0, 5, (30, 120, 75)), 600, 1);
+        var time = JsonSerializer.SerializeToNode(s.State["time"])!;
+        if (alias)
+        {
+            time["time_of_day"] = time["time"]!.DeepClone();
+            time["time_of_day"]!["value"] = 2030;
+        }
+        if (!original) time["time"]!["status"] = "blocked";
+        s.State["time"] = JsonSerializer.SerializeToElement(time);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var demand = Demand(s);
+        Assert.Equal(450, demand.BacklogProcessingNetValue);
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+        if (gain == 0) Assert.Equal("incomplete_machine_clock", demand.StoreValue.Status);
+    }
+
+    [Theory]
+    [InlineData(2030, 1, 120, 730, 3)]
+    [InlineData(2030, 1, 730, 730, 1)]
+    [InlineData(2030, 1, 731, 730, 0)]
+    [InlineData(2030, 2, 120, 2330, 13)]
+    [InlineData(2030, 2, 730, 2330, 3)]
+    [InlineData(600, 1, 120, 1600, 10)]
+    [InlineData(2550, 1, 10, 410, 1)]
+    [InlineData(2600, 1, 10, 400, 0)]
+    public void MachineClockRunsOvernightButManualStartsWaitForMorning(
+        int clock, int days, int duration, int window, int loads)
+    {
+        var demand = Demand(UntilHarvest(Investment(0, 0, 5, (100, duration, 75)), clock, days));
+        Assert.Equal(window, demand.MinutesUntilNextArrival);
+        Assert.Equal(20 * 75, demand.BacklogProcessingNetValue);
+        Assert.Equal(loads * 75, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(loads * 75, demand.CapacityDeficitProcessingNetValue);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 3)]
+    [InlineData(0, 1, 0, 1)]
+    [InlineData(1, 0, 0, 1)]
+    [InlineData(1, 0, 120, 2)]
+    [InlineData(1, 0, 330, 3)]
+    [InlineData(1, 0, 400, 3)]
+    public void PriorCapacityUsesTheSameReloadBoundary(int placed, int owned, int busy, int added)
+    {
+        var demand = Demand(UntilHarvest(Investment(placed, owned, 5, (20, 120, 75)), 2030, 1, busy));
+        Assert.Equal(added * 75, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 275)]
+    [InlineData(1, 0, 200)]
+    [InlineData(1, 350, 275)]
+    public void MixedCyclesCanFinishButNotReloadAtNight(int placed, int busy, int gain)
+    {
+        // Start the short load before the long one, even though the latter pays more.
+        var demand = Demand(UntilHarvest(Investment(placed, 0, 1, (2, 360, 200), (1, 80, 75)), 2030, 1, busy));
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
     }
 
     [Theory]
