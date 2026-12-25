@@ -21,18 +21,16 @@ public sealed partial class DailyPlanCompiler
         if (step is null || step.Kind is "move_to_tile" or "traverse_connector" or
             "harvest_crop" or "collect_spawned_object" or "ship_inventory_item_to_bin") return true;
         var gridQuote = step.Kind is "harvest_tree_product" or "harvest_fruit_tree" or "harvest_bush" or "harvest_ginger";
-        var directQuote = step.Kind is "rummage_garbage" or "pan_ore_spot" or "pet_interact" or "fill_pet_bowl";
-        if (!gridQuote && !directQuote && step.Kind != "interact" &&
+        if (!gridQuote && step.Kind != "interact" &&
             !step.Parameters.Any(p => p.Name is "stand_tile_x" or "stand_tile_y" or "max_movement_tiles"))
             return true;
 
         if (PlanTileProjection.RouteOrigin(snapshot, accepted, row.LocationId) is not { } origin ||
             PlanTileProjection.PlayerTile(snapshot) is not { } start) return false;
-        // A Manhattan quote is not a path proof, even when prior work stayed put.
-        if (origin == start && !directQuote) return true;
+        if (origin == start) return true;
         // Other protocols may include a second move or use a different clock.
         // Don't discount an opaque quote or let it restore a lost origin.
-        if (!gridQuote && !directQuote)
+        if (!gridQuote)
             return step.Kind == "interact" && step.TargetTileX is int tx && step.TargetTileY is int ty &&
                 PlanTileProjection.Adjacent(origin.X, origin.Y, tx, ty) &&
                 !step.Parameters.Any(p => p.Name is "stand_tile_x" or "stand_tile_y" or "max_movement_tiles");
@@ -44,9 +42,8 @@ public sealed partial class DailyPlanCompiler
             step.EstimatedMinutes is not int old || PlanTileProjection.RouteGrid(snapshot) is null ||
             routes.Find(snapshot, origin, x, y, (x, y)) is not { } stand || stand.Distance > cap)
             return false;
-        var quoted = directQuote ? System.Math.Abs(start.X - x) + System.Math.Abs(start.Y - y)
-            : CandidateInt(row, "route_distance_tiles");
-        if (quoted is not int distance || distance is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
+        if (CandidateInt(row, "route_distance_tiles") is not int distance ||
+            distance is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
             return false;
         var fixedTicks = (long)row.EstimatedTicks - distance * ConnectorRouteExecutionBudgetPolicy.WalkTicksPerTile;
         var total = fixedTicks + stand.Distance * ConnectorRouteExecutionBudgetPolicy.WalkTicksPerTile;

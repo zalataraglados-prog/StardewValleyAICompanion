@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
@@ -144,6 +145,90 @@ public sealed class MiningReachDepthIngressTests
         Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot).Status);
         request.Parameters.Single(p => p.Name == "source_slot_index").Value = "21";
         Assert.Empty(ranker.Rank(new(), evaluator.Evaluate(snapshot, new[] { request })));
+    }
+
+    private static SnapshotEnvelope MinerByChest(bool alternative)
+    {
+        var snapshot = ReturningMiner();
+        var farm = MaterialTransferTestFixture.Snapshot(false);
+        foreach (var section in new[] { "locations", "current_location", "menus" })
+            snapshot.State[section] = farm.State[section];
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        foreach (var field in new[] { "tile_x", "tile_y", "location_id" })
+            player[field] = JsonNode.Parse(farm.State["player"].GetProperty(field).GetRawText());
+        var inventory = player["inventory"]!["value"]!.AsArray();
+        inventory.RemoveAt(1);
+        inventory[0]!["slot_index"] = 0;
+        inventory[0]!["qualified_item_id"] = "(T)Pickaxe";
+        inventory[1]!["slot_index"] = 1;
+        inventory.Add(new JsonObject { ["slot_index"] = 2, ["qualified_item_id"] = "(O)390", ["stack"] = 40 });
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.True(MaterialTransferIntentBinder.TryReadGraph(farm, out var graph));
+        var nodes = graph!.InventoryNodes;
+        nodes[0].Slots = [..nodes[0].Slots,
+            new() { SlotIndex = 0, Stack = 1, MaximumStackSize = 1, QualifiedItemId = "(T)Pickaxe",
+                RuntimeType = "StardewValley.Tools.Pickaxe" },
+            new() { SlotIndex = 1, Stack = 1, MaximumStackSize = 999, QualifiedItemId = "(O)153",
+                RuntimeType = "StardewValley.Object", Edibility = 5, EdibilityProjectionStatus = "exact_object_edibility" }];
+        foreach (var chest in nodes.Skip(1).Take(alternative ? 2 : 1))
+            chest.Slots = [..chest.Slots, new() { SlotIndex = 25, QualifiedItemId = "(W)0", Stack = 1,
+                RuntimeType = "StardewValley.Tools.MeleeWeapon", MaximumStackSize = 1, ContextTags = ["category_weapon"] }];
+        snapshot.State["farm"] = JsonSerializer.SerializeToElement(new
+            { material_inventory_graph = new { status = "available", value = graph } });
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
+    }
+
+    [Theory]
+    [InlineData("chest:Farm:4,5", 0, false, false, null)]
+    [InlineData("player:1", 2, false, true, null)]
+    [InlineData("chest:Farm:4,5", 25, false, false, null)]
+    [InlineData("chest:Farm:4,5", 0, false, true, "chest:Farm:8,5")]
+    [InlineData("chest:Farm:4,5", 0, true, false, "chest:Farm:4,5")]
+    [InlineData("player:1", 2, true, false, "chest:Farm:4,5")]
+    public void MineSupplyCanOnlyOfferDispatchableUnpreparedTransfers(string node, int slot, bool cancelled,
+        bool alternative, string? expected)
+    {
+        var s = MinerByChest(alternative);
+        var ledger = new StrategyCommitmentLedger { LedgerId = "supplies", SourceStateHash = s.StateHash };
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        PolicyEventCandidatePrediction[] Offers() => new EventCandidateRanker().Rank(new(),
+            evaluator.EvaluateForAutonomousRuntimePlanning(s, [], ledger, prepareSkullKey: true))
+            .Where(c => c.OptionId == "inventory.transfer_item").ToArray();
+        SmallModelPlanEnvelope Plan(PolicyEventCandidatePrediction row) =>
+            new DailyPlanCompiler().Compile([row], s.StateHash);
+        var compiler = new ActionQueueCompiler();
+        var original = Assert.Single(Offers());
+        var plan = Plan(original);
+        var queue = compiler.Compile(plan, s, ledger);
+        Assert.Equal("pending", queue.Status);
+        var transfer = Assert.Single(queue.Items, i => i.OptionId == "executor.transfer_material");
+        var dispatch = new ActionQueueDispatchReadinessService();
+        Assert.True(dispatch.Evaluate(queue, transfer, ledger, s.StateHash).Ready);
+        Assert.False(dispatch.Evaluate(queue, transfer, ledger, "changed").Ready);
+        ledger.Revision++;
+        ledger.MaterialReservations = [new()
+        {
+            ReservationId = "other", SourceDecisionId = "other", NodeId = node, SlotIndex = slot,
+            QualifiedItemId = slot == 25 ? "(W)0" : "(O)390", Quantity = 1, OwnerPlayerId = 1,
+            Status = cancelled ? StrategyCommitmentStatuses.Cancelled : StrategyCommitmentStatuses.Active
+        }];
+        if (!cancelled)
+        {
+            Assert.Contains("dispatch_material_transfer_preparation_binding_drifted",
+                dispatch.Evaluate(queue, transfer, ledger, s.StateHash).BlockingReasons);
+            Assert.Equal("blocked", compiler.Compile(plan, s, ledger).Status);
+            var request = new OptionAvailabilityCandidate { OptionId = original.OptionId, Parameters = original.Parameters };
+            Assert.Empty(new EventCandidateRanker().Rank(new(), evaluator.Evaluate(s, [request], commitmentLedger: ledger)));
+        }
+        var offers = Offers();
+        if (expected is null) { Assert.Empty(offers); return; }
+        var selected = Assert.Single(offers);
+        Assert.Contains(selected.Parameters, p => p.Name == "source_node_id" && p.Value == expected);
+        var next = compiler.Compile(Plan(selected), s, ledger);
+        Assert.Equal("pending", next.Status);
+        Assert.True(dispatch.Evaluate(next, next.Items.Single(i => i.OptionId == "executor.transfer_material"),
+            ledger, s.StateHash).Ready);
     }
 
     private static SnapshotEnvelope ReturningMiner(bool hasKey = false, int depth = 6, bool pickaxe = true)

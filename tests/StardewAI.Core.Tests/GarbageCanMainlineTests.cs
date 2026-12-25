@@ -84,7 +84,7 @@ public sealed class GarbageCanMainlineTests
         Assert.Equal("null", roundTrip.ReactingNpcJson);
     }
 
-    private static string StateJson(string status, bool checkedToday, int checkedCount, string fingerprint) => $$$"""
+    internal static string StateJson(string status, bool checkedToday, int checkedCount, string fingerprint) => $$$"""
     {
       "player": {
         "location_id":{"value":"Town","status":"available"},

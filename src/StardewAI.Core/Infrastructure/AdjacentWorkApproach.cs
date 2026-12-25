@@ -16,20 +16,27 @@ internal readonly record struct AdjacentRouteQuote(int MovementTileCount, (int X
 // whose native executor takes one, not for tool approach hints.
 internal static class AdjacentWorkApproach
 {
-    private static int PotOperation(string kind) => kind switch
+    private static int DirectOperationTicks(string kind) => kind switch
     {
         "place_crab_pot" => 60,
         "load_crab_pot_bait" => 45,
         "collect_crab_pot" => 30,
+        "pet_interact" or "fill_pet_bowl" => 120,
+        "pan_ore_spot" => 180,
+        "rummage_garbage" => 45,
         _ => 0
     };
 
     internal static bool Applies(SmallModelPlanStep step) =>
-        step.Kind is "water_crop" or "plant_seed" or "apply_fertilizer" || PotOperation(step.Kind) > 0 ||
+        step.Kind is "water_crop" or "plant_seed" or "apply_fertilizer" || DirectOperationTicks(step.Kind) > 0 ||
         step.Kind == "till_soil" && step.SafetyConstraints.Contains("native_hoe_lifecycle_only");
 
-    private static string Prefix(string kind) => kind == "water_crop" ? "budget.watering_" :
-        PotOperation(kind) > 0 ? "budget.crab_pot_" : "budget.farm_";
+    private static string Prefix(string kind) => kind switch
+    {
+        "water_crop" => "budget.watering_",
+        "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" => "budget.crab_pot_",
+        _ => DirectOperationTicks(kind) > 0 ? "budget.interaction_" : "budget.farm_"
+    };
     internal static string Tiles(string kind) => Prefix(kind) + "walk_tiles";
 
     internal static bool RequiresRefresh(SnapshotEnvelope snapshot, SmallModelPlanStep step)
@@ -57,7 +64,7 @@ internal static class AdjacentWorkApproach
 
     internal static int Ticks(string kind, int tiles)
     {
-        var operation = PotOperation(kind);
+        var operation = DirectOperationTicks(kind);
         if (operation > 0) return operation + tiles * ConnectorRouteExecutionBudgetPolicy.WalkTicksPerTile;
         var swing = kind is "water_crop" or "till_soil"
             ? CropMaintenanceBudgetPolicy.WaterToolTicksPerTile : CropMaintenanceBudgetPolicy.PlantTicksPerTile;
@@ -88,12 +95,14 @@ internal static class AdjacentWorkApproach
         if (step.Parameters.Any(p => p.Name.StartsWith(Prefix(step.Kind), System.StringComparison.Ordinal)) ||
             !TryProject(snapshot, steps, steps.Count, step, out var route)) return false;
         if (route is not { } end) return true;
-        if (PotOperation(step.Kind) > 0)
+        if (DirectOperationTicks(step.Kind) > 0)
         {
             // The original price includes the straight-line distance from
             // the snapshot player to the specified stand. Replace only that leg.
-            if (PlanTileProjection.PlayerTile(snapshot) is not { } player || end.End is not { } stand) return false;
-            var direct = System.Math.Abs(player.X - stand.X) + System.Math.Abs(player.Y - stand.Y);
+            if (PlanTileProjection.PlayerTile(snapshot) is not { } player ||
+                ReadIntParameter(step.Parameters, "stand_tile_x") is not int sx ||
+                ReadIntParameter(step.Parameters, "stand_tile_y") is not int sy) return false;
+            var direct = System.Math.Abs(player.X - sx) + System.Math.Abs(player.Y - sy);
             var extra = System.Math.Max(0, estimatedTicks - Ticks(step.Kind, direct));
             var cost = (long)extra + Ticks(step.Kind, end.MovementTileCount);
             if (cost > int.MaxValue) return false;
@@ -140,26 +149,26 @@ internal static class AdjacentWorkApproach
                  out _, out var bottomless, out _) ||
              bottomless != true && left <= steps.Take(count).Count(s => s.Kind is "water_crop" or "fill_pet_bowl")))
             return true;
-        var pot = PotOperation(step.Kind) > 0;
+        var direct = DirectOperationTicks(step.Kind) > 0;
         if (PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
             ReadString(grid, "location_id") != step.TargetLocation ||
             !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "location_id")) ||
             !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_x")) ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y"))) return !pot && (count == 0 || step.Kind == "water_crop");
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y"))) return !direct && (count == 0 || step.Kind == "water_crop");
         if (step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
             step.TargetTileX is not int x || step.TargetTileY is not int y) return false;
         if (PlanTileProjection.EndTile(snapshot, steps, count) is not { } origin)
-            return !pot && (count == 0 || step.Kind == "water_crop" && steps[count - 1].Kind == "water_crop");
-        // Only the adjacent-item executor honors a requested stand. A hoe's
-        // candidate stand describes the original estimate, not an instruction.
+            return !direct && (count == 0 || step.Kind == "water_crop" && steps[count - 1].Kind == "water_crop");
+        // The hoe and watering can (including the bowl) choose their own
+        // adjacent approach. A hint in their price is not a stand instruction.
         (int X, int Y)? requested = null;
-        if (pot || step.Kind is "plant_seed" or "apply_fertilizer" &&
+        if (direct || step.Kind is "plant_seed" or "apply_fertilizer" &&
             step.Parameters.Any(p => p.Name is "stand_tile_x" or "stand_tile_y"))
         {
             if (ReadIntParameter(step.Parameters, "stand_tile_x") is not int sx ||
                 ReadIntParameter(step.Parameters, "stand_tile_y") is not int sy ||
                 !PlanTileProjection.Adjacent(sx, sy, x, y)) return false;
-            requested = (sx, sy);
+            if (step.Kind != "fill_pet_bowl") requested = (sx, sy);
         }
         var limit = ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles;
         if (step.Parameters.Any(p => p.Name == "max_movement_tiles"))

@@ -48,6 +48,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         MaterialInventoryNode player, string[] missing, StrategyCommitmentLedger? ledger)
     {
         if (ledger?.PreparedMaterialTransfer is not null) return null;
+        var bound = MaterialTransferIntentBinder.NodesRequiringPreparation(ledger).ToHashSet(StringComparer.Ordinal);
+        if (bound.Contains(player.NodeId)) return null;
         var supply = new MaterialSupplyProjection().Project(graph, ledger?.MaterialReservations);
         if (supply.Status != "available") return null;
 
@@ -55,6 +57,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .Select(s => (s.NodeId, s.SlotIndex, s.QualifiedItemId)).ToHashSet();
         var sources = (from chest in graph.InventoryNodes
                       where chest.InventoryKind == "chest" && chest.ActorUseAuthorized && chest.SupplyState == "available"
+                      where !bound.Contains(chest.NodeId)
                       from slot in chest.Slots
                       where freeSlots.Contains((chest.NodeId, slot.SlotIndex, slot.QualifiedItemId))
                       where missing.Any(kind => IsMineSupply(slot, kind))

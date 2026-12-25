@@ -236,7 +236,7 @@ public sealed class PetCareMainlineTests
         """).Replace("PET_ID", PetId);
     }
 
-    private static string PetBowlStateJson()
+    internal static string PetBowlStateJson()
     {
         return CommonState("""
         "pets":{"value":[],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},

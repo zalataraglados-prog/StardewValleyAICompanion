@@ -185,7 +185,10 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
-            var adjacentWork = item.OptionId is "executor.water_crop" or "executor.plant_seed" or
+            var stampedInteraction = item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+                "executor.fill_pet_bowl" or "executor.rummage_garbage" &&
+                Parameter(item, Infrastructure.AdjacentWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null;
+            var adjacentWork = stampedInteraction || item.OptionId is "executor.water_crop" or "executor.plant_seed" or
                 "executor.till_soil" or "executor.apply_fertilizer" or "executor.place_crab_pot" or
                 "executor.load_crab_pot_bait" or "executor.collect_crab_pot";
             if ((adjacentWork || item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
@@ -208,7 +211,7 @@ namespace StardewAI.Core.Execution
                         walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
                         return Unknown("joint_plan_step.v1.duration_unknown");
                     var ticks = Infrastructure.AdjacentWorkApproach.Ticks(step.StepType, walk);
-                    if (step.StepType == "collect_crab_pot")
+                    if (step.StepType is "collect_crab_pot" or "rummage_garbage")
                         return minutes >= TicksToMinutes(ticks) ? EstimateJointPlanStep(item)
                             : Unknown("joint_plan_step.v1.duration_unknown");
                     if (step.EstimatedTicks != ticks) return Unknown("joint_plan_step.v1.duration_unknown");

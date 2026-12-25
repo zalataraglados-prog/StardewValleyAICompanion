@@ -40,8 +40,8 @@ public sealed partial class ActionQueueDispatchReadinessService
             parameters.Any(row => CropSeedMaterialTransferBinding.IsControlParameter(row.Name)) ||
             parameters.Any(row => MuseumOutputCustodyTransferBinding.IsControlParameter(row.Name)) ||
             parameters.Any(row => row.Name.StartsWith("acquisition_", StringComparison.Ordinal)) ||
-            intent is not null && ledger.MaterialReservations.Any(row => row.Status == StrategyCommitmentStatuses.Active &&
-                (row.NodeId == intent.SourceNodeId || row.NodeId == intent.DestinationNodeId));
+            intent is not null && MaterialTransferIntentBinder.NodesRequiringPreparation(ledger)
+                .Any(node => node == intent.SourceNodeId || node == intent.DestinationNodeId);
         PreparedMaterialTransfer? validatedPreparation = null;
         if (bound)
         {
