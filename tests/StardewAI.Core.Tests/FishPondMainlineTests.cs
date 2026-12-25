@@ -1,4 +1,8 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Strategy;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -77,6 +81,143 @@ public sealed class FishPondMainlineTests
         Assert.DoesNotContain("pond.GetFishPondData()", source);
         Assert.DoesNotContain("pond.HasUnresolvedNeeds()", source);
         Assert.Contains("Game1.random = liveRandom", source);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 0, 0, 1, false, false)]
+    [InlineData(1, 1, 1, 0, 1, false, true)]
+    [InlineData(1, 1, 1, 2, 1, true, true)]
+    [InlineData(1, 1, 0, 3, 1, true, true)]
+    [InlineData(3, 3, 0, 0, 1, false, false)]
+    [InlineData(3, 1, 2, 2, 1, false, false)]
+    [InlineData(3, 2, 3, 0, 1, false, true)]
+    [InlineData(3, 4, 0, 0, 1, true, true)]
+    [InlineData(3, 2, 2, 2, 1, true, true)]
+    public void RequestProtectsTheActualToolbarPrefixAndReplansFromOtherStacks(
+        int required, int first, int next, int heldSlot, int heldCount, bool prefixSafe, bool canReplan)
+    {
+        const string option = "fishing.service_fish_ponds";
+        const string goal = "goal.skills.raise_skill_levels";
+        var s = PondSupply(required, first, next);
+        var claim = new MaterialReservationLedgerService().Upsert(null, s, new()
+        {
+            StateHash = s.StateHash, ExpectedLedgerRevision = 0, ReservationId = "held",
+            SourceDecisionId = "other", GoalId = goal, Purpose = "later", NodeId = "player:123",
+            SlotIndex = heldSlot, Quantity = heldCount,
+            QualifiedItemId = heldSlot == 3 ? "(O)390" : required == 1 ? "(O)72" : "(O)749"
+        }, "2026-01-01T00:00:00Z");
+        Assert.True(claim.Accepted, string.Join(",", claim.Errors));
+        var ledger = claim.Ledger!;
+        var compiler = new ActionQueueCompiler();
+        var guard = new ActionQueueDispatchReadinessService();
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        SmallModelPlanEnvelope Plan(StrategyCommitmentLedger? current)
+        {
+            var available = evaluator.Evaluate(s, [option], true, current);
+            var ranked = new EventCandidateRanker().Rank(new(), available, goal);
+            return new DailyPlanCompiler().Compile(ranked, s.StateHash, goal);
+        }
+
+        var oldPlan = Plan(null);
+        // Legacy commands spent the first physical stack to exhaustion.
+        var step = Assert.Single(oldPlan.Steps);
+        step.Parameters = step.Parameters.Where(p => p.Name != FishPondRequestAllocation.CountsParameter).ToArray();
+        var old = compiler.Compile(oldPlan, s);
+        var oldItem = Assert.Single(old.Items);
+        Assert.True(old.Status == "pending", string.Join(",", oldItem.BlockingReasons));
+        Assert.Equal("executor.complete_fish_pond_request", oldItem.OptionId);
+        var candidate = evaluator.Evaluate(s, [option], true, ledger).Options.Single().EventCandidates
+            .Single(c => c.Kind == "complete_fish_pond_request");
+        Assert.Equal((canReplan, prefixSafe, prefixSafe), (candidate.Available,
+            compiler.Compile(oldPlan, s, ledger).Status == "pending",
+            guard.Evaluate(old, oldItem, ledger, s.StateHash, s).Ready));
+        Assert.Equal(prefixSafe, guard.Evaluate(old, oldItem, ledger, s.StateHash).Ready);
+        var options = GrandpaDirectionCatalog.Entries.Single(d => d.EffectiveGoalId == goal).PermittedOptionIds;
+        var global = evaluator.Evaluate(s, options, false, ledger);
+        Assert.Equal(canReplan, global.Options.Single(o => o.OptionId == option).EventCandidates
+            .Single(c => c.Kind == "complete_fish_pond_request").Available);
+        var fresh = Plan(ledger);
+        if (canReplan)
+        {
+            var queue = compiler.Compile(fresh, s, ledger);
+            Assert.Equal("pending", queue.Status);
+            var item = Assert.Single(queue.Items);
+            Assert.True(guard.Evaluate(queue, item, ledger, s.StateHash, s).Ready);
+            if (!prefixSafe)
+            {
+                var parameters = item.NormalizedCommand.Parameters;
+                var takes = JsonSerializer.Deserialize<int[]>(parameters.Single(p => p.Name == "request_item_take_counts_json").Value);
+                Assert.Equal(new[] { first - heldCount, required - first + heldCount }, takes);
+                Assert.Equal(oldItem.NormalizedCommand.Parameters.Single(p => p.Name == "request_item_toolbar_slots_json").Value,
+                    parameters.Single(p => p.Name == "request_item_toolbar_slots_json").Value);
+                parameters.Single(p => p.Name == FishPondRequestAllocation.CountsParameter).Value =
+                    JsonSerializer.Serialize(new[] { first, required - first });
+                Assert.False(guard.Evaluate(queue, item, ledger, s.StateHash, s).Ready);
+            }
+        }
+        else Assert.Empty(fresh.Steps);
+        var released = new MaterialReservationLedgerService().Cancel(ledger, s, "held", new()
+        {
+            StateHash = s.StateHash, ExpectedLedgerRevision = ledger.Revision, Reason = "released"
+        }, "2026-01-01T00:01:00Z");
+        Assert.True(released.Accepted);
+        Assert.True(guard.Evaluate(old, oldItem, released.Ledger!, s.StateHash, s).Ready);
+        Assert.Equal("pending", compiler.Compile(Plan(released.Ledger), s, released.Ledger).Status);
+    }
+
+    [Fact]
+    public void TwoPondsCannotSpendTheSameSourceWithoutRebinding()
+    {
+        var s = PondSupply(1, 1, 0);
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        var buildings = farm["buildings"]!["value"]!.AsArray();
+        var extra = JsonNode.Parse(buildings[0]!.ToJsonString())!;
+        extra["tile_x"] = 20;
+        extra["fish_pond"]!["preferred_target_tile_x"] = 20;
+        extra["fish_pond"]!["preferred_stand_tile_x"] = 19;
+        buildings.Add(extra);
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["fishing.service_fish_ponds"], true);
+        var ranked = new EventCandidateRanker().Rank(new(), available)
+            .Where(row => row.Kind == "complete_fish_pond_request").ToArray();
+        Assert.Equal(2, ranked.Length);
+        var plan = new DailyPlanCompiler().Compile(ranked, s.StateHash, maxCandidates: 2);
+        Assert.Single(plan.Steps);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, s).Status);
+    }
+
+    private static SnapshotEnvelope PondSupply(int required, int first, int next)
+    {
+        var state = JsonNode.Parse(StateJson(false, required == 1 ? 3 : 7))!;
+        var pond = state["farm"]!["buildings"]!["value"]![0]!["fish_pond"]!;
+        var id = required == 1 ? "(O)72" : "(O)749";
+        if (required == 3)
+        {
+            pond["fish_count"] = 5;
+            pond["maximum_occupants"] = 5;
+            pond["last_unlocked_population_gate"] = 4;
+            pond["request_expected_last_unlocked_population_gate_after"] = 6;
+        }
+        object Slot(int index, int count, string item) => new { slot_index = index, qualified_item_id = item,
+            stack = count, quality = 0, runtime_type = "StardewValley.Object", is_empty = false };
+        var toolbar = new List<object> { Slot(0, first, id) };
+        if (next > 0) toolbar.Add(Slot(2, next, id));
+        pond["request_item_qualified_item_id"] = id;
+        pond["request_item_count_remaining"] = required;
+        pond["request_item_toolbar_slots_json"] = JsonSerializer.Serialize(toolbar);
+        pond["request_item_toolbar_count"] = first + next;
+        pond["request_item_inventory_count"] = first + next + 3;
+        var slots = toolbar.Append(Slot(3, 1, "(O)390")).Append(Slot(12, 3, id)).ToArray();
+        state["player"]!["inventory"]!["value"] = JsonSerializer.SerializeToNode(slots);
+        state["farm"]!["material_inventory_graph"] = JsonSerializer.SerializeToNode(new { status = "available",
+            value = new { schema_version = "material_inventory_graph.v1", status = "available", player_id = 123,
+                inventory_nodes = new[] { new { node_id = "player:123", inventory_kind = "player",
+                    supply_state = "available", actor_use_authorized = true, slots } } } });
+        var s = Snapshot(state.ToJsonString());
+        s.SaveId = new() { Status = "available", Value = "pond" };
+        s.PlayerId = new() { Status = "available", Value = "123" };
+        return s;
     }
 
     private static string StateJson(bool outputReady, int requestMaxAfter)

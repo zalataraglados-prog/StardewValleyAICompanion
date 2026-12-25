@@ -498,6 +498,9 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "fishing.service_fish_ponds")
+                return FishPondServiceCandidates(snapshot, commitmentLedger);
+
             if (optionId == "island.field_office_donate")
                 return FieldOfficeDonationCandidates(snapshot, commitmentLedger);
 

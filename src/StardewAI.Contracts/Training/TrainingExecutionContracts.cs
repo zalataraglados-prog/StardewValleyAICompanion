@@ -303,6 +303,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("request_item_toolbar_slots_json")]
         public string RequestItemToolbarSlotsJson { get; set; } = string.Empty;
 
+        [JsonPropertyName("request_item_take_counts_json")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RequestItemTakeCountsJson { get; set; }
+
         [JsonPropertyName("native_receipt_callbacks_status")]
         public string NativeReceiptCallbacksStatus { get; set; } = string.Empty;
 

@@ -85,7 +85,6 @@ FieldOfficeSurveyMainlineTests.cs
 FireworkMainlineTests.cs
 FishingSpawnRuleEvaluatorTests.cs
 FishingTileScannerTests.cs
-FishPondMainlineTests.cs
 FishPondManagementMainlineTests.cs
 FlooringPlacementMainlineTests.cs
 FluteBlockMainlineTests.cs

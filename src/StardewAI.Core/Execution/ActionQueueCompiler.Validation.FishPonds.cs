@@ -4,13 +4,16 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
-    private static string[] ValidateFishPondPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+    internal static string[] ValidateFishPondPlan(SmallModelAction action, SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger)
     {
         var collectOutput = action.OptionId == "executor.collect_fish_pond_output";
         var completeRequest = action.OptionId == "executor.complete_fish_pond_request";
@@ -81,6 +84,8 @@ public sealed partial class ActionQueueCompiler
         else
         {
             ValidateFishPondRequestProjection(action, pond, reasons);
+            if (!FishPondRequestSupply.Allows(snapshot, ledger, action))
+                reasons.Add("fish_pond_request_toolbar_supply_unavailable");
         }
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }

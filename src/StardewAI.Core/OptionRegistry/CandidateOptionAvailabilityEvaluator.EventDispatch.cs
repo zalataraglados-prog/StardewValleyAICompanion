@@ -59,7 +59,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["recovery.escape_object_trap"] = (snapshot, _) => ObjectTrapRecoveryCandidates(snapshot),
                 ["fishing.catch_fish"] = FishingCandidates,
                 ["fishing.collect_crab_pots"] = CrabPotCollectCandidates,
-                ["fishing.service_fish_ponds"] = (snapshot, _) => FishPondServiceCandidates(snapshot),
                 ["fishing.manage_fish_pond"] = FishPondManagementCandidates,
                 ["foraging.collect_spawned_objects"] = (snapshot, _) => SpawnedObjectForagingCandidates(snapshot),
                 ["foraging.excavate_artifact_spots"] = (snapshot, _) => ArtifactSpotExcavationCandidates(snapshot),

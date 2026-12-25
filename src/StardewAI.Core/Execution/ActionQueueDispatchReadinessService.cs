@@ -17,7 +17,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
-        optionId is "executor.donate_museum_item" or "executor.craft_machine_item" or
+        optionId is "executor.complete_fish_pond_request" or "executor.donate_museum_item" or "executor.craft_machine_item" or
             "executor.craft_storage_item" or "executor.craft_quest_item" or "executor.craft_crab_pot" or
             "executor.craft_rain_totem" or "executor.place_machine" or "executor.place_storage" ||
         optionId == "executor.load_machine_input" &&
@@ -46,6 +46,21 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        if (item.OptionId == "executor.complete_fish_pond_request")
+        {
+            var command = item.NormalizedCommand;
+            var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
+            if (item.Status != "pending" || item.OptionId != command.OptionId || command.StateHash != currentStateHash ||
+                snapshot is not null && snapshot.StateHash != currentStateHash)
+                result.BlockingReasons = ["dispatch_fish_pond_request_drifted"];
+            else if (snapshot is not null)
+                result.BlockingReasons = ActionQueueCompiler.ValidateFishPondPlan(action, snapshot, currentLedger);
+            else if (!FishPondRequestSupply.Allows(null, currentLedger, action))
+                result.BlockingReasons = ["fish_pond_request_toolbar_supply_unavailable"];
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
+            return result;
+        }
         if (RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
         {
             var command = item.NormalizedCommand;

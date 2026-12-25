@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 
@@ -24,6 +25,17 @@ public sealed partial class DailyPlanCompiler
         public static MaterialDebit[] Project(PolicyEventCandidatePrediction candidate)
         {
             var item = candidate.QualifiedItemId;
+            if (candidate.Kind == "complete_fish_pond_request")
+            {
+                var counts = candidate.Parameters.FirstOrDefault(p => p.Name == FishPondRequestAllocation.CountsParameter);
+                if (!FishPondRequestAllocation.TryBind(CandidateParameter(candidate, "request_item_toolbar_slots_json"),
+                    item, candidate.Quantity, counts?.Value, out var allocation))
+                    return [new(Player, null, item, 0)];
+                // A later use must rebind to the post-delivery physical stacks.
+                return allocation.Where(row => row.Take > 0)
+                    .Select(row => new MaterialDebit(Player, row.Slot, item, row.Take)).ToArray();
+            }
+
             if (candidate.Kind == "load_machine_input_tile")
             {
                 var slot = MachineInputSlot(candidate);
