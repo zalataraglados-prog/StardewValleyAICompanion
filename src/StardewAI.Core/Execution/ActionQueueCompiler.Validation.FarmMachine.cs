@@ -623,7 +623,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateHarvestCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        internal static string[] ValidateHarvestCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
         {
             if (action.OptionId != "executor.harvest_crop")
             {
@@ -651,16 +651,15 @@ namespace StardewAI.Core.Execution
                 reasons.Add("harvest_crop_target_location_mismatch");
             }
 
-            if (targetX.HasValue &&
-                targetY.HasValue &&
-                !HarvestCropReadyAt(snapshot, targetX.Value, targetY.Value))
+            var crop = targetX.HasValue && targetY.HasValue
+                ? HarvestCropAt(snapshot, targetX.Value, targetY.Value)
+                : null;
+            if (targetX.HasValue && targetY.HasValue &&
+                (!crop.HasValue || ReadBool(crop.Value, "ready_for_harvest") != true))
             {
                 reasons.Add("harvest_crop_not_ready_by_transparent_farm_state");
             }
 
-            var crop = targetX.HasValue && targetY.HasValue
-                ? HarvestCropAt(snapshot, targetX.Value, targetY.Value)
-                : null;
             var expectedQualifiedItemId = ReadParameter(action, "harvest_item_qualified_id");
             if (crop.HasValue &&
                 !string.IsNullOrWhiteSpace(expectedQualifiedItemId) &&
@@ -702,10 +701,14 @@ namespace StardewAI.Core.Execution
                 reasons.Add("harvest_crop_forage_identity_drifted");
             }
 
-            if (targetX.HasValue &&
-                targetY.HasValue &&
-                HarvestCropUsesGrab(action, snapshot, targetX.Value, targetY.Value) &&
-                !InventoryMayAcceptHarvestYield(snapshot, targetX.Value, targetY.Value))
+            var method = ReadParameter(action, "harvest_method");
+            if (crop.HasValue && string.IsNullOrWhiteSpace(method))
+                method = ReadString(crop.Value, "harvest_method");
+            var grab = string.Equals(method, "Grab", StringComparison.OrdinalIgnoreCase);
+            if (crop.HasValue && (grab && expectedItemProjectionStatus == SpringOnionHarvestPolicy.Projection &&
+                !IsSpringOnionGrab(crop.Value) || !grab && IsSpringOnionGrab(crop.Value)))
+                reasons.Add("harvest_crop_spring_onion_identity_drifted");
+            if (grab && (!crop.HasValue || !InventoryMayAcceptHarvestYield(snapshot, crop.Value)))
             {
                 reasons.Add("harvest_crop_inventory_cannot_accept_grab_yield");
             }

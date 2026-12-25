@@ -23,6 +23,12 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == "executor.load_machine_input" &&
             (!string.IsNullOrWhiteSpace(machineSupportId) || !string.IsNullOrWhiteSpace(materialGuard));
 
+    public static bool RequiresHarvestCheck(string optionId, Func<string, string?> read) =>
+        optionId == "executor.harvest_crop" &&
+        !string.Equals(read("harvest_method"), "Scythe", StringComparison.OrdinalIgnoreCase) &&
+        (read("harvest_item_projection_status") == SpringOnionHarvestPolicy.Projection ||
+            read("forage_crop") == "true" && read("forage_crop_id") == "1");
+
     public ActionQueueDispatchReadiness Evaluate(
         ActionQueueEnvelope queue,
         ActionQueueItem item,
@@ -40,6 +46,18 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        if (RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
+        {
+            var command = item.NormalizedCommand;
+            result.BlockingReasons = item.Status == "pending" && command.OptionId == item.OptionId &&
+                snapshot is not null && snapshot.StateHash == currentStateHash && command.StateHash == currentStateHash
+                ? ActionQueueCompiler.ValidateHarvestCropPlan(
+                    new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters }, snapshot)
+                : ["dispatch_harvest_state_drifted"];
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
+            return result;
+        }
         var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
         if (DonationMaterialSupply.IsDonation(item.OptionId, name => Parameter(item, name)))
         {

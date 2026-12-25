@@ -76,7 +76,6 @@ FairSlingshotGameMainlineTests.cs
 FairStrengthGameMainlineTests.cs
 FairWheelSpinMainlineTests.cs
 FarmComputerMainlineTests.cs
-FarmReadAdapterSources.cs
 FarmResourceClumpRuntimeCalibrationSourceGuardTests.cs
 FeedHopperMainlineTests.cs
 FencePlacementMainlineTests.cs
@@ -266,7 +265,6 @@ SocialTransparentPlanningTests.Partnership.cs
 SolarPanelMachineStateSourceGuardTests.cs
 SpawnedObjectRuntimeMatrixSourceGuardTests.cs
 SpecialOrderAcceptanceMainlineTests.cs
-SpringOnionHarvestMainlineTests.cs
 StageOneCollectionFallbackPolicyTests.cs
 StageOneDailyMaintenancePreemptionPolicyTests.cs
 StageOneInventoryCapacityRecoveryTests.cs
