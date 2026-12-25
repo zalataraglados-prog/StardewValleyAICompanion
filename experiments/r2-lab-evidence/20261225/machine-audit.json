@@ -1,0 +1,373 @@
+{
+  "revisions": [
+    "44bbb58a357b8f7a7f0e163e972ab07f32d23161",
+    "dcdc5b604a1fbb8a7b3a79f129f860dc6396b09e",
+    "92823a6b0e6f261229ceea9164802c3069d7d222"
+  ],
+  "evidence": "Synthetic .NET 8 snapshots. Byte-identical results on all three revisions. No native dispatch, save mutation or realized proceeds. Counts are fixture comparisons, not frequencies in play.",
+  "source_sha256": {
+    "tools/StardewAI.LiveTrainingLoop/Program.DispatchReadiness.cs": "bb7692ca8d1ecf350baa2aa6a619395a5731c475a0f985b813e59dabe83c6bbd",
+    "tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs": "6e019287f9b594c5703877b74f19eb5bca2d9d71931315b62f5412fb4f2299e5",
+    "src/StardewAI.Backend/MachineSupportIntentPlanBinder.cs": "c1a145a5c84c688ba24e394691e6c585b10863de00547073d63d5fc6a75f65a8",
+    "src/StardewAI.Core/Execution/ActionQueueDispatchReadinessService.cs": "087b329c89b6395d6eef3e6501b53d4bf8f56861a22f5b9d9a3b143fb6135ee6",
+    "src/StardewAI.Core/Infrastructure/MachineDemandProjection.cs": "0b1e4df29df330592e2a055b1dbdad8b93d166a0af59d4e2b5c1052402cd0fb6",
+    "src/StardewAI.Core/Infrastructure/MachineDemandEconomicValueProjection.cs": "a58d285c6ca571ae8f2d2f6aef2e57142ced18f6d57208bbcccf9d1284a6f33c",
+    "src/StardewAI.Core/Infrastructure/ExplicitGoalSupportProjection.cs": "cf4f901c8083a91c7af9bc27bbdd4f9fdfba77657225e864ff3ed287ad7b5a8d",
+    "src/StardewAI.Core/Infrastructure/MachineCraftingMaterialReservationGuard.cs": "f304c8fa8fffc098c687fbdc742ac5362783b9729f36241b3e3b67bc70d7a0bb"
+  },
+  "goal": "goal.economy.earn_money",
+  "load": {
+    "fixture": "MachineFamilyMainlineTests.SupportedMachineLoadInheritsExactPositiveIntent pattern. Adjacent idle Keg at Farm (64,15). FileStrategyCommitmentRepository.UpsertMachineSupport for craft then placement. Two stacks tested separately. Keep snapshot hash fixed at the dispatch boundary. No executor calibration options.",
+    "routes": [
+      "farm.establish_supported_machine_capacity",
+      "farm.load_supported_machine_input"
+    ],
+    "inputs": [
+      [
+        "(O)433",
+        10,
+        5
+      ],
+      [
+        "(O)262",
+        2,
+        1
+      ]
+    ],
+    "input_fields": [
+      "qualified_item",
+      "stack",
+      "units_per_batch"
+    ],
+    "changes": {
+      "free": "no reservation",
+      "stone": "one unrelated stone protected",
+      "exact": "one input batch left",
+      "short": "one unit less than one batch left",
+      "all": "entire stack protected before ranking",
+      "late": "UpsertMaterial reserves entire stack for a different goal after compile",
+      "drift": "repeat placement binding after compile, new revision",
+      "completed": "Get reconciles a synthetic snapshot with 30 minutes remaining, then restore original idle snapshot for the check"
+    },
+    "steps": [
+      "Evaluate",
+      "Rank",
+      "DailyPlanCompiler.Compile",
+      "ActionQueueCompiler.Compile",
+      "ActionQueueDispatchReadinessService.Evaluate on latest ledger",
+      "ReadDispatchReadinessAsync on serialized item with intercepted HTTP"
+    ],
+    "control": "Switching only the serialized option to executor.craft_machine_item issues exactly one readiness request per queued case. Routing control only.",
+    "observations": [
+      {
+        "change": "free",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": true,
+        "block_reasons": [],
+        "loop_readiness_requests_per_item": 0
+      },
+      {
+        "change": "stone",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": true,
+        "block_reasons": [],
+        "loop_readiness_requests_per_item": 0
+      },
+      {
+        "change": "exact",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": true,
+        "block_reasons": [],
+        "loop_readiness_requests_per_item": 0
+      },
+      {
+        "change": "short",
+        "cases": 4,
+        "queue": "none",
+        "ready_if_checked": null,
+        "block_reasons": [],
+        "loop_readiness_requests_per_item": null
+      },
+      {
+        "change": "all",
+        "cases": 4,
+        "queue": "none",
+        "ready_if_checked": null,
+        "block_reasons": [],
+        "loop_readiness_requests_per_item": null
+      },
+      {
+        "change": "late",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": false,
+        "block_reasons": [
+          "dispatch_strategy_ledger_revision_drifted"
+        ],
+        "loop_readiness_requests_per_item": 0
+      },
+      {
+        "change": "drift",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": false,
+        "block_reasons": [
+          "dispatch_machine_support_intent_drifted",
+          "dispatch_strategy_ledger_revision_drifted"
+        ],
+        "loop_readiness_requests_per_item": 0
+      },
+      {
+        "change": "completed",
+        "cases": 4,
+        "queue": "pending",
+        "ready_if_checked": false,
+        "block_reasons": [
+          "dispatch_machine_support_intent_drifted",
+          "dispatch_strategy_ledger_revision_drifted"
+        ],
+        "loop_readiness_requests_per_item": 0
+      }
+    ],
+    "expected": "Check supported loads before dispatch. Replan on rejection, keep valid loads. Only the two default routes above count here."
+  },
+  "investment": {
+    "fixture": "MachineCraftingMainlineTests.Snapshot pattern. Keg previously crafted twice, no current machines, one craft available. Player inventory slots 0-4. Use UpsertMaterial before evaluation, bind selected step with MachineSupportIntentPlanBinder.Bind and compile against fresh ledger. Null net means no queued craft. All gains use sell_to_store_price, no long-term value.",
+    "route": "farm.establish_supported_machine_capacity",
+    "command": "executor.craft_machine_item",
+    "native_basis": "Stardew Valley 1.6.15.24356. Data/Machines, Data/Objects, Data/CraftingRecipes. Utility.CalculateMinutesUntilMorning, GameLocation overnight update, Object.minutesElapsed, Game1 time limit.",
+    "ingredients_item_count_unit_value": [
+      [
+        "388",
+        30,
+        2
+      ],
+      [
+        "334",
+        1,
+        60
+      ],
+      [
+        "335",
+        1,
+        120
+      ],
+      [
+        "725",
+        1,
+        150
+      ]
+    ],
+    "batch": "5 x (O)433 at 15g -> 1 x (O)395 at 150g, 120 min. Increment 75g, one Keg costs 390g in sale value.",
+    "counts_fields": [
+      "cases",
+      "pending",
+      "pending_despite_nonpositive_upper_bound"
+    ],
+    "stock_only": {
+      "counts": [33, 24, 10],
+      "setup": "06:00, no identified new supply. Deduct active other-goal reservations once. With any protected construction wood this fixture cannot craft.",
+      "fields": [
+        "beans",
+        "protected_beans",
+        "protected_wood",
+        "queued_net",
+        "net_upper_bound"
+      ],
+      "rows": [
+        [25, 0, 0, null, -15],
+        [25, 1, 0, null, -90],
+        [25, 5, 0, null, -90],
+        [25, 25, 0, null, -390],
+        [29, 0, 0, null, -15],
+        [29, 1, 0, null, -15],
+        [29, 5, 0, null, -90],
+        [29, 29, 0, null, -390],
+        [30, 0, 0, 60, 60],
+        [30, 1, 0, 60, -15],
+        [30, 5, 0, 60, -15],
+        [30, 30, 0, 60, -390],
+        [31, 0, 0, 60, 60],
+        [31, 1, 0, 60, 60],
+        [31, 5, 0, 60, -15],
+        [31, 31, 0, 60, -390],
+        [34, 0, 0, 60, 60],
+        [34, 1, 0, 60, 60],
+        [34, 5, 0, 60, -15],
+        [34, 34, 0, 60, -390],
+        [35, 0, 0, 135, 135],
+        [35, 1, 0, 135, 60],
+        [35, 5, 0, 135, 60],
+        [35, 35, 0, 135, -390],
+        [40, 0, 0, 210, 210],
+        [40, 1, 0, 210, 135],
+        [40, 5, 0, 210, 135],
+        [40, 40, 0, 210, -390],
+        [50, 0, 0, 360, 360],
+        [50, 1, 0, 360, 285],
+        [50, 5, 0, 360, 285],
+        [50, 50, 0, 360, -390],
+        [30, 0, 1, null, null]
+      ]
+    },
+    "next_morning": {
+      "counts": [140, 23, 17],
+      "setup": "Next crop wave in 1 day, 4 units, regrowth 2 days. One new manual Keg, no reservations. Upper bound even allows loading exactly at 02:00 and zero travel or interaction time. Count the final overnight batch once. Earlier or later days are outside this window.",
+      "formula": "open = 1560 - minutes_since_midnight. elapsed = open + 400. upper_batches = min(beans div 5, 1 + open div 120). net_upper = 75 * upper_batches - 390.",
+      "fields": [
+        "HHMM",
+        "beans",
+        "elapsed",
+        "queued_net",
+        "generous_batch_limit",
+        "net_upper_bound"
+      ],
+      "rows": [
+        [600, 25, 1600, null, 5, -15],
+        [600, 30, 1600, null, 6, 60],
+        [600, 35, 1600, null, 7, 135],
+        [600, 50, 1600, null, 10, 360],
+        [600, 55, 1600, null, 11, 435],
+        [600, 65, 1600, 585, 11, 435],
+        [600, 70, 1600, null, 11, 435],
+        [600, 80, 1600, null, 11, 435],
+        [600, 95, 1600, null, 11, 435],
+        [600, 130, 1600, 585, 11, 435],
+        [800, 25, 1480, null, 5, -15],
+        [800, 30, 1480, null, 6, 60],
+        [800, 35, 1480, null, 7, 135],
+        [800, 50, 1480, null, 10, 360],
+        [800, 55, 1480, null, 10, 360],
+        [800, 65, 1480, null, 10, 360],
+        [800, 70, 1480, null, 10, 360],
+        [800, 80, 1480, null, 10, 360],
+        [800, 95, 1480, null, 10, 360],
+        [800, 130, 1480, null, 10, 360],
+        [1200, 25, 1240, null, 5, -15],
+        [1200, 30, 1240, null, 6, 60],
+        [1200, 35, 1240, null, 7, 135],
+        [1200, 50, 1240, 360, 8, 210],
+        [1200, 55, 1240, null, 8, 210],
+        [1200, 65, 1240, null, 8, 210],
+        [1200, 70, 1240, null, 8, 210],
+        [1200, 80, 1240, null, 8, 210],
+        [1200, 95, 1240, 360, 8, 210],
+        [1200, 130, 1240, null, 8, 210],
+        [1400, 25, 1120, null, 5, -15],
+        [1400, 30, 1120, null, 6, 60],
+        [1400, 35, 1120, null, 7, 135],
+        [1400, 50, 1120, null, 7, 135],
+        [1400, 55, 1120, null, 7, 135],
+        [1400, 65, 1120, null, 7, 135],
+        [1400, 70, 1120, null, 7, 135],
+        [1400, 80, 1120, null, 7, 135],
+        [1400, 95, 1120, null, 7, 135],
+        [1400, 130, 1120, 285, 7, 135],
+        [1600, 25, 1000, null, 5, -15],
+        [1600, 30, 1000, null, 6, 60],
+        [1600, 35, 1000, null, 6, 60],
+        [1600, 50, 1000, null, 6, 60],
+        [1600, 55, 1000, null, 6, 60],
+        [1600, 65, 1000, null, 6, 60],
+        [1600, 70, 1000, null, 6, 60],
+        [1600, 80, 1000, 210, 6, 60],
+        [1600, 95, 1000, null, 6, 60],
+        [1600, 130, 1000, null, 6, 60],
+        [1800, 25, 880, null, 5, -15],
+        [1800, 30, 880, null, 5, -15],
+        [1800, 35, 880, 135, 5, -15],
+        [1800, 50, 880, null, 5, -15],
+        [1800, 55, 880, null, 5, -15],
+        [1800, 65, 880, 135, 5, -15],
+        [1800, 70, 880, 135, 5, -15],
+        [1800, 80, 880, null, 5, -15],
+        [1800, 95, 880, 135, 5, -15],
+        [1800, 130, 880, 135, 5, -15],
+        [2000, 25, 760, null, 4, -90],
+        [2000, 30, 760, 60, 4, -90],
+        [2000, 35, 760, null, 4, -90],
+        [2000, 50, 760, null, 4, -90],
+        [2000, 55, 760, 60, 4, -90],
+        [2000, 65, 760, null, 4, -90],
+        [2000, 70, 760, null, 4, -90],
+        [2000, 80, 760, 60, 4, -90],
+        [2000, 95, 760, null, 4, -90],
+        [2000, 130, 760, 60, 4, -90],
+        [2030, 25, 730, null, 3, -165],
+        [2030, 30, 730, 60, 3, -165],
+        [2030, 35, 730, null, 3, -165],
+        [2030, 50, 730, null, 3, -165],
+        [2030, 55, 730, 60, 3, -165],
+        [2030, 65, 730, null, 3, -165],
+        [2030, 70, 730, null, 3, -165],
+        [2030, 80, 730, 60, 3, -165],
+        [2030, 95, 730, null, 3, -165],
+        [2030, 130, 730, 60, 3, -165],
+        [2040, 25, 720, null, 3, -165],
+        [2040, 30, 720, 60, 3, -165],
+        [2040, 35, 720, null, 3, -165],
+        [2040, 50, 720, null, 3, -165],
+        [2040, 55, 720, 60, 3, -165],
+        [2040, 65, 720, null, 3, -165],
+        [2040, 70, 720, null, 3, -165],
+        [2040, 80, 720, 60, 3, -165],
+        [2040, 95, 720, null, 3, -165],
+        [2040, 130, 720, 60, 3, -165],
+        [2050, 25, 710, null, 3, -165],
+        [2050, 30, 710, null, 3, -165],
+        [2050, 35, 710, null, 3, -165],
+        [2050, 50, 710, null, 3, -165],
+        [2050, 55, 710, null, 3, -165],
+        [2050, 65, 710, null, 3, -165],
+        [2050, 70, 710, null, 3, -165],
+        [2050, 80, 710, null, 3, -165],
+        [2050, 95, 710, null, 3, -165],
+        [2050, 130, 710, null, 3, -165],
+        [2100, 25, 700, null, 3, -165],
+        [2100, 30, 700, null, 3, -165],
+        [2100, 35, 700, null, 3, -165],
+        [2100, 50, 700, null, 3, -165],
+        [2100, 55, 700, null, 3, -165],
+        [2100, 65, 700, null, 3, -165],
+        [2100, 70, 700, null, 3, -165],
+        [2100, 80, 700, null, 3, -165],
+        [2100, 95, 700, null, 3, -165],
+        [2100, 130, 700, null, 3, -165],
+        [2200, 25, 640, null, 3, -165],
+        [2200, 30, 640, null, 3, -165],
+        [2200, 35, 640, null, 3, -165],
+        [2200, 50, 640, null, 3, -165],
+        [2200, 55, 640, null, 3, -165],
+        [2200, 65, 640, null, 3, -165],
+        [2200, 70, 640, null, 3, -165],
+        [2200, 80, 640, null, 3, -165],
+        [2200, 95, 640, null, 3, -165],
+        [2200, 130, 640, null, 3, -165],
+        [2300, 25, 580, null, 2, -240],
+        [2300, 30, 580, null, 2, -240],
+        [2300, 35, 580, null, 2, -240],
+        [2300, 50, 580, null, 2, -240],
+        [2300, 55, 580, null, 2, -240],
+        [2300, 65, 580, null, 2, -240],
+        [2300, 70, 580, null, 2, -240],
+        [2300, 80, 580, null, 2, -240],
+        [2300, 95, 580, null, 2, -240],
+        [2300, 130, 580, null, 2, -240],
+        [2500, 25, 460, null, 1, -315],
+        [2500, 30, 460, null, 1, -315],
+        [2500, 35, 460, null, 1, -315],
+        [2500, 50, 460, null, 1, -315],
+        [2500, 55, 460, null, 1, -315],
+        [2500, 65, 460, null, 1, -315],
+        [2500, 70, 460, null, 1, -315],
+        [2500, 80, 460, null, 1, -315],
+        [2500, 95, 460, null, 1, -315],
+        [2500, 130, 460, null, 1, -315]
+      ]
+    },
+    "exclusions": "Existing-fleet cases excluded from causal counts. No conclusions about independent quest, collection, acquisition or automation support."
+  }
+}

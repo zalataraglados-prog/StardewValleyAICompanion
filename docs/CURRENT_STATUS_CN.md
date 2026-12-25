@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-25T21:41:14+08:00 机器投料与造机审查（下一批）。** [第 4.37 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-audit-20261225) 三个版本均复现三处问题，待修复。仅验证至队列与派发前检查。
+
 > **2026-12-25T21:18:09+08:00 生产代码维护（合入后生效）。** [第 4.36 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225) 已复现漏测与补给规则冲突。修复和同版 CI 待验，千问自主学习实验暂缓。
 
 > **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 四类农务及三类蟹笼工作通过离线对照，未做实机验收。

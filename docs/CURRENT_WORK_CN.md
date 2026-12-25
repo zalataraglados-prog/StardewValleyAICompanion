@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-25T21:41:14+08:00 机器投料与造机审查（下一批）。** [第 4.37 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-audit-20261225) 第 4.36 节顺序不变。随后先核对投料派发，再修造机预留和跨夜估值。
+
 > **2026-12-25T21:18:09+08:00 生产代码维护（合入后生效）。** [第 4.36 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225) 先复现测试漏登记，接入防漏检查并验证移除文件会报错。
 
 > **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 已复验农务和蟹笼的行走时间、停步位置与后续任务。
