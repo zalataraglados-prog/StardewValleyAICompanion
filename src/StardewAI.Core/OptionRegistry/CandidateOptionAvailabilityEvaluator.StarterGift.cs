@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
@@ -25,7 +26,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         {
             reasons.Add("starter_gift_not_ready:" + status);
         }
-        var stand = SelectStarterGiftStand(gift.Value, snapshot);
+        var stand = StarterGiftApproach.Select(gift.Value, snapshot);
         if (stand is null)
         {
             reasons.Add("starter_gift_no_available_adjacent_stand");
@@ -42,9 +43,6 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var x = ReadInt(gift.Value, "target_tile_x");
         var y = ReadInt(gift.Value, "target_tile_y");
-        var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
-        var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
-        var distance = stand is null ? 0 : Math.Abs(playerX - stand.X) + Math.Abs(playerY - stand.Y);
         return new[]
         {
             new EventCandidate
@@ -64,7 +62,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     ";quest_present_after=true" +
                     ";starter_gift_outputs_added_to_inventory=true" +
                     ";fresh_snapshot_replan_required=true",
-                EstimatedTicks = Math.Max(90, distance * 60 + 180),
+                EstimatedTicks = stand?.Ticks ?? 180,
                 EnergyCost = 0,
                 AvailabilityClass = "transparent_native_farmhouse_starter_gift",
                 BlockReasons = reasons.Distinct(StringComparer.Ordinal).ToArray(),
@@ -73,24 +71,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private static CandidateTile? SelectStarterGiftStand(JsonElement gift, SnapshotEnvelope snapshot)
-    {
-        if (!gift.TryGetProperty("stand_tiles", out var stands) || stands.ValueKind != JsonValueKind.Array)
-        {
-            return null;
-        }
-        var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
-        var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
-        return stands.EnumerateArray()
-            .Where(row => ReadBool(row, "available") == true)
-            .Select(row => new CandidateTile(ReadInt(row, "tile_x"), ReadInt(row, "tile_y")))
-            .OrderBy(row => Math.Abs(row.X - playerX) + Math.Abs(row.Y - playerY))
-            .ThenBy(row => row.Y)
-            .ThenBy(row => row.X)
-            .FirstOrDefault();
-    }
-
-    private static SmallModelActionParameter[] StarterGiftCandidateParameters(JsonElement gift, CandidateTile? stand)
+    private static SmallModelActionParameter[] StarterGiftCandidateParameters(JsonElement gift, StarterGiftApproach? stand)
     {
         if (stand is null)
         {
@@ -113,7 +94,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Parameter("expected_action_type", ReadString(gift, "expected_action_type")),
             Parameter("native_contract", ReadString(gift, "native_contract")),
             Parameter("projection_fingerprint", ReadString(gift, "projection_fingerprint")),
-            Parameter("max_movement_tiles", "64")
+            Parameter("max_movement_tiles", StarterGiftApproach.MovementLimit.ToString())
         };
     }
 }

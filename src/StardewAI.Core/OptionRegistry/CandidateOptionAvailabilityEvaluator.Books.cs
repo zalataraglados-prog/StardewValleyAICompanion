@@ -5,13 +5,15 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
-        private EventCandidate[] BookReadCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] BookReadCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
         {
             var books = ReadStateFieldValue(snapshot, "player", "book_candidates");
             if (!books.HasValue || books.Value.ValueKind != JsonValueKind.Array)
@@ -74,6 +76,8 @@ namespace StardewAI.Core.OptionRegistry
                     {
                         blockReasons.Add("book_inventory_consumption_projection_invalid");
                     }
+                    if (!DonationMaterialSupply.Allows(snapshot, ledger, slotIndex, qualifiedItemId, stackBefore, 1))
+                        blockReasons.Add("read_book_inventory_reserved");
                     if (!string.Equals(branchStatus, "exact", StringComparison.Ordinal) || !KnownBookBranch(branch))
                     {
                         blockReasons.Add("book_native_branch_unavailable");

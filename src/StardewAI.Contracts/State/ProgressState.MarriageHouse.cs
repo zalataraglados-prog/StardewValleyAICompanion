@@ -89,6 +89,10 @@ namespace StardewAI.Contracts.State
         [JsonPropertyName("inventory_item_count")]
         public int InventoryItemCount { get; set; }
 
+        [JsonPropertyName("required_item_native_stacks")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public object[]? RequiredItemNativeStacks { get; set; }
+
         [JsonPropertyName("construction_days")]
         public int ConstructionDays { get; set; }
 

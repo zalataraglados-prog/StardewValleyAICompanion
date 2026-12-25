@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -37,7 +38,7 @@ public sealed partial class ActionQueueCompiler
         return new[] { Step("purchase_farmhouse_upgrade", "housing:" + target, effect, 300) };
     }
 
-    private static string[] ValidateFarmhouseUpgradePlan(SmallModelAction action, SnapshotEnvelope snapshot)
+    internal static string[] ValidateFarmhouseUpgradePlan(SmallModelAction action, SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         if (action.OptionId != "executor.purchase_farmhouse_upgrade")
         {
@@ -121,6 +122,8 @@ public sealed partial class ActionQueueCompiler
         {
             reasons.Add("farmhouse_upgrade_projection_drifted");
         }
+        else if (NativeIdReductionSupply.HouseUpgrade(snapshot, ledger, upgrade) is { } conflict)
+            reasons.Add(conflict);
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 

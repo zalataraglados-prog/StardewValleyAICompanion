@@ -107,7 +107,7 @@ public sealed partial class ModEntry
         {
             reasons.Add("starter_gift_interaction_geometry_drifted");
         }
-        var expectedQuestId = Game1.whichFarm == 7 ? "132" : "6";
+        var expectedQuestId = Game1.GetFarmTypeID() == "MeadowlandsFarm" ? "132" : "6";
         if (Game1.player.hasQuest(expectedQuestId))
         {
             reasons.Add("starter_gift_expected_quest_already_present");

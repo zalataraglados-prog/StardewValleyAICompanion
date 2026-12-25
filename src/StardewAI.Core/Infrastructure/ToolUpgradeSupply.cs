@@ -51,46 +51,7 @@ internal static class ToolUpgradeSupply
         if (held.Any(r => r.SlotIndex == sourceSlot)) return "tool_upgrade_source_reserved";
         var id = ReadString(detail, "trade_item_qualified_item_id");
         if (!held.Any(r => r.QualifiedItemId == id)) return null;
-        if (!MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph!.PlayerId != owner ||
-            graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
-            player.NodeId != playerNode || !player.ActorUseAuthorized || player.SupplyState != "available" ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) ||
-            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } bag)
-            return "tool_upgrade_inventory_projection_unavailable";
-        var material = new MaterialSupplyProjection().Project(graph, held);
-        if (material.Status != "available") return "tool_upgrade_reservation_invalid";
-        var stacks = material.Slots.Where(s => s.NodeId == playerNode && s.QualifiedItemId == id)
-            .ToDictionary(s => s.SlotIndex);
-        var seen = new HashSet<int>();
-        foreach (var row in bag.EnumerateArray())
-        {
-            if (row.ValueKind != JsonValueKind.Object || ReadString(row, "qualified_item_id") != id) continue;
-            var slot = ReadInt(row, "slot_index", -1);
-            if (slot < 0 || !seen.Add(slot) || !stacks.TryGetValue(slot, out var match) ||
-                match.Stack <= 0 || match.Stack != NullableReadInt(row, "stack"))
-                return "tool_upgrade_trade_inventory_drifted";
-        }
-        var remaining = ReadInt(detail, "trade_item_amount");
-        if (remaining <= 0 || seen.Count != stacks.Count ||
-            stacks.Values.Sum(s => (long)s.Stack) != ReadInt(detail, "trade_item_available", -1))
-            return "tool_upgrade_trade_inventory_drifted";
-
-        // ReduceId walks the live ID index, not sorted slots. Without that index
-        // a legacy snapshot must be safe for every possible first stack.
-        if (!detail.TryGetProperty("trade_item_native_stacks", out var order))
-            return stacks.Values.Sum(s => (long)s.AvailableQuantity) >= remaining &&
-                stacks.Values.All(s => Math.Min(s.Stack, remaining) <= s.AvailableQuantity)
-                ? null : "tool_upgrade_material_reserved_or_order_unknown";
-        if (order.ValueKind != JsonValueKind.Array) return "tool_upgrade_trade_order_invalid";
-        foreach (var row in order.EnumerateArray())
-        {
-            if (row.ValueKind != JsonValueKind.Object || NullableReadInt(row, "slot_index") is not int slot ||
-                !seen.Remove(slot) || stacks[slot].Stack != NullableReadInt(row, "stack"))
-                return "tool_upgrade_trade_order_invalid";
-            int take = Math.Min(remaining, stacks[slot].Stack);
-            if (take > stacks[slot].AvailableQuantity) return "tool_upgrade_material_reserved";
-            remaining -= take;
-        }
-        return seen.Count == 0 && remaining == 0 ? null : "tool_upgrade_trade_order_invalid";
+        return NativeIdReductionSupply.Check(snapshot, held, owner, detail, id, ReadInt(detail, "trade_item_amount"),
+            ReadInt(detail, "trade_item_available", -1), "trade_item_native_stacks", "tool_upgrade");
     }
 }

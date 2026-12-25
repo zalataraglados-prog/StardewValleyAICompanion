@@ -5,6 +5,21 @@ namespace StardewAI.Backend.Tests;
 public sealed class RuntimeStarterGiftExecutorTests
 {
     [Fact]
+    public void BridgeAndRuntimeResolveStarterQuestByFarmIdentity()
+    {
+        var bridge = RuntimeHarnessSources.RepositoryFile(
+            "src", "StardewAI.TransparentBridge", "Adapters", "CurrentLocationReadAdapter.StarterGift.cs");
+        var runtime = RuntimeHarnessSources.File("ModEntry.StarterGift.cs");
+        foreach (var source in new[] { bridge, runtime })
+        {
+            Assert.Contains("""Game1.GetFarmTypeID() == "MeadowlandsFarm" ? "132" : "6";""", source);
+            Assert.DoesNotContain("whichFarm == 7", source);
+        }
+        Assert.Contains("farm_type = Game1.whichFarm", bridge);
+        Assert.Contains("\"starter_gift_farm_type_\" + Game1.whichFarm", runtime);
+    }
+
+    [Fact]
     public void RuntimeUsesNativeChestActionAndVerifiesInventoryQuestAndRemoval()
     {
         var all = RuntimeHarnessSources.All;

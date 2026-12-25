@@ -2,6 +2,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Capabilities;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
@@ -130,6 +131,76 @@ public sealed class StarterGiftMainlineTests
         var money = GrandpaDirectionCatalog.Entries.Single(entry => entry.DirectionId == "earn_money");
         Assert.Contains("rewards.claim_starter_gift", money.PermittedOptionIds);
         Assert.Contains("claim_starter_gift", money.PermittedCandidateKinds);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GiftStandRequiresRealApproachAndRechecksBeforeDispatch(bool fullDirection)
+    {
+        var clear = House();
+        var detour = House((2, 6), (3, 5), (4, 6));
+        var sealedOff = House((2, 6), (3, 5), (4, 6), (2, 7), (4, 7), (3, 8));
+        var options = fullDirection
+            ? GrandpaDirectionCatalog.Entries.Single(e => e.DirectionId == "earn_money").PermittedOptionIds
+            : new[] { "rewards.claim_starter_gift" };
+        var compiler = new ActionQueueCompiler();
+        var guard = new ActionQueueDispatchReadinessService();
+        var ledger = new StrategyCommitmentLedger();
+        var (oldPlan, old) = Plan(clear, 2, 3, 6);
+        var (_, updated) = Plan(detour, 6, 2, 7);
+        Assert.True(guard.Evaluate(updated, updated.Items[0], ledger, detour.StateHash, detour).Ready);
+        Assert.False(guard.Evaluate(old, old.Items[0], ledger, detour.StateHash, detour).Ready);
+        oldPlan.StateHash = detour.StateHash;
+        Assert.NotEqual("pending", compiler.Compile(oldPlan, detour).Status);
+        var blocked = new CandidateOptionAvailabilityEvaluator().Evaluate(sealedOff, options, includeExecutorCalibrationOptions: false);
+        Assert.DoesNotContain(blocked.Options.SelectMany(o => o.EventCandidates), c => c.Kind == "claim_starter_gift" && c.Available);
+
+        (SmallModelPlanEnvelope, ActionQueueEnvelope) Plan(SnapshotEnvelope s, int distance, int x, int y)
+        {
+            var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, options, includeExecutorCalibrationOptions: false);
+            var candidate = Assert.Single(available.Options.SelectMany(o => o.EventCandidates), c => c.Kind == "claim_starter_gift");
+            Assert.True(candidate.Available, string.Join(";", candidate.BlockReasons));
+            Assert.Equal(180 + distance * 60, candidate.EstimatedTicks);
+            var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), available);
+            var plan = new DailyPlanCompiler().Compile(ranked, s.StateHash, "goal.economy.earn_money");
+            var queue = compiler.Compile(plan, s);
+            Assert.Equal("pending", queue.Status);
+            var item = Assert.Single(queue.Items);
+            Assert.Equal("rewards.claim_starter_gift", item.OptionId);
+            Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "stand_tile_x" && p.Value == x.ToString());
+            Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "stand_tile_y" && p.Value == y.ToString());
+            return (plan, queue);
+        }
+    }
+
+    [Theory]
+    [InlineData(64, true)]
+    [InlineData(65, false)]
+    public void ApproachUsesNativeMovementLimit(int distance, bool allowed)
+    {
+        var state = House(playerY: distance + 8, blocks: []);
+        var result = new CandidateOptionAvailabilityEvaluator().Evaluate(state, ["rewards.claim_starter_gift"]);
+        Assert.Equal(allowed, Assert.Single(result.Options.Single().EventCandidates).Available);
+    }
+
+    private static SnapshotEnvelope House(params (int x, int y)[] blocks) => House(4, blocks);
+
+    private static SnapshotEnvelope House(int playerY, (int x, int y)[] blocks)
+    {
+        var state = JsonSerializer.SerializeToNode(Snapshot("ready", true).State)!.AsObject();
+        state["player"]!["tile_x"]!["value"] = 3;
+        state["player"]!["tile_y"]!["value"] = playerY;
+        state["current_location"]!["starter_gift_claim"]!["value"]!["stand_tiles"] = JsonSerializer.SerializeToNode(
+            new[] { (3, 6), (3, 8), (2, 7), (4, 7) }.Select(p => new { tile_x = p.Item1, tile_y = p.Item2, available = true }));
+        var grid = new
+        {
+            width = 10, height = 80, location_id = "FarmHouse",
+            notable_tiles = blocks.Append((3, 7)).Select(p => new { tile_x = p.Item1, tile_y = p.Item2, collision_blocked = true })
+        };
+        state["locations"] = JsonSerializer.SerializeToNode(new { collision_grid = new { status = "available", value = grid } });
+        var fields = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        return new SnapshotEnvelope { State = fields, StateHash = SnapshotHash.ComputeStateHash(fields), GameTick = 1 };
     }
 
     private static SnapshotEnvelope Snapshot(string status, bool present)

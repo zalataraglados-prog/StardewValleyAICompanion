@@ -243,7 +243,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateCommunityCenterRewardPlan(action, snapshot));
             blocking.AddRange(ValidateCommunityCenterMoneyPaymentPlan(action, snapshot));
             blocking.AddRange(ValidateJojaDevelopmentPlan(action, snapshot));
-            blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot));
+            blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateHomeRenovationPlan(action, snapshot));
             blocking.AddRange(ValidatePanOreSpotPlan(action, snapshot));
             blocking.AddRange(ValidateCollectMachineOutputPlan(action, snapshot));
@@ -270,7 +270,7 @@ namespace StardewAI.Core.Execution
                 snapshot,
                 commitmentLedger));
             blocking.AddRange(ValidatePlaceStoragePlan(action, snapshot, commitmentLedger));
-            blocking.AddRange(ValidateReadBookPlan(action, snapshot));
+            blocking.AddRange(ValidateReadBookPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateReadSecretNotePlan(action, snapshot));
             blocking.AddRange(ValidateUseFireworkPlan(action, snapshot));
             blocking.AddRange(ValidateUseHorseFlutePlan(action, snapshot));

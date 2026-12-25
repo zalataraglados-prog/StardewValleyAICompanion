@@ -58,6 +58,8 @@
     <Compile Include="CrabPotApproachTests.cs" />
     <Compile Include="MachineCraftingInvestmentTests.cs" />
     <Compile Include="MachineFamilyMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.Fixture.cs" />
     <Compile Include="MachineFamilyMainlineTests.Fixture.cs" />
     <Compile Include="FullShipmentContributionTests.cs" />
     <Compile Include="MiningFloorStepPlannerTests.RuntimeGuards.cs" />
@@ -82,6 +84,7 @@
     <Compile Include="FishingMainlineTests.cs" />
     <Compile Include="CrabPotSupplyMainlineTests.cs" />
     <Compile Include="MarriageHouseMainlineTests.cs" />
+    <Compile Include="MarriageHouseMainlineTests.Fixture.cs" />
     <Compile Include="AnimalPurchaseMainlineTests.cs" />
     <Compile Include="BuildingConstructionMainlineTests.cs" />
     <Compile Include="..\..\src\StardewAI.TransparentBridge\Adapters\NativeWeddingCalendarProjectionCache.cs" Link="NativeWeddingCalendarProjectionCache.cs" />
@@ -318,6 +321,7 @@
     <Compile Include="WildTreeTapperOutputSourceGuardTests.cs" />
     <Compile Include="WildTreeChopAcquisitionMainlineTests.cs" />
     <Compile Include="SpringOnionHarvestMainlineTests.cs" />
+    <Compile Include="StarterGiftMainlineTests.cs" />
     <Compile Include="FarmReadAdapterSources.cs" />
     <Compile Include="FishPondMainlineTests.cs" />
     <Compile Include="DeferredNativeDropPickupTests.cs" />

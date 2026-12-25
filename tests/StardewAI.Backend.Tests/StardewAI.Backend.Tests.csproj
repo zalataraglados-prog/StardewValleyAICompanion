@@ -23,6 +23,8 @@
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MaterialTransferTestFixture.cs" Link="MaterialTransferTestFixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\BookReadingMainlineTests.Fixture.cs" Link="BookReadingMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\MarriageHouseMainlineTests.Fixture.cs" Link="MarriageHouseMainlineTests.Fixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MachineFamilyMainlineTests.Fixture.cs" Link="MachineFamilyMainlineTests.Fixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MachineCraftingMainlineTests.Fixture.cs" Link="MachineCraftingMainlineTests.Fixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\NativeMaterialTransferBatchTests.cs" Link="NativeMaterialTransferBatchTests.cs" />

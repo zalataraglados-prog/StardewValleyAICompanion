@@ -25,7 +25,6 @@ AutoGrabberMainlineTests.cs
 BaselineOptionRankerTests.cs
 BaselinePolicyPredictorTests.cs
 BobberSelectionMainlineTests.cs
-BookReadingMainlineTests.cs
 BookRuntimeCalibrationSourceGuardTests.cs
 BuildingPaintMainlineTests.cs
 BuildingSkinMainlineTests.cs
@@ -266,7 +265,6 @@ SpecialOrderAcceptanceMainlineTests.cs
 StageOneCollectionFallbackPolicyTests.cs
 StageOneDailyMaintenancePreemptionPolicyTests.cs
 StageOneInventoryCapacityRecoveryTests.cs
-StarterGiftMainlineTests.cs
 StarterSeedAutoSellProtectionSourceGuardTests.cs
 StatueBlessingMainlineTests.cs
 StorageInfrastructureCapacityProjectionTests.cs

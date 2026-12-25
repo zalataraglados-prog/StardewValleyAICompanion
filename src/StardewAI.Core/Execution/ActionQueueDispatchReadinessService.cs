@@ -16,8 +16,10 @@ public sealed partial class ActionQueueDispatchReadinessService
     // The runtime must request the same ledger checks the backend enforces.
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
+        optionId == "executor.purchase_farmhouse_upgrade" ||
+        optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
-        optionId is "executor.complete_fish_pond_request" or "executor.donate_museum_item" or "executor.craft_machine_item" or
+        optionId is "executor.read_book" or "executor.complete_fish_pond_request" or "executor.donate_museum_item" or "executor.craft_machine_item" or
             "executor.craft_storage_item" or "executor.craft_quest_item" or "executor.craft_crab_pot" or
             "executor.craft_rain_totem" or "executor.place_machine" or "executor.place_storage" ||
         optionId == "executor.load_machine_input" &&
@@ -57,13 +59,16 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
-        if (item.OptionId == "executor.complete_fish_pond_request")
+        if (item.OptionId is "executor.complete_fish_pond_request" or "executor.read_book")
         {
             var command = item.NormalizedCommand;
             var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
             if (item.Status != "pending" || item.OptionId != command.OptionId || command.StateHash != currentStateHash ||
                 snapshot is not null && snapshot.StateHash != currentStateHash)
-                result.BlockingReasons = ["dispatch_fish_pond_request_drifted"];
+                result.BlockingReasons = [item.OptionId == "executor.read_book"
+                    ? "dispatch_read_book_drifted" : "dispatch_fish_pond_request_drifted"];
+            else if (item.OptionId == "executor.read_book")
+                result.BlockingReasons = ActionQueueCompiler.ValidateReadBookPlan(action, snapshot, currentLedger);
             else if (snapshot is not null)
                 result.BlockingReasons = ActionQueueCompiler.ValidateFishPondPlan(action, snapshot, currentLedger);
             else if (!FishPondRequestSupply.Allows(null, currentLedger, action))
@@ -74,17 +79,19 @@ public sealed partial class ActionQueueDispatchReadinessService
         }
         var fishing = RequiresFishingCheck(item.OptionId, name => Parameter(item, name));
         var elevator = RequiresMineElevatorCheck(item.OptionId, name => Parameter(item, name));
-        if (elevator || fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
+        var gift = item.OptionId == "rewards.claim_starter_gift";
+        if (gift || elevator || fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
         {
             var command = item.NormalizedCommand;
             if (item.Status != "pending" || command.OptionId != item.OptionId ||
                 snapshot is null || snapshot.StateHash != currentStateHash || command.StateHash != currentStateHash)
-                result.BlockingReasons = [elevator ? "dispatch_elevator_state_drifted" :
+                result.BlockingReasons = [gift ? "dispatch_starter_gift_state_drifted" : elevator ? "dispatch_elevator_state_drifted" :
                     fishing ? "dispatch_fishing_state_drifted" : "dispatch_harvest_state_drifted"];
             else
             {
                 var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
-                result.BlockingReasons = elevator ? ActionQueueCompiler.ValidateMineElevatorBinding(action, snapshot)
+                result.BlockingReasons = gift ? ActionQueueCompiler.ValidateStarterGiftPlan(action, snapshot)
+                    : elevator ? ActionQueueCompiler.ValidateMineElevatorBinding(action, snapshot)
                     : fishing ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
                     : ActionQueueCompiler.ValidateHarvestCropPlan(action, snapshot);
             }
@@ -93,6 +100,26 @@ public sealed partial class ActionQueueDispatchReadinessService
             return result;
         }
         var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
+        // Bound gifts have a stronger proof below, including the current free stack.
+        var house = item.OptionId == "executor.purchase_farmhouse_upgrade";
+        if (house || !bundleTrade && item.OptionId == "executor.social_interact" &&
+            CropSaleStockConsumptionPreflight.ConsumesSocialItem(Parameter(item, "social_action_kind")))
+        {
+            var command = item.NormalizedCommand;
+            if (item.Status != "pending" || item.OptionId != command.OptionId ||
+                snapshot is null || snapshot.StateHash != currentStateHash || house && command.StateHash != currentStateHash)
+                result.BlockingReasons = ["dispatch_material_source_drifted"];
+            else if (house)
+                result.BlockingReasons = ActionQueueCompiler.ValidateFarmhouseUpgradePlan(
+                    new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters }, snapshot, currentLedger);
+            else if (command.StateHash == currentStateHash)
+                result.BlockingReasons = CropSaleStockConsumptionPreflight.Evaluate(item.OptionId, command.Parameters, snapshot, currentLedger);
+            else if (!SocialItemStillAvailable(item, snapshot, currentLedger))
+                result.BlockingReasons = ["dispatch_social_item_reserved_or_drifted"];
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
+            return result;
+        }
         if (DonationMaterialSupply.IsDonation(item.OptionId, name => Parameter(item, name)))
         {
             result.Ready = item.Status == "pending" && item.OptionId == item.NormalizedCommand.OptionId &&
@@ -335,6 +362,21 @@ public sealed partial class ActionQueueDispatchReadinessService
         result.Ready = result.BlockingReasons.Length == 0;
         result.Status = result.Ready ? "ready" : "blocked";
         return result;
+    }
+
+    // A preceding approach can advance the clock. Re-read this physical slot, not
+    // the queue's original hash or a reservation's creation frame.
+    private static bool SocialItemStillAvailable(ActionQueueItem item, SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger)
+    {
+        if (IntParameter(item, "slot_index") is not int slot || slot < 0 ||
+            SnapshotValueReader.ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } bag ||
+            bag.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object &&
+                SnapshotValueReader.ReadNullableInt(row, "slot_index") == slot).ToArray() is not [var source])
+            return false;
+        var id = Parameter(item, "qualified_item_id");
+        return !string.IsNullOrEmpty(id) && SnapshotValueReader.ReadString(source, "qualified_item_id") == id &&
+            SnapshotValueReader.ReadNullableInt(source, "stack") is int count && count > 0 &&
+            DonationMaterialSupply.Allows(snapshot, ledger, slot, id, count, 1, SnapshotValueReader.ReadNullableInt(source, "quality"));
     }
 
     private static string Parameter(ActionQueueItem item, string name) =>

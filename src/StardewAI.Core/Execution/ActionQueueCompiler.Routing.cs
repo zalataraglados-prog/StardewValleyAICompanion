@@ -367,6 +367,9 @@ namespace StardewAI.Core.Execution
             }
 
             var errors = new List<string>();
+            if (ReadParameter(action, "continuation.option_id") == "mining.reach_depth")
+                errors.AddRange(MiningReachDepthCandidateBuilder.IngressLimits(snapshot,
+                    name => ReadIntParameter(action, "continuation." + name)));
             if (!ReadIntParameter(action, "target_tile_x").HasValue || !ReadIntParameter(action, "target_tile_y").HasValue)
             {
                 errors.Add("connector_target_tile_required");
