@@ -63,7 +63,8 @@ static partial class Program
             optionId is not ("executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
             !ActionQueueDispatchReadinessService.RequiresMaterialGuard(optionId,
                 ReadQueueParameterString(item, "machine_support_intent_id"),
-                ReadQueueParameterString(item, "material_reservation_guard_status")) &&
+                ReadQueueParameterString(item, "material_reservation_guard_status"),
+                name => ReadQueueParameterString(item, name)) &&
             !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;

@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 
@@ -13,7 +14,9 @@ namespace StardewAI.Core.Execution;
 public sealed partial class ActionQueueDispatchReadinessService
 {
     // The runtime must request the same ledger checks the backend enforces.
-    public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null) =>
+    public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
+        Func<string, string?>? read = null) =>
+        DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
         optionId is "executor.donate_museum_item" or "executor.craft_machine_item" or
             "executor.craft_storage_item" or "executor.craft_quest_item" or "executor.craft_crab_pot" or
             "executor.craft_rain_totem" or "executor.place_machine" or "executor.place_storage" ||
@@ -37,7 +40,18 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
-        if (item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker))
+        var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
+        if (DonationMaterialSupply.IsDonation(item.OptionId, name => Parameter(item, name)))
+        {
+            result.Ready = item.Status == "pending" && item.OptionId == item.NormalizedCommand.OptionId &&
+                item.NormalizedCommand.StateHash == currentStateHash && (snapshot is null || snapshot.StateHash == currentStateHash) &&
+                DonationMaterialSupply.AllowsCommand(snapshot, currentLedger, item.OptionId, item.NormalizedCommand.Parameters);
+            result.Status = result.Ready ? "ready" : "blocked";
+            result.BlockingReasons = result.Ready ? [] : ["dispatch_donation_material_reserved_or_drifted"];
+            if (!result.Ready || !bundleTrade)
+                return result;
+        }
+        if (bundleTrade)
         {
             result.Ready = item.Status == "pending" && snapshot?.StateHash == currentStateHash &&
                 item.OptionId == item.NormalizedCommand.OptionId &&

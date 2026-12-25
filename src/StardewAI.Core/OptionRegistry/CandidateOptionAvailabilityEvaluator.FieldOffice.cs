@@ -6,13 +6,19 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] FieldOfficeDonationCandidates(SnapshotEnvelope snapshot)
+    private static bool CanDonatePiece(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement candidate) =>
+        DonationMaterialSupply.Allows(snapshot, ledger, NullableReadInt(candidate, "slot_index"),
+            ReadString(candidate, "qualified_item_id"), NullableReadInt(candidate, "stack_before"), 1);
+
+    private EventCandidate[] FieldOfficeDonationCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var office = ReadStateFieldValue(snapshot, "world_progress", "island_field_office");
         if (!office.HasValue || office.Value.ValueKind != JsonValueKind.Object ||
@@ -24,7 +30,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         var targetLocation = ReadString(officeRow, "location_id");
         if (ReadBool(officeRow, "is_current_location") != true)
-            return FieldOfficeRouteCandidates(snapshot, officeRow, candidates, currentLocation, targetLocation);
+            return FieldOfficeRouteCandidates(snapshot, ledger, officeRow, candidates, currentLocation, targetLocation);
 
         var deskTiles = ReadFieldOfficeDeskTiles(officeRow);
         var endpoint = deskTiles
@@ -39,6 +45,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .Select(candidate =>
             {
                 var reasons = new List<string>();
+                if (!CanDonatePiece(snapshot, ledger, candidate))
+                    reasons.Add("donation_material_reserved_or_drifted");
                 var status = ReadString(candidate, "action_status");
                 if (status != "ready")
                     reasons.Add(string.IsNullOrWhiteSpace(status) ? "field_office_projection_unavailable" : status);
@@ -80,6 +88,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
     private EventCandidate[] FieldOfficeRouteCandidates(
         SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger,
         JsonElement office,
         JsonElement candidates,
         string currentLocation,
@@ -96,7 +105,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         return candidates.EnumerateArray()
             .Where(candidate => candidate.ValueKind == JsonValueKind.Object &&
-                ReadString(candidate, "action_status") == "route_to_field_office_required")
+                ReadString(candidate, "action_status") == "route_to_field_office_required" &&
+                CanDonatePiece(snapshot, ledger, candidate))
             .Select(candidate => CloneCandidate(
                 route.FirstActionCandidate,
                 candidateId: "field-office-route:" + FieldOfficeCandidateId(candidate) + ":" + currentLocation,
@@ -106,6 +116,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     Parameter("continuation.option_id", "island.field_office_donate"),
                     Parameter("continuation.inventory_slot_index", ReadInt(candidate, "slot_index").ToString(CultureInfo.InvariantCulture)),
                     Parameter("continuation.qualified_item_id", ReadString(candidate, "qualified_item_id")),
+                    Parameter("continuation.expected_stack_before", ReadInt(candidate, "stack_before").ToString(CultureInfo.InvariantCulture)),
                     Parameter("continuation.target_piece_index", ReadInt(candidate, "target_piece_index").ToString(CultureInfo.InvariantCulture)),
                     Parameter("continuation.confirm_donation", "true")
                 }).ToArray(),
