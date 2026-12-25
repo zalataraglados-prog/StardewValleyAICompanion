@@ -109,7 +109,6 @@ FurniturePlacementMainlineTests.cs
 FutureNpcContactEligibilityProducerTests.cs
 FutureRouteAccessWindowResolverTests.cs
 FutureRouteLocationArrivalTests.cs
-GarbageCanMainlineTests.cs
 GarbageCanRuntimeMatrixSourceGuardTests.cs
 GingerHarvestRuntimeMatrixSourceGuardTests.cs
 GlobalTeacherTradeTests.cs
@@ -215,7 +214,6 @@ NpcFutureScheduleResolverTests.cs
 NpcScheduleCatalogSourceGuardTests.cs
 OptionImplementationCatalogTests.cs
 OptionRegistryGovernanceTests.cs
-PanningMainlineTests.cs
 PlanningPreviewCompilerTests.cs
 PlayerCustomizationMainlineTests.cs
 PlayerEmoteMainlineTests.cs

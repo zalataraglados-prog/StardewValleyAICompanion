@@ -134,6 +134,23 @@ public sealed class FarmWorkApproachTests
     }
 
     [Fact]
+    public void PricedInteractionBeginsWhereThePreviousToolActuallyStopped()
+    {
+        var s = Farm("wall");
+        var water = Pick(s, "water_crop_tile");
+        var pet = Pick(s, "pet_daily_interaction");
+        // From (5,4) to (11,10), the wall at x=7 requires crossing at y=12.
+        var minutes = GameClockBudgetPolicy.TicksToGameMinutes(535) + 1 +
+            GameClockBudgetPolicy.TicksToGameMinutes(16 * 60 + 120);
+        Assert.Single(Plan(s, minutes - 1, water, pet).Steps);
+        var plan = Plan(s, minutes, water, pet);
+        Assert.Equal(3, plan.Steps.Length);
+        Assert.Equal((5, 4), PlanTileProjection.EndTile(s, plan.Steps, 1));
+        Assert.Equal((11, 10), PlanTileProjection.EndTile(s, plan.Steps, 3));
+        Assert.Equal([535, 10, 1080], Verify(s, plan).Items.Select(i => i.NormalizedCommand.Steps.Single().EstimatedTicks));
+    }
+
+    [Fact]
     public void ConsecutiveTillingKeepsRebindAndUsesNewOrigin()
     {
         var s = Farm("wall");

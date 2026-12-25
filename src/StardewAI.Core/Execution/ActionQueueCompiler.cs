@@ -83,6 +83,7 @@ namespace StardewAI.Core.Execution
                         diagnostics.Add(planSteps[i].Kind switch
                         {
                             "water_crop" => "watering_route_changed",
+                            "rummage_garbage" or "pan_ore_spot" or "pet_interact" or "fill_pet_bowl" => "interaction_route_changed",
                             "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" => "crab_pot_route_changed",
                             _ => "farm_route_changed"
                         });
@@ -105,7 +106,7 @@ namespace StardewAI.Core.Execution
                 for (var i = 0; i < items.Length; i++)
                     if (AdjacentWorkApproach.Applies(planSteps[i]) && AdjacentWorkApproach.Read(planSteps[i]) is { } route &&
                         items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind &&
-                        work.StepType != "collect_crab_pot")
+                        work.StepType is not ("collect_crab_pot" or "rummage_garbage"))
                         work.EstimatedTicks = AdjacentWorkApproach.Ticks(work.StepType, route.MovementTileCount);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 

@@ -290,7 +290,8 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                var adjacentWork = candidateSteps is [var work] && AdjacentWorkApproach.Applies(work);
+                var adjacentWork = candidateSteps is [var work] && AdjacentWorkApproach.Applies(work) ||
+                    candidateSteps is [{ Kind: "select_safe_item_slot" }, { Kind: "pet_interact" }];
                 if (routeSnapshot is not null && steps.Count > 0 && !adjacentWork &&
                     (!RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps) ||
                      !RepriceEmbeddedApproach(routeSnapshot, steps, candidate, candidateSteps,
@@ -302,7 +303,7 @@ namespace StardewAI.Core.Training
                 }
 
                 if (routeSnapshot is not null &&
-                    candidateSteps is [var travel, ..] &&
+                    (adjacentWork ? candidateSteps[^1] : candidateSteps.FirstOrDefault()) is { } travel &&
                     (adjacentWork || travel.Kind is "move_to_tile" or "traverse_connector" or "harvest_crop" or "collect_spawned_object") &&
                     (steps.Count > 0 || travel.Kind != "traverse_connector"))
                 {
@@ -492,7 +493,7 @@ namespace StardewAI.Core.Training
                         comparison?.Reasons.ContainsKey(candidate) == true ||
                         (localWork is not null && primaryCandidates?.Contains(candidate.CandidateId) == true) ||
                         localPlant || storageSupport || candidate == sharedDeparture || departAt.HasValue ||
-                        (adjacentWork && routeSnapshot is not null && AdjacentWorkApproach.RequiresRefresh(routeSnapshot, candidateSteps[0])) ||
+                        (adjacentWork && routeSnapshot is not null && AdjacentWorkApproach.RequiresRefresh(routeSnapshot, candidateSteps[^1])) ||
                         candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&

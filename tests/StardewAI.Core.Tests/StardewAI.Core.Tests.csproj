@@ -62,6 +62,9 @@
     <Compile Include="MiningFloorPlannerSources.cs" />
     <Compile Include="MiningReadAdapterSources.cs" />
     <Compile Include="PetCareMainlineTests.cs" />
+    <Compile Include="PanningMainlineTests.cs" />
+    <Compile Include="GarbageCanMainlineTests.cs" />
+    <Compile Include="DirectApproachTests.cs" />
     <Compile Include="CrabPotMainlineTests.cs" />
     <Compile Include="CrabPotPlacementMainlineTests.cs" />
     <Compile Include="CrabPotBaitMainlineTests.cs" />
