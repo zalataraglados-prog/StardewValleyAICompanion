@@ -223,7 +223,7 @@ namespace StardewAI.Core.OptionRegistry
                         Parameter("quest_acquisition_source_step", "true")
                     }));
             var miningSteps = MiningResourceCollectionCandidateBuilder
-                .Build(snapshot, QualifyQuestObjectId(quest.RequiredItemId))
+                .Build(snapshot, QualifyQuestObjectId(quest.RequiredItemId), commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest));
             var candidates = directReceipts
                 .Concat(currentDebrisReceipts)
@@ -536,7 +536,7 @@ namespace StardewAI.Core.OptionRegistry
                     .BuildMonsterDrops(
                         snapshot,
                         matchingMonsterDropIds,
-                        "special_order:" + quest.QuestKey + ":" + quest.SelectedObjectiveIndex)
+                        "special_order:" + quest.QuestKey + ":" + quest.SelectedObjectiveIndex, commitmentLedger)
                     .Where(candidate => candidate.Available)
                     .Select(candidate => AttachQuest(
                         candidate,

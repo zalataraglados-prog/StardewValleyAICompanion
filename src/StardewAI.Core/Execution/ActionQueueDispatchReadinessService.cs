@@ -16,6 +16,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     // The runtime must request the same ledger checks the backend enforces.
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
+        ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
         optionId == "executor.purchase_farmhouse_upgrade" ||
         optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
@@ -100,9 +101,20 @@ public sealed partial class ActionQueueDispatchReadinessService
             return result;
         }
         var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
-        // Bound gifts have a stronger proof below, including the current free stack.
+        if (ReservedSlotConsumption.Applies(item.OptionId, Parameter(item, "execution_option_id")))
+        {
+            var command = item.NormalizedCommand;
+            result.Ready = item.Status == "pending" && item.OptionId == command.OptionId &&
+                command.StateHash == currentStateHash && (snapshot is null || snapshot.StateHash == currentStateHash) &&
+                ReservedSlotConsumption.Allows(snapshot, currentLedger, item.OptionId, command.Parameters);
+            result.Status = result.Ready ? "ready" : "blocked";
+            result.BlockingReasons = result.Ready ? [] : [ReservedSlotConsumption.Conflict];
+            return result;
+        }
+        // Bundle sales and gifts have a stronger proof below, including the current free stack.
+        var trade = !bundleTrade && CropSaleStockConsumptionPreflight.IsTrade(item.OptionId);
         var house = item.OptionId == "executor.purchase_farmhouse_upgrade";
-        if (house || !bundleTrade && item.OptionId == "executor.social_interact" &&
+        if (house || trade || !bundleTrade && item.OptionId == "executor.social_interact" &&
             CropSaleStockConsumptionPreflight.ConsumesSocialItem(Parameter(item, "social_action_kind")))
         {
             var command = item.NormalizedCommand;
@@ -112,6 +124,9 @@ public sealed partial class ActionQueueDispatchReadinessService
             else if (house)
                 result.BlockingReasons = ActionQueueCompiler.ValidateFarmhouseUpgradePlan(
                     new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters }, snapshot, currentLedger);
+            else if (trade)
+                result.BlockingReasons = CropSaleStockConsumptionPreflight.RecheckTrade(
+                    item.OptionId, command.Parameters, snapshot, currentLedger);
             else if (command.StateHash == currentStateHash)
                 result.BlockingReasons = CropSaleStockConsumptionPreflight.Evaluate(item.OptionId, command.Parameters, snapshot, currentLedger);
             else if (!SocialItemStillAvailable(item, snapshot, currentLedger))

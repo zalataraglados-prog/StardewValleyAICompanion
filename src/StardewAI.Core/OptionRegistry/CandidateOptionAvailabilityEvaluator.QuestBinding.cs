@@ -72,7 +72,7 @@ namespace StardewAI.Core.OptionRegistry
                 case "fish_for_item":
                     return BindExactFishingCandidate(snapshot, candidate);
                 case "slay_monsters":
-                    return BindOrdinarySlayCandidates(snapshot, candidate, quest);
+                    return BindOrdinarySlayCandidates(snapshot, candidate, quest, commitmentLedger);
                 case "harvest_items":
                     return BindOrdinaryItemHarvestCandidates(snapshot, candidate);
                 case "collect_resources":
@@ -212,9 +212,9 @@ namespace StardewAI.Core.OptionRegistry
                 case "ShipObjective":
                     return BindSpecialOrderShippingCandidates(snapshot, candidate, fields.AcceptableContextTagSets);
                 case "ReachMineFloorObjective":
-                    return BindSpecialOrderMineDepthCandidates(snapshot, candidate, fields.SkullCave);
+                    return BindSpecialOrderMineDepthCandidates(snapshot, candidate, fields.SkullCave, commitmentLedger);
                 case "SlayObjective":
-                    return BindSpecialOrderSlayCandidates(snapshot, candidate, fields);
+                    return BindSpecialOrderSlayCandidates(snapshot, candidate, fields, commitmentLedger);
                 default:
                     return new[]
                     {
@@ -940,7 +940,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindSpecialOrderMineDepthCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            bool skullCave)
+            bool skullCave,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             var parameters = new[]
             {
@@ -949,7 +950,7 @@ namespace StardewAI.Core.OptionRegistry
                 Parameter("latest_exit_time", "2400"),
                 Parameter("minimum_reserve_health", "1")
             };
-            var candidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters)
+            var candidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0
@@ -960,7 +961,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindOrdinarySlayCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            QuestProgressRef liveQuest)
+            QuestProgressRef liveQuest,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             var targetName = liveQuest.PerTypeFields?.MonsterName ?? string.Empty;
             if (string.IsNullOrWhiteSpace(targetName))
@@ -973,7 +975,7 @@ namespace StardewAI.Core.OptionRegistry
                     new[] { targetName },
                     "ordinary_mines",
                     matchAnySlimeName: string.Equals(liveQuest.Id, "15", StringComparison.Ordinal),
-                    ignoreFarmMonsters: liveQuest.PerTypeFields?.IgnoreFarmMonsters ?? true)
+                    ignoreFarmMonsters: liveQuest.PerTypeFields?.IgnoreFarmMonsters ?? true, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0
@@ -984,7 +986,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindSpecialOrderSlayCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            PerTypeObjectiveFields fields)
+            PerTypeObjectiveFields fields,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             if (fields.TargetNames.Length == 0)
             {
@@ -1008,7 +1011,7 @@ namespace StardewAI.Core.OptionRegistry
                     fields.TargetNames,
                     targetFamily,
                     matchAnySlimeName: false,
-                    ignoreFarmMonsters: fields.IgnoreFarmMonsters)
+                    ignoreFarmMonsters: fields.IgnoreFarmMonsters, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0

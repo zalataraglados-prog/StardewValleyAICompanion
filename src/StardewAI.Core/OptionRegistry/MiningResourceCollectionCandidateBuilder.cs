@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -12,32 +13,35 @@ namespace StardewAI.Core.OptionRegistry
 {
     public static class MiningResourceCollectionCandidateBuilder
     {
-        public static EventCandidate[] Build(SnapshotEnvelope snapshot, string requiredQualifiedItemId)
+        public static EventCandidate[] Build(SnapshotEnvelope snapshot, string requiredQualifiedItemId,
+            StrategyCommitmentLedger? ledger = null)
         {
             return BuildCore(
                 snapshot,
                 new[] { requiredQualifiedItemId },
                 requiredQualifiedItemId,
-                monsterDropsOnly: false);
+                monsterDropsOnly: false, ledger);
         }
 
         public static EventCandidate[] BuildMonsterDrops(
             SnapshotEnvelope snapshot,
             string[] targetQualifiedItemIds,
-            string candidateKey)
+            string candidateKey,
+            StrategyCommitmentLedger? ledger = null)
         {
             return BuildCore(
                 snapshot,
                 targetQualifiedItemIds,
                 candidateKey,
-                monsterDropsOnly: true);
+                monsterDropsOnly: true, ledger);
         }
 
         private static EventCandidate[] BuildCore(
             SnapshotEnvelope snapshot,
             string[] targetQualifiedItemIds,
             string candidateKey,
-            bool monsterDropsOnly)
+            bool monsterDropsOnly,
+            StrategyCommitmentLedger? ledger)
         {
             var targets = targetQualifiedItemIds
                 .Where(itemId => !string.IsNullOrWhiteSpace(itemId))
@@ -71,8 +75,8 @@ namespace StardewAI.Core.OptionRegistry
                 LatestExitTime = 2400
             };
             var planner = new MiningFloorStepPlanner();
-            var resourceStep = planner.Plan(snapshot, resourceObjective);
-            var monsterDropStep = planner.Plan(snapshot, monsterDropObjective);
+            var resourceStep = planner.Plan(snapshot, resourceObjective, ledger);
+            var monsterDropStep = planner.Plan(snapshot, monsterDropObjective, ledger);
             var resourceStepIsUnboundCombat =
                 (resourceStep.StepKind == MiningFloorStepKinds.CombatMonster ||
                  resourceStep.StepKind == MiningFloorStepKinds.ShootMonster) &&

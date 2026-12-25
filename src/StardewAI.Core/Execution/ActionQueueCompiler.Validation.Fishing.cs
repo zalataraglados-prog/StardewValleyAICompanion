@@ -7,6 +7,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.OptionRegistry;
@@ -173,14 +174,10 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateMiningReachDepthPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] CompileMiningReachDepth(SmallModelAction action,
+            SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, List<string> reasons)
         {
-            if (action.OptionId != "mining.reach_depth")
-            {
-                return Array.Empty<string>();
-            }
-
-            var reasons = new List<string>(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
+            reasons.AddRange(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
             var trainCombat = string.Equals(
                 ReadParameter(action, "skill_training_target_id"),
                 "combat",
@@ -217,7 +214,7 @@ namespace StardewAI.Core.Execution
                 LatestExitTime = ReadIntParameter(action, "latest_exit_time"),
                 TargetDepth = targetDepth,
                 ResourcePreservationPolicy = resourcePreservationPolicy
-            });
+            }, ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {
@@ -229,24 +226,20 @@ namespace StardewAI.Core.Execution
                     ? "mining_descend_ladder_executor_not_implemented"
                     : "mining_floor_step_executor_not_implemented:" + floorStep.StepKind);
             }
-            return reasons.Distinct(StringComparer.Ordinal).ToArray();
+            return BuildMiningReachDepthParameters(action, snapshot, floorStep);
         }
 
-        private static string[] ValidateMiningGoldenScythePlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] CompileMiningGoldenScythe(SmallModelAction action,
+            SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, List<string> reasons)
         {
-            if (action.OptionId != "mining.acquire_golden_scythe")
-            {
-                return Array.Empty<string>();
-            }
-
-            var reasons = new List<string>(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
+            reasons.AddRange(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
             var currentMine = ReadStateFieldValue(snapshot, "mining", "current_mine");
             if (currentMine.HasValue)
             {
                 reasons.AddRange(MiningGoldenScytheCandidateBuilder.ValidateCurrentMine(currentMine.Value));
             }
 
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningGoldenScytheCandidateBuilder.Objective(action.Parameters));
+            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningGoldenScytheCandidateBuilder.Objective(action.Parameters), ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {
@@ -257,24 +250,20 @@ namespace StardewAI.Core.Execution
                 reasons.Add("golden_scythe_floor_step_executor_not_implemented:" + floorStep.StepKind);
             }
 
-            return reasons.Distinct(StringComparer.Ordinal).ToArray();
+            return BuildMiningGoldenScytheParameters(action, floorStep);
         }
 
-        private static string[] ValidateMiningSkullKeyPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] CompileMiningSkullKey(SmallModelAction action,
+            SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, List<string> reasons)
         {
-            if (action.OptionId != "mining.obtain_skull_key")
-            {
-                return Array.Empty<string>();
-            }
-
-            var reasons = new List<string>(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
+            reasons.AddRange(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
             var currentMine = ReadStateFieldValue(snapshot, "mining", "current_mine");
             if (currentMine.HasValue)
             {
                 reasons.AddRange(MiningSkullKeyCandidateBuilder.ValidateCurrentMine(currentMine.Value));
             }
 
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningSkullKeyCandidateBuilder.Objective(action.Parameters));
+            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningSkullKeyCandidateBuilder.Objective(action.Parameters), ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {
@@ -285,7 +274,7 @@ namespace StardewAI.Core.Execution
                 reasons.Add("skull_key_floor_step_executor_not_implemented:" + floorStep.StepKind);
             }
 
-            return reasons.Distinct(StringComparer.Ordinal).ToArray();
+            return BuildMiningSkullKeyParameters(action, floorStep);
         }
 
         private static string[] ValidateVolcanoReachCalderaPlan(SmallModelAction action, SnapshotEnvelope snapshot)

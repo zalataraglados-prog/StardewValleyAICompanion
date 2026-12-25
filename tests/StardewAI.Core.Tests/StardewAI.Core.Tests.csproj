@@ -52,6 +52,8 @@
 
   <ItemGroup Condition="'$(GameFreeGovernance)' == 'true'">
     <Compile Include="MiningFloorStepPlannerTests.Survival.cs" />
+    <Compile Include="MiningReachDepthPlanningTests.Fixture.cs" />
+    <Compile Include="MiningReachDepthPlanningTests.Reservations.cs" />
     <Compile Include="MixedSeedTests.cs" />
     <Compile Include="ShippingMenuReadinessTests.cs" />
     <Compile Include="FarmWorkApproachTests.cs" />
@@ -185,6 +187,10 @@
     <Compile Include="BushHarvestMainlineTests.cs" />
     <Compile Include="CommunityCenterDonationMainlineTests.cs" />
     <Compile Include="DonationReservationTests.cs" />
+    <Compile Include="RainTotemMainlineTests.cs" />
+    <Compile Include="TreasureTotemMainlineTests.cs" />
+    <Compile Include="WarpTotemMainlineTests.cs" />
+    <Compile Include="TotemReservationTests.cs" />
     <Compile Include="DonationTestSources.cs" />
     <Compile Include="CommunityCenterTransparencyTests.cs" />
     <Compile Include="CapabilityRegistryGeneratedConsistencyTests.cs" />
@@ -296,6 +302,7 @@
     <Compile Include="ExecutorInputLifecycleTests.cs" />
     <Compile Include="NativeStorageAccessTests.cs" />
     <Compile Include="ShopSaleCompilationTests.cs" />
+    <Compile Include="ReservedSlotConsumptionTests.cs" />
     <Compile Include="VerifierGateTests.cs" />
     <Compile Include="ExecutorInputLifecycleSourceGuardTests.cs" />
     <Compile Include="RockCrabCombatRecoverySourceGuardTests.cs" />

@@ -55,7 +55,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private EventCandidate[] MiningReachDepthCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+    private EventCandidate[] MiningReachDepthCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+        StrategyCommitmentLedger? commitmentLedger)
     {
         if (ReadParameter(parameters, SkullKeyIngress) == "true")
         {
@@ -69,7 +70,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return ingress;
         }
 
-        var currentFloorCandidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters);
+        var currentFloorCandidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters, commitmentLedger);
         var trainCombat = string.Equals(
                 ReadParameter(parameters, "skill_training_target_id"),
                 "combat",
