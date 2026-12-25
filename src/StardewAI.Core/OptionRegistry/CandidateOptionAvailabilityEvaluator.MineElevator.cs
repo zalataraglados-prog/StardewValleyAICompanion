@@ -60,10 +60,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (ReadParameter(parameters, SkullKeyIngress) == "true")
         {
             var intent = SkullKeyIngressRequest(snapshot);
-            if (intent?.OptionId != "mining.reach_depth" || IsOrdinaryMineShaft(snapshot) ||
+            if (intent?.OptionId != "mining.reach_depth" || HasMineFloor(snapshot) ||
                 intent.Parameters.Any(p => ReadParameter(parameters, p.Name) != p.Value))
                 return Array.Empty<EventCandidate>();
-            var ingress = MiningReachDepthIngressCandidates(snapshot, intent.Parameters);
+            var ingress = MiningReachDepthIngressCandidates(snapshot, parameters);
             foreach (var step in ingress)
                 step.Parameters = step.Parameters.Concat(intent.Parameters).ToArray();
             return ingress;
@@ -74,8 +74,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 ReadParameter(parameters, "skill_training_target_id"),
                 "combat",
                 StringComparison.Ordinal);
-        if (!IsOrdinaryMineShaft(snapshot))
+        if (!HasMineFloor(snapshot))
             return MiningReachDepthIngressCandidates(snapshot, parameters);
+        if (!IsOrdinaryMineShaft(snapshot))
+        {
+            // Other loaded shafts have their own floor decisions, never the ordinary lobby or elevator.
+            var mine = ReadStateFieldValue(snapshot, "mining", "current_mine");
+            return mine is { ValueKind: JsonValueKind.Object } &&
+                ReadBool(mine.Value, "is_loaded_current_location") == true &&
+                ReadString(mine.Value, "mine_kind") is "skull_cavern" or "quarry_mine"
+                ? currentFloorCandidates : Array.Empty<EventCandidate>();
+        }
         if (trainCombat)
             return currentFloorCandidates;
         var buriedItemCandidates = MiningBuriedItemCandidateBuilder.Build(
@@ -176,6 +185,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 targetDepth,
                 targetFamily)
             .ToList();
+        reasons.AddRange(MiningReachDepthCandidateBuilder.IngressLimits(snapshot,
+            name => ReadParameterInt(parameters, name)));
         var currentLocation = ReadStateFieldString(
             snapshot,
             "player",
@@ -570,6 +581,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             reasons.Add("mine_elevator_requires_ordinary_mines_family");
         return reasons.ToArray();
     }
+
+    private static bool HasMineFloor(SnapshotEnvelope snapshot) =>
+        ReadStateFieldValue(snapshot, "mining", "current_mine") is { ValueKind: JsonValueKind.Object } ||
+        ReadStateFieldIntOptional(snapshot, "player", "current_mine_level") > 0;
 
     private static bool IsOrdinaryMineShaft(SnapshotEnvelope snapshot)
     {

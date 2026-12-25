@@ -157,7 +157,7 @@ public sealed class MineElevatorMainlineTests
         Assert.DoesNotContain("ridingMineElevator =", source, StringComparison.Ordinal);
     }
 
-    private static SnapshotEnvelope Floor(int depth, bool open, string risk = "", Action<JsonNode>? change = null)
+    internal static SnapshotEnvelope Floor(int depth, bool open, string risk = "", Action<JsonNode>? change = null)
     {
         var root = JsonSerializer.SerializeToNode(Snapshot("ordinary_mines", 35).State)!;
         JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { value, status = "available" })!;

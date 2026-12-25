@@ -450,6 +450,19 @@ namespace StardewAI.Core.OptionRegistry
             return missing.Distinct(StringComparer.Ordinal).ToArray();
         }
 
+        internal static IEnumerable<string> IngressLimits(SnapshotEnvelope snapshot, Func<string, int?> limit)
+        {
+            if (limit("latest_exit_time") is int deadline &&
+                !(ReadStateFieldIntOptional(snapshot, "time", "time") < deadline))
+                yield return "mine_ingress_exit_window_unavailable";
+            if (limit("minimum_reserve_energy") is int energy &&
+                !(ReadStateFieldDoubleOptional(snapshot, "player", "energy") > energy))
+                yield return "mine_ingress_energy_reserve_unavailable";
+            if (limit("minimum_reserve_health") is int health &&
+                !(ReadStateFieldIntOptional(snapshot, "player", "health") > health))
+                yield return "mine_ingress_health_reserve_unavailable";
+        }
+
         public static string[] ValidateTarget(int currentDepth, string currentFamily, int? targetDepth, string? targetFamily)
         {
             var blocks = new List<string>();

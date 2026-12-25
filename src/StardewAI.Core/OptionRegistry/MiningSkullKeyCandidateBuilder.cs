@@ -38,6 +38,7 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var available = blocks.Count == 0;
+            var retreat = executionOptionId == "executor.exit_mine" && floorStep.Reason != "skull_key_acquired_exit_ordinary_mines";
             return new[]
             {
                 new EventCandidate
@@ -46,7 +47,8 @@ namespace StardewAI.Core.OptionRegistry
                     Kind = "mining_obtain_skull_key_plan_envelope",
                     Available = available,
                     LocationId = ReadString(currentMine.Value, "location_id"),
-                    ExpectedEffect = "player.has_skull_key=true;target_depth=120;rolling_floor_step=" + floorStep.StepKind + ";execution_option_id=" + executionOptionId,
+                    ExpectedEffect = (retreat ? "skull_key_objective_incomplete=true" : "player.has_skull_key=true") +
+                        ";target_depth=120;rolling_floor_step=" + floorStep.StepKind + ";execution_option_id=" + executionOptionId,
                     EstimatedTicks = -1,
                     EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available ? "available_rolling_horizon_floor_step" : "blocked_current_floor_step",

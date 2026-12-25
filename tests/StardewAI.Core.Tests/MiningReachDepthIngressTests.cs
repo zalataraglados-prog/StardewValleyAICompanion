@@ -359,6 +359,171 @@ public sealed class MiningReachDepthIngressTests
             candidate.BlockReasons);
     }
 
+    private static SnapshotEnvelope Shaft(int depth, string risk, int? chestX = null, bool acquired = false,
+        string family = "ordinary_mines") =>
+        MineElevatorMainlineTests.Floor(depth, false, risk, root =>
+        {
+            var mining = root["mining"]!;
+            var mine = mining["current_mine"]!["value"]!;
+            mine["mine_kind"] = family;
+            mine["is_skull_cavern"] = family == "skull_cavern";
+            mine["is_quarry_mine"] = family == "quarry_mine";
+            mine["mine_area"] = family == "skull_cavern" ? 121 : family == "quarry_mine" ? 77377 : 0;
+            root["player"]!["has_skull_key"] = new JsonObject
+            {
+                ["status"] = "available", ["value"] = acquired || family == "skull_cavern"
+            };
+            root["current_location"]!["mine_elevator_action_tiles"]!["value"] = new JsonArray();
+            if (family == "skull_cavern")
+                mining["tiles"]!["value"]!["exits"]![0]!["expected_destination"] =
+                    JsonSerializer.SerializeToNode(new { location_id = "SkullCave", tile_x = 3, tile_y = 4 });
+            var goals = mining["floor_objectives"]!["value"]!;
+            goals["skull_key_applicable"] = depth == 120 && !acquired;
+            goals["skull_key_acquired"] = acquired;
+            goals["skull_key_reward_chests"] = chestX.HasValue
+                ? JsonSerializer.SerializeToNode(new[] { new { tile_x = chestX.Value, tile_y = 5, contains_skull_key = true,
+                    special_item_which = 4, interaction_kind = "overlay_object", expected_action_type = "SkullKeyChest" } })
+                : new JsonArray();
+        });
+
+    private static ActionQueueItem ShaftCommand(SnapshotEnvelope snapshot, string family, int target, bool limits)
+    {
+        var parameters = new List<SmallModelActionParameter>
+        {
+            Parameter("target_location_family", family), Parameter("target_depth", target.ToString())
+        };
+        if (limits)
+        {
+            parameters.Add(Parameter("latest_exit_time", "2400"));
+            parameters.Add(Parameter("minimum_reserve_health", "20"));
+            parameters.Add(Parameter("minimum_reserve_energy", "10"));
+        }
+        var option = family == "skull_cavern" ? "mining.reach_depth" : "mining.obtain_skull_key";
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            new[] { new OptionAvailabilityCandidate { OptionId = option, Parameters = parameters.ToArray() } }, true);
+        var candidate = Assert.Single(Assert.Single(available.Options).EventCandidates);
+        Assert.True(candidate.Available, string.Join(";", candidate.BlockReasons));
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        var item = Assert.Single(queue.Items);
+        Assert.True(queue.Status == "pending", string.Join(";", item.BlockingReasons));
+        return item;
+    }
+
+    [Theory]
+    [InlineData(130, "unbounded", "executor.descend_ladder")]
+    [InlineData(130, "day", "executor.descend_ladder")]
+    [InlineData(130, "time", "executor.exit_mine")]
+    [InlineData(130, "energy", "executor.exit_mine")]
+    [InlineData(130, "health", "executor.exit_mine")]
+    [InlineData(125, "unbounded", "executor.exit_mine")]
+    [InlineData(125, "day", "executor.exit_mine")]
+    [InlineData(125, "time", "executor.exit_mine")]
+    [InlineData(125, "energy", "executor.exit_mine")]
+    [InlineData(125, "health", "executor.exit_mine")]
+    public void LoadedSkullCavernKeepsFloorDecision(int target, string risk, string expected)
+    {
+        var item = ShaftCommand(Shaft(125, risk, family: "skull_cavern"), "skull_cavern", target, risk != "unbounded");
+        Assert.Equal(expected, item.OptionId);
+    }
+
+    [Theory]
+    [InlineData(125, "skull_cavern", "ordinary_mines", "target_location_family_mismatch_current_mine")]
+    [InlineData(77377, "quarry_mine", "quarry_mine", "quarry_mine_uses_acquire_golden_scythe_objective")]
+    public void ForeignFloorNeverRoutesToOrdinaryLobby(int depth, string family, string requested, string reason)
+    {
+        var result = Evaluate(Shaft(depth, "", family: family), "50", requested);
+        Assert.False(result.Available);
+        Assert.Contains(reason, Assert.Single(result.EventCandidates).BlockReasons);
+    }
+
+    [Theory]
+    [InlineData("Mine", "UndergroundMine1")]
+    [InlineData("Mountain", "Mine")]
+    public void ExplicitDeadlineBlocksIngressButDoesNotInventAClosingHour(string from, string to)
+    {
+        var snapshot = Snapshot(from, to, to);
+        foreach (var clock in new[] { 1200, 2400 })
+        {
+            snapshot.State["time"] = JsonSerializer.SerializeToElement(new { time = new { status = "available", value = clock } });
+            snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+            var available = Evaluate(snapshot, "37", "ordinary_mines");
+            Assert.Equal(clock < 2400, Assert.Single(available.EventCandidates).Available);
+        }
+    }
+
+    [Theory]
+    [InlineData("time")]
+    [InlineData("energy")]
+    [InlineData("health")]
+    public void KeyNotYetClaimedDoesNotOverrideSafety(string risk)
+    {
+        foreach (var (level, chest) in new (int, int?)[] { (119, null), (120, 3), (120, 8), (120, null) })
+        {
+            var item = ShaftCommand(Shaft(level, risk, chest), "ordinary_mines", 120, true);
+            Assert.Equal("executor.exit_mine", item.OptionId);
+            Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "mining_step_reason" &&
+                p.Value.StartsWith("retreat_", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("time")]
+    [InlineData("health")]
+    [InlineData("energy")]
+    public void EntryRecompilationCannotOutliveExplicitSafetyLimits(string risk)
+    {
+        SnapshotEnvelope At(bool unsafeNow)
+        {
+            var s = Snapshot("Mine", "UndergroundMine1", "UndergroundMine1");
+            var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+            player["health"] = JsonSerializer.SerializeToNode(new { status = "available", value = unsafeNow && risk == "health" ? 20 : 21 });
+            player["energy"]!["value"] = unsafeNow && risk == "energy" ? 10 : 10.5;
+            s.State["player"] = JsonSerializer.SerializeToElement(player);
+            s.State["time"] = JsonSerializer.SerializeToElement(new
+            {
+                time = new { status = "available", value = unsafeNow && risk == "time" ? 1620 : 1500 }
+            });
+            s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+            return s;
+        }
+
+        var request = new OptionAvailabilityCandidate
+        {
+            OptionId = "mining.reach_depth",
+            Parameters =
+            [
+                Parameter("target_depth", "37"), Parameter("target_location_family", "ordinary_mines"),
+                Parameter("latest_exit_time", "1620"), Parameter("minimum_reserve_health", "20"),
+                Parameter("minimum_reserve_energy", "10")
+            ]
+        };
+        var before = At(false);
+        var after = At(true);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var options = evaluator.Evaluate(before, new[] { request });
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), options), before.StateHash);
+        var compiler = new ActionQueueCompiler();
+        Assert.Equal("pending", compiler.Compile(plan, before).Status);
+        Assert.False(Assert.Single(evaluator.Evaluate(after, new[] { request }).Options.Single().EventCandidates).Available);
+        plan.StateHash = after.StateHash;
+        var blocked = compiler.Compile(plan, after);
+        Assert.Contains(Assert.Single(blocked.Items).BlockingReasons, reason => reason.StartsWith("mine_ingress_", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void SkullKeyStillRequiresClaimBeforeTheSuccessfulExit()
+    {
+        var claim = ShaftCommand(Shaft(120, "time", 3), "ordinary_mines", 120, false);
+        Assert.Equal("executor.interact", claim.OptionId);
+        var approach = ShaftCommand(Shaft(120, "day", 8), "ordinary_mines", 120, true);
+        Assert.Equal("executor.move_to_tile", approach.OptionId);
+        var exit = ShaftCommand(Shaft(120, "time", acquired: true), "ordinary_mines", 120, true);
+        Assert.Equal("executor.exit_mine", exit.OptionId);
+        Assert.Contains(exit.NormalizedCommand.Parameters, p => p.Name == "mining_step_reason" &&
+            p.Value == "skull_key_acquired_exit_ordinary_mines");
+    }
+
     private static OptionAvailability Evaluate(
         SnapshotEnvelope snapshot,
         string targetDepth,

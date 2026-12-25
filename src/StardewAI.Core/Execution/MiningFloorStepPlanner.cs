@@ -94,23 +94,6 @@ namespace StardewAI.Core.Execution
                     return SelectMineExit(tiles, search, grid, "skull_key_acquired_exit_ordinary_mines") ??
                         Blocked("skull_key_acquired_but_native_exit_unreachable");
                 }
-
-                if (currentDepth.Value == 120)
-                {
-                    if (!ReadBool(objectives, "skull_key_applicable"))
-                    {
-                        return Blocked("skull_key_floor_120_reward_not_applicable");
-                    }
-                    if (!objectives.TryGetProperty("skull_key_reward_chests", out var skullKeyRewardChests) ||
-                        skullKeyRewardChests.ValueKind != JsonValueKind.Array ||
-                        skullKeyRewardChests.GetArrayLength() == 0)
-                    {
-                        return Blocked("skull_key_reward_chest_unavailable");
-                    }
-
-                    var rewardStep = SelectSkullKeyChestStep(skullKeyRewardChests, search, grid);
-                    return rewardStep ?? Blocked("skull_key_reward_chest_unreachable");
-                }
             }
 
             var mandatoryRetreatReason = hasResources ? MandatoryRetreatReason(resources, objective, currentDepth) : string.Empty;
@@ -177,6 +160,25 @@ namespace StardewAI.Core.Execution
                 }
                 var retreat = SelectMineExit(tiles, search, grid, "retreat_unsafe_health_without_recovery_food");
                 return retreat ?? Blocked("unsafe_health_without_recovery_food_and_exit_unreachable");
+            }
+
+            // Floor 120 is not success without the key. Until it is claimed,
+            // reaching the chest is subject to the same retreat rules as floor 119.
+            if (objective.Kind == MiningObjectiveKinds.AcquireSkullKey && currentDepth == 120)
+            {
+                if (!ReadBool(objectives, "skull_key_applicable"))
+                {
+                    return Blocked("skull_key_floor_120_reward_not_applicable");
+                }
+                if (!objectives.TryGetProperty("skull_key_reward_chests", out var skullKeyRewardChests) ||
+                    skullKeyRewardChests.ValueKind != JsonValueKind.Array ||
+                    skullKeyRewardChests.GetArrayLength() == 0)
+                {
+                    return Blocked("skull_key_reward_chest_unavailable");
+                }
+
+                var rewardStep = SelectSkullKeyChestStep(skullKeyRewardChests, search, grid);
+                return rewardStep ?? Blocked("skull_key_reward_chest_unreachable");
             }
 
             if (objective.Kind == MiningObjectiveKinds.AcquireGoldenScythe)
