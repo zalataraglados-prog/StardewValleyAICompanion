@@ -31,7 +31,9 @@ public sealed partial class JointDailyCalendarIntegrationTests
         source.State["current_location"] = JsonSerializer.SerializeToElement(new {
             map = F(new { width = 100, height = 40 }), objects = F(Array.Empty<object>()),
             terrain_features = F(home ? Array.Empty<object>() : new object[] { new { tile_x = 58, tile_y = 17,
-                type = "StardewValley.TerrainFeatures.Tree", tree_clear_executor_status = "ready", expected_axe_hits_to_clear = 8 } }),
+                type = "StardewValley.TerrainFeatures.Tree", tree_clear_executor_status = "ready", expected_axe_hits_to_clear = 8,
+                best_axe_upgrade_level = 0, tree_chop_tool_slot_index = 0, tree_chop_required_tool_kind = "axe",
+                tree_chop_expected_tool_swings = 8, tree_chop_energy_per_swing = 1.2, tree_chop_energy_cost = 9.6 } }),
             home_context = F(new
         {
             home_available = true, home_location_id = "FarmHouse", current_location_id = map, current_location_is_home = home,

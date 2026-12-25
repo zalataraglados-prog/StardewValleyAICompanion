@@ -108,7 +108,7 @@ namespace StardewAI.Core.Execution
                         Parameter("max_tool_swings", repair.MaxToolSwings.ToString()),
                         Parameter("route_repair_clear_kind", repair.ClearKind),
                         Parameter("route_repair_energy_cost", repair.EnergyCost.ToString())
-                    }.Concat(OrdinaryRouteRepairToolParameters(snapshot, repair.ClearKind)).ToArray()
+                    }.Concat(OrdinaryRouteRepairToolParameters(snapshot, repair)).ToArray()
                 });
             }
 
@@ -116,9 +116,15 @@ namespace StardewAI.Core.Execution
         }
 
         private static SmallModelActionParameter[] OrdinaryRouteRepairToolParameters(
-            SnapshotEnvelope snapshot, string clearKind)
+            SnapshotEnvelope snapshot, MoveRepairObstacle repair)
         {
-            var tool = SelectOrdinaryClearanceTool(snapshot, clearKind);
+            if (repair.ClearKind == "tree")
+            {
+                var tree = ReadClearanceRows(snapshot, "current_location", "terrain_features")
+                    .FirstOrDefault(row => ReadInt(row, "tile_x") == repair.ObstacleX && ReadInt(row, "tile_y") == repair.ObstacleY);
+                return TreeClearanceToolParameters(tree);
+            }
+            var tool = SelectOrdinaryClearanceTool(snapshot, repair.ClearKind);
             // Retain the geometric repair when no tool is proved: final clear
             // validation must block the queue, rather than fall back to an
             // unrepaired move which would still be compiled as pending.
@@ -464,10 +470,9 @@ namespace StardewAI.Core.Execution
                           NullableReadInt(feature, "tree_chop_expected_tool_swings") ?? 8
                         : 8;
                     var energyCost = clearKind == "tree"
-                        ? (int)Math.Ceiling(ReadDouble(
-                            feature,
-                            "tree_chop_energy_cost",
-                            ClearObstacleEnergyCost(clearKind)))
+                        // Missing prices are for route search only: the compiler rejects
+                        // an unverified tree instead of issuing an unpriced native clear.
+                        ? TreeClearanceEnergy(feature) ?? ClearObstacleEnergyCost(clearKind)
                         : ClearObstacleEnergyCost(clearKind);
                     yield return new ClearableObstacle(
                         ReadInt(feature, "tile_x"),

@@ -10,6 +10,76 @@ namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    // Generic clearing and native acquisition share the axe work, not the
+    // acquisition prerequisites or loot. The bridge already includes the stump.
+    internal static int? TreeClearanceEnergy(JsonElement tree, bool acquisition = false)
+    {
+        var hitField = acquisition ? "tree_chop_expected_tool_swings" : "expected_axe_hits_to_clear";
+        if (NullableReadInt(tree, hitField) is not int hits || hits is < 1 or > 64 ||
+            !acquisition && NullableReadInt(tree, "tree_chop_expected_tool_swings") is int quoted && quoted != hits ||
+            NullableReadDouble(tree, "tree_chop_energy_cost") is not double total ||
+            !double.IsFinite(total) || total < 0 || total > int.MaxValue ||
+            ReadBool(tree, "tree_chop_axe_is_efficient") && total != 0)
+            return null;
+
+        if (tree.TryGetProperty("tree_chop_energy_per_swing", out _) &&
+            (NullableReadDouble(tree, "tree_chop_energy_per_swing") is not double perSwing ||
+             !double.IsFinite(perSwing) || perSwing < 0 || Math.Abs(total - perSwing * hits) > 1e-6))
+            return null;
+        return (int)Math.Ceiling(total);
+    }
+
+    internal static SmallModelActionParameter[] TreeClearanceToolParameters(JsonElement tree) =>
+        NullableReadInt(tree, "tree_chop_tool_slot_index") is int slot && slot >= 0
+            ? new[] { Parameter("tool_slot_index", slot.ToString()), Parameter("required_tool_kind", "axe") }
+            : Array.Empty<SmallModelActionParameter>();
+
+    private static void ValidateTreeWorkEnergy(SmallModelAction action, SnapshotEnvelope snapshot,
+        JsonElement tree, ICollection<string> reasons, bool acquisition)
+    {
+        if (TreeClearanceEnergy(tree, acquisition) is not int cost)
+        {
+            reasons.Add("tree_clear_energy_projection_unavailable");
+            return;
+        }
+        // Ready requires positive live stamina even when the daily debit is zero.
+        var energy = ReadStateFieldDoubleOptional(snapshot, "player", "energy");
+        if (energy is not > 0 || !double.IsFinite(energy.Value) || energy < cost)
+            reasons.Add(acquisition ? "insufficient_energy_for_wild_tree_chop" : "insufficient_energy_for_clear_obstacle");
+        if (ReadParameter(action, "budget.candidate_energy_cost") is not null &&
+            ReadIntParameter(action, "budget.candidate_energy_cost") != cost ||
+            ReadParameter(action, "route_repair_energy_cost") is not null &&
+            ReadIntParameter(action, "route_repair_energy_cost") != cost ||
+            ReadIntParameter(action, "budget.remaining_energy_before") is int remaining && remaining < cost)
+            reasons.Add("tree_clear_energy_budget_drifted");
+    }
+
+    private static void ValidateTreeClearanceAxe(SmallModelAction action, SnapshotEnvelope snapshot,
+        JsonElement tree, ICollection<string> reasons)
+    {
+        var slot = NullableReadInt(tree, "tree_chop_tool_slot_index");
+        if (slot is null or < 0 || ReadString(tree, "tree_chop_required_tool_kind") != "axe" ||
+            !TryReadOrdinaryClearanceTools(snapshot, out var tools) ||
+            !tools.Any(tool => tool.Kind == "axe" && tool.SlotIndex == slot) ||
+            (ReadParameter(action, "tool_slot_index") is not null
+                ? ReadIntParameter(action, "tool_slot_index") != slot
+                : tools.Any(tool => tool.Kind == "axe" && tool.SlotIndex < slot)) ||
+            ReadParameter(action, "required_tool_kind") is string kind && kind != "axe")
+        {
+            reasons.Add("tree_clear_axe_slot_drifted");
+            return;
+        }
+        var axe = ReadStateFieldValue(snapshot, "player", "inventory")!.Value.EnumerateArray()
+            .First(item => NullableReadInt(item, "slot_index") == slot);
+        var id = ReadString(axe, "qualified_item_id");
+        var projectedId = ReadString(tree, "tree_chop_axe_qualified_item_id");
+        if (projectedId.Length > 0 && projectedId != id ||
+            NullableReadInt(tree, "best_axe_upgrade_level") is int level &&
+            (NullableReadInt(tree, "tree_chop_axe_upgrade_level") is int quoted && quoted != level ||
+             NullableReadInt(axe, "upgrade_level") is int actual && actual != level))
+            reasons.Add("tree_clear_axe_projection_drifted");
+    }
+
     private static string? OrdinaryClearanceToolBlockReason(
         SmallModelAction action, SnapshotEnvelope snapshot, string clearKind)
     {

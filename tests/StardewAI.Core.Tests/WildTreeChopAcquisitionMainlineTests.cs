@@ -269,6 +269,219 @@ public sealed class WildTreeChopAcquisitionMainlineTests
         Assert.DoesNotContain("snapshot?profile=full", smoke, StringComparison.Ordinal);
     }
 
+    private const string Clear = "executor.clear_obstacle";
+    private const string SkillGoal = "goal.skills.raise_skill_levels";
+
+    private static JsonNode ClearanceTree(double energy, int level, int hits, double perHit, bool stump = false)
+    {
+        var root = JsonNode.Parse(StateJson(stump ? "blocked_tree_is_stump" : "ready", false, false))!;
+        var player = root["player"]!;
+        player["energy"]!["value"] = energy;
+        var axe = new[] { "(T)Axe", "(T)CopperAxe", "(T)SteelAxe", "(T)GoldAxe", "(T)IridiumAxe" }[level];
+        player["inventory"]!["value"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new { slot_index = 2, runtime_type = "StardewValley.Tools.Axe", qualified_item_id = axe, stack = 1 }
+        });
+        var row = root["current_location"]!["terrain_features"]!["value"]![0]!;
+        row["tree_clear_executor_status"] = "ready";
+        row["best_axe_upgrade_level"] = level;
+        row["tree_chop_axe_upgrade_level"] = level;
+        row["tree_chop_axe_qualified_item_id"] = axe;
+        row["tree_chop_axe_is_efficient"] = perHit == 0;
+        row["stump"] = stump;
+        row["health"] = stump ? 5 : 10;
+        row["expected_axe_hits_to_clear"] = hits;
+        row["tree_chop_expected_tool_swings"] = hits;
+        row["tree_chop_energy_per_swing"] = perHit;
+        row["tree_chop_energy_cost"] = hits * perHit;
+        return root;
+    }
+
+    private static SmallModelPlanEnvelope ClearPlan(SnapshotEnvelope s, int budget, string option = Clear)
+    {
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, [option], false);
+        var ranked = new EventCandidateRanker().Rank(new(), available, SkillGoal);
+        return new DailyPlanCompiler().Compile(ranked, s.StateHash, SkillGoal, energyBudget: budget);
+    }
+
+    [Theory]
+    [InlineData(0, 15, 2, 12, 30, false)]
+    [InlineData(0, 15, 2, 30, 30, true)]
+    [InlineData(1, 12, 2, 12.75, 24, false)]
+    [InlineData(2, 9, 1.6, 14.9, 15, false)]
+    [InlineData(2, 9, 1.6, 15.1, 15, true)]
+    [InlineData(3, 6, 1.2, 8.5, 8, true)]
+    [InlineData(4, 3, 2, 8, 6, true)]
+    [InlineData(4, 3, 2, 5.9, 6, false)]
+    [InlineData(4, 3, 0, 0.5, 0, true)]
+    [InlineData(4, 3, 0, 3, 0, true)]
+    public void BothTreeEntrancesChargeTheProjectedAxe(int level, int hits, double perHit, double energy,
+        int cost, bool allowed)
+    {
+        var s = Snapshot(ClearanceTree(energy, level, hits, perHit).ToJsonString());
+        foreach (var option in new[] { Clear, OptionId })
+        {
+            var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, [option], false);
+            var row = Assert.Single(Assert.Single(available.Options).EventCandidates);
+            Assert.Equal(cost, row.EnergyCost);
+            Assert.Equal(allowed, row.Available);
+            var plan = ClearPlan(s, (int)Math.Floor(energy), option);
+            if (!allowed)
+            {
+                Assert.DoesNotContain(plan.Steps, step => step.Kind == "clear_obstacle");
+                continue;
+            }
+            var queue = new ActionQueueCompiler().Compile(plan, s);
+            var clear = Assert.Single(queue.Items.Where(i => i.OptionId == Clear));
+            Assert.Equal("pending", queue.Status);
+            Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, clear, new(), s.StateHash, s).Ready);
+            var p = clear.NormalizedCommand.Parameters;
+            Assert.Contains(p, x => x.Name == "tool_slot_index" && x.Value == "2");
+            Assert.Contains(p, x => x.Name == "required_tool_kind" && x.Value == "axe");
+            Assert.Contains(p, x => x.Name == "budget.candidate_energy_cost" && x.Value == cost.ToString());
+            Assert.Contains(p, x => x.Name == "max_tool_swings" && x.Value == hits.ToString());
+            Assert.Equal(option == OptionId, p.Any(x => x.Name == "clear_completion_mode" && x.Value == "wild_tree_removed"));
+        }
+    }
+
+    [Fact]
+    public void ClearingAStumpNeedsOnlyTheRemainingHitsAndDoesNotPromiseAcquisition()
+    {
+        var s = Snapshot(ClearanceTree(6, 2, 3, 2, stump: true).ToJsonString());
+        Assert.Empty(ClearPlan(s, 6, OptionId).Steps);
+        Assert.Empty(ClearPlan(s, 5).Steps);
+        var step = Assert.Single(ClearPlan(s, 6).Steps.Where(step => step.Kind == "clear_obstacle"));
+        Assert.DoesNotContain(step.Parameters, p => p.Name == "tree_chop_guaranteed_minimum_outputs_json");
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(ClearPlan(s, 6), s).Status);
+    }
+
+    [Fact]
+    public void ClearingUsesTheQuotedAxeEvenWhenAnotherComesFirstAndRejectsStalePrices()
+    {
+        var root = ClearanceTree(40, 4, 3, 2);
+        var tools = root["player"]!["inventory"]!["value"]!.AsArray();
+        tools.Insert(0, JsonSerializer.SerializeToNode(new
+            { slot_index = 0, runtime_type = "StardewValley.Tools.Axe", qualified_item_id = "(T)Axe", stack = 1 }));
+        var s = Snapshot(root.ToJsonString());
+        var plan = ClearPlan(s, 6);
+        var step = Assert.Single(plan.Steps.Where(step => step.Kind == "clear_obstacle"));
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, s).Status);
+        var slot = Assert.Single(step.Parameters.Where(p => p.Name == "tool_slot_index"));
+        Assert.Equal("2", slot.Value);
+        slot.Value = "0";
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, s).Status);
+        slot.Value = "2";
+        step.Parameters.Single(p => p.Name == "budget.candidate_energy_cost").Value = "10";
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, s).Status);
+    }
+
+    [Fact]
+    public void ExplicitDailyBudgetPaysForEachTreeOnce()
+    {
+        var root = ClearanceTree(80, 0, 15, 2);
+        var rows = root["current_location"]!["terrain_features"]!["value"]!.AsArray();
+        var other = rows[0]!.DeepClone();
+        other["tile_y"] = 13;
+        rows.Add(other);
+        var s = Snapshot(root.ToJsonString());
+        Assert.Empty(ClearPlan(s, 29).Steps);
+        Assert.Single(ClearPlan(s, 59).Steps.Where(x => x.Kind == "clear_obstacle"));
+        var plan = ClearPlan(s, 60);
+        Assert.Equal(2, plan.Steps.Count(x => x.Kind == "clear_obstacle"));
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, s).Status);
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("swings")]
+    [InlineData("cost")]
+    [InlineData("wrong_tool")]
+    [InlineData("wrong_level")]
+    [InlineData("no_stamina")]
+    public void UnknownOrConflictingTreeClearanceIsNotACheapAction(string drift)
+    {
+        var root = ClearanceTree(80, 0, 15, 2);
+        var row = root["current_location"]!["terrain_features"]!["value"]![0]!;
+        switch (drift)
+        {
+            case "missing": row.AsObject().Remove("tree_chop_energy_cost"); break;
+            case "swings": row["tree_chop_expected_tool_swings"] = 10; break;
+            case "cost": row["tree_chop_energy_cost"] = 0; break;
+            case "wrong_tool": root["player"]!["inventory"]!["value"]![0]!["runtime_type"] = "StardewValley.Tools.Pickaxe"; break;
+            case "wrong_level": row["best_axe_upgrade_level"] = 4; break;
+            case "no_stamina":
+                root["player"]!["energy"]!["value"] = 0;
+                row["tree_chop_axe_is_efficient"] = true;
+                row["tree_chop_energy_per_swing"] = 0;
+                row["tree_chop_energy_cost"] = 0;
+                break;
+        }
+        Assert.Empty(ClearPlan(Snapshot(root.ToJsonString()), 80).Steps);
+    }
+
+    [Fact]
+    public void ImplicitRouteRepairUsesTheSameBoundAxeAndEnergy()
+    {
+        var root = ClearanceTree(6.1, 4, 3, 2);
+        root["player"]!["inventory"]!["value"]!.AsArray().Insert(0, JsonSerializer.SerializeToNode(new
+            { slot_index = 0, runtime_type = "StardewValley.Tools.Axe", qualified_item_id = "(T)Axe", stack = 1 }));
+        root["current_location"]!["map"]!["value"] = JsonSerializer.SerializeToNode(new { id = "Farm", width = 15, height = 11 });
+        root["locations"]!["collision_grid"]!["value"] = JsonSerializer.SerializeToNode(new
+        {
+            location_id = "Farm", width = 15, height = 11,
+            notable_tiles = Enumerable.Range(0, 11).Select(y => new { tile_x = 12, tile_y = y, collision_blocked = true })
+        });
+        var s = Snapshot(root.ToJsonString());
+        var plan = new SmallModelPlanEnvelope
+        {
+            StateHash = s.StateHash, GoalId = SkillGoal, SourceModel = "clearance.test", ExecutionMode = "training_singleplayer",
+            Actor = new() { ActorId = "training_farmer.main", ActorType = "training_farmer", ControlSurface = "training_sandbox" },
+            Steps = [new() { StepId = "move", Kind = "move_to_tile", TargetLocation = "Farm",
+                TargetTileX = 14, TargetTileY = 10, EstimatedMinutes = 12 }]
+        };
+        var queue = new ActionQueueCompiler().Compile(plan, s);
+        Assert.Equal("pending", queue.Status);
+        var clear = Assert.Single(queue.Items.Where(i => i.OptionId == Clear));
+        Assert.Contains(clear.NormalizedCommand.Parameters, p => p.Name == "tool_slot_index" && p.Value == "2");
+        Assert.Contains(clear.NormalizedCommand.Parameters, p => p.Name == "route_repair_energy_cost" && p.Value == "6");
+    }
+
+    [Fact]
+    public void FreshFrameRejectsOldTreePriceAndEnergyShortfallBeforeDispatch()
+    {
+        var root = ClearanceTree(40, 0, 15, 2);
+        var s = Snapshot(root.ToJsonString());
+        var plan = ClearPlan(s, 40);
+        var step = Assert.Single(plan.Steps.Where(x => x.Kind == "clear_obstacle"));
+        var price = step.Parameters.Single(p => p.Name == "budget.candidate_energy_cost");
+        price.Value = "10";
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, s).Status);
+        price.Value = "30";
+        root["player"]!["energy"]!["value"] = 29.9;
+        var fresh = Snapshot(root.ToJsonString());
+        plan.StateHash = fresh.StateHash;
+        var queue = new ActionQueueCompiler().Compile(plan, fresh);
+        Assert.Contains("insufficient_energy_for_clear_obstacle", queue.Items.SelectMany(i => i.BlockingReasons));
+        Assert.Equal("blocked", queue.Status);
+    }
+
+    [Theory]
+    [InlineData(Clear)]
+    [InlineData(OptionId)]
+    public void AFreeSwingStillRequiresPositiveLiveStamina(string option)
+    {
+        var root = ClearanceTree(3, 4, 3, 0);
+        var charged = Snapshot(root.ToJsonString());
+        var freePlan = ClearPlan(charged, 0, option);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(freePlan, charged).Status);
+
+        root["player"]!["energy"]!["value"] = 0;
+        var exhausted = Snapshot(root.ToJsonString());
+        freePlan.StateHash = exhausted.StateHash;
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(freePlan, exhausted).Status);
+        Assert.Empty(ClearPlan(exhausted, 0, option).Steps);
+    }
+
     private static string StateJson(
         string status,
         bool hasSeed,

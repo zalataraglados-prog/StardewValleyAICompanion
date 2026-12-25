@@ -66,8 +66,12 @@ namespace StardewAI.Core.Training
             {
                 Parameter("max_tool_swings", string.IsNullOrWhiteSpace(maxToolSwings) ? "8" : maxToolSwings)
             };
-            var toolSlotIndex = ParseValue(candidate.ExpectedEffect, "tool_slot_index=");
-            var requiredToolKind = ParseValue(candidate.ExpectedEffect, "required_tool_kind=");
+            var toolSlotIndex = CandidateParameter(candidate, "tool_slot_index");
+            var requiredToolKind = CandidateParameter(candidate, "required_tool_kind");
+            if (string.IsNullOrWhiteSpace(toolSlotIndex))
+                toolSlotIndex = ParseValue(candidate.ExpectedEffect, "tool_slot_index=");
+            if (string.IsNullOrWhiteSpace(requiredToolKind))
+                requiredToolKind = ParseValue(candidate.ExpectedEffect, "required_tool_kind=");
             if (!string.IsNullOrWhiteSpace(toolSlotIndex))
             {
                 parameters.Add(Parameter("tool_slot_index", toolSlotIndex));

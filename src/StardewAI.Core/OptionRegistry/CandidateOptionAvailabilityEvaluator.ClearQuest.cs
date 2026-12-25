@@ -113,7 +113,9 @@ namespace StardewAI.Core.OptionRegistry
             string sourceId,
             JsonElement? source = null)
         {
-            var energyCost = ClearObstacleEnergyCost(clearKind);
+            var energyCost = clearKind == "tree" && source.HasValue
+                ? ActionQueueCompiler.TreeClearanceEnergy(source.Value) ?? -1
+                : ClearObstacleEnergyCost(clearKind);
             var projectedHits = source.HasValue
                 ? NullableReadInt(source.Value, clearKind == "tree" ? "expected_axe_hits_to_clear" : "expected_tool_hits_to_clear")
                 : null;
@@ -127,6 +129,8 @@ namespace StardewAI.Core.OptionRegistry
             };
             if (source.HasValue)
             {
+                if (clearKind == "tree")
+                    probeParameters.AddRange(ActionQueueCompiler.TreeClearanceToolParameters(source.Value));
                 var objectClearanceStatus = ReadString(source.Value, "clear_obstacle_executor_status");
                 var hasObjectClearanceProjection = !string.IsNullOrWhiteSpace(objectClearanceStatus) &&
                     !string.Equals(objectClearanceStatus, "not_applicable", StringComparison.Ordinal);
@@ -235,10 +239,8 @@ namespace StardewAI.Core.OptionRegistry
             probeParameters.Add(Parameter(
                 "terminal_action_ticks",
                 Math.Max(1, estimatedTicks - distance * 60).ToString()));
-            var playerEnergy = ReadStateFieldValue(snapshot, "player", "energy");
-            if (playerEnergy.HasValue &&
-                playerEnergy.Value.ValueKind == JsonValueKind.Number &&
-                playerEnergy.Value.TryGetInt32(out var availableEnergy) &&
+            // The tree compiler probe above also checks positive stamina for efficient axes.
+            if (clearKind != "tree" && ReadStateFieldDoubleOptional(snapshot, "player", "energy") is double availableEnergy &&
                 energyCost > availableEnergy)
             {
                 blockReasons.Add("insufficient_energy_for_clear_obstacle");
@@ -367,7 +369,6 @@ namespace StardewAI.Core.OptionRegistry
                 "stone" => 2,
                 "twig" => 2,
                 "artifact_spot" => 2,
-                "tree" => 10,
                 "fruit_tree" => 10,
                 _ => 2
             };
