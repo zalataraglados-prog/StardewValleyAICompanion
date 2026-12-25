@@ -181,6 +181,7 @@
     <Compile Include="BushHarvestMainlineTests.cs" />
     <Compile Include="CommunityCenterDonationMainlineTests.cs" />
     <Compile Include="DonationReservationTests.cs" />
+    <Compile Include="DonationTestSources.cs" />
     <Compile Include="CommunityCenterTransparencyTests.cs" />
     <Compile Include="CapabilityRegistryGeneratedConsistencyTests.cs" />
     <Compile Include="CurrencyReservationLedgerTests.cs" />

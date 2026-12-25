@@ -40,6 +40,7 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
         if (DonationMaterialSupply.IsDonation(item.OptionId, name => Parameter(item, name)))
         {
             result.Ready = item.Status == "pending" && item.OptionId == item.NormalizedCommand.OptionId &&
@@ -47,9 +48,10 @@ public sealed partial class ActionQueueDispatchReadinessService
                 DonationMaterialSupply.AllowsCommand(snapshot, currentLedger, item.OptionId, item.NormalizedCommand.Parameters);
             result.Status = result.Ready ? "ready" : "blocked";
             result.BlockingReasons = result.Ready ? [] : ["dispatch_donation_material_reserved_or_drifted"];
-            return result;
+            if (!result.Ready || !bundleTrade)
+                return result;
         }
-        if (item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker))
+        if (bundleTrade)
         {
             result.Ready = item.Status == "pending" && snapshot?.StateHash == currentStateHash &&
                 item.OptionId == item.NormalizedCommand.OptionId &&

@@ -83,6 +83,192 @@ public sealed class DonationReservationTests
             p.Name == (remote ? "continuation.inventory_slot_index" : "inventory_slot_index")).Value);
     }
 
+    [Theory]
+    [InlineData(1, 1, false)]
+    [InlineData(2, 2, false)]
+    [InlineData(2, 1, true)]
+    public void FieldOfficeConsumesExactlyOnePiece(int stack, int reserved, bool allowed)
+    {
+        var s = DonationTestSources.FieldOffice(false, 5);
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        player["inventory"]!["value"]![0]!["stack"] = stack;
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        var progress = JsonSerializer.SerializeToNode(s.State["world_progress"])!;
+        var candidate = progress["island_field_office"]!["value"]!["donation_candidates"]![0]!;
+        candidate["stack_before"] = stack;
+        candidate["stack_after"] = stack - 1;
+        s.State["world_progress"] = JsonSerializer.SerializeToElement(progress);
+        Verify(s, "island.field_office_donate", "executor.donate_field_office_piece", 0, reserved, allowed);
+    }
+
+    private static SnapshotEnvelope DeliveryFrame(bool npc, int stack, int target, bool alternative = false)
+    {
+        var state = JsonNode.Parse(npc ? DonationTestSources.NpcDelivery : DonationTestSources.OrderBox)!;
+        var player = state["player"]!;
+        var slots = player["inventory"]!["value"]!.AsArray();
+        slots[0]!["stack"] = stack;
+        if (alternative)
+        {
+            slots.Add(slots[0]!.DeepClone());
+            slots[1]!["slot_index"] = 3;
+        }
+        if (npc)
+        {
+            state["quests"]!["active_quests"]!["value"]![0]!["per_type_fields"]!["target_count"] = target;
+            player["tile_x"] = Field(9);
+            player["tile_y"] = Field(10);
+            player["current_tool_index"] = Field(2);
+            state["locations"] = new JsonObject
+            {
+                ["collision_grid"] = Field(new { location_id = "ScienceHouse", width = 40, height = 30, notable_tiles = new int[0] }),
+                ["route_action_branch_coverage"] = Field(new { rows = new int[0] })
+            };
+            var row = state["npcs"]!["social_interaction"]!["value"]![0]!;
+            row["friendship_points"] = 100;
+            row["talked_to_today"] = false;
+            row["expected_talk_friendship_delta_complete"] = true;
+            row["expected_talk_friendship_delta"] = 20;
+            row["expected_talk_friendship_points_after"] = 120;
+        }
+        return new SnapshotEnvelope { State = state.Deserialize<Dictionary<string, JsonElement>>()! };
+    }
+
+    private static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+
+    [Theory]
+    [InlineData(false, 4, 3, 2, false)]
+    [InlineData(false, 4, 3, 1, true)]
+    [InlineData(false, 2, 3, 1, false)]
+    [InlineData(true, 1, 1, 1, false)]
+    [InlineData(true, 25, 25, 25, false)]
+    [InlineData(true, 26, 25, 2, false)]
+    [InlineData(true, 26, 25, 1, true)]
+    public void DeliveryRespectsNativeQuantity(bool npc, int stack, int target, int reserved, bool allowed)
+    {
+        Verify(DeliveryFrame(npc, stack, target), "quest.advance",
+            npc ? "executor.quest_npc_interact" : "executor.quest_drop_box_donate", 2, reserved, allowed);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DeliveryCanUseAFreeMatchingStack(bool npc)
+    {
+        var s = DeliveryFrame(npc, 3, 3, true);
+        var ledger = Hold(s, 2, 3, "");
+        var plan = Plan(s, "quest.advance", ledger, "");
+        var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
+        var item = Assert.Single(queue.Items.Where(i => i.OptionId ==
+            (npc ? "executor.quest_npc_interact" : "executor.quest_drop_box_donate")));
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal("3", item.NormalizedCommand.Parameters.Single(p => p.Name == "slot_index").Value);
+    }
+
+    [Theory]
+    [InlineData(12, 12, false)]
+    [InlineData(13, 2, false)]
+    [InlineData(13, 1, true)]
+    public void CompletedCollectionDoesNotAuthorizeUsingReservedJuice(int stack, int reserved, bool allowed)
+    {
+        var state = JsonNode.Parse(DonationTestSources.OrderBox)!;
+        var order = state["quests"]!["special_orders"]!["value"]![0]!;
+        order["quest_key"] = "Pam";
+        order["is_island_order"] = 0;
+        var objectives = order["objectives"]!.AsArray();
+        var tags = new[] { "juice_item, preserve_sheet_index_192" };
+        objectives[0] = JsonSerializer.SerializeToNode(new
+        {
+            current_count = 12, max_count = 12, runtime_type = "CollectObjective", complete = true,
+            per_type_fields = new { available = true, acceptable_context_tag_sets = tags }
+        });
+        objectives[1]!["max_count"] = 12;
+        var fields = objectives[1]!["per_type_fields"]!;
+        fields["acceptable_context_tag_sets"] = JsonSerializer.SerializeToNode(tags);
+        fields["drop_box"] = "PamKitchen";
+        fields["drop_box_game_location"] = "Trailer";
+        fields["resolved_drop_box_game_location"] = "Trailer";
+        state["player"]!["inventory"]!["value"]![0] = JsonSerializer.SerializeToNode(new
+        {
+            slot_index = 2, item_id = "350", qualified_item_id = "(O)350", stack, is_empty = false,
+            context_tags = new[] { "juice_item", "preserve_sheet_index_192" }
+        });
+        state["player"]!["location_id"]!["value"] = "Trailer";
+        state["locations"]!["collision_grid"]!["value"]!["location_id"] = "Trailer";
+        state["current_location"]!["map"]!["value"]!["location_id"] = "Trailer";
+        var tile = state["current_location"]!["drop_box_action_tiles"]!["value"]![0]!;
+        tile["action"] = "DropBox PamKitchen";
+        tile["box_id"] = "PamKitchen";
+        var s = new SnapshotEnvelope { State = state.Deserialize<Dictionary<string, JsonElement>>()! };
+        Verify(s, "quest.advance", "executor.quest_drop_box_donate", 2, reserved, allowed);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public void SpecialDeliveryUsesOnlyTheRemainingObjective(int reserved, bool allowed)
+    {
+        var s = DeliveryFrame(true, 4, 3);
+        var quests = JsonSerializer.SerializeToNode(s.State["quests"])!;
+        quests["active_quests"]!["value"] = new JsonArray();
+        quests["special_orders"]!["value"] = JsonSerializer.SerializeToNode(new[] { new
+        {
+            quest_key = "Delivery", quest_name = "Delivery", quest_state = "InProgress",
+            objectives = new[] { new { runtime_type = "DeliverObjective", current_count = 2, max_count = 5,
+                per_type_fields = new { available = true, target_name = "Robin", acceptable_context_tag_sets = new[] { "item_wood" } } } }
+        } });
+        s.State["quests"] = JsonSerializer.SerializeToElement(quests);
+        Verify(s, "quest.advance", "executor.quest_npc_interact", 2, reserved, allowed);
+    }
+
+    [Theory]
+    [InlineData("IslandFieldOffice", 2, false)]
+    [InlineData("IslandFieldOffice", 1, true)]
+    [InlineData("QiNutRoom", 2, false)]
+    [InlineData("QiNutRoom", 1, true)]
+    [InlineData("ScienceHouse", 2, false)]
+    [InlineData("ScienceHouse", 1, true)]
+    public void DepartureRetainsTheSameConsumptionQuote(string target, int reserved, bool allowed)
+    {
+        var piece = target == "IslandFieldOffice";
+        var s = piece ? DonationTestSources.FieldOffice(false, 5) : DeliveryFrame(target == "ScienceHouse", 4, 3);
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        player["location_id"]!["value"] = "Town";
+        player["tile_x"]!["value"] = 9;
+        player["tile_y"]!["value"] = 10;
+        player["energy"] = Field(270);
+        // The social route requires an empty hand, unlike the local quest terminal.
+        player["current_tool_index"] = Field(0);
+        player["active_object_qualified_id"] = Field("");
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        if (piece)
+        {
+            var progress = JsonSerializer.SerializeToNode(s.State["world_progress"])!;
+            var office = progress["island_field_office"]!["value"]!;
+            office["is_current_location"] = false;
+            office["donation_candidates"]![0]!["action_status"] = "route_to_field_office_required";
+            s.State["world_progress"] = JsonSerializer.SerializeToElement(progress);
+        }
+        s.State["time"] = JsonSerializer.SerializeToElement(new { time = Field(900) });
+        s.State["locations"] = JsonSerializer.SerializeToElement(new
+        {
+            collision_grid = Field(new { location_id = "Town", width = 40, height = 30, notable_tiles = Array.Empty<object>() }),
+            route_graph = Field(new { status = "complete", edges = new[] { new
+            {
+                kind = "action_warp", from_location = "Town", from_x = 10, from_y = 10,
+                target_location = target, target_x = 5, target_y = 8, resolved = true
+            } } }),
+            route_connectors = Field(new { location_id = "Town", connectors = new[] { new
+            {
+                kind = "action_warp", tile_x = 10, tile_y = 10, target_location = target, target_x = 5, target_y = 8,
+                source_property = "Buildings.Action", action = "Warp 5 8 " + target, resolved = true
+            } } }),
+            route_gate_context = Field(new { location_id = "Town", action_gates = new[] { new { tile_x = 10, tile_y = 10, allowed_now = true } } }),
+            route_action_branch_coverage = Field(new { rows = Array.Empty<object>() })
+        });
+        Verify(s, piece ? "island.field_office_donate" : "quest.advance", "executor.traverse_connector",
+            piece ? 0 : 2, reserved, allowed);
+    }
+
     internal static void Verify(SnapshotEnvelope s, string option, string executor, int slot, int reserved,
         bool allowed, string goal = "")
     {

@@ -20,7 +20,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["crafting.forge_item"] = ForgeCandidates,
                 ["tailoring.sew_item"] = TailoringCandidates,
                 ["farm.care_for_pets"] = (snapshot, _) => PetCareCandidates(snapshot),
-                ["island.field_office_donate"] = (snapshot, _) => FieldOfficeDonationCandidates(snapshot),
                 ["island.field_office_survey"] = (snapshot, _) => FieldOfficeSurveyCandidates(snapshot),
                 ["island.complete_gourmand_request"] = (snapshot, _) => IslandGourmandCandidates(snapshot),
                 ["minigame.play_calico_jack"] = (snapshot, _) => CalicoJackCandidates(snapshot),

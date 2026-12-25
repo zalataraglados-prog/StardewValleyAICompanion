@@ -11,19 +11,48 @@ namespace StardewAI.Core.Infrastructure;
 
 internal static class DonationMaterialSupply
 {
-    internal static bool IsDonation(string optionId, Func<string, string?> read) =>
-        optionId == "executor.donate_community_center_item" ||
-        optionId == "executor.traverse_connector" &&
-        read("continuation.option_id") == "community_center.donate_bundle_items" &&
-        !string.IsNullOrEmpty(read("continuation.bundle_ingredient_index"));
+    internal static bool IsDonation(string optionId, Func<string, string?> read) => optionId switch
+    {
+        "executor.donate_community_center_item" or "executor.donate_field_office_piece" or
+            "executor.quest_drop_box_donate" => true,
+        "executor.quest_npc_interact" => read("quest_interaction_kind") == "offer_item",
+        "executor.traverse_connector" => read("continuation.option_id") switch
+        {
+            "community_center.donate_bundle_items" => !string.IsNullOrEmpty(read("continuation.bundle_ingredient_index")),
+            "island.field_office_donate" => true,
+            "quest.advance" => read("quest_interaction_kind") == "offer_item" || !string.IsNullOrEmpty(read("quest_drop_box_id")),
+            _ => false
+        },
+        _ => false
+    };
 
     internal static bool AllowsCommand(SnapshotEnvelope? snapshot, StrategyCommitmentLedger? ledger,
         string optionId, SmallModelActionParameter[] parameters)
     {
-        var prefix = optionId == "executor.traverse_connector" ? "continuation." : "";
-        return Allows(snapshot, ledger, ReadIntParameter(parameters, prefix + "inventory_slot_index"),
-            ReadParameter(parameters, prefix + "qualified_item_id"), ReadIntParameter(parameters, prefix + "expected_stack_before"),
-            ReadIntParameter(parameters, prefix + "required_stack"), ReadIntParameter(parameters, prefix + "expected_item_quality"));
+        var route = optionId == "executor.traverse_connector";
+        var prefix = route ? "continuation." : "";
+        var source = route ? ReadParameter(parameters, "continuation.option_id") : optionId;
+        var item = ReadParameter(parameters, prefix + "qualified_item_id");
+        if (source is "quest.advance" or "executor.quest_drop_box_donate" or "executor.quest_npc_interact")
+        {
+            int? quantity;
+            if (source == "executor.quest_drop_box_donate" ||
+                route && !string.IsNullOrEmpty(ReadParameter(parameters, "quest_drop_box_id")))
+                quantity = ReadIntParameter(parameters, "quest_drop_box_expected_accepted_count");
+            else
+            {
+                quantity = ReadIntParameter(parameters, "quest_expected_target_count");
+                if (ReadParameter(parameters, "quest_family") == "special_order")
+                    quantity -= ReadIntParameter(parameters, "quest_expected_current_count");
+            }
+            return Allows(snapshot, ledger, ReadIntParameter(parameters, prefix + "slot_index"), item,
+                ReadIntParameter(parameters, prefix + "item_stack_before"), quantity);
+        }
+        var piece = source is "executor.donate_field_office_piece" or "island.field_office_donate";
+        return Allows(snapshot, ledger, ReadIntParameter(parameters, prefix + "inventory_slot_index"), item,
+            ReadIntParameter(parameters, prefix + "expected_stack_before"),
+            piece ? 1 : ReadIntParameter(parameters, prefix + "required_stack"),
+            ReadIntParameter(parameters, prefix + "expected_item_quality"));
     }
 
     // The native click consumes the quoted quantity from this stack. A matching

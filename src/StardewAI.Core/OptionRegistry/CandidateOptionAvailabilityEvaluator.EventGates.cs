@@ -498,6 +498,9 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "island.field_office_donate")
+                return FieldOfficeDonationCandidates(snapshot, commitmentLedger);
+
             if (optionId == "community_center.donate_bundle_items")
                 return CommunityCenterDonationCandidates(snapshot, commitmentLedger);
 

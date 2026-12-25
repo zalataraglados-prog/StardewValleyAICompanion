@@ -14,6 +14,14 @@ public sealed partial class BackendEndpointTests
     [InlineData("executor.donate_community_center_item", false, true)]
     [InlineData("executor.donate_community_center_item", true, true)]
     [InlineData("executor.read_first_junimo_note", true, false)]
+    [InlineData("executor.donate_field_office_piece", false, true)]
+    [InlineData("executor.donate_field_office_piece", true, true)]
+    [InlineData("executor.quest_drop_box_donate", false, true)]
+    [InlineData("executor.quest_drop_box_donate", true, true)]
+    [InlineData("executor.quest_npc_interact", false, true)]
+    [InlineData("executor.quest_npc_interact", true, true)]
+    [InlineData("executor.quest_npc_interact", false, false)]
+    [InlineData("executor.quest_npc_interact", true, false)]
     public async Task DonationDispatchConsultsLatestLedgerOnlyForConsumptiveWork(string action, bool route, bool guarded)
     {
         var s = LoadSource(false);
@@ -35,14 +43,39 @@ public sealed partial class BackendEndpointTests
             var parameters = new List<SmallModelActionParameter>();
             void Add(string name, string value) => parameters.Add(new() { Name = name, Value = value });
             var prefix = route ? "continuation." : "";
-            if (route) Add("continuation.option_id", "community_center.donate_bundle_items");
+            if (route) Add("continuation.option_id", action switch
+            {
+                "executor.donate_field_office_piece" => "island.field_office_donate",
+                "executor.quest_npc_interact" or "executor.quest_drop_box_donate" => "quest.advance",
+                _ => "community_center.donate_bundle_items"
+            });
+            if (action == "executor.quest_npc_interact")
+            {
+                Add("quest_interaction_kind", guarded ? "offer_item" : "report");
+                Add("quest_family", "ordinary_quest");
+                Add("quest_expected_target_count", "1");
+            }
+            if (action == "executor.quest_drop_box_donate")
+            {
+                Add("quest_drop_box_id", "Box");
+                Add("quest_drop_box_expected_accepted_count", "1");
+            }
+            if (guarded && action is ("executor.quest_npc_interact" or "executor.quest_drop_box_donate"))
+            {
+                Add(prefix + "slot_index", "0");
+                Add(prefix + "qualified_item_id", "(O)262");
+                Add(prefix + "item_stack_before", "2");
+            }
+            if (action is "executor.donate_community_center_item" or "executor.donate_field_office_piece")
+            {
+                Add(prefix + "inventory_slot_index", "0");
+                Add(prefix + "qualified_item_id", "(O)262");
+                Add(prefix + "expected_stack_before", "2");
+            }
             if (action == "executor.donate_community_center_item")
             {
                 Add(prefix + "bundle_ingredient_index", "0");
-                Add(prefix + "inventory_slot_index", "0");
-                Add(prefix + "qualified_item_id", "(O)262");
                 Add(prefix + "expected_item_quality", "0");
-                Add(prefix + "expected_stack_before", "2");
                 Add(prefix + "required_stack", "1");
             }
             var option = route ? "executor.traverse_connector" : action;
