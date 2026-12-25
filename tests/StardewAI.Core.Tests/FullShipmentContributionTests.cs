@@ -13,7 +13,7 @@ public sealed partial class FullShipmentContributionTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private static SnapshotEnvelope BuildSnapshot(
+    internal static SnapshotEnvelope BuildSnapshot(
         string inventoryJson,
         string? fullShipmentProgressJson,
         int playerTileX = 65,
@@ -89,14 +89,14 @@ public sealed partial class FullShipmentContributionTests
         };
     }
 
-    private static string InventoryItem(string slotIndex, string itemId, string qualifiedItemId, string displayName, int stack, int sellPrice, int salePrice, bool canBeShipped, int category, bool? isEmpty = null)
+    internal static string InventoryItem(string slotIndex, string itemId, string qualifiedItemId, string displayName, int stack, int sellPrice, int salePrice, bool canBeShipped, int category, bool? isEmpty = null)
     {
         return $$"""
         {"is_empty":{{(isEmpty ?? false).ToString().ToLowerInvariant()}},"item_id":"{{itemId}}","qualified_item_id":"{{qualifiedItemId}}","display_name":"{{displayName}}","slot_index":{{slotIndex}},"stack":{{stack}},"sell_to_store_price":{{sellPrice}},"sale_price":{{salePrice}},"can_be_shipped":{{canBeShipped.ToString().ToLowerInvariant()}},"category":{{category}},"auto_sell_protection_reasons":[]}
         """;
     }
 
-    private static string Inventory(params string[] items)
+    internal static string Inventory(params string[] items)
     {
         return $$"""{"value":[{{string.Join(",", items)}}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}""";
     }

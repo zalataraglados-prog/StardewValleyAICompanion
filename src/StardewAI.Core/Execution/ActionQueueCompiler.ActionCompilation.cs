@@ -196,6 +196,14 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateJukeboxSelectionPlan(action, snapshot));
             blocking.AddRange(ValidatePlayerCustomizationPlan(action, snapshot));
             blocking.AddRange(ValidateGeodeProcessingPlan(action, snapshot));
+            if (ReservedSlotConsumption.Applies(action.OptionId) && commitmentLedger?.MaterialReservations.Length > 0)
+            {
+                // The geode compiler binds stock from the current predictor, not the old intent.
+                var input = action.OptionId is "executor.crack_geode" or "processing.crack_geode"
+                    ? BuildGeodeProcessingParameters(action, snapshot) : action.Parameters;
+                if (!ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, input))
+                    blocking.Add(ReservedSlotConsumption.Conflict);
+            }
             blocking.AddRange(ValidateQuestCancellationPlan(action, snapshot));
             blocking.AddRange(ValidateAdventureGuildRewardPlan(action, snapshot));
             blocking.AddRange(ValidatePrizeTicketRewardPlan(action, snapshot));

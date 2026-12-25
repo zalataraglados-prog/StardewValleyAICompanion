@@ -90,7 +90,7 @@ public sealed class ShopSaleCompilationTests
             .Where(row => row.Available));
     }
 
-    private static PolicyEventCandidatePrediction Candidate(int unitPrice)
+    internal static PolicyEventCandidatePrediction Candidate(int unitPrice)
     {
         return new PolicyEventCandidatePrediction
         {
@@ -108,7 +108,7 @@ public sealed class ShopSaleCompilationTests
         };
     }
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         int unitPrice, int safetyTimer = 0, bool protectedItem = false, bool held = false)
     {
         var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(

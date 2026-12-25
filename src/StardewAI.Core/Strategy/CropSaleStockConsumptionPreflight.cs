@@ -45,13 +45,26 @@ public static class CropSaleStockConsumptionPreflight
     internal static bool ConsumesSocialItem(string? kind) =>
         kind is "gift" or "bouquet" or "propose_marriage" or "propose_roommate";
 
+    internal static bool IsTrade(string optionId) =>
+        optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin";
+
     public static string[] Evaluate(string optionId, SmallModelActionParameter[] parameters,
-        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger) =>
+        Check(optionId, parameters, snapshot, ledger, liveTrade: false);
+
+    // At dispatch the repository has re-read the ledger. Its creation hash may
+    // predate travel to the bin; check the current inventory and graph together.
+    internal static string[] RecheckTrade(string optionId, SmallModelActionParameter[] parameters,
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger) =>
+        Check(optionId, parameters, snapshot, ledger, liveTrade: true);
+
+    private static string[] Check(string optionId, SmallModelActionParameter[] parameters,
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, bool liveTrade)
     {
         var consumesOne = optionId is "social.gift_npc" or "social.advance_partnership" or "executor.consume_food" ||
             optionId == "executor.social_interact" && parameters.Any(row => row.Name == "social_action_kind" &&
                 ConsumesSocialItem(row.Value));
-        var trade = optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin";
+        var trade = IsTrade(optionId);
         if ((!consumesOne && !trade) || ledger is null || PlayerMaterialClaimScope.Read(ledger) is not { } scope)
             return Array.Empty<string>();
         var slots = parameters.Where(row => row.Name == "slot_index").ToArray();
@@ -72,7 +85,7 @@ public static class CropSaleStockConsumptionPreflight
         }
         if (snapshot.SaveId.Status != FieldStatus.Available || snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Value != ledger.SaveId || snapshot.PlayerId.Value != ledger.PlayerId ||
-            ledger.SourceStateHash != snapshot.StateHash || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+            (!liveTrade && ledger.SourceStateHash != snapshot.StateHash) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId)
             return new[] { scope.Unavailable };
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);

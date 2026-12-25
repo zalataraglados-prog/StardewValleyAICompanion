@@ -296,6 +296,7 @@
     <Compile Include="ExecutorInputLifecycleTests.cs" />
     <Compile Include="NativeStorageAccessTests.cs" />
     <Compile Include="ShopSaleCompilationTests.cs" />
+    <Compile Include="ReservedSlotConsumptionTests.cs" />
     <Compile Include="VerifierGateTests.cs" />
     <Compile Include="ExecutorInputLifecycleSourceGuardTests.cs" />
     <Compile Include="RockCrabCombatRecoverySourceGuardTests.cs" />

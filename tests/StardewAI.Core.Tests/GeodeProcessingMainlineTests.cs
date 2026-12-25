@@ -230,7 +230,7 @@ public sealed class GeodeProcessingMainlineTests
             Rationale = "process projected geode", Parameters = parameters } }
     };
 
-    private static SnapshotEnvelope Snapshot(string playerLocation, bool capacity = true,
+    internal static SnapshotEnvelope Snapshot(string playerLocation, bool capacity = true,
         string? serviceStatus = null, bool includeRoute = false,
         bool exactDropSource = false)
     {

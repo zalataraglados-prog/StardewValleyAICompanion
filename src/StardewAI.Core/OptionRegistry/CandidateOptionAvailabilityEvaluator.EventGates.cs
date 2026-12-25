@@ -498,6 +498,9 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "fishing.collect_crab_pots")
+                return CrabPotCollectCandidates(snapshot, parameters, commitmentLedger);
+
             if (optionId == "housing.advance_farmhouse")
                 return FarmhouseUpgradeCandidates(snapshot, commitmentLedger);
 
