@@ -1289,12 +1289,9 @@ namespace StardewAI.Core.Execution
                 StringComparison.OrdinalIgnoreCase) &&
                 !string.IsNullOrWhiteSpace(
                     ReadParameter(action, "quest_candidate_id"));
-            if (taskMachineSource &&
-                commitmentLedger?.MaterialReservations.Any(reservation =>
-                    string.Equals(
-                        reservation.Status,
-                        StardewAI.Contracts.Strategy.StrategyCommitmentStatuses.Active,
-                        StringComparison.Ordinal)) == true &&
+            var activeReservations = commitmentLedger?.MaterialReservations.Any(reservation =>
+                reservation.Status == StardewAI.Contracts.Strategy.StrategyCommitmentStatuses.Active) == true;
+            if (taskMachineSource && activeReservations &&
                 !(string.Equals(
                       ReadParameter(
                           action,
@@ -1505,7 +1502,10 @@ namespace StardewAI.Core.Execution
                     reasons.Add(
                         "load_machine_input_support_intent_drifted");
                 }
-                if (supportIntent is not null && commitmentLedger is not null)
+                var stamped = !string.IsNullOrEmpty(ReadParameter(action, "material_reservation_guard_status"));
+                if (stamped && commitmentLedger is null)
+                    reasons.Add("load_machine_input_material_reservation_projection_drifted");
+                if (commitmentLedger is not null && (supportIntent is not null || stamped || activeReservations))
                 {
                     var requiredCount = MachineSupportIntentProjection
                         .RequiredInputCount(selectedInput.Value);
@@ -1527,7 +1527,7 @@ namespace StardewAI.Core.Execution
                     if (!MachineInputReservationMatches(
                             action,
                             reservationGuard,
-                            requiredCount))
+                            supportIntent is not null || activeReservations || requiredCount > 0 ? requiredCount : null))
                     {
                         reasons.Add(
                             "load_machine_input_material_reservation_projection_drifted");

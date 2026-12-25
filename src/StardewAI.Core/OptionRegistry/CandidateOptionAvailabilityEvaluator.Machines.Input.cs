@@ -153,8 +153,7 @@ namespace StardewAI.Core.OptionRegistry
                         machine, input, useStorePrices: true);
                     var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
                         viableSlots is null || viableSlots.Contains(slotIndex));
-                    var reservationGuard = supportIntent is null ||
-                        commitmentLedger is null
+                    var reservationGuard = commitmentLedger is null
                             ? null
                             : new MachineInputMaterialReservationGuard()
                                 .Evaluate(
@@ -233,11 +232,8 @@ namespace StardewAI.Core.OptionRegistry
                             anvilLoadoutEffect +
                             (supportIntent is null
                                 ? string.Empty
-                                : MachineSupportIntentProjection
-                                    .ExpectedEffectSuffix(
-                                        supportContinuation) +
-                                  MachineInputReservationExpectedEffect(
-                                      reservationGuard!)),
+                                : MachineSupportIntentProjection.ExpectedEffectSuffix(supportContinuation)) +
+                            (reservationGuard is null ? string.Empty : MachineInputReservationExpectedEffect(reservationGuard)),
                         ItemId = itemId,
                         QualifiedItemId = qualifiedItemId,
                         SlotIndex = slotIndex,
@@ -311,16 +307,8 @@ namespace StardewAI.Core.OptionRegistry
                         .Concat(
                             AnvilLoadoutParameters(
                                 anvilLoadout))
-                        .Concat(
-                            supportIntent is null
-                                ? Array.Empty<
-                                    SmallModelActionParameter>()
-                                : MachineSupportIntentProjection
-                                    .Parameters(
-                                        supportContinuation)
-                                    .Concat(
-                                        MachineInputReservationParameters(
-                                            reservationGuard!)))
+                        .Concat(supportIntent is null ? [] : MachineSupportIntentProjection.Parameters(supportContinuation))
+                        .Concat(reservationGuard is null ? [] : MachineInputReservationParameters(reservationGuard))
                         .ToArray()
                     };
                 })

@@ -23,11 +23,11 @@ public sealed partial class ActionQueueCompiler
     private static bool MachineInputReservationMatches(
         SmallModelAction action,
         MachineInputMaterialReservationGuardResult guard,
-        int requiredCount)
+        int? requiredCount)
     {
-        return ReadIntParameter(
+        return (!requiredCount.HasValue || ReadIntParameter(
                 action,
-                "machine_input_required_count") == requiredCount &&
+                "machine_input_required_count") == requiredCount) &&
             string.Equals(
                 ReadParameter(action, "commitment_ledger_id"),
                 guard.LedgerId,

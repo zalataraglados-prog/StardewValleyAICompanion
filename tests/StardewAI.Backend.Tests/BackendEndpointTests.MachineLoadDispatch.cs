@@ -18,9 +18,10 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class BackendEndpointTests
 {
     public static IEnumerable<object[]> MachineLoadCases =>
-        from option in new[] { "farm.load_supported_machine_input", "farm.establish_supported_machine_capacity" }
+        from option in new[] { "farm.load_supported_machine_input", "farm.establish_supported_machine_capacity", "farm.process_machines" }
         from coffee in new[] { true, false }
-        from change in new[] { "late", "drift", "completed", "free", "exact", "stone", "short", "all" }
+        from change in new[] { "late", "drift", "completed", "free", "exact", "stone", "short", "all", "legacy", "legacy-late" }
+        where option == "farm.process_machines" ? change is not ("drift" or "completed") : change is not ("legacy" or "legacy-late")
         select new object[] { option, coffee, change };
 
     private static SnapshotEnvelope LoadSource(bool coffee, int remaining = -1)
@@ -109,14 +110,18 @@ public sealed partial class BackendEndpointTests
         }
         try
         {
-            Bind(false);
-            Bind(true);
+            var ordinary = option == "farm.process_machines";
+            if (!ordinary)
+            {
+                Bind(false);
+                Bind(true);
+            }
             var units = coffee ? 5 : 1;
             if (change == "stone") Reserve(1, true);
             if (change == "exact") Reserve(units);
             if (change == "short") Reserve(units + 1);
             if (change == "all") Reserve(units * 2);
-            var ledger = repo.Get(s);
+            var ledger = change is "legacy" or "legacy-late" ? null : repo.Get(s);
             var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, [option], commitmentLedger: ledger);
             var ranked = new EventCandidateRanker().Rank(new(), available, goal);
             var plan = new DailyPlanCompiler().Compile(ranked, s.StateHash, goal);
@@ -129,11 +134,15 @@ public sealed partial class BackendEndpointTests
             Assert.Equal("pending", queue.Status);
             var load = Assert.Single(queue.Items);
             Assert.Equal("executor.load_machine_input", load.OptionId);
-            Assert.Contains(load.NormalizedCommand.Parameters, p => p.Name == "machine_support_intent_id" && p.Value == "intent:keg");
-            if (change == "late") Reserve(units * 2);
+            if (ordinary)
+                Assert.DoesNotContain(load.NormalizedCommand.Parameters,
+                    p => p.Name == "machine_support_intent_id" && !string.IsNullOrWhiteSpace(p.Value));
+            else
+                Assert.Contains(load.NormalizedCommand.Parameters, p => p.Name == "machine_support_intent_id" && p.Value == "intent:keg");
+            if (change is "late" or "legacy-late") Reserve(units * 2);
             if (change == "drift") Bind(true);
             if (change == "completed") repo.Get(LoadSource(coffee, 30));
-            var blocked = change is "late" or "drift" or "completed";
+            var blocked = change is "late" or "legacy-late" or "drift" or "completed";
             var check = new ActionQueueDispatchReadinessService().Evaluate(queue, load, repo.Get(s), s.StateHash);
             Assert.Equal(!blocked, check.Ready);
 
