@@ -162,6 +162,7 @@
     <Compile Include="MultiConnectorMachineRelocationTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.cs" />
     <Compile Include="MaterialTransferTestFixture.cs" />
+    <Compile Include="MineElevatorMainlineTests.cs" />
     <Compile Include="MiningReachDepthIngressTests.cs" />
     <Compile Include="MaterialTransferBudgetPolicyTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.NativeSlots.cs" />

@@ -23,6 +23,14 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == "executor.load_machine_input" &&
             (!string.IsNullOrWhiteSpace(machineSupportId) || !string.IsNullOrWhiteSpace(materialGuard));
 
+    public static bool RequiresMineElevatorCheck(string optionId, Func<string, string?> read) => optionId switch
+    {
+        "executor.interact" => read("expected_action_type") == "MineElevator",
+        "executor.move_to_tile" => !string.IsNullOrEmpty(read("elevator_action_tile_x")),
+        "executor.close_menu" => read("target_runtime_type") == "MineElevatorMenu",
+        _ => false
+    };
+
     public static bool RequiresFishingCheck(string optionId, Func<string, string?> read) =>
         optionId == "executor.catch_fish" && !string.IsNullOrWhiteSpace(read("rod_is_efficient"));
 
@@ -65,17 +73,19 @@ public sealed partial class ActionQueueDispatchReadinessService
             return result;
         }
         var fishing = RequiresFishingCheck(item.OptionId, name => Parameter(item, name));
-        if (fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
+        var elevator = RequiresMineElevatorCheck(item.OptionId, name => Parameter(item, name));
+        if (elevator || fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
         {
             var command = item.NormalizedCommand;
             if (item.Status != "pending" || command.OptionId != item.OptionId ||
                 snapshot is null || snapshot.StateHash != currentStateHash || command.StateHash != currentStateHash)
-                result.BlockingReasons = [fishing ? "dispatch_fishing_state_drifted" : "dispatch_harvest_state_drifted"];
+                result.BlockingReasons = [elevator ? "dispatch_elevator_state_drifted" :
+                    fishing ? "dispatch_fishing_state_drifted" : "dispatch_harvest_state_drifted"];
             else
             {
                 var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
-                result.BlockingReasons = fishing
-                    ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
+                result.BlockingReasons = elevator ? ActionQueueCompiler.ValidateMineElevatorBinding(action, snapshot)
+                    : fishing ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
                     : ActionQueueCompiler.ValidateHarvestCropPlan(action, snapshot);
             }
             result.Ready = result.BlockingReasons.Length == 0;
