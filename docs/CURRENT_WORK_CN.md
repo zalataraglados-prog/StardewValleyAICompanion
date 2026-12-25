@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T06:31:18+08:00 矿洞和共享物资复验。** [第 4.50 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-inventory-20261226) 跟进 `4133f24e` 的完整 CI。矿洞优先检查备用格、保命与父命令派发，再核对图腾指定格。
+
 > **2026-12-26T05:23:48+08:00 材料预留与修复复验。** [第 4.49 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ledger-review-20261226) 跟进矿区、读书、礼盒及住房与伴侣修复的完整 CI，按依赖顺序整合。继续用同一批预留对照验收蟹笼、装饵、晶球、卖货和出货。
 
 > **2026-12-26T05:02:20+08:00 评分入口首轮审查。** [第 4.48 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#catalog-review-20261226) 先核对电梯与矿区修复的完整 CI。新修复按读书、开局礼盒、住房与伴侣道具的顺序独立复验。
