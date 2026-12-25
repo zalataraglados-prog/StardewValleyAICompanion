@@ -1,0 +1,377 @@
+{
+  "observation_sequence": [
+    {
+      "start": "completed",
+      "ready": "completed",
+      "empty": "completed",
+      "reason": "exact_target_machine_processing_observed",
+      "count": 7
+    }
+  ],
+  "second": [
+    {
+      "route": "auto_machines",
+      "options": [
+        "farm.collect_machine_outputs",
+        "farm.load_supported_machine_input",
+        "farm.establish_supported_machine_capacity",
+        "farm.fulfill_machine_task_demand"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "no_load_candidate": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "no_load_candidate": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "no_load_candidate": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "earning",
+      "options": [
+        "economy.sell_items",
+        "economy.ship_items",
+        "farm.establish_supported_machine_capacity",
+        "rewards.claim_starter_gift"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "no_load_candidate": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "no_load_candidate": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "no_load_candidate": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.establish_supported_machine_capacity",
+      "options": [
+        "farm.establish_supported_machine_capacity"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "no_load_candidate": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "no_load_candidate": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "no_load_candidate": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.load_supported_machine_input",
+      "options": [
+        "farm.load_supported_machine_input"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "no_load_candidate": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "no_load_candidate": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "no_load_candidate": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.process_machines",
+      "options": [
+        "farm.process_machines"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)262": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)262": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "services",
+      "options": [
+        "farm.load_supported_machine_input",
+        "farm.establish_supported_machine_capacity",
+        "farm.collect_machine_outputs",
+        "farm.fulfill_machine_task_demand"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "no_load_candidate": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "no_load_candidate": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "no_load_candidate": 2
+          }
+        }
+      ]
+    }
+  ],
+  "cross": [
+    {
+      "first_load": 1920,
+      "net": {
+        "(O)433": 10,
+        "(O)262": 10
+      },
+      "ready": {
+        "(O)262": 8
+      },
+      "viable": 8
+    },
+    {
+      "first_load": 1930,
+      "net": {
+        "(O)433": 10,
+        "(O)262": -65
+      },
+      "ready": {
+        "(O)262": 8
+      },
+      "viable": 0
+    },
+    {
+      "first_load": 1940,
+      "net": {
+        "(O)433": 10,
+        "(O)262": -65
+      },
+      "ready": {
+        "(O)262": 8
+      },
+      "viable": 0
+    },
+    {
+      "first_load": 1950,
+      "net": {
+        "(O)433": 10,
+        "(O)262": -65
+      },
+      "ready": {
+        "(O)262": 8
+      },
+      "viable": 0
+    }
+  ],
+  "commit": "2a572984b5404b111e81cc61a44120e53d8ecde2",
+  "prior_evidence_commit": "521920e7ac2ca95c17243f19508f86f996706b5b",
+  "scope": "Synthetic staged states with actual registry, money-goal ranking, compilation and repository readback. No native execution. Each of 7 scenarios has six overlapping views, not 42 independent games. Auto_machines is the enabled farm machine subset. Earning uses GrandpaDirectionCatalog earn_money permitted options. Services explicitly enumerates the four machine actions as a parity check. General processing invoked explicitly only. Ready applies to backend dispatch readiness, not live interaction.",
+  "steps": [
+    "14:50 investment backed by 30 coffee beans, 6 batches, 390 craft cost, net upper bound 60 by next morning.",
+    "15:00 placement reconstructed. Only coffee available. Confirm compiled first coffee input is ready.",
+    "Reconstruct first coffee processing, 120 minutes remaining, 25 beans in slot 4, then ready at 17:00, then empty with 1 coffee in inventory. Reload ledger for each transition.",
+    "For the second load: beans only, or one wheat in slot 0/5 and array order forward/reversed, or 1 wheat fully reserved in slot 5 or reversed slot 0. Verify the active reservation count in a newly opened repository. Compare enabled and explicit routes from the same state.",
+    "Cross uses the prior two-morning 15 beans plus 1 wheat fixture. Viable requires preserving the 10g bound in a feasible sequence after the first dispatch."
+  ],
+  "hashes": {
+    "second.json": "fa0a8f703488eb94e0b1e8c26e5776e2f3a2f356b96c6e7c56e7e294c95a7d8c",
+    "cross.json": "71da67dfd62794977d0f67378261f682a9883be2f78a477ac9c6ae82b3240510",
+    "machine-continuation.zip": "d8c051b5b313e510fc7f3d9386983ccbfb36b709cdfa1db542e20638b57995a2"
+  },
+  "first_load_patch": {
+    "commit": "4a42498eaa54d42e537e8a9f6f309d3819ed7313",
+    "local_release": {
+      "Core": 168,
+      "Backend": 132
+    },
+    "sha256": {
+      "chain": "b00a524fdb89a5fe4dfbb679490c2a1a17fbb80c2b18007a5fbff1544eea1c0a",
+      "cross": "e9dfcaf5b0be4d49a962fb0b4a4207378625c595c31f2b44fd7fdb19cb01ccc5",
+      "second": "fa0a8f703488eb94e0b1e8c26e5776e2f3a2f356b96c6e7c56e7e294c95a7d8c",
+      "mixed": "9275d77d9a99f0659ead12450a3af6e3a636e92d1c4fdcb6a507efae6397436f",
+      "pair": "c48c5fbfcaec8fb407bc2e848d3a4d57d6a06f56271e08261dfba3ebae076628"
+    },
+    "chain": [
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "free",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      },
+      {
+        "name": "free",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      }
+    ],
+    "cross": [
+      {
+        "first_load": 1920,
+        "net": {
+          "(O)433": 10,
+          "(O)262": 10
+        },
+        "ready": {
+          "(O)262": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1930,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1940,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1950,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      }
+    ],
+    "second_decisions_and_ledger_match_previous": true,
+    "mix_next_morning_order_counts": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "two_days": {
+      "n": 45,
+      "capacity_mismatches": 0,
+      "price_mismatches": 0,
+      "example_0600": [
+        {
+          "kegs": 0,
+          "needed": 2,
+          "reported": 2,
+          "marginal": 725,
+          "observed": 725,
+          "order": true
+        },
+        {
+          "kegs": 1,
+          "needed": 1,
+          "reported": 1,
+          "marginal": 175,
+          "observed": 175,
+          "order": false
+        },
+        {
+          "kegs": 2,
+          "needed": 0,
+          "reported": 0,
+          "marginal": 0,
+          "observed": 0,
+          "order": false
+        }
+      ]
+    }
+  }
+}

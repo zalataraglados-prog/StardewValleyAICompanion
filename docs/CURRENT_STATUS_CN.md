@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 混合造机已在实验室整合，首批后的续投与预留仍有独立反例。
+
 > **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 单配方开工与混合造机分别通过离线复验，首批投料仍可能挤掉后续批次。
 
 > **2026-12-25T23:57:47+08:00 机器复验与造机时机。** [第 4.39 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-20261225) 三项原反例通过离线复验，另有造机时机偏差待修，尚未合入主线。
