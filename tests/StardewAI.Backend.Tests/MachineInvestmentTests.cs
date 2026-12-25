@@ -213,6 +213,68 @@ public sealed class MachineInvestmentTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData("262", false, false)]
+    [InlineData("262", true, false)]
+    [InlineData("262", false, true)]
+    [InlineData("304", false, false)]
+    [InlineData("304", true, false)]
+    public void LongRecipeCannotEraseAnotherInputsInvestmentWindow(string id, bool reserved, bool reverse)
+    {
+        var repo = new FileStrategyCommitmentRepository(root.FullName);
+        var offers = new List<int>();
+        for (var elapsed = 0; elapsed < 1200; elapsed += 10)
+        {
+            var clock = GameClockBudgetPolicy.AddClockMinutes(600, elapsed);
+            var s = NextMorning(clock, 30);
+            s.SaveId = new() { Status = "available", Value = "mix-" + clock };
+            AddLongRecipe(s, id, reverse);
+            if (reserved) Reserve(repo, s, 5, 1);
+            if (Profit(s, repo) is not int net) continue;
+            Assert.Equal(60, net);
+            offers.Add(clock);
+        }
+        Assert.Equal(new[] { 1450, 1500, 1510, 1520, 1530, 1540, 1550 }, offers);
+    }
+
+    private static void AddLongRecipe(SnapshotEnvelope s, string id, bool reverse)
+    {
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        var recipe = player["machine_crafting"]!["value"]!["rows"]![0]!;
+        var inputs = recipe["potential_loadable_inputs"]!.AsArray();
+        var rules = recipe["output_machine_data"]!["output_rules"]!.AsArray();
+        rules.Clear();
+        foreach (var (item, count, product, duration) in new[] {
+            ("433", 5, "395", 120), ("262", 1, "346", 1750), ("304", 1, "303", 2250) })
+        {
+            rules.Add(JsonSerializer.SerializeToNode(new {
+                minutes_until_ready = duration,
+                triggers = new[] { new { trigger = "ItemPlacedInMachine", required_item_id = "(O)" + item,
+                    required_count = count } },
+                output_item = new { item_id = product, qualified_item_id = "(O)" + product }
+            }));
+            if (item != id) continue;
+            var source = JsonSerializer.SerializeToNode(new { slot_index = 5, item_id = item,
+                qualified_item_id = "(O)" + item, stack = 1, quality = 0, is_empty = false, maximum_stack_size = 999 })!;
+            player["inventory"]!["value"]![5] = source;
+            farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["slots"]![5] = source.DeepClone();
+            var price = item == "262" ? 200 : 300;
+            inputs.Insert(reverse ? 0 : 1, JsonSerializer.SerializeToNode(new {
+                slot_index = 5, item_id = item, qualified_item_id = "(O)" + item, stack = 1,
+                quality = 0, unit_sale_price = 25, sell_to_store_price = 25,
+                accepting_contexts = new[] { new { location_id = "Farm", predicted_output = new {
+                    status = "available", effective_minutes_until_ready = duration, required_count = count,
+                    sale_price = price, sell_to_store_price = price, stack = 1,
+                    item = new { item_id = product, qualified_item_id = "(O)" + product } } } }
+            }));
+        }
+        recipe["potential_loadable_input_count"] = inputs.Count;
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+    }
+
     [Fact]
     public void ChestReservationDoesNotDeductTheSameSlotOnThePlayer()
     {

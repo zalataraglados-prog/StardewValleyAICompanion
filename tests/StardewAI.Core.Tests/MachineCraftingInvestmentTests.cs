@@ -188,14 +188,14 @@ public sealed partial class MachineCraftingMainlineTests
     }
 
     private static SnapshotEnvelope UntilHarvest(SnapshotEnvelope s, int clock, int days, int busy = 0,
-        int arrivalUnits = 4)
+        int arrivalUnits = 4, string harvest = "262")
     {
         var time = JsonSerializer.SerializeToNode(s.State["time"])!;
         time["time"]!["value"] = clock;
         s.State["time"] = JsonSerializer.SerializeToElement(time);
         var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
         farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
-            harvest_item_id = "262", harvest_item_qualified_id = "(O)262", harvest_min_stack = arrivalUnits,
+            harvest_item_id = harvest, harvest_item_qualified_id = "(O)" + harvest, harvest_min_stack = arrivalUnits,
             days_until_next_harvest_if_watered = days, regrow_days = 2 } });
         if (busy > 0)
             farm["machines"]!["value"]![0]!["minutes_until_ready"] = busy;
@@ -267,6 +267,116 @@ public sealed partial class MachineCraftingMainlineTests
         // Start the short load before the long one, even though the latter pays more.
         var demand = Demand(UntilHarvest(Investment(placed, 0, 1, (2, 360, 200), (1, 80, 75)), 2030, 1, busy));
         Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 1, 550)]
+    [InlineData(1, 0, 0, 0, 0)]
+    [InlineData(0, 1, 0, 0, 0)]
+    [InlineData(1, 0, 1, 1, 75)]
+    public void MixedBacklogPacksActualDurations(int placed, int owned, int busy, int needed, int gain)
+    {
+        var s = Investment(placed, owned, 1, (2, 700, 200), (2, 100, 75));
+        var demand = Demand(UntilHarvest(s, 600, 1, busy, arrivalUnits: 1));
+        Assert.Equal(needed, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(needed > 0 && busy == 0, demand.BuildWindowOpen);
+    }
+
+    [Theory]
+    [InlineData(2320, false)]
+    [InlineData(2330, true)]
+    public void MixedLatestStartAllowsShortBatchBeforeLastLongLoad(int clock, bool open)
+    {
+        var demand = Demand(UntilHarvest(Investment(0, 0, 1, (1, 360, 200), (1, 80, 75)), clock, 1));
+        Assert.Equal(1, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(490, demand.LatestBuildLeadMinutes);
+        Assert.Equal(open, demand.BuildWindowOpen);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void FutureMixedHarvestUsesItsOwnRecipesButCannotFundToday(int placed, int additional)
+    {
+        var s = Snapshot(2, true, potentialInputs: 0, placedMachineCount: placed);
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        var recipes = new[] { (id: "262", duration: 700), (id: "304", duration: 100) };
+        farm["crops"]!["value"] = JsonSerializer.SerializeToNode(recipes.Select(row => new {
+            harvest_item_id = row.id, harvest_item_qualified_id = "(O)" + row.id, harvest_min_stack = 2,
+            days_until_next_harvest_if_watered = 1, regrow_days = 1 }));
+        var machine = player["machine_crafting"]!["value"]!["rows"]![0]!["output_machine_data"]!;
+        machine["output_rules"] = JsonSerializer.SerializeToNode(recipes.Select(row => new {
+            minutes_until_ready = row.duration, output_item = new { item_id = "346" },
+            triggers = new[] { new { trigger = "ItemPlacedInMachine", required_item_id = "(O)" + row.id,
+                required_count = 1 } } }));
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var demand = Demand(s);
+        Assert.Equal(0, demand.BacklogInputUnits);
+        Assert.Equal(placed * 4, demand.CapacityBetweenArrivalWaves);
+        Assert.Equal(additional, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(0, demand.StoreValue.CapacityDeficitNetValue);
+        AssertInvestment(s, false);
+    }
+
+    [Theory]
+    [InlineData(0, 2, 725)]
+    [InlineData(1, 1, 175)]
+    [InlineData(2, 0, 0)]
+    public void TwoDayMixedLoadsSeparateFleetNeedFromOneMachineReturn(int placed, int required, int gain)
+    {
+        var s = Investment(placed, 0, 1, (30, 120, 75), (1, 1750, 175), (1, 2250, 275));
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        var inputs = player["machine_crafting"]!["value"]!["rows"]![0]!["potential_loadable_inputs"]!;
+        foreach (var (index, id, count, cost, price) in new[] {
+            (0, "433", 5, 15, 150), (1, "262", 1, 25, 200), (2, "304", 1, 25, 300) })
+        {
+            var input = inputs[index]!;
+            input["item_id"] = id;
+            input["qualified_item_id"] = "(O)" + id;
+            input["sell_to_store_price"] = cost;
+            input["unit_sale_price"] = cost;
+            var output = input["accepting_contexts"]![0]!["predicted_output"]!;
+            output["required_count"] = count;
+            output["sell_to_store_price"] = price;
+            output["sale_price"] = price;
+        }
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        var demand = Demand(UntilHarvest(s, 600, 2, harvest: "433"));
+        Assert.Equal(0, demand.ArrivalWaveCapacityDeficitUnits);
+        Assert.Equal(required, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Fact]
+    public void FastLoadCannotSubsidizeTimeForSlowLoad()
+    {
+        var demand = Demand(Investment(1, 0, 1, (1, 1100, 200), (1, 600, 75)));
+        Assert.Equal(1, demand.CapacityBeforeNextArrival);
+        Assert.Equal(1, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(75, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Fact]
+    public void MixedOversizeInputsDoNotInventCapacity()
+    {
+        var demand = Demand(Investment(0, 0, 1, (30, 100, 200), (3, 120, 75)));
+        Assert.Equal("incomplete_mixed_cycle_schedule", demand.HorizonStatus);
+        Assert.False(demand.ProductionCapacityRequired);
+        Assert.Equal(0, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Fact]
+    public void LongOnlyInputIsNotEvidenceOfAnAdequateFleet()
+    {
+        var s = UntilHarvest(Investment(0, 0, 5, (5, 1750, 175)), 600, 1, arrivalUnits: 1);
+        var demand = Demand(s);
+        Assert.Equal(0, demand.CapacityBeforeNextArrival);
+        Assert.Equal("deferred_unfinishable_cycles_before_arrival", demand.TimingStatus);
+        Assert.Equal(0, demand.StoreValue.CapacityDeficitNetValue);
     }
 
     [Theory]

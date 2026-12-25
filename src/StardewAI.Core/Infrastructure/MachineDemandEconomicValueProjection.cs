@@ -17,6 +17,7 @@ internal sealed record PotentialMachineDemandInput(
     // are not an authorized load, even when the item id is identical.
     public int BatchSize => Outputs.Length > 0 && Outputs[0].RequiredCount > 0 &&
         Outputs.All(o => o.RequiredCount == Outputs[0].RequiredCount) ? Outputs[0].RequiredCount : 0;
+    public int ProcessMinutes => Outputs.Length > 0 ? Outputs.Max(o => o.ProcessMinutes) : 0;
     public int Cycles => BatchSize is > 0 and var size ? Stack / size : 0;
 }
 
@@ -66,9 +67,10 @@ internal static class MachineDemandEconomicValueProjection
                 0);
         }
 
-        var rows = new List<EconomicInputRow>();
+        var rows = new List<MachineCycle>();
         foreach (var input in inputs)
         {
+            if (input.Cycles == 0 && input.BatchSize > 0) continue;
             if (useStorePrices ? input.StorePrice is null : !input.UnitSalePriceKnown)
             {
                 return new(
@@ -110,7 +112,7 @@ internal static class MachineDemandEconomicValueProjection
             }
 
             var outcome = outcomes[0];
-            rows.Add(new EconomicInputRow(
+            rows.Add(new MachineCycle(
                 input.Cycles,
                 outcome.ProcessMinutes,
                 outcome.OutputTotalValue -
@@ -169,9 +171,7 @@ internal static class MachineDemandEconomicValueProjection
         0,
         0);
 
-    private sealed record EconomicInputRow(int Cycles, int Minutes, long NetValuePerCycle);
-
-    private static long? Marginal(EconomicInputRow[] jobs, MachineProcessingWindow window, int[] fleet, int owned)
+    private static long? Marginal(MachineCycle[] jobs, MachineProcessingWindow window, int[] fleet, int owned)
     {
         if (jobs.Length == 0) return 0;
         var count = jobs.Sum(j => (long)j.Cycles);
@@ -197,36 +197,7 @@ internal static class MachineDemandEconomicValueProjection
         // the two small packing problems exactly or decline the support claim.
         var available = window.NextLoad(window.Minutes);
         if (available == 0 || owned + (long)fleet.Count(m => m >= window.Minutes) >= count) return 0;
-        if (count > 32) return null;
-        var tasks = jobs.SelectMany(j => Enumerable.Repeat(j, j.Cycles)).ToArray();
-        var slots = fleet.Select(window.NextLoad).Concat(Enumerable.Repeat(available, owned)).OrderByDescending(m => m)
-            .Take(tasks.Length).ToArray();
-        var pending = uint.MaxValue >> (32 - tasks.Length);
-        var memo = new Dictionary<(uint, string), long>();
-        long? Best(uint pendingLoads, int[] remaining)
-        {
-            if (pendingLoads == 0 || remaining.Length == 0 || remaining[0] == 0) return 0;
-            var key = (pendingLoads, string.Join(",", remaining));
-            if (memo.TryGetValue(key, out var found)) return found;
-            if (memo.Count >= 4096) return null;
-            long best = 0;
-            // An earlier free slot never delays a load. Try each duration there:
-            // a short batch before a long overnight one can beat profit order.
-            var tried = new HashSet<int>();
-            for (var i = 0; i < tasks.Length; ++i)
-            {
-                var bit = 1u << i;
-                var task = tasks[i];
-                if ((pendingLoads & bit) == 0 || task.Minutes > remaining[0] || !tried.Add(task.Minutes)) continue;
-                var after = (int[])remaining.Clone();
-                after[0] = window.NextLoad(after[0] - task.Minutes);
-                Array.Sort(after, (a, b) => b.CompareTo(a));
-                if (Best(pendingLoads ^ bit, after) is not long tail) return null;
-                best = Math.Max(best, checked(tail + task.NetValuePerCycle));
-            }
-            memo[key] = best;
-            return best;
-        }
-        return Best(pending, [available, .. slots]) - Best(pending, slots);
+        var schedule = MachineLoadSchedule.Create(jobs, window);
+        return schedule?.Best(fleet, owned + 1) - schedule?.Best(fleet, owned);
     }
 }

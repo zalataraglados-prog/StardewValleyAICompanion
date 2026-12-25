@@ -53,15 +53,15 @@ internal readonly record struct MachineProcessingWindow(int Minutes, int? StartM
 
     // Work backwards on the visible clock. Waiting never adds capacity, so find
     // the last decision tick that can still start all the requested batches.
-    public int LatestBuildLead(int duration, int loads)
+    public int? LatestBuildLead(Func<int, bool?> canFinish)
     {
-        if (loads <= 0) return 0;
         var low = 0;
         var high = Minutes / ClockStepMinutes;
         while (low < high)
         {
             var delay = low + (high - low + 1) / 2;
-            if (CompleteLoads(Minutes - delay * ClockStepMinutes, duration, loads) == loads)
+            if (canFinish(Minutes - delay * ClockStepMinutes) is not bool possible) return null;
+            if (possible)
                 low = delay;
             else
                 high = delay - 1;
