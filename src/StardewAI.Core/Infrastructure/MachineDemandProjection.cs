@@ -62,7 +62,7 @@ internal static class MachineDemandProjectionEvaluator
     {
         var qualifiedId = ReadString(recipe, "output_qualified_item_id");
         var itemId = ReadString(recipe, "output_item_id");
-        var inputs = ReadPotentialInputs(recipe);
+        var inputs = ReadPotentialInputs(snapshot, recipe, commitmentLedger, out var fullyReserved);
         var predictedOutputs = inputs.SelectMany(input => input.Outputs).Distinct().ToArray();
         var outputs = predictedOutputs
             .Concat(ReadCapabilityOutputs(recipe))
@@ -168,6 +168,7 @@ internal static class MachineDemandProjectionEvaluator
                     : collectionRequired
                         ? "collection_scale_one_off"
                         : "no_current_scale";
+        var noFreeInputs = fullyReserved && inputs.Length == potentialInputCount && cropWave.Days < 0;
         var demandClass = taskSources.Length > 0
             ? "priority_task_requirement"
             : productionRequired
@@ -176,7 +177,7 @@ internal static class MachineDemandProjectionEvaluator
                     ? "collection_path_requirement"
                     : requiredAdditional > 0 && horizonComplete && !buildWindowOpen
                         ? "deferred_until_latest_build_window"
-                        : !horizonComplete && potentialInputCount > 0
+                        : !horizonComplete && potentialInputCount > 0 && !noFreeInputs
                             ? "blocked_incomplete_capacity_horizon"
                             : "no_proven_current_requirement";
         var priority = taskSources.Length > 0 ? 300 : productionRequired ? 200 : collectionRequired ? 100 : 0;
@@ -186,6 +187,7 @@ internal static class MachineDemandProjectionEvaluator
                 : cropWave.Source == "live_and_committed_crop_wave"
                     ? "live_and_committed_crop_wave_static_native_machine_trigger_earliest_boundary"
                     : "live_crop_wave_static_native_machine_trigger_or_current_probe"
+            : noFreeInputs ? "complete_current_inputs_reserved"
             : inputs.Length == 0
             ? potentialInputCount > 0
                 ? "incomplete_legacy_input_count_without_lossless_rows"
@@ -245,19 +247,50 @@ internal static class MachineDemandProjectionEvaluator
             collectionRequired ? "craft_master_uncompleted_learned_recipe" : "already_crafted_at_least_once");
     }
 
-    private static PotentialMachineDemandInput[] ReadPotentialInputs(JsonElement recipe)
+    private static PotentialMachineDemandInput[] ReadPotentialInputs(
+        SnapshotEnvelope snapshot, JsonElement recipe, StrategyCommitmentLedger? ledger, out bool fullyReserved)
     {
+        fullyReserved = false;
         if (!recipe.TryGetProperty("potential_loadable_inputs", out var rows) || rows.ValueKind != JsonValueKind.Array)
         {
             return Array.Empty<PotentialMachineDemandInput>();
         }
 
-        return rows.EnumerateArray()
-            .Where(row => row.ValueKind == JsonValueKind.Object)
+        var probes = rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object).ToArray();
+        var claims = ledger?.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active)
+            .ToArray() ?? [];
+        var duplicateSlots = probes.GroupBy(row => NullableReadInt(row, "slot_index"))
+            .Where(g => g.Key.HasValue && g.Count() > 1).Select(g => g.Key!.Value).ToHashSet();
+        var supply = ProjectPlayerInputs(snapshot, claims);
+        var reservedStacks = 0;
+
+        // A probe describes a physical player stack before reservations. Keep
+        // its recipe evidence even when none of this stack is free to process.
+        int FreeStack(JsonElement probe)
+        {
+            var stack = Math.Max(0, ReadInt(probe, "stack"));
+            var slot = NullableReadInt(probe, "slot_index");
+            if (slot.HasValue && duplicateSlots.Contains(slot.Value)) return 0;
+            if (claims.Length == 0) return stack;
+            var item = ReadString(probe, "qualified_item_id");
+            if (supply is null) return 0;
+            if (slot is null || !supply.TryGetValue(slot.Value, out var source))
+            {
+                // Legacy projections can omit unrelated stacks from the graph.
+                return claims.Any(r => r.QualifiedItemId == item) ? 0 : stack;
+            }
+            var quality = probe.TryGetProperty("quality", out _) ? NullableReadInt(probe, "quality") : 0;
+            if (source.Item != item || source.Quality != quality || source.Stack != stack)
+                return 0;
+            if (source.Free == 0 && stack > 0) reservedStacks++;
+            return source.Free;
+        }
+
+        var inputs = probes
             .Select(row => new PotentialMachineDemandInput(
                 ReadString(row, "qualified_item_id"),
                 ReadString(row, "item_id"),
-                Math.Max(0, ReadInt(row, "stack")),
+                FreeStack(row),
                 TryReadNonnegativeInt(
                     row,
                     "unit_sale_price",
@@ -266,6 +299,27 @@ internal static class MachineDemandProjectionEvaluator
                 ReadPredictedOutputs(row),
                 TryReadNonnegativeInt(row, "sell_to_store_price", out var storePrice) ? storePrice : null))
             .ToArray();
+        fullyReserved = reservedStacks > 0 && reservedStacks == inputs.Length;
+        return inputs;
+    }
+
+    private static Dictionary<int, (string Item, int Quality, int Stack, int Free)>? ProjectPlayerInputs(
+        SnapshotEnvelope snapshot, MaterialReservation[] claims)
+    {
+        if (claims.Length == 0 || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph is null)
+            return null;
+        if (snapshot.PlayerId.Status == FieldStatus.Available &&
+            (!long.TryParse(snapshot.PlayerId.Value, out var owner) || owner != graph.PlayerId))
+            return null;
+        var supply = new MaterialSupplyProjection().Project(graph, claims);
+        if (supply.Status != "available") return null;
+        var playerId = "player:" + graph.PlayerId;
+        var player = graph.InventoryNodes.SingleOrDefault(n => n.NodeId == playerId);
+        if (player is not { ActorUseAuthorized: true, SupplyState: "available" }) return null;
+        return (from slot in player.Slots
+                join row in supply.Slots.Where(r => r.NodeId == playerId) on slot.SlotIndex equals row.SlotIndex
+                select (slot.SlotIndex, slot.QualifiedItemId, slot.Quality, slot.Stack, row.AvailableQuantity))
+            .ToDictionary(row => row.SlotIndex, row => (row.QualifiedItemId, row.Quality, row.Stack, row.AvailableQuantity));
     }
 
     private static int ReadInventorySameMachineCount(

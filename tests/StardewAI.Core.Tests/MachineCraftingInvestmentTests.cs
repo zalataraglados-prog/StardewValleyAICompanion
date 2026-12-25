@@ -142,6 +142,39 @@ public sealed partial class MachineCraftingMainlineTests
         MachineDemandProjectionEvaluator.Evaluate(snapshot,
             snapshot.State["player"].GetProperty("machine_crafting").GetProperty("value").GetProperty("rows")[0]);
 
+    [Theory]
+    [InlineData(1, 2, false, 29, 375, "production_capacity_requirement")]
+    [InlineData(5, 2, false, 25, 375, "production_capacity_requirement")]
+    [InlineData(30, 2, false, 0, 0, "no_proven_current_requirement")]
+    [InlineData(30, 0, false, 0, 0, "collection_path_requirement")]
+    [InlineData(30, 2, true, 0, 0, "priority_task_requirement")]
+    public void NetLoadableStockDoesNotEraseIndependentDemand(int held, int crafted, bool task,
+        int free, int gross, string demandClass)
+    {
+        var s = Snapshot(crafted, true, potentialInputs: 30, includeQuest: task, processMinutes: 120);
+        var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+        var recipe = player["machine_crafting"]!["value"]!["rows"]![0]!;
+        recipe["potential_loadable_input_count"] = 1;
+        var input = recipe["potential_loadable_inputs"]![0]!;
+        input["sell_to_store_price"] = 15;
+        input["accepting_contexts"]![0]!["predicted_output"]!["required_count"] = 5;
+        input["accepting_contexts"]![0]!["predicted_output"]!["sell_to_store_price"] = 150;
+        var source = new { slot_index = 2, qualified_item_id = "(O)262", stack = 30, quality = 0 };
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["slots"]!.AsArray()
+            .Add(JsonSerializer.SerializeToNode(source));
+        player["inventory"]!["value"]!.AsArray().Add(JsonSerializer.SerializeToNode(source));
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var ledger = MaterialLedger(1, StrategyCommitmentStatuses.Active, "player:123", 2, "(O)262", held);
+        var demand = MachineDemandProjectionEvaluator.Evaluate(s, JsonSerializer.SerializeToElement(recipe), ledger);
+        Assert.Equal(free, demand.BacklogInputUnits);
+        if (free == 0) Assert.Equal("complete_current_inputs_reserved", demand.HorizonStatus);
+        Assert.Equal(gross, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(demandClass, demand.DemandClass);
+    }
+
     private static void AssertInvestment(SnapshotEnvelope snapshot, bool supported)
     {
         const string goal = "goal.economy.earn_money";

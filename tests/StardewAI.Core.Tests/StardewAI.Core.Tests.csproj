@@ -71,6 +71,7 @@
     <Compile Include="CrabPotPlacementMainlineTests.cs" />
     <Compile Include="CrabPotBaitMainlineTests.cs" />
     <Compile Include="MachineCraftingMainlineTests.cs" />
+    <Compile Include="MachineCraftingMainlineTests.Fixture.cs" />
     <Compile Include="MachineCraftingGoalSupportTests.cs" />
     <Compile Include="NativeMaterialTransferBatchTests.cs" />
     <Compile Include="ActionQueueCompilerTests.Spending.cs" />
