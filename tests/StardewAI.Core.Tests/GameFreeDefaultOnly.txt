@@ -167,7 +167,6 @@ MasterAnglerSourceStabilityTests.cs
 MasteryClaimMainlineTests.cs
 MaterialSupplyProjectionTests.cs
 MaterialTransferMainlineTests.cs
-MineElevatorMainlineTests.cs
 MineRewardChestMainlineTests.cs
 MiningBuriedItemRouteSourceGuardTests.cs
 MiningBuriedItemRouteTests.cs

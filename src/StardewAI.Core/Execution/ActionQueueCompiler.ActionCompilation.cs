@@ -139,6 +139,9 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateRoutePathPreview(action, snapshot));
             blocking.AddRange(ValidateRouteGraphPreview(action, snapshot));
             blocking.AddRange(ValidateMovementPlan(action));
+            if (action.OptionId != "executor.interact" &&
+                ActionQueueDispatchReadinessService.RequiresMineElevatorCheck(action.OptionId, name => ReadParameter(action, name)))
+                blocking.AddRange(ValidateMineElevatorBinding(action, snapshot));
             blocking.AddRange(ValidateClearObstaclePlan(action, snapshot));
             blocking.AddRange(
                 ValidateMiningResourceClumpPlan(action, snapshot));

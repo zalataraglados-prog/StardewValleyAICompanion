@@ -604,6 +604,9 @@ namespace StardewAI.Core.Execution
                 return ValidateSpecialOrderBoardOpen(action, snapshot, targetX.Value, targetY.Value, expectedActionType);
             }
 
+            if (expectedActionType == "MineElevator")
+                return ValidateMineElevatorBinding(action, snapshot);
+
             if (RouteActionBranchBlockedAtTile(snapshot, targetX.Value, targetY.Value))
             {
                 return new[] { "interact_unsupported_action_branch_at_target" };
