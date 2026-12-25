@@ -343,6 +343,21 @@ public static class CropMaintenanceCapacityEvaluator
             targets);
     }
 
+    internal static CropMaintenanceRouteEvaluation? WateringApproach(SnapshotEnvelope snapshot,
+        JsonElement grid, (int X, int Y) origin, int x, int y)
+    {
+        var width = ReadInt(grid, "width");
+        var height = ReadInt(grid, "height");
+        if (!RouteGridPathfinder.InBounds(x, y, width, height) ||
+            !RouteGridPathfinder.InBounds(origin.X, origin.Y, width, height)) return null;
+        if (PlanTileProjection.Adjacent(origin.X, origin.Y, x, y))
+            return new(0, origin.X, origin.Y);
+        var excluded = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+        RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
+        return BuildRoute(origin.X, origin.Y, width, height, RouteGridPathfinder.ReadBlockedTiles(grid),
+            excluded, [new(x, y, false, true, false, false)], preserveOrder: true);
+    }
+
     private static CropMaintenanceRouteEvaluation? BuildRoute(
         int startX,
         int startY,
@@ -381,7 +396,8 @@ public static class CropMaintenanceCapacityEvaluator
                             ? distances[stand.Y * width + stand.X]
                             : -1
                     }))
-                .Where(value => value.Distance >= 0);
+                .Where(value => value.Distance >= 0 &&
+                    (!preserveOrder || value.Distance <= ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles));
             // BuildAdjacentToolPath tries reachable stands by Manhattan distance, then native neighbor order.
             // The original capacity estimate instead chooses the next nearest target as well.
             var selected = (preserveOrder

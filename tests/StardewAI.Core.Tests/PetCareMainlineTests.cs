@@ -177,6 +177,48 @@ public sealed class PetCareMainlineTests
         Assert.Contains("unsupported_pet_runtime_type", candidate.BlockReasons);
     }
 
+    [Theory]
+    [InlineData(false, 2, true)]
+    [InlineData(true, 2, false)]
+    [InlineData(true, 3, true)]
+    [InlineData(true, 40, true)]
+    public void WateringPrefixUsesRealCareCandidatesAndOneWaterSupply(bool bowl, int water, bool fits)
+    {
+        var state = JsonNode.Parse(bowl ? PetBowlStateJson() : PetStateJson())!;
+        if (bowl)
+        {
+            var row = state["farm"]!["pet_bowls"]!["value"]![0]!;
+            row["watering_can_water_left"] = water;
+            row["expected_watering_can_water_after"] = water - 1;
+        }
+        state["player"]!["watering_can_state"] = JsonSerializer.SerializeToNode(new
+        {
+            status = "available", value = new { projection_status = "exact_vanilla_power_zero",
+                runtime_type = "StardewValley.Tools.WateringCan", slot_index = 4, capacity = 40,
+                water_left = water, is_bottomless = false, energy_cost_per_power_zero_action = 2 }
+        });
+        var snapshot = Snapshot(state.ToJsonString());
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["farm.care_for_pets"], true);
+        var care = Assert.Single(new EventCandidateRanker().Rank(new(), availability));
+        care.Rank = 3;
+        var first = DailyPlanJointCalendarTests.Work("water-a", 1, 2);
+        var second = DailyPlanJointCalendarTests.Work("water-b", 2, 2);
+        (first.TileX, first.TileY) = (10, 9);
+        (second.TileX, second.TileY) = (9, 10);
+        var request = new DailyPlanCompileRequest { StateHash = snapshot.StateHash, UseJointCalendar = true,
+            RankedEventCandidates = [first, second, care], RequiredCandidateIds = [first.CandidateId, second.CandidateId] };
+        var plan = new DailyPlanCompiler().CompileJointRequest(request, snapshot, 1000, 120, 100);
+        Assert.Equal(2, plan.Steps.Count(s => s.Kind == "water_crop"));
+        Assert.Equal(fits, plan.Steps.Any(s => s.Kind == (bowl ? "fill_pet_bowl" : "pet_interact")));
+        if (!fits) Assert.Contains("watering_can_recheck_required", plan.CandidateAudit.Last().Reasons);
+        if (fits)
+        {
+            care.Parameters = care.Parameters.Where(p => p.Name != "stand_tile_x").ToArray();
+            var missing = new DailyPlanCompiler().CompileJointRequest(request, snapshot, 1000, 120, 100);
+            Assert.Contains("route_origin_recheck_required", missing.CandidateAudit.Last().Reasons);
+        }
+    }
+
     private static string PetStateJson()
     {
         return CommonState("""

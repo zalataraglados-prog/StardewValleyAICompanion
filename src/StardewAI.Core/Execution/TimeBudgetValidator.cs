@@ -186,8 +186,9 @@ namespace StardewAI.Core.Execution
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
             if (item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
-                "executor.fill_pet_bowl" or "executor.clear_obstacle" &&
+                "executor.fill_pet_bowl" or "executor.clear_obstacle" or "executor.water_crop" &&
                 ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                (item.OptionId != "executor.water_crop" || ParameterInt(item, Infrastructure.WateringApproach.Tiles) is >= 0) &&
                 item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
                     p.Value == "daily_plan_joint_calendar_checked"))
             {
@@ -197,6 +198,11 @@ namespace StardewAI.Core.Execution
                     Parameter(item, "plan_step_kind") != step.StepType ||
                     ParameterInt(item, "estimated_minutes") is not int minutes || minutes <= 0 ||
                     ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
+                    return Unknown("joint_plan_step.v1.duration_unknown");
+                if (item.OptionId == "executor.water_crop" &&
+                    (ParameterInt(item, Infrastructure.WateringApproach.Tiles) is not int walk ||
+                     walk > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+                     step.EstimatedTicks != Infrastructure.WateringApproach.Ticks(walk)))
                     return Unknown("joint_plan_step.v1.duration_unknown");
                 return Fixed(Math.Max(minutes, TicksToMinutes(step.EstimatedTicks)), "joint_native_work.v1");
             }

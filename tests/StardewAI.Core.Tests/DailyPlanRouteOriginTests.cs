@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -158,6 +159,78 @@ public sealed partial class DailyPlanRouteOriginTests
         var result = new DailyPlanCompiler().CompileJointRequest(request, World(), 1500, 120, 100);
         Assert.Equal("water_crop", Assert.Single(result.Steps).Kind);
         Assert.Contains("route_origin_recheck_required", result.CandidateAudit.Last().Reasons);
+    }
+
+    [Fact]
+    public void WateringOrderPaysForAdjacentApproachAndQueueRechecksTheQuote()
+    {
+        var world = WateringWorld();
+        var request = WateringRequest();
+        var compiler = new DailyPlanCompiler();
+        var tight = compiler.CompileJointRequest(request, world, 1500, 7, 100);
+        Assert.Single(tight.Steps);
+        Assert.Contains("aggregate_time_budget_exceeded", tight.CandidateAudit.Last().Reasons);
+        var plan = compiler.CompileJointRequest(request, world, 1500, 8, 100);
+        Assert.Equal([5, 3], plan.Steps.Select(s => s.EstimatedMinutes));
+        // The second stand is tied with (5,1); native neighbor order chooses (4,2).
+        Assert.Equal((4, 2), Infrastructure.PlanTileProjection.EndTile(world, plan.Steps, 2));
+        var queue = new ActionQueueCompiler().Compile(plan, world);
+        Assert.True(queue.Status == "pending", string.Join(",", queue.Items.SelectMany(i =>
+            i.BlockingReasons.Concat(i.MissingStateFactors)).Concat(queue.CompilerDiagnostics)));
+        Assert.Equal([175, 115], queue.Items.Select(i => i.NormalizedCommand.Steps.Single().EstimatedTicks));
+        Assert.Equal(8, new TimeBudgetValidator().Validate(new() { InGameTime = 1500 }, queue).RequiredMinutes);
+        plan.Steps[0].Parameters.Single(p => p.Name == "budget.watering_end_x").Value = "5";
+        Assert.Contains("watering_route_changed", new ActionQueueCompiler().Compile(plan, world).CompilerDiagnostics);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnprovenWateringExitWaitsForFreshSource(bool refill)
+    {
+        var request = WateringRequest();
+        var exit = Request().RankedEventCandidates[1];
+        request.RankedEventCandidates = [..request.RankedEventCandidates, exit];
+        var world = WateringWorld(refill ? 1 : 2, refill ? "available" : "blocked");
+        var compiler = new DailyPlanCompiler();
+        var plan = compiler.CompileJointRequest(request, world, 1500, 120, 100);
+        Assert.Equal(["water_crop", "water_crop"], plan.Steps.Select(s => s.Kind));
+        Assert.Contains("route_origin_recheck_required", plan.CandidateAudit.Last().Reasons);
+        Assert.Null(Infrastructure.PlanTileProjection.EndTile(world, plan.Steps, 2));
+        var known = compiler.CompileJointRequest(request, WateringWorld(), 1500, 120, 100);
+        Assert.Equal("traverse_connector", known.Steps.Last().Kind);
+        var fresh = World(startX: 4);
+        fresh.StateHash = "after-water";
+        var next = compiler.CompileJointRequest(new() { StateHash = fresh.StateHash, UseJointCalendar = true,
+            RankedEventCandidates = [exit] }, fresh, 1510, 100, 100);
+        Assert.Equal("traverse_connector", Assert.Single(next.Steps).Kind);
+    }
+
+    private static DailyPlanCompileRequest WateringRequest()
+    {
+        var a = DailyPlanJointCalendarTests.Work("a", 1, 2);
+        var b = DailyPlanJointCalendarTests.Work("b", 2, 2);
+        a.TileX = b.TileX = 5;
+        a.EstimatedTicks = b.EstimatedTicks = CropMaintenanceBudgetPolicy.WaterToolTicksPerTile;
+        return new() { StateHash = "world", UseJointCalendar = true,
+            RankedEventCandidates = [a, b], RequiredCandidateIds = ["a", "b"] };
+    }
+
+    private static SnapshotEnvelope WateringWorld(int water = 2, string grid = "available")
+    {
+        var world = World(gridStatus: grid, startX: 1);
+        var player = JsonNode.Parse(world.State["player"].GetRawText())!;
+        static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+        player["inventory"] = Field(Array.Empty<object>());
+        player["energy"] = Field(100);
+        player["watering_can_state"] = Field(new { projection_status = "exact_vanilla_power_zero",
+            runtime_type = "StardewValley.Tools.WateringCan", slot_index = 1, capacity = 40,
+            water_left = water, is_bottomless = false, energy_cost_per_power_zero_action = 2 });
+        world.State["player"] = JsonSerializer.SerializeToElement(player);
+        world.State["current_location"] = JsonSerializer.SerializeToElement(new
+            { crops = Field(new[] { 1, 2 }.Select(y => new { tile_x = 5, tile_y = y, needs_watering = true })) });
+        world.State["menus"] = JsonSerializer.SerializeToElement(new { active_menu = Field(new { is_open = false }) });
+        return world;
     }
 
     [Fact]

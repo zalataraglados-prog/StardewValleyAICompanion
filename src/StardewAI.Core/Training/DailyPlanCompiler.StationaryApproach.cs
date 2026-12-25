@@ -28,7 +28,8 @@ public sealed partial class DailyPlanCompiler
 
         if (PlanTileProjection.RouteOrigin(snapshot, accepted, row.LocationId) is not { } origin ||
             PlanTileProjection.PlayerTile(snapshot) is not { } start) return false;
-        if (origin == start) return true;
+        // A Manhattan quote is not a path proof, even when prior work stayed put.
+        if (origin == start && !directQuote) return true;
         // Other protocols may include a second move or use a different clock.
         // Don't discount an opaque quote or let it restore a lost origin.
         if (!gridQuote && !directQuote)

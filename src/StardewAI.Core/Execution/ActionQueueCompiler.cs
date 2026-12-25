@@ -75,6 +75,13 @@ namespace StardewAI.Core.Execution
 
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
 
+            if (planSteps is not null)
+                for (var i = 0; i < planSteps.Length; i++)
+                    if (planSteps[i].Kind == "water_crop" &&
+                        planSteps[i].Parameters.Any(p => p.Name == WateringApproach.Tiles) &&
+                        !WateringApproach.Matches(snapshot, planSteps, i))
+                        diagnostics.Add("watering_route_changed");
+
             var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
             var items = modelOutput.Actions
                 .Select((action, index) => CompileAction(
@@ -89,6 +96,11 @@ namespace StardewAI.Core.Execution
                     index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
                         ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();
+            if (planSteps is not null && diagnostics.Count == 0)
+                for (var i = 0; i < items.Length; i++)
+                    if (planSteps[i].Kind == "water_crop" && WateringApproach.Read(planSteps[i]) is { } route &&
+                        items[i].NormalizedCommand.Steps is [{ StepType: "water_crop" } water])
+                        water.EstimatedTicks = WateringApproach.Ticks(route.MovementTileCount);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
             return new ActionQueueEnvelope
