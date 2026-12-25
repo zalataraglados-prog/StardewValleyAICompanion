@@ -39,7 +39,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["quest.cancel"] = QuestCancellationCandidates,
                 ["rewards.claim_adventure_guild_reward"] = (snapshot, _) => AdventureGuildRewardCandidates(snapshot),
                 ["rewards.claim_prize_ticket"] = PrizeTicketRewardCandidates,
-                ["housing.advance_farmhouse"] = (snapshot, _) => FarmhouseUpgradeCandidates(snapshot),
                 ["housing.renovate"] = HomeRenovationCandidates,
                 ["skills.choose_profession"] = (snapshot, _) => ProfessionChoiceCandidates(snapshot),
                 ["skills.claim_mastery"] = MasteryClaimCandidates,

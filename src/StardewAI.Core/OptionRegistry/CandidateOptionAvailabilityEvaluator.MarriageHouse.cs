@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -12,7 +13,7 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] FarmhouseUpgradeCandidates(SnapshotEnvelope snapshot)
+    private EventCandidate[] FarmhouseUpgradeCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var progress = ReadStateFieldValue(snapshot, "world_progress", "marriage_house");
         if (!progress.HasValue || progress.Value.ValueKind != JsonValueKind.Object ||
@@ -62,6 +63,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(row, "carpenter_action_raw"))
             : null;
         var reasons = new List<string>();
+        if (NativeIdReductionSupply.HouseUpgrade(snapshot, ledger, upgrade) is { } conflict)
+            reasons.Add(conflict);
         var status = ReadString(upgrade, "action_status");
         if (status != "ready")
         {

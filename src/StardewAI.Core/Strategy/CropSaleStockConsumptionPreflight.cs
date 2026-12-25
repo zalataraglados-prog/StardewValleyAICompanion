@@ -42,12 +42,15 @@ internal sealed class PlayerMaterialClaimScope
 
 public static class CropSaleStockConsumptionPreflight
 {
+    internal static bool ConsumesSocialItem(string? kind) =>
+        kind is "gift" or "bouquet" or "propose_marriage" or "propose_roommate";
+
     public static string[] Evaluate(string optionId, SmallModelActionParameter[] parameters,
         SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var consumesOne = optionId is "social.gift_npc" or "social.advance_partnership" or "executor.consume_food" ||
             optionId == "executor.social_interact" && parameters.Any(row => row.Name == "social_action_kind" &&
-                row.Value is "gift" or "bouquet" or "propose_marriage" or "propose_roommate");
+                ConsumesSocialItem(row.Value));
         var trade = optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin";
         if ((!consumesOne && !trade) || ledger is null || PlayerMaterialClaimScope.Read(ledger) is not { } scope)
             return Array.Empty<string>();

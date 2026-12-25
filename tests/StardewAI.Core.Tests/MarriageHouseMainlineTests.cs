@@ -3,11 +3,12 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class MarriageHouseMainlineTests
+public sealed partial class MarriageHouseMainlineTests
 {
     [Fact]
     public void FarmhouseUpgradeHasOnlyCandidateDailyPlanCompilationPath()
@@ -232,107 +233,51 @@ public sealed class MarriageHouseMainlineTests
         Assert.Contains("\"meets_grandpa_house_level_after_construction\":true", json, StringComparison.Ordinal);
     }
 
-    internal static SnapshotEnvelope Snapshot(
-        int levelBefore,
-        int levelAfter,
-        int price,
-        string itemId,
-        int requiredCount,
-        int money,
-        int inventoryCount,
-        string status,
-        int days,
-        string machineRowsJson = "[]",
-        string routeGraphJson = "{\"edges\":[]}",
-        string machineCraftingJson = "{\"projection_status\":\"complete_known_machine_recipe_projection\",\"unclassified_known_recipe_count\":0,\"rows\":[]}")
+    [Theory]
+    [InlineData(0, 450, 0, 1, null, false)]
+    [InlineData(0, 460, 0, 11, null, false)]
+    [InlineData(0, 460, 0, 10, null, true)]
+    [InlineData(0, 450, 0, 450, null, false)]
+    [InlineData(1, 100, 0, 1, null, false)]
+    [InlineData(1, 110, 0, 11, null, false)]
+    [InlineData(1, 110, 0, 10, null, true)]
+    [InlineData(1, 100, 0, 100, null, false)]
+    [InlineData(0, 10, 450, 10, "2,5", false)]
+    [InlineData(0, 10, 450, 10, "5,2", true)]
+    [InlineData(0, 10, 450, 10, null, false)]
+    [InlineData(1, 50, 60, 10, "5,2", true)]
+    [InlineData(1, 50, 60, 10, "2,5", false)]
+    [InlineData(1, 50, 60, 10, "5,5", false)]
+    [InlineData(1, 100, 0, 0, null, true)]
+    [InlineData(2, 0, 0, 0, null, true)]
+    public void HouseMaterialsRespectNativeReductionOrderThroughDispatch(
+        int level, int first, int second, int held, string? order, bool allowed)
     {
-        var upgradeId = "farmhouse_level_" + levelAfter;
-        var meetsGrandpaHouseLevel = levelAfter >= 2 ? "true" : "false";
-        var unlocksCellar = levelBefore == 2 && levelAfter == 3 ? "true" : "false";
-        var capacityStatus = unlocksCellar == "true"
-            ? "cellar_static_map_capacity_available"
-            : "no_new_machine_location_from_this_upgrade";
-        var json = $$$"""
+        var s = Supply(level, first, second, order?.Split(',').Select(int.Parse).ToArray());
+        var reserved = new MaterialReservationLedgerService().Upsert(null, s, new()
         {
-          "player": {
-            "location_id":{"value":"ScienceHouse","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-            "tile_x":{"value":8,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-            "tile_y":{"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-            "inventory":{"value":[],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-            ,"machine_crafting":{"value":{{{machineCraftingJson}}},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          },
-          "world_progress": {
-            "marriage_house":{"value":{
-              "location_accessible":true,
-              "is_current_location":true,
-              "carpenter_action_tile_x":10,
-              "carpenter_action_tile_y":10,
-              "carpenter_action_raw":"Carpenter",
-              "is_master_game":true,
-              "robin_present_at_counter":true,
-              "building_under_construction":false,
-              "married_or_roommate":false,
-              "engaged":false,
-              "spouse":"",
-              "pending_roommate":false,
-              "farmhouse_upgrade_level":{{{levelBefore}}},
-              "days_until_farmhouse_upgrade":{{{days}}},
-              "money":{{{money}}},
-              "grandpa_factor_satisfied":false,
-              "cellar_infrastructure":{
-                "projection_status":"cellar_static_map_capacity_available",
-                "location_id":"Cellar",
-                "map_width":20,
-                "map_height":20,
-                "static_placeable_tile_count":250,
-                "occupied_object_count":33,
-                "machine_count":33,
-                "machine_counts_by_qualified_id":{"(BC)163":33}
-              },
-              "house_upgrade":{
-                "upgrade_id":"{{{upgradeId}}}",
-                "level_before":{{{levelBefore}}},
-                "level_after":{{{levelAfter}}},
-                "price":{{{price}}},
-                "required_item_id":"{{{itemId}}}",
-                "required_item_count":{{{requiredCount}}},
-                "inventory_item_count":{{{inventoryCount}}},
-                "construction_days":3,
-                "meets_grandpa_house_level_after_construction":{{{meetsGrandpaHouseLevel}}},
-                "grandpa_factor_satisfied_after_construction":false,
-                "direct_grandpa_score_delta_after_construction":0,
-                "unlocks_cellar":{{{unlocksCellar}}},
-                "unlocks_cask_recipe":{{{unlocksCellar}}},
-                "adds_indoor_machine_placement_location":{{{unlocksCellar}}},
-                "machine_capacity_projection_status":"{{{capacityStatus}}}",
-                "action_status":"{{{status}}}"
-              }
-            },"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          },
-          "farm": {
-            "machines":{"value":{{{machineRowsJson}}},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          },
-          "time": {
-            "time":{"value":900,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          },
-          "locations": {
-            "collision_grid":{"value":{"location_id":"ScienceHouse","width":64,"height":64,"notable_tiles":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-            "route_graph":{"value":{{{routeGraphJson}}},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          },
-          "menus": {
-            "active_menu":{"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
-          }
+            StateHash = s.StateHash, ExpectedLedgerRevision = 0, ReservationId = "held", SourceDecisionId = "other",
+            GoalId = "other", Purpose = "trade", NodeId = "player:123", SlotIndex = held == 0 ? 8 : 2,
+            QualifiedItemId = held == 0 ? "(O)390" : level == 0 ? "(O)388" : "(O)709", Quantity = Math.Max(held, 1)
+        }, s.RealTimestamp);
+        Assert.True(reserved.Accepted, string.Join(",", reserved.Errors));
+        var ledger = reserved.Ledger!;
+        var compiler = new ActionQueueCompiler();
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var free = evaluator.Evaluate(s, ["housing.advance_farmhouse"], false);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), free), s.StateHash);
+        var old = compiler.Compile(plan, s);
+        Assert.Equal("pending", old.Status);
+        var guarded = new ActionQueueDispatchReadinessService().Evaluate(old, Assert.Single(old.Items), ledger, s.StateHash, s);
+        Assert.Equal(allowed, guarded.Ready);
+        Assert.Equal(allowed, compiler.Compile(plan, s, ledger).Status == "pending");
+        foreach (var ids in new[] { new[] { "housing.advance_farmhouse" },
+            GrandpaDirectionCatalog.Entries.Single(d => d.DirectionId == "marriage_and_house_upgrade").PermittedOptionIds })
+        {
+            var current = evaluator.Evaluate(s, ids, false, ledger);
+            var candidate = Assert.Single(current.Options.Single(o => o.OptionId == "housing.advance_farmhouse").EventCandidates);
+            Assert.Equal(allowed, candidate.Available);
         }
-        """;
-        var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, JsonOptions)!;
-        return new SnapshotEnvelope
-        {
-            StateHash = SnapshotHash.ComputeStateHash(state),
-            GameTick = 1,
-            RealTimestamp = "2026-07-18T00:00:00Z",
-            Completeness = "complete",
-            State = state
-        };
     }
 
     private static void AssertParameter(StardewAI.Contracts.Execution.SmallModelActionParameter[] parameters, string name, string value) =>
@@ -352,6 +297,4 @@ public sealed class MarriageHouseMainlineTests
         }
         throw new FileNotFoundException("Repository file not found.", Path.Combine(parts));
     }
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 }

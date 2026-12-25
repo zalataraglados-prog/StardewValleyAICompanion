@@ -84,6 +84,7 @@
     <Compile Include="FishingMainlineTests.cs" />
     <Compile Include="CrabPotSupplyMainlineTests.cs" />
     <Compile Include="MarriageHouseMainlineTests.cs" />
+    <Compile Include="MarriageHouseMainlineTests.Fixture.cs" />
     <Compile Include="AnimalPurchaseMainlineTests.cs" />
     <Compile Include="BuildingConstructionMainlineTests.cs" />
     <Compile Include="..\..\src\StardewAI.TransparentBridge\Adapters\NativeWeddingCalendarProjectionCache.cs" Link="NativeWeddingCalendarProjectionCache.cs" />
