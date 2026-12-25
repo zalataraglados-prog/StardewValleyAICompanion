@@ -1,0 +1,746 @@
+{
+  "commit": "697701a8e7b056ec865edab58bea2f579e073baa",
+  "reload_parent": "d02b7930371344c8d93de32b60225f28a669ac67",
+  "previous_evidence": "408319a1559c51df2f4ce45768d229069174319c",
+  "local_release": {
+    "Core": 168,
+    "Backend": 170
+  },
+  "scope": "Independent synthetic frames using the candidate, ranking, daily compiler, binding, file ledger, queue and backend readiness interfaces. No native execution, money payout or player trace. Same states may be inspected through several views.",
+  "first": {
+    "overnight": [
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "free",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      },
+      {
+        "name": "free",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      }
+    ],
+    "two_days": [
+      {
+        "first_load": 1920,
+        "net": {
+          "(O)433": 10,
+          "(O)262": 10
+        },
+        "ready": {
+          "(O)262": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1930,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1940,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      },
+      {
+        "first_load": 1950,
+        "net": {
+          "(O)433": 10,
+          "(O)262": -65
+        },
+        "ready": {
+          "(O)433": 8
+        },
+        "viable": 8
+      }
+    ]
+  },
+  "creation": {
+    "orders": [
+      7,
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "two_days": {
+      "n": 45,
+      "capacity_mismatches": 0,
+      "price_mismatches": 0,
+      "example_0600": [
+        {
+          "kegs": 0,
+          "needed": 2,
+          "reported": 2,
+          "marginal": 725,
+          "observed": 725,
+          "order": true
+        },
+        {
+          "kegs": 1,
+          "needed": 1,
+          "reported": 1,
+          "marginal": 175,
+          "observed": 175,
+          "order": false
+        },
+        {
+          "kegs": 2,
+          "needed": 0,
+          "reported": 0,
+          "marginal": 0,
+          "observed": 0,
+          "order": false
+        }
+      ]
+    }
+  },
+  "second_load": [
+    {
+      "route": "auto_machines",
+      "options": [
+        "farm.collect_machine_outputs",
+        "farm.load_supported_machine_input",
+        "farm.establish_supported_machine_capacity",
+        "farm.fulfill_machine_task_demand"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "earning",
+      "options": [
+        "economy.sell_items",
+        "economy.ship_items",
+        "farm.establish_supported_machine_capacity",
+        "rewards.claim_starter_gift"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.establish_supported_machine_capacity",
+      "options": [
+        "farm.establish_supported_machine_capacity"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.load_supported_machine_input",
+      "options": [
+        "farm.load_supported_machine_input"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "farm.process_machines",
+      "options": [
+        "farm.process_machines"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    },
+    {
+      "route": "services",
+      "options": [
+        "farm.load_supported_machine_input",
+        "farm.establish_supported_machine_capacity",
+        "farm.collect_machine_outputs",
+        "farm.fulfill_machine_task_demand"
+      ],
+      "cases": [
+        {
+          "inputs": "beans_only",
+          "decisions": {
+            "(O)433": 1
+          }
+        },
+        {
+          "inputs": "free_wheat",
+          "decisions": {
+            "(O)433": 4
+          }
+        },
+        {
+          "inputs": "reserved_wheat",
+          "decisions": {
+            "(O)433": 2
+          }
+        }
+      ]
+    }
+  ],
+  "second_load_sequence": [
+    {
+      "start": "active",
+      "ready": "active",
+      "empty": "active",
+      "reason": "",
+      "count": 7
+    }
+  ],
+  "ordinary_setup": "New empty ledger. Explicit ordinary machine processing only. One or two wheat, 30 coffee beans. Wheat in slot 0 or 5 with both candidate orders. First reserve wheat one unit at a time, then reserve 25 beans, then one more bean, then release one wheat reservation. At every step reopen and check a fresh decision, initial queue readiness and initial plan recompilation.",
+  "ordinary": {
+    "states": 44,
+    "layouts": 8,
+    "changed_block_old_plan": 36,
+    "no_batch": 8,
+    "accepted_fresh": 36
+  },
+  "receipts_setup": "30 beans, nominal 450 processing gain, cost 390. 15:00 start, offer every two hours with a 120-minute timer and a next morning deadline. At each frame reopen the ledger twice. Reconstruct output ready and then empty; check autonomous collection readiness, earnings route and switched social goal. A credited amount is processed input value, not a sale. Synthetic stock changes are controlled inputs and do not prove the source of inventory in a real save.",
+  "cases": "full: six cycles. then: morning ready at 06:00 and pickup at 06:10. later: first morning observation 06:10. none: no growth in inventory. skip: no ready observation. overrun: still busy with ten minutes remaining at deadline. take and extra: during the second batch original one coffee becomes zero or two before collection. unchanged or missing: no increment when the machine becomes empty. Outcomes describe observed code, not approval of every case.",
+  "series": [
+    {
+      "stage": "offer1",
+      "when": null,
+      "cupsHeld": 0,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 3,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 0,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy1",
+      "when": 1500,
+      "cupsHeld": 0,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 4,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 660,
+      "ProcessedInputValue": 0,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready1",
+      "when": 1700,
+      "cupsHeld": 0,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 4,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 660,
+      "ProcessedInputValue": 0,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after1",
+      "when": 1700,
+      "cupsHeld": 1,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 5,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 75,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy2",
+      "when": 1700,
+      "cupsHeld": 1,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 6,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 780,
+      "ProcessedInputValue": 75,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready2",
+      "when": 1900,
+      "cupsHeld": 1,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 6,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 780,
+      "ProcessedInputValue": 75,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after2",
+      "when": 1900,
+      "cupsHeld": 2,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 7,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 150,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy3",
+      "when": 1900,
+      "cupsHeld": 2,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 8,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 900,
+      "ProcessedInputValue": 150,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready3",
+      "when": 2100,
+      "cupsHeld": 2,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 8,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 900,
+      "ProcessedInputValue": 150,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after3",
+      "when": 2100,
+      "cupsHeld": 3,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 9,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 225,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy4",
+      "when": 2100,
+      "cupsHeld": 3,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 10,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1020,
+      "ProcessedInputValue": 225,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready4",
+      "when": 2300,
+      "cupsHeld": 3,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 10,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1020,
+      "ProcessedInputValue": 225,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after4",
+      "when": 2300,
+      "cupsHeld": 4,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 11,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 300,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy5",
+      "when": 2300,
+      "cupsHeld": 4,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 12,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1140,
+      "ProcessedInputValue": 300,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready5",
+      "when": 2500,
+      "cupsHeld": 4,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 12,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1140,
+      "ProcessedInputValue": 300,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after5",
+      "when": 2500,
+      "cupsHeld": 5,
+      "autonomous": "executor.load_machine_input",
+      "earn": "executor.load_machine_input",
+      "social": "none",
+      "Status": "active",
+      "Revision": 13,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 375,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "busy6",
+      "when": 2500,
+      "cupsHeld": 5,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 14,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1260,
+      "ProcessedInputValue": 375,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "ready6",
+      "when": 600,
+      "cupsHeld": 5,
+      "autonomous": "executor.collect_machine_output",
+      "earn": "none",
+      "social": "none",
+      "Status": "active",
+      "Revision": 14,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": 1260,
+      "ProcessedInputValue": 375,
+      "CompletionReason": ""
+    },
+    {
+      "stage": "after6",
+      "when": 600,
+      "cupsHeld": 6,
+      "autonomous": "none",
+      "earn": "none",
+      "social": "none",
+      "Status": "cancelled",
+      "Revision": 15,
+      "InvestmentEndMinute": 1600,
+      "InvestmentReadyMinute": null,
+      "ProcessedInputValue": 375,
+      "CompletionReason": "machine_investment_window_expired"
+    }
+  ],
+  "controls": [
+    {
+      "case": "full",
+      "before": 5,
+      "after": 6,
+      "collect": true,
+      "pre_hhmm": 600,
+      "post_hhmm": 600,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_investment_window_expired"
+    },
+    {
+      "case": "full-then",
+      "before": 5,
+      "after": 6,
+      "collect": true,
+      "pre_hhmm": 600,
+      "post_hhmm": 610,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_investment_window_expired"
+    },
+    {
+      "case": "full-later",
+      "before": 5,
+      "after": 6,
+      "collect": true,
+      "pre_hhmm": 610,
+      "post_hhmm": 610,
+      "pre_status": "cancelled",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_investment_window_expired"
+    },
+    {
+      "case": "full-none",
+      "before": 5,
+      "after": 5,
+      "collect": true,
+      "pre_hhmm": 600,
+      "post_hhmm": 600,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_investment_window_expired"
+    },
+    {
+      "case": "full-skip",
+      "before": 5,
+      "after": 6,
+      "collect": false,
+      "pre_hhmm": 2500,
+      "post_hhmm": 600,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_investment_window_expired"
+    },
+    {
+      "case": "full-overrun",
+      "before": 5,
+      "after": 6,
+      "collect": false,
+      "pre_hhmm": 600,
+      "post_hhmm": 610,
+      "pre_status": "cancelled",
+      "post_status": "cancelled",
+      "credited": 375,
+      "reload": false,
+      "reason": "machine_processing_exceeds_investment_window"
+    },
+    {
+      "case": "take",
+      "before": 0,
+      "after": 1,
+      "collect": true,
+      "pre_hhmm": 1900,
+      "post_hhmm": 1900,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 75,
+      "reload": false,
+      "reason": "machine_investment_product_unconfirmed"
+    },
+    {
+      "case": "extra",
+      "before": 2,
+      "after": 3,
+      "collect": true,
+      "pre_hhmm": 1900,
+      "post_hhmm": 1900,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 75,
+      "reload": false,
+      "reason": "machine_investment_product_unconfirmed"
+    },
+    {
+      "case": "unchanged",
+      "before": 1,
+      "after": 1,
+      "collect": true,
+      "pre_hhmm": 1900,
+      "post_hhmm": 1900,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 75,
+      "reload": false,
+      "reason": "machine_investment_product_unconfirmed"
+    },
+    {
+      "case": "extra-unchanged",
+      "before": 2,
+      "after": 2,
+      "collect": true,
+      "pre_hhmm": 1900,
+      "post_hhmm": 1900,
+      "pre_status": "active",
+      "post_status": "active",
+      "credited": 150,
+      "reload": true,
+      "reason": ""
+    },
+    {
+      "case": "take-missing",
+      "before": 0,
+      "after": 0,
+      "collect": true,
+      "pre_hhmm": 1900,
+      "post_hhmm": 1900,
+      "pre_status": "active",
+      "post_status": "cancelled",
+      "credited": 75,
+      "reload": false,
+      "reason": "machine_investment_product_unconfirmed"
+    }
+  ],
+  "sha256": {
+    "chain": "b00a524fdb89a5fe4dfbb679490c2a1a17fbb80c2b18007a5fbff1544eea1c0a",
+    "cross": "e9dfcaf5b0be4d49a962fb0b4a4207378625c595c31f2b44fd7fdb19cb01ccc5",
+    "second": "c7b983db3667e784ddb82e4eb0ddb68e859664a3c1ce9708269b8965cc2912f8",
+    "mixed": "9275d77d9a99f0659ead12450a3af6e3a636e92d1c4fdcb6a507efae6397436f",
+    "pair": "c48c5fbfcaec8fb407bc2e848d3a4d57d6a06f56271e08261dfba3ebae076628",
+    "ordinary": "27984953ce0405e57082f68750f69f0245ce2652be2a4ffc0fce39a8b5142400",
+    "edges": "b173f604a4fd4c96d1bce20d7a564827bb940f5e194e436209155f6dd074ccc9"
+  },
+  "receipt_replay_sha256": "706149e476db2f0148d688d2f08d83e1b1e4dbb566b0165ad0bcce105c7f3ba5"
+}

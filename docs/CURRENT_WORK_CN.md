@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续同桶收取前后的库存变化和次晨尾批确认，不延长开批时限。
+
 > **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 首批选择已在单独版本复验，接续核查第二批投料和普通入口预留。
 
 > **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 接续已绑定小桶的首批投料，按截止时间验证剩余批次能否完成。
