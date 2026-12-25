@@ -196,14 +196,6 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateJukeboxSelectionPlan(action, snapshot));
             blocking.AddRange(ValidatePlayerCustomizationPlan(action, snapshot));
             blocking.AddRange(ValidateGeodeProcessingPlan(action, snapshot));
-            if (ReservedSlotConsumption.Applies(action.OptionId) && commitmentLedger?.MaterialReservations.Length > 0)
-            {
-                // The geode compiler binds stock from the current predictor, not the old intent.
-                var input = action.OptionId is "executor.crack_geode" or "processing.crack_geode"
-                    ? BuildGeodeProcessingParameters(action, snapshot) : action.Parameters;
-                if (!ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, input))
-                    blocking.Add(ReservedSlotConsumption.Conflict);
-            }
             blocking.AddRange(ValidateQuestCancellationPlan(action, snapshot));
             blocking.AddRange(ValidateAdventureGuildRewardPlan(action, snapshot));
             blocking.AddRange(ValidatePrizeTicketRewardPlan(action, snapshot));
@@ -301,9 +293,6 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateCatchFishPlan(action, snapshot));
             blocking.AddRange(
                 ValidateFishingItemGrabRewardPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningReachDepthPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningSkullKeyPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningGoldenScythePlan(action, snapshot));
             blocking.AddRange(ValidateVolcanoReachCalderaPlan(action, snapshot));
             blocking.AddRange(ValidateCoolVolcanoLavaPlan(action, snapshot));
             blocking.AddRange(ValidateVolcanoNativePrimitivePlan(action, snapshot));
@@ -350,6 +339,13 @@ namespace StardewAI.Core.Execution
             {
                 blocking.Add("full_action_step_compilation_empty");
             }
+
+            var parameters = connectorOrigin.HasValue
+                ? ConnectorParameters(action, connectorTiles)
+                : BuildNormalizedParameters(action, snapshot, commitmentLedger, blocking);
+            if (commitmentLedger?.MaterialReservations.Length > 0 &&
+                !ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, parameters))
+                blocking.Add(ReservedSlotConsumption.Conflict);
 
             var status = blocking.Count == 0 && safety.Feasibility == "feasible"
                 ? "pending"
@@ -400,9 +396,7 @@ namespace StardewAI.Core.Execution
                     StateHash = snapshot.StateHash,
                     ExecutionMode = executionMode,
                     Actor = actor,
-                    Parameters = connectorOrigin.HasValue
-                        ? ConnectorParameters(action, connectorTiles)
-                        : BuildNormalizedParameters(action, snapshot),
+                    Parameters = parameters,
                     Steps = compiledSteps,
                     StrategyPlan = strategyPlan,
                     SocialPlan = CompileSocialPlan(action, snapshot),

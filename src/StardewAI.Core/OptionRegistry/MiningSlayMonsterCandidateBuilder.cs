@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -17,7 +18,8 @@ namespace StardewAI.Core.OptionRegistry
             string[] targetMonsterNameFragments,
             string targetLocationFamily,
             bool matchAnySlimeName,
-            bool ignoreFarmMonsters)
+            bool ignoreFarmMonsters,
+            StrategyCommitmentLedger? ledger = null)
         {
             var blocks = new List<string>(MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot));
             var targets = targetMonsterNameFragments
@@ -53,7 +55,7 @@ namespace StardewAI.Core.OptionRegistry
                 MinimumReserveHealth = 1,
                 LatestExitTime = 2400
             };
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, objective);
+            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, objective, ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {

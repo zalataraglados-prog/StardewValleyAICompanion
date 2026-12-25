@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 
@@ -25,16 +26,21 @@ namespace StardewAI.Core.Execution
             return Plan(snapshot, new MiningFloorObjective());
         }
 
-        public MiningFloorStepPlan Plan(SnapshotEnvelope snapshot, MiningFloorObjective objective)
+        public MiningFloorStepPlan Plan(SnapshotEnvelope snapshot, MiningFloorObjective objective,
+            StrategyCommitmentLedger? ledger = null)
         {
-            var step = PlanFloor(snapshot, objective);
+            bool CanSpend(JsonElement row) => ReservedSlotConsumption.AllowsUnit(snapshot, ledger,
+                ReadInt(row, "slot_index"), ReadString(row, "qualified_item_id"), ReadInt(row, "stack"));
+
+            var step = PlanFloor(snapshot, objective, CanSpend);
             if (step.Status != "ready" || step.StepKind != MiningFloorStepKinds.MineStone)
                 return step;
 
-            return BudgetPickaxeStep(snapshot.State["mining"], objective, step);
+            return BudgetPickaxeStep(snapshot.State["mining"], objective, step, CanSpend);
         }
 
-        private static MiningFloorStepPlan PlanFloor(SnapshotEnvelope snapshot, MiningFloorObjective objective)
+        private static MiningFloorStepPlan PlanFloor(SnapshotEnvelope snapshot, MiningFloorObjective objective,
+            Func<JsonElement, bool> canSpend)
         {
             if (!snapshot.State.TryGetValue("mining", out var mining) || mining.ValueKind != JsonValueKind.Object)
             {
@@ -68,7 +74,7 @@ namespace StardewAI.Core.Execution
                 ? inventory
                 : null;
             var movementTileDurationMs = hasResources ? ReadMovementTileDuration(resources) : null;
-            var bombFinisherAvailable = hasResources && HasAvailableBomb(resources);
+            var bombFinisherAvailable = hasResources && HasAvailableBomb(resources, canSpend);
             var mustKillAll = ReadBool(objectives, "must_kill_all_monsters_to_advance");
             var monsterDropCatalogs = objective.Kind == MiningObjectiveKinds.CollectMonsterDrop
                 ? ReadMonsterDropCatalogs(mining)
@@ -144,7 +150,7 @@ namespace StardewAI.Core.Execution
                     return immediateThreat;
                 }
 
-                var healing = SelectFood(
+                var healing = SelectFood(canSpend,
                     resources,
                     requiredHealth,
                     restoreSlot);
@@ -332,7 +338,7 @@ namespace StardewAI.Core.Execution
 
             if (bombFinisherAvailable)
             {
-                var mummyFinisher = SelectMummyBombFinisher(
+                var mummyFinisher = SelectMummyBombFinisher(canSpend,
                     objects,
                     monsters,
                     resources,
@@ -582,7 +588,7 @@ namespace StardewAI.Core.Execution
                     return staircaseThreat;
                 }
 
-                var staircasePlan = SelectStaircasePlacement(
+                var staircasePlan = SelectStaircasePlacement(canSpend,
                     tiles,
                     resources,
                     search,
@@ -596,7 +602,7 @@ namespace StardewAI.Core.Execution
 
             if (hasResources)
             {
-                var bombPlan = SelectBombCluster(objects, monsters, resources, search, grid, start, movementTileDurationMs);
+                var bombPlan = SelectBombCluster(canSpend, objects, monsters, resources, search, grid, start, movementTileDurationMs);
                 if (bombPlan is not null)
                 {
                     return bombPlan;
@@ -651,7 +657,7 @@ namespace StardewAI.Core.Execution
                 {
                     return Blocked("shaft_health_reserve_unreachable_at_max_health");
                 }
-                var healing = SelectFood(
+                var healing = SelectFood(canSpend,
                     resources,
                     shaftRequiredHealth,
                     restoreSlot);

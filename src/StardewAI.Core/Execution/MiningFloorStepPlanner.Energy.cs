@@ -8,7 +8,8 @@ namespace StardewAI.Core.Execution;
 public sealed partial class MiningFloorStepPlanner
 {
     private static MiningFloorStepPlan BudgetPickaxeStep(
-        JsonElement mining, MiningFloorObjective objective, MiningFloorStepPlan step)
+        JsonElement mining, MiningFloorObjective objective, MiningFloorStepPlan step,
+        Func<JsonElement, bool> canSpend)
     {
         var hasResources = TryFieldValue(mining, "player_resources", out var resources);
         var efficient = false;
@@ -44,8 +45,8 @@ public sealed partial class MiningFloorStepPlanner
         var search = Search(grid, start);
         if (TryFieldValue(mining, "monsters", out var monsters) &&
             SelectImmediateThreat(monsters, search, grid, start, objective.ThreatRadiusTiles,
-                HasAvailableBomb(resources), ReadMovementTileDuration(resources)) is null &&
-            SelectFood(resources, required, ReadInt(resources, "selected_slot_index"), forEnergy: true) is { } food)
+                HasAvailableBomb(resources, canSpend), ReadMovementTileDuration(resources)) is null &&
+            SelectFood(canSpend, resources, required, ReadInt(resources, "selected_slot_index"), forEnergy: true) is { } food)
             return food;
         return SelectMineExit(tiles, search, grid, "retreat_insufficient_pickaxe_energy") ??
             Blocked("insufficient_pickaxe_energy_and_exit_unreachable");

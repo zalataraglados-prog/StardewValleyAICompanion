@@ -4,6 +4,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -11,7 +12,8 @@ namespace StardewAI.Core.OptionRegistry
 {
     public static class MiningGoldenScytheCandidateBuilder
     {
-        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+            StrategyCommitmentLedger? ledger = null)
         {
             var missing = MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot);
             if (missing.Length > 0)
@@ -26,7 +28,7 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var blocks = ValidateCurrentMine(currentMine.Value).ToList();
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, Objective(parameters));
+            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, Objective(parameters), ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {

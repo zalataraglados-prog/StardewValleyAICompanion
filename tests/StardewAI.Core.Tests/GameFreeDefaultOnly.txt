@@ -231,7 +231,6 @@ QuestRewardClaimMainlineTests.cs
 QuestRuntimeValidationSourceGuardTests.cs
 QuestSlayTypedExecutionTests.cs
 QuestTypedExecutionTests.cs
-RainTotemMainlineTests.cs
 RainTotemMaterialReservationSettlementRequestBuilderTests.cs
 RandomSpecialMachinePredictionSourceGuardTests.cs
 ReturnScepterMainlineTests.cs
@@ -284,12 +283,10 @@ TrainingEpisodeAdapterTests.cs
 TrainingExecutionContractTests.cs
 TrainingFeatureRowExporterTests.cs
 TrainingStateTransitionSimulatorTests.cs
-TreasureTotemMainlineTests.cs
 TreeMossHarvestMainlineTests.cs
 TreeTreatmentMainlineTests.cs
 VolcanoFloorStepPlannerTests.cs
 VolcanoReachCalderaRuntimeSourceGuardTests.cs
-WarpTotemMainlineTests.cs
 WildTreeChopOutputSourceGuardTests.cs
 WildTreeProductRuntimeMatrixSourceGuardTests.cs
 WorldModelProjectorTests.cs

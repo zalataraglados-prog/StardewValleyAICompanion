@@ -11,17 +11,18 @@ namespace StardewAI.Core.Execution
 {
     public sealed partial class MiningFloorStepPlanner
     {
-        private static bool HasAvailableBomb(JsonElement resources)
+        private static bool HasAvailableBomb(JsonElement resources, Func<JsonElement, bool> canSpend)
         {
             return resources.TryGetProperty("bomb_slots", out var bombSlots) &&
                 bombSlots.ValueKind == JsonValueKind.Array &&
-                bombSlots.EnumerateArray().Any(bomb =>
+                bombSlots.EnumerateArray().Where(canSpend).Any(bomb =>
                     (ReadInt(bomb, "stack") ?? 0) > 0 &&
                     (ReadInt(bomb, "radius_tiles") ?? 0) > 0 &&
                     ReadInt(bomb, "slot_index").HasValue);
         }
 
         private static MiningFloorStepPlan? SelectMummyBombFinisher(
+            Func<JsonElement, bool> canSpend,
             JsonElement objects,
             JsonElement monsters,
             JsonElement resources,
@@ -65,7 +66,7 @@ namespace StardewAI.Core.Execution
                 {
                     continue;
                 }
-                foreach (var bomb in bombSlots.EnumerateArray().OrderBy(bomb => ReadInt(bomb, "radius_tiles") ?? int.MaxValue))
+                foreach (var bomb in bombSlots.EnumerateArray().Where(canSpend).OrderBy(bomb => ReadInt(bomb, "radius_tiles") ?? int.MaxValue))
                 {
                     var radius = ReadInt(bomb, "radius_tiles") ?? 0;
                     var slot = ReadInt(bomb, "slot_index");
@@ -196,6 +197,7 @@ namespace StardewAI.Core.Execution
         }
 
         private static MiningFloorStepPlan? SelectBombCluster(
+            Func<JsonElement, bool> canSpend,
             JsonElement objects,
             JsonElement monsters,
             JsonElement resources,
@@ -226,7 +228,7 @@ namespace StardewAI.Core.Execution
                 : Array.Empty<(int? X, int? Y)>();
 
             BombCandidate? best = null;
-            foreach (var bomb in bombSlots.EnumerateArray())
+            foreach (var bomb in bombSlots.EnumerateArray().Where(canSpend))
             {
                 var radius = ReadInt(bomb, "radius_tiles") ?? 0;
                 var slotIndex = ReadInt(bomb, "slot_index");

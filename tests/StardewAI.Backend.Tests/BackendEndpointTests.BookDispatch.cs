@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Tests;
@@ -72,8 +73,66 @@ public sealed partial class BackendEndpointTests
         await CheckMaterialDispatch(s, "", option, 2, id, parameters, guarded);
     }
 
+    [Theory]
+    [InlineData("heal", "executor.consume_food")]
+    [InlineData("lethal", "executor.consume_food")]
+    [InlineData("energy", "executor.consume_food")]
+    [InlineData("bomb", "executor.place_bomb")]
+    [InlineData("stairs", "executor.place_staircase")]
+    public async Task MiningDispatchGuardsExpandedAndParentCommands(string kind, string executor)
+    {
+        var (s, request, slot, id) = MiningReachDepthPlanningTests.SpendingFloor(kind, 1, false);
+        var compiler = new ActionQueueCompiler();
+        var action = request.Actions[0];
+        var candidates = new CandidateOptionAvailabilityEvaluator().Evaluate(s,
+            [new StardewAI.Contracts.Options.OptionAvailabilityCandidate { OptionId = action.OptionId, Parameters = action.Parameters }]);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), candidates), s.StateHash);
+        foreach (var queue in new[] { compiler.Compile(request, s), compiler.Compile(plan, s) })
+        {
+            Assert.Equal("pending", queue.Status);
+            var command = Assert.Single(queue.Items);
+            var actual = BuildSlotRequest(command);
+            Assert.Equal(executor, actual.OptionId);
+            Assert.Equal(slot, kind == "bomb" ? actual.BombSlotIndex : actual.SlotIndex);
+            await CheckMaterialDispatch(s, action.OptionId, command.OptionId, slot, id, compiled: command);
+        }
+    }
+
+    [Theory]
+    [InlineData("executor.use_rain_totem", "(O)681")]
+    [InlineData("executor.use_treasure_totem", "(O)TreasureTotem")]
+    [InlineData("executor.use_warp_totem", "(O)688")]
+    public async Task TotemDispatchRechecksCalibrationSlot(string option, string itemId)
+    {
+        var s = MarriageHouseMainlineTests.Supply(0, 1, firstItem: itemId);
+        var command = new ActionQueueItem
+        {
+            QueueItemId = "totem", Status = "pending", OptionId = option,
+            NormalizedCommand = new()
+            {
+                OptionId = option, StateHash = s.StateHash,
+                Parameters = [new() { Name = "inventory_slot_index", Value = "2" },
+                    new() { Name = "qualified_item_id", Value = itemId },
+                    new() { Name = "inventory_stack_before", Value = "1" }]
+            }
+        };
+        var actual = BuildSlotRequest(command);
+        Assert.Equal(option, actual.OptionId);
+        Assert.Equal(2, actual.InventorySlotIndex);
+        await CheckMaterialDispatch(s, "", option, 2, itemId, compiled: command);
+    }
+
+    private static TrainingExecutionRequest BuildSlotRequest(ActionQueueItem command)
+    {
+        var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+            .GetMethod("BuildExecutionRequest", BindingFlags.Static | BindingFlags.NonPublic)!;
+        return (TrainingExecutionRequest)method.Invoke(null, [new LiveTrainingOptions(),
+            JsonSerializer.SerializeToNode(command), command.NormalizedCommand.StateHash, "slot", command.OptionId])!;
+    }
+
     private async Task CheckMaterialDispatch(SnapshotEnvelope s, string source, string option,
-        int slot, string itemId, SmallModelActionParameter[]? parameters = null, bool guarded = true)
+        int slot, string itemId, SmallModelActionParameter[]? parameters = null, bool guarded = true,
+        ActionQueueItem? compiled = null)
     {
         var directory = Directory.CreateTempSubdirectory("material-dispatch-");
         try
@@ -95,7 +154,9 @@ public sealed partial class BackendEndpointTests
             SmallModelPlanEnvelope? plan = null;
             string queueId = "slot";
             ActionQueueItem terminal;
-            if (parameters is null)
+            if (compiled is not null)
+                terminal = compiled;
+            else if (parameters is null)
             {
                 var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, [source], false, initial);
                 plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), s.StateHash);

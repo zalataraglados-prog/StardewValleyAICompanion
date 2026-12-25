@@ -196,7 +196,7 @@ public sealed class WarpTotemMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot,
         string itemId,
         string baseDestination,
@@ -261,7 +261,7 @@ public sealed class WarpTotemMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId,
         string baseDestination,
         string effectiveDestination,

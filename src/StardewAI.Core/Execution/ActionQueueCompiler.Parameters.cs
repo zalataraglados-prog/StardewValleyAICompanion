@@ -7,6 +7,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.OptionRegistry;
@@ -19,8 +20,12 @@ namespace StardewAI.Core.Execution
 {
     public sealed partial class ActionQueueCompiler
     {
-        private static SmallModelActionParameter[] BuildNormalizedParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] BuildNormalizedParameters(SmallModelAction action, SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? ledger, List<string> blockers)
         {
+            // Validate and bind the same floor step, including its selected physical stack.
+            if (MiningParameterCompilers.TryGetValue(action.OptionId, out var mining))
+                return mining(action, snapshot, ledger, blockers);
             return ActionParameterCompilers.TryGetValue(action.OptionId, out var compiler)
                 ? compiler(action, snapshot)
                 : action.Parameters;
@@ -356,7 +361,18 @@ namespace StardewAI.Core.Execution
             parameters.Add(Parameter(name, value));
         }
 
-        private static SmallModelActionParameter[] BuildMiningReachDepthParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static void BindFloorStep(List<SmallModelActionParameter> parameters, MiningFloorStepPlan step)
+        {
+            var execution = MiningFloorStepCompiler.BuildExecutionParameters(step);
+            // An earlier expansion must not shadow the fresh execution target or its slot.
+            var generated = execution.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
+            parameters.RemoveAll(p => generated.Contains(p.Name) ||
+                p.Name is "slot_index" or "qualified_item_id" or "bomb_slot_index" or "bomb_qualified_item_id");
+            parameters.AddRange(execution);
+        }
+
+        private static SmallModelActionParameter[] BuildMiningReachDepthParameters(SmallModelAction action,
+            SnapshotEnvelope snapshot, MiningFloorStepPlan floorStep)
         {
             var parameters = new List<SmallModelActionParameter>(action.Parameters);
             var trainCombat = string.Equals(
@@ -403,24 +419,7 @@ namespace StardewAI.Core.Execution
             var targetDepth = ReadIntParameter(parameters, "target_depth");
             var elevatorStart = MiningReachDepthCandidateBuilder.ElevatorStartFor(currentDepth, targetDepth, family, deepestMineLevel);
             parameters.Add(Parameter("elevator_start_depth", elevatorStart?.ToString() ?? string.Empty));
-            var objective = new MiningFloorObjective
-            {
-                Kind = trainCombat
-                    ? MiningObjectiveKinds.TrainCombat
-                    : MiningObjectiveKinds.ReachDepth,
-                MinimumReserveHealth = ReadIntParameter(action, "minimum_reserve_health") ?? 0,
-                MinimumReserveEnergy = ReadIntParameter(action, "minimum_reserve_energy"),
-                LatestExitTime = ReadIntParameter(action, "latest_exit_time"),
-                TargetDepth = targetDepth,
-                ResourcePreservationPolicy =
-                    ReadParameter(
-                        action,
-                        "resource_preservation_policy") ??
-                    MiningResourcePreservationPolicies
-                        .PreserveStaircases
-            };
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, objective);
-            parameters.AddRange(MiningFloorStepCompiler.BuildExecutionParameters(floorStep));
+            BindFloorStep(parameters, floorStep);
             parameters.Add(Parameter("estimate_status", "rolling_horizon_current_floor_step"));
             parameters.Add(Parameter("required_executor_profile", "mining_perfect_executor"));
             parameters.Add(Parameter("runtime_boundary", string.IsNullOrWhiteSpace(MiningFloorStepCompiler.ExecutionOptionId(floorStep)) ? floorStep.Reason : "current_floor_step_executable"));
@@ -509,7 +508,7 @@ namespace StardewAI.Core.Execution
             return parameters.ToArray();
         }
 
-        private static SmallModelActionParameter[] BuildMiningGoldenScytheParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] BuildMiningGoldenScytheParameters(SmallModelAction action, MiningFloorStepPlan floorStep)
         {
             var parameters = new List<SmallModelActionParameter>(action.Parameters)
             {
@@ -517,8 +516,7 @@ namespace StardewAI.Core.Execution
                 Parameter("target_mine_level", "77377"),
                 Parameter("target_qualified_item_id", "(W)53")
             };
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningGoldenScytheCandidateBuilder.Objective(action.Parameters));
-            parameters.AddRange(MiningFloorStepCompiler.BuildExecutionParameters(floorStep));
+            BindFloorStep(parameters, floorStep);
             parameters.Add(Parameter("estimate_status", "rolling_horizon_current_floor_step"));
             parameters.Add(Parameter("required_executor_profile", "mining_perfect_executor"));
             parameters.Add(Parameter("runtime_boundary", string.IsNullOrWhiteSpace(MiningFloorStepCompiler.ExecutionOptionId(floorStep)) ? floorStep.Reason : "current_floor_step_executable"));
@@ -526,7 +524,7 @@ namespace StardewAI.Core.Execution
             return parameters.ToArray();
         }
 
-        private static SmallModelActionParameter[] BuildMiningSkullKeyParameters(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static SmallModelActionParameter[] BuildMiningSkullKeyParameters(SmallModelAction action, MiningFloorStepPlan floorStep)
         {
             var parameters = new List<SmallModelActionParameter>(action.Parameters)
             {
@@ -535,8 +533,7 @@ namespace StardewAI.Core.Execution
                 Parameter("required_terminal_interaction", "skull_key_reward_chest"),
                 Parameter("required_postcondition", "player.has_skull_key=true")
             };
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, MiningSkullKeyCandidateBuilder.Objective(action.Parameters));
-            parameters.AddRange(MiningFloorStepCompiler.BuildExecutionParameters(floorStep));
+            BindFloorStep(parameters, floorStep);
             parameters.Add(Parameter("estimate_status", "rolling_horizon_current_floor_step"));
             parameters.Add(Parameter("required_executor_profile", "mining_perfect_executor"));
             parameters.Add(Parameter("runtime_boundary", string.IsNullOrWhiteSpace(MiningFloorStepCompiler.ExecutionOptionId(floorStep)) ? floorStep.Reason : "current_floor_step_executable"));

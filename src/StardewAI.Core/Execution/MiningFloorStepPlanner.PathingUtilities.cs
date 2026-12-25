@@ -47,6 +47,7 @@ namespace StardewAI.Core.Execution
         }
 
         private static MiningFloorStepPlan? SelectFood(
+            Func<JsonElement, bool> canSpend,
             JsonElement resources,
             int requiredAmount,
             int? restoreSlot,
@@ -59,6 +60,7 @@ namespace StardewAI.Core.Execution
             var recoveryField = forEnergy ? "energy_recovery" : "health_recovery";
             var current = forEnergy ? (int)Math.Floor(ReadDouble(resources, "energy") ?? 0) : ReadInt(resources, "health") ?? 0;
             return foods.EnumerateArray()
+                .Where(canSpend)
                 .Where(food => (ReadInt(food, "health_recovery") ?? 0) > 0)
                 .Where(food => (ReadInt(food, recoveryField) ?? 0) > 0)
                 .Select(food => new

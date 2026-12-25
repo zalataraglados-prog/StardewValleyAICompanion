@@ -16,7 +16,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     // The runtime must request the same ledger checks the backend enforces.
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
-        ReservedSlotConsumption.Applies(optionId) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
+        ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
         optionId == "executor.purchase_farmhouse_upgrade" ||
         optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
@@ -101,7 +101,7 @@ public sealed partial class ActionQueueDispatchReadinessService
             return result;
         }
         var bundleTrade = item.NormalizedCommand.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker);
-        if (ReservedSlotConsumption.Applies(item.OptionId))
+        if (ReservedSlotConsumption.Applies(item.OptionId, Parameter(item, "execution_option_id")))
         {
             var command = item.NormalizedCommand;
             result.Ready = item.Status == "pending" && item.OptionId == command.OptionId &&

@@ -113,7 +113,7 @@ public sealed class TreasureTotemMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot, int expectedSpawnCount = 3) => new()
+    internal static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot, int expectedSpawnCount = 3) => new()
     {
         ModelOutputId = "treasure-totem-test",
         SourceModel = "compiler-owned-mechanical-test",
@@ -154,7 +154,7 @@ public sealed class TreasureTotemMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string gate = "ready",
         bool indoors = false,
         int expectedSpawnCount = 3)

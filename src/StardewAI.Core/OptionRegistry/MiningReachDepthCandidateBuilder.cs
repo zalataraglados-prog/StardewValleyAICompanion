@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -24,7 +25,8 @@ namespace StardewAI.Core.OptionRegistry
             "player_resources"
         };
 
-        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+            StrategyCommitmentLedger? ledger = null)
         {
             var missing = MissingMiningGroups(snapshot);
             if (missing.Length > 0)
@@ -132,7 +134,7 @@ namespace StardewAI.Core.OptionRegistry
                 LatestExitTime = latestExitTime,
                 TargetDepth = targetDepth,
                 ResourcePreservationPolicy = resourcePreservationPolicy
-            });
+            }, ledger);
             if (trainCombat &&
                 (floorStep.StepKind is MiningFloorStepKinds.CombatMonster or
                     MiningFloorStepKinds.ShootMonster) &&
