@@ -1,0 +1,2559 @@
+{
+  "commit": "6e119e3e16796a579cf1c68010707c3268e6d009",
+  "integration": "7450c3f8bc9dd05c0ab1e0aebff3a9132c722bce",
+  "previous": "1b1dc9a348afed0af21673a9c74090e8f800bbe0",
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.48 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 35,
+    "without_specific_evidence": 0,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "三级房屋报价、材料预留、在建与金额变化",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "八类原版起点、领取条件和礼盒邻格寻路",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "采矿月刊的槽位预留、合法余量、使用条件和旧命令",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "花束、求婚、室友的前置、唯一道具预留和旧命令",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "剧情中断的自动推进、明确回答、选项顺序和旧问题拒绝",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "scope": "本轮新增 5 个入口，只计所述专项。合计 682 个离线状态，含对照。相同输入在两次构建复验只计一次。手动构造同一剧情预测的辅助对照不另计。没有启动游戏、模拟点击或触发玩家确认。",
+  "compared_commits": [
+    "8788a90f200c2c5b526769e5b1ca20ae117beb40",
+    "ed531a9132d63706b51bd70b61257676fcebd964"
+  ],
+  "identical_output_sha256": {
+    "tradeLive": "0c2cb20dd693e2b39a6a054707494c7f870d7d281e458f9486c6bc02473c4aeb",
+    "gift": "84ca37af0f51ced38feb1d28719dc8a81d4864c8a817e3eaeb74c7e7ecc5a70e",
+    "houseLive": "314ecbbbe26b17de880ca5a0bcf473da2c9d17e77872d9c3820c43704d5fe261",
+    "partnerLive": "aea1a0b419c724534dfb6bb5ecbeeaa715e5167d683fcf636c5f93d08e72e9b0",
+    "story": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+    "storyRank": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+    "storyFlip": "e722c1d35d988e9e60588f722f1d460b0f89bd2a93f55bb003dc4aafb1fdc0cf"
+  },
+  "dispatch": "对未预留时编译的原命令调用 LiveTrainingLoop.ReadDispatchReadinessAsync，HTTP 由内存记录器接管。runtimeCheck 表示是否发出复核请求。每条命令均以鱼塘交付动作作阳性对照。prior 表示后置预留时旧命令的物资复核结果。仅对原队列可执行的动作判读。没有越过其他确认或原生执行的证据。",
+  "gift": {
+    "states": 224,
+    "reference": "EVD-342",
+    "map": "12×12 房屋，八种礼物端点，独立与赚钱方向各一份。用控制碰撞代替实际家具和动态人物。抽取 TryBuildTilePath、IsTileTraversableForPlan 和路径重建原函数体。礼盒阻挡、四方向、路径上限 64、不清障。control 只将不可达邻格从可选项中移除。",
+    "example": "标准农场 (3,7)，玩家 (3,4)，另挡 (2,6)(3,5)(4,6)。向上邻格无路，左右各 6，下方 8。",
+    "unreachable_preferred": 16,
+    "none_reachable": 16,
+    "blocked_after_plan": 16,
+    "by_layout": {
+      "columns": [
+        "farm",
+        "box",
+        "player",
+        "selected",
+        "costs",
+        "ready",
+        "path",
+        "why",
+        "quest"
+      ],
+      "rows": [
+        [
+          0,
+          {
+            "X": 3,
+            "Y": 7
+          },
+          {
+            "X": 3,
+            "Y": 4
+          },
+          {
+            "X": 3,
+            "Y": 6
+          },
+          [
+            {
+              "x": 4,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 2,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          1,
+          {
+            "X": 4,
+            "Y": 7
+          },
+          {
+            "X": 4,
+            "Y": 4
+          },
+          {
+            "X": 4,
+            "Y": 6
+          },
+          [
+            {
+              "x": 5,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          2,
+          {
+            "X": 4,
+            "Y": 7
+          },
+          {
+            "X": 4,
+            "Y": 4
+          },
+          {
+            "X": 4,
+            "Y": 6
+          },
+          [
+            {
+              "x": 5,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          3,
+          {
+            "X": 2,
+            "Y": 9
+          },
+          {
+            "X": 5,
+            "Y": 9
+          },
+          {
+            "X": 3,
+            "Y": 9
+          },
+          [
+            {
+              "x": 3,
+              "y": 9,
+              "steps": null
+            },
+            {
+              "x": 1,
+              "y": 9,
+              "steps": 8
+            },
+            {
+              "x": 2,
+              "y": 10,
+              "steps": 10
+            },
+            {
+              "x": 2,
+              "y": 8,
+              "steps": 6
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          4,
+          {
+            "X": 4,
+            "Y": 7
+          },
+          {
+            "X": 4,
+            "Y": 4
+          },
+          {
+            "X": 4,
+            "Y": 6
+          },
+          [
+            {
+              "x": 5,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          5,
+          {
+            "X": 3,
+            "Y": 7
+          },
+          {
+            "X": 3,
+            "Y": 4
+          },
+          {
+            "X": 3,
+            "Y": 6
+          },
+          [
+            {
+              "x": 4,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 2,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 3,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          6,
+          {
+            "X": 8,
+            "Y": 6
+          },
+          {
+            "X": 5,
+            "Y": 6
+          },
+          {
+            "X": 7,
+            "Y": 6
+          },
+          [
+            {
+              "x": 9,
+              "y": 6,
+              "steps": 8
+            },
+            {
+              "x": 7,
+              "y": 6,
+              "steps": null
+            },
+            {
+              "x": 8,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 8,
+              "y": 5,
+              "steps": 6
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "6"
+        ],
+        [
+          7,
+          {
+            "X": 4,
+            "Y": 7
+          },
+          {
+            "X": 4,
+            "Y": 4
+          },
+          {
+            "X": 4,
+            "Y": 6
+          },
+          [
+            {
+              "x": 5,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 3,
+              "y": 7,
+              "steps": 6
+            },
+            {
+              "x": 4,
+              "y": 8,
+              "steps": 8
+            },
+            {
+              "x": 4,
+              "y": 6,
+              "steps": null
+            }
+          ],
+          true,
+          null,
+          "movement_no_collision_safe_path",
+          "132"
+        ]
+      ]
+    },
+    "controls": {
+      "columns": [
+        "mode",
+        "ready",
+        "path",
+        "after",
+        "stale",
+        "rebuilt"
+      ],
+      "rows": [
+        [
+          "open",
+          true,
+          2,
+          2,
+          true,
+          "pending"
+        ],
+        [
+          "standing",
+          true,
+          0,
+          0,
+          true,
+          "pending"
+        ],
+        [
+          "island",
+          true,
+          null,
+          null,
+          true,
+          "pending"
+        ],
+        [
+          "gap",
+          true,
+          4,
+          4,
+          true,
+          "pending"
+        ],
+        [
+          "sealed",
+          true,
+          null,
+          null,
+          true,
+          "pending"
+        ],
+        [
+          "control",
+          true,
+          6,
+          6,
+          true,
+          "pending"
+        ],
+        [
+          "nostands",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "claimed",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "owner",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "full",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "quest",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "ambiguous",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "menu",
+          false,
+          null,
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "changed",
+          true,
+          2,
+          null,
+          true,
+          "pending"
+        ]
+      ]
+    },
+    "extension": "仅当允许其他扩展农场时，whichFarm=7 不足以识别 MeadowlandsFarm。Chest.dumpContents 比较 GetFarmTypeID，只有 MeadowlandsFarm 接任务 132，其他接任务 6。八类原版的任务一致。"
+  },
+  "books": {
+    "states": 96,
+    "reference": "EVD-124",
+    "trade": "1.6.15 Data/Shops BooksellerTrade，(O)SkillBook_3 ×1 换 (O)382 ×20。只设其他目标的材料预留，不假定已有购买决定。",
+    "first_slot_conflicts": 10,
+    "later_slot_only": 2,
+    "cases": {
+      "columns": [
+        "mode",
+        "combined",
+        "qty",
+        "node",
+        "held",
+        "active",
+        "selected",
+        "Status",
+        "priorReads",
+        "reStatus",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "only",
+          false,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "only",
+          true,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "all",
+          false,
+          2,
+          0,
+          "(O)SkillBook_3",
+          2,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "all",
+          true,
+          2,
+          0,
+          "(O)SkillBook_3",
+          2,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "spare",
+          false,
+          2,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "spare",
+          true,
+          2,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "other",
+          false,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "other",
+          true,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "first",
+          false,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "first",
+          true,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "last",
+          false,
+          1,
+          2,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "last",
+          true,
+          1,
+          2,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "both",
+          false,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "both",
+          true,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          [
+            "0",
+            "2"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack",
+          false,
+          1,
+          12,
+          "(O)SkillBook_3",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack",
+          true,
+          1,
+          12,
+          "(O)SkillBook_3",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack_spare",
+          false,
+          2,
+          12,
+          "(O)SkillBook_3",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack_spare",
+          true,
+          2,
+          12,
+          "(O)SkillBook_3",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack_other",
+          false,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "pack_other",
+          true,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "12"
+          ],
+          "pending",
+          [
+            "12"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "two_held_one_free",
+          false,
+          3,
+          0,
+          "(O)SkillBook_3",
+          2,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "two_held_one_free",
+          true,
+          3,
+          0,
+          "(O)SkillBook_3",
+          2,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "another_item",
+          false,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "another_item",
+          true,
+          1,
+          2,
+          "(O)388",
+          1,
+          [
+            "0"
+          ],
+          "pending",
+          [
+            "0"
+          ],
+          "pending",
+          false
+        ],
+        [
+          "gate",
+          false,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [],
+          "blocked",
+          [],
+          "blocked",
+          null
+        ],
+        [
+          "gate",
+          true,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [],
+          "blocked",
+          [],
+          "blocked",
+          null
+        ],
+        [
+          "menu",
+          false,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [],
+          "blocked",
+          [],
+          "blocked",
+          null
+        ],
+        [
+          "menu",
+          true,
+          1,
+          0,
+          "(O)SkillBook_3",
+          1,
+          [],
+          "blocked",
+          [],
+          "blocked",
+          null
+        ]
+      ]
+    },
+    "controls": "门禁和菜单阻止读书。堆中有剩余、无关物品被留时不应禁止阅读。消失和经验变化只检验旧计划重编。"
+  },
+  "housing": {
+    "states": 162,
+    "reference": "EVD-229",
+    "conflicts": 12,
+    "pricing": "GameLocation.houseUpgradeAccept，一级 10000 和 450 木材，二级 65000 和 100 硬木，三级 100000 无材料。仅计单堆可用量不足的三种情形。Inventory.ReduceId 读取物品索引，未假设按背包格号消耗。",
+    "conflicts_only": {
+      "columns": [
+        "level",
+        "mode",
+        "combined",
+        "qty",
+        "keep",
+        "req",
+        "cost",
+        "debit",
+        "ready",
+        "prior",
+        "reStatus",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          0,
+          "only",
+          false,
+          450,
+          1,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          0,
+          "only",
+          true,
+          450,
+          1,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          0,
+          "all",
+          false,
+          450,
+          450,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          0,
+          "all",
+          true,
+          450,
+          450,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          0,
+          "short",
+          false,
+          460,
+          11,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          0,
+          "short",
+          true,
+          460,
+          11,
+          450,
+          "10000",
+          "450",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "only",
+          false,
+          100,
+          1,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "only",
+          true,
+          100,
+          1,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "all",
+          false,
+          100,
+          100,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "all",
+          true,
+          100,
+          100,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "short",
+          false,
+          110,
+          11,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          1,
+          "short",
+          true,
+          110,
+          11,
+          100,
+          "65000",
+          "100",
+          true,
+          true,
+          "pending",
+          false
+        ]
+      ]
+    },
+    "controls": "多 10 留 10、无关预留、分堆对照、在建、钱不足、菜单、旧计划金额变化与无材料的地窖升级。分堆尚未归因为具体槽位损失。"
+  },
+  "partner": {
+    "states": 96,
+    "reference": "EVD-230",
+    "post_compile_only": 6,
+    "control": "在身边的花束、求婚和室友。未改变 confirmation_required。已预留唯一道具时新候选和重编均被拦下。其他物品预留与同格余量为正对照。",
+    "conflicts": {
+      "columns": [
+        "transition",
+        "combined",
+        "active",
+        "offered",
+        "queue",
+        "reStatus",
+        "reasons",
+        "prior",
+        "oldGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "bouquet",
+          false,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bouquet",
+          true,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "marriage",
+          false,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "marriage",
+          true,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "roommate",
+          false,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "roommate",
+          true,
+          1,
+          0,
+          "blocked",
+          "blocked",
+          [
+            "inventory_item_reserved_for_other_goal"
+          ],
+          true,
+          "not_applicable",
+          false
+        ]
+      ]
+    }
+  },
+  "story": {
+    "states": 104,
+    "checks": "13 类状态，四种响应绑定，正反两次排序。自动推进不填回答。当前优先中断会清空上轮参数。重传旧参数仅作辅助对照，不算生产串答。",
+    "orders": [
+      {
+        "first": "yes",
+        "rows": {
+          "columns": [
+            "mode",
+            "reply",
+            "count",
+            "steps",
+            "passed",
+            "Status",
+            "re"
+          ],
+          "rows": [
+            [
+              "auto",
+              "no",
+              1,
+              1,
+              null,
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "",
+              2,
+              1,
+              "yes",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "yes",
+              1,
+              1,
+              "yes",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "invalid",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "embedded",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "pending"
+            ],
+            [
+              "invalid",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "missing",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "festival",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "minigame",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "controlled",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "newid",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "newquestion",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "blocked"
+            ],
+            [
+              "change",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "blocked"
+            ],
+            [
+              "ended",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "skipped",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ]
+          ]
+        }
+      },
+      {
+        "first": "no",
+        "rows": {
+          "columns": [
+            "mode",
+            "reply",
+            "count",
+            "steps",
+            "passed",
+            "Status",
+            "re"
+          ],
+          "rows": [
+            [
+              "auto",
+              "no",
+              1,
+              1,
+              null,
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "",
+              2,
+              1,
+              "no",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "yes",
+              1,
+              1,
+              "yes",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "pending"
+            ],
+            [
+              "decision",
+              "invalid",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "embedded",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "pending"
+            ],
+            [
+              "invalid",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "missing",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "festival",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "minigame",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "controlled",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "newid",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "newquestion",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "blocked"
+            ],
+            [
+              "change",
+              "no",
+              1,
+              1,
+              "no",
+              "pending",
+              "blocked"
+            ],
+            [
+              "ended",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ],
+            [
+              "skipped",
+              "no",
+              0,
+              0,
+              null,
+              "blocked",
+              "blocked"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "mine_retest": {
+    "commit": "ed531a9132d63706b51bd70b61257676fcebd964",
+    "comparisons": {
+      "rod": {
+        "castprobe": "43122e3a334ecde618f78757beba0a23edc21281b1e3781dd5a1d1e6e2b53b98",
+        "castdual": "fd9d04495a13cb4aba3338af99ec7bb718bd8c458448a7286079002788e93346",
+        "retry": "daa04f863ce0a0ef22130713ced78ba1649344cc2c134ce9872a8c61bddb0a67"
+      },
+      "elevator": {
+        "fullLift": "e60d7d8690bfa7be5264c8a6fa2185c603d64c2fff802c508190d324ac85e0e4"
+      }
+    },
+    "sha256": {
+      "complete": "05dd32934fc6a479df2640f11427d5dc410beec6adaadbafb060dbbe45c759f4",
+      "cave": "b25a53e7929f7d48c7c3caa65a556aae6e06a52d626c5a82594a2d3721417f7c"
+    },
+    "cases": 189,
+    "cavern": {
+      "columns": [
+        "mode",
+        "target",
+        "limit",
+        "act",
+        "action",
+        "ready"
+      ],
+      "rows": [
+        [
+          "cavern",
+          130,
+          "free",
+          "executor.descend_ladder",
+          "executor.descend_ladder",
+          true
+        ],
+        [
+          "cavern",
+          130,
+          "open",
+          "executor.descend_ladder",
+          "executor.descend_ladder",
+          true
+        ],
+        [
+          "cavern",
+          130,
+          "time",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "cavern",
+          130,
+          "energy",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "cavern",
+          130,
+          "health",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "shaftExit",
+          125,
+          "free",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "shaftExit",
+          125,
+          "open",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "shaftExit",
+          125,
+          "time",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "shaftExit",
+          125,
+          "energy",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ],
+        [
+          "shaftExit",
+          125,
+          "health",
+          "executor.exit_mine",
+          "executor.exit_mine",
+          true
+        ]
+      ]
+    },
+    "ingress": {
+      "columns": [
+        "mode",
+        "limit",
+        "ready",
+        "reason"
+      ],
+      "rows": [
+        [
+          "lobby",
+          "free",
+          true,
+          []
+        ],
+        [
+          "lobby",
+          "open",
+          true,
+          []
+        ],
+        [
+          "lobby",
+          "time",
+          false,
+          [
+            "mine_ingress_exit_window_unavailable"
+          ]
+        ],
+        [
+          "lobby",
+          "energy",
+          false,
+          [
+            "mine_ingress_energy_reserve_unavailable"
+          ]
+        ],
+        [
+          "lobby",
+          "health",
+          false,
+          [
+            "mine_ingress_health_reserve_unavailable"
+          ]
+        ],
+        [
+          "remote",
+          "free",
+          true,
+          []
+        ],
+        [
+          "remote",
+          "open",
+          true,
+          []
+        ],
+        [
+          "remote",
+          "time",
+          false,
+          [
+            "mine_ingress_exit_window_unavailable"
+          ]
+        ],
+        [
+          "remote",
+          "energy",
+          false,
+          [
+            "mine_ingress_energy_reserve_unavailable"
+          ]
+        ],
+        [
+          "remote",
+          "health",
+          false,
+          [
+            "mine_ingress_health_reserve_unavailable"
+          ]
+        ]
+      ]
+    },
+    "key": {
+      "columns": [
+        "mode",
+        "cond",
+        "ready",
+        "commands",
+        "why"
+      ],
+      "rows": [
+        [
+          "adjacent",
+          "open",
+          true,
+          [
+            "executor.interact"
+          ],
+          "skull_key_reward_chest_adjacent"
+        ],
+        [
+          "adjacent",
+          "time",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "adjacent",
+          "past",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "adjacent",
+          "energy",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:minimum_reserve_energy_reached"
+        ],
+        [
+          "adjacent",
+          "both",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached,minimum_reserve_energy_reached"
+        ],
+        [
+          "adjacent",
+          "health",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_unsafe_health_without_recovery_food"
+        ],
+        [
+          "adjacent",
+          "free",
+          true,
+          [
+            "executor.interact"
+          ],
+          "skull_key_reward_chest_adjacent"
+        ],
+        [
+          "far",
+          "open",
+          true,
+          [
+            "executor.move_to_tile"
+          ],
+          "approach_skull_key_reward_chest"
+        ],
+        [
+          "far",
+          "time",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "far",
+          "past",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "far",
+          "energy",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:minimum_reserve_energy_reached"
+        ],
+        [
+          "far",
+          "both",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached,minimum_reserve_energy_reached"
+        ],
+        [
+          "far",
+          "health",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_unsafe_health_without_recovery_food"
+        ],
+        [
+          "far",
+          "free",
+          true,
+          [
+            "executor.move_to_tile"
+          ],
+          "approach_skull_key_reward_chest"
+        ],
+        [
+          "empty",
+          "open",
+          false,
+          [],
+          "skull_key_reward_chest_unavailable"
+        ],
+        [
+          "empty",
+          "time",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "empty",
+          "past",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "empty",
+          "energy",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:minimum_reserve_energy_reached"
+        ],
+        [
+          "empty",
+          "both",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached,minimum_reserve_energy_reached"
+        ],
+        [
+          "empty",
+          "health",
+          true,
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_unsafe_health_without_recovery_food"
+        ],
+        [
+          "empty",
+          "free",
+          false,
+          [],
+          "skull_key_reward_chest_unavailable"
+        ]
+      ]
+    },
+    "scope": "提前退出不算成功，脚本仍以实际持有钥匙判定。未复验游戏存档。"
+  },
+  "states": 682
+}

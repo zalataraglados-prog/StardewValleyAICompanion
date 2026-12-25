@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T05:02:20+08:00 评分入口首轮审查。** [第 4.48 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#catalog-review-20261226) 先核对电梯与矿区修复的完整 CI。新修复按读书、开局礼盒、住房与伴侣道具的顺序独立复验。
+
 > **2026-12-26T04:42:20+08:00 矿井与水产复验。** [第 4.47 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mine-safety-20261226) 核对鱼竿和电梯完整 CI，接续复验矿区分流与取钥匙的提前撤退。下一批查开局礼物和读书。
 
 > **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 待核对大葱版完整 CI。先复核鱼塘逐格消耗，再查高效鱼竿扣费。下一批查矿井深度与骷髅钥匙。
