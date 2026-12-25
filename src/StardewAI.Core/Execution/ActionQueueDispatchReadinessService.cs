@@ -77,17 +77,19 @@ public sealed partial class ActionQueueDispatchReadinessService
         }
         var fishing = RequiresFishingCheck(item.OptionId, name => Parameter(item, name));
         var elevator = RequiresMineElevatorCheck(item.OptionId, name => Parameter(item, name));
-        if (elevator || fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
+        var gift = item.OptionId == "rewards.claim_starter_gift";
+        if (gift || elevator || fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
         {
             var command = item.NormalizedCommand;
             if (item.Status != "pending" || command.OptionId != item.OptionId ||
                 snapshot is null || snapshot.StateHash != currentStateHash || command.StateHash != currentStateHash)
-                result.BlockingReasons = [elevator ? "dispatch_elevator_state_drifted" :
+                result.BlockingReasons = [gift ? "dispatch_starter_gift_state_drifted" : elevator ? "dispatch_elevator_state_drifted" :
                     fishing ? "dispatch_fishing_state_drifted" : "dispatch_harvest_state_drifted"];
             else
             {
                 var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
-                result.BlockingReasons = elevator ? ActionQueueCompiler.ValidateMineElevatorBinding(action, snapshot)
+                result.BlockingReasons = gift ? ActionQueueCompiler.ValidateStarterGiftPlan(action, snapshot)
+                    : elevator ? ActionQueueCompiler.ValidateMineElevatorBinding(action, snapshot)
                     : fishing ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
                     : ActionQueueCompiler.ValidateHarvestCropPlan(action, snapshot);
             }

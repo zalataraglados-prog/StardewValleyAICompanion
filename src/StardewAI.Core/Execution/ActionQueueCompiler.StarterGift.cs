@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
@@ -28,7 +29,7 @@ public sealed partial class ActionQueueCompiler
         {
             return parameters.ToArray();
         }
-        var stand = StarterGiftStand(gift.Value, snapshot);
+        var stand = StarterGiftApproach.Select(gift.Value, snapshot);
         if (stand is null)
         {
             return parameters.ToArray();
@@ -38,8 +39,8 @@ public sealed partial class ActionQueueCompiler
             Parameter("target_location", ReadString(gift.Value, "location_id")),
             Parameter("target_tile_x", ReadInt(gift.Value, "target_tile_x").ToString()),
             Parameter("target_tile_y", ReadInt(gift.Value, "target_tile_y").ToString()),
-            Parameter("stand_tile_x", stand.Value.X.ToString()),
-            Parameter("stand_tile_y", stand.Value.Y.ToString()),
+            Parameter("stand_tile_x", stand.X.ToString()),
+            Parameter("stand_tile_y", stand.Y.ToString()),
             Parameter("target_runtime_type", ReadString(gift.Value, "target_runtime_type")),
             Parameter("qualified_item_id", ReadString(gift.Value, "qualified_item_id")),
             Parameter("quantity", Math.Max(1, ReadInt(gift.Value, "content_slot_count")).ToString()),
@@ -50,13 +51,17 @@ public sealed partial class ActionQueueCompiler
             Parameter("expected_action_type", ReadString(gift.Value, "expected_action_type")),
             Parameter("native_contract", ReadString(gift.Value, "native_contract")),
             Parameter("projection_fingerprint", ReadString(gift.Value, "projection_fingerprint")),
-            Parameter("max_movement_tiles", "64")
+            Parameter("max_movement_tiles", StarterGiftApproach.MovementLimit.ToString())
         });
         return parameters.ToArray();
     }
 
     private static CompiledActionStep[] CompileClaimStarterGiftStep(SmallModelAction action, SnapshotEnvelope snapshot)
     {
+        var gift = ReadStateFieldValue(snapshot, "current_location", "starter_gift_claim");
+        if (gift is not { ValueKind: JsonValueKind.Object } row ||
+            StarterGiftApproach.Select(row, snapshot) is not { } approach)
+            return Array.Empty<CompiledActionStep>();
         var bound = BoundStarterGiftAction(action, snapshot);
         var x = ReadIntParameter(bound, "target_tile_x");
         var y = ReadIntParameter(bound, "target_tile_y");
@@ -70,11 +75,11 @@ public sealed partial class ActionQueueCompiler
                 "claim_starter_gift",
                 ReadParameter(bound, "target_location") + "(" + x.Value + "," + y.Value + ")",
                 "current_location.starter_gift_claim.exact_starter_gift_present=false;quest_id=" + ReadParameter(bound, "quest_id") + ";starter_gift_outputs_added_to_inventory=true;fresh_snapshot_replan_required=true",
-                600)
+                approach.Ticks)
         };
     }
 
-    private static string[] ValidateStarterGiftPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+    internal static string[] ValidateStarterGiftPlan(SmallModelAction action, SnapshotEnvelope snapshot)
     {
         if (action.OptionId != "rewards.claim_starter_gift")
         {
@@ -91,6 +96,10 @@ public sealed partial class ActionQueueCompiler
             reasons.Add("starter_gift_not_ready_by_transparent_state:" + ReadString(gift.Value, "status"));
         }
         var bound = BoundStarterGiftAction(action, snapshot);
+        // Parameterless intents bind here; an existing plan or queued command must still match.
+        if (StarterGiftBoundParameterNames.Any(name => action.Parameters.Any(p => p.Name == name &&
+                p.Value != ReadParameter(bound, name))))
+            reasons.Add("starter_gift_bound_approach_or_projection_drifted");
         var x = ReadIntParameter(bound, "target_tile_x");
         var y = ReadIntParameter(bound, "target_tile_y");
         var standX = ReadIntParameter(bound, "stand_tile_x");
@@ -134,22 +143,4 @@ public sealed partial class ActionQueueCompiler
             Rationale = action.Rationale,
             Parameters = BuildStarterGiftParameters(action, snapshot)
         };
-
-    private static (int X, int Y)? StarterGiftStand(JsonElement gift, SnapshotEnvelope snapshot)
-    {
-        if (!gift.TryGetProperty("stand_tiles", out var stands) || stands.ValueKind != JsonValueKind.Array)
-        {
-            return null;
-        }
-        var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
-        var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
-        return stands.EnumerateArray()
-            .Where(row => ReadBool(row, "available") == true)
-            .Select(row => (X: ReadInt(row, "tile_x"), Y: ReadInt(row, "tile_y")))
-            .OrderBy(row => Math.Abs(row.X - playerX) + Math.Abs(row.Y - playerY))
-            .ThenBy(row => row.Y)
-            .ThenBy(row => row.X)
-            .Select(row => ((int X, int Y)?)row)
-            .FirstOrDefault();
-    }
 }

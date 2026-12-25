@@ -320,6 +320,7 @@
     <Compile Include="WildTreeTapperOutputSourceGuardTests.cs" />
     <Compile Include="WildTreeChopAcquisitionMainlineTests.cs" />
     <Compile Include="SpringOnionHarvestMainlineTests.cs" />
+    <Compile Include="StarterGiftMainlineTests.cs" />
     <Compile Include="FarmReadAdapterSources.cs" />
     <Compile Include="FishPondMainlineTests.cs" />
     <Compile Include="DeferredNativeDropPickupTests.cs" />
