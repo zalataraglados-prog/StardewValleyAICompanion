@@ -29,6 +29,9 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
             .ToArray();
     }
 
+    private static bool IsEfficientRod(FishingRod rod) =>
+        rod.hasEnchantmentOfType<StardewValley.Enchantments.EfficientToolEnchantment>();
+
     private static object ReadRod(FishingRod rod, int slotIndex, bool selected)
     {
         var bait = rod.GetBait();
@@ -40,6 +43,7 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
             qualified_item_id = rod.QualifiedItemId,
             display_name = rod.DisplayName,
             upgrade_level = rod.UpgradeLevel,
+            rod_is_efficient = IsEfficientRod(rod),
             attachment_slot_count = rod.AttachmentSlotsCount,
             can_use_bait = rod.CanUseBait(),
             can_use_tackle = rod.CanUseTackle(),

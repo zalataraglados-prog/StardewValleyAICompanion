@@ -34,6 +34,24 @@ public sealed class FishingTerminalProbabilitySnapshotProjectorTests
         Assert.True(result.Probability.IndependentRetryLowerBoundProven);
     }
 
+    [Theory]
+    [InlineData(false, "(T)IridiumRod", null)]
+    [InlineData(true, null, null)]
+    [InlineData(true, "(T)IridiumRod", "(T)IridiumRod")]
+    public void ForecastCarriesOnlyTheVerifiedEfficientRod(bool efficient, string? rodId, string? expected)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(SnapshotJson(
+            Rule("target", "145", 1, 0.5d, 0.4d)))!;
+        var context = root["state"]!["fishing"]!["location_context"]!["value"]!;
+        context["selected_rod_qualified_item_id"] = rodId;
+        context["rod_is_efficient"] = efficient;
+        var result = FishingTerminalProbabilitySnapshotProjector.Project(
+            JsonSerializer.SerializeToElement(root), "Beach", 2, "(O)145", 0, 1, 5);
+        Assert.True(result.Resolved);
+        Assert.Equal(expected, result.EfficientRodQualifiedItemId);
+        Assert.Equal(2, result.RodSlotIndex);
+    }
+
     [Fact]
     public void RandomSelectorProbabilityUsesExactUniformNativeChoice()
     {

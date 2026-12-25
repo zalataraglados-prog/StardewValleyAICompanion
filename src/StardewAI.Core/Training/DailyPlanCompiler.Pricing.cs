@@ -58,7 +58,7 @@ public sealed partial class DailyPlanCompiler
                 return new([], required, "aggregate_time_budget_exceeded");
 
             var mineStone = !deferred && CandidateParameter(candidate, "execution_option_id") == "executor.mine_stone";
-            var energy = Math.Max(0, candidate.EnergyCost);
+            var energy = Math.Max(0, PlannedCandidateEnergy(candidate));
             if (mineStone && candidate.EnergyCost < 0)
                 return new([], minutes, "mine_stone_energy_cost_unavailable");
             if (remainingEnergy.HasValue && (energy > remainingEnergy.Value ||

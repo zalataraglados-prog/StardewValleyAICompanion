@@ -517,6 +517,14 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("rod_slot_index")]
         public int? RodSlotIndex { get; set; }
 
+        [JsonPropertyName("expected_rod_efficient")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ExpectedRodEfficient { get; set; }
+
+        [JsonPropertyName("expected_rod_qualified_item_id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ExpectedRodQualifiedItemId { get; set; }
+
         [JsonPropertyName("rule_key")]
         public string RuleKey { get; set; } = string.Empty;
 

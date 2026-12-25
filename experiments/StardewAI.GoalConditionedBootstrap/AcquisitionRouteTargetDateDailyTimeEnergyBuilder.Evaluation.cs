@@ -545,7 +545,8 @@ public static partial class AcquisitionRouteTargetDateDailyTimeEnergyBuilder
                 challengeBait: false);
         var energyPerAttempt = FishingAttemptBudgetPolicy.EnergyPerAttempt(
             projection.EffectiveFishingLevel,
-            efficientEnchantment: false);
+            efficientEnchantment: projection.EfficientRodQualifiedItemId is { Length: > 0 } rodId &&
+                state.EfficientRods.Contains((projection.RodSlotIndex, rodId)));
         var requiredEnergy = attempts * energyPerAttempt;
         return EvaluateTerminal(
             route,
@@ -562,7 +563,8 @@ public static partial class AcquisitionRouteTargetDateDailyTimeEnergyBuilder
             state.AvailableEnergy.Value,
             energyPerAttempt,
             requiredEnergy,
-            FishingEnergyReserve,
+            // Even a zero-debit rod requires strictly more than one stamina to start.
+            energyPerAttempt == 0d ? Math.BitIncrement(FishingEnergyReserve) : FishingEnergyReserve,
             "perfect_lock_input_profile",
             new[]
             {

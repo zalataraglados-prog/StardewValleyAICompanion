@@ -35,6 +35,7 @@ public sealed class FishingTerminalProbabilityProjectionContext
 
     internal string TargetLocationId { get; }
     internal int RodSlotIndex { get; }
+    internal string? EfficientRodQualifiedItemId { get; init; }
     internal JsonElement[] Tiles { get; }
     internal JsonElement[] Rules { get; }
     internal HashSet<int>[] EligibleTileIndices { get; }

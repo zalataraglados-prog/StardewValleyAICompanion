@@ -100,6 +100,7 @@ public sealed partial class FishingReadAdapter
                     fishable_tile_count = fishableTiles.Length,
                     rod_slot_index = rodSlotIndex,
                     selected_rod_qualified_item_id = selectedRod.QualifiedItemId,
+                    rod_is_efficient = IsEfficientRod(selectedRod),
                     scan_policy = "complete_single_requested_loaded_map_no_cap"
                 }, "Game1.getLocationFromName existing loaded location; GameLocation.canFishHere", tick),
                 ["fishable_tiles"] = Field(

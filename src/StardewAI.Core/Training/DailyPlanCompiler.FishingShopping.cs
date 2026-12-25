@@ -11,6 +11,12 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        private static int PlannedCandidateEnergy(PolicyEventCandidatePrediction candidate) =>
+            candidate.Kind == "catch_fish"
+                ? Execution.FishingAttemptBudgetPolicy.PlannedEnergy(candidate.EnergyCost,
+                    CandidateInt(candidate, "acquisition_retry_required_attempt_count"))
+                : candidate.EnergyCost;
+
         private static IEnumerable<SmallModelPlanStep> CatchFishSteps(PolicyEventCandidatePrediction candidate)
         {
             var retryAttemptCountText = CandidateParameter(

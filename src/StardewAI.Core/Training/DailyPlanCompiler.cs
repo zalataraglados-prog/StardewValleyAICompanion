@@ -395,7 +395,7 @@ namespace StardewAI.Core.Training
                 Decision = decision,
                 Reasons = reasons,
                 CandidateMinutes = candidateMinutes,
-                CandidateEnergyCost = candidate.EnergyCost,
+                CandidateEnergyCost = PlannedCandidateEnergy(candidate),
                 RemainingMinutesBefore = remainingMinutesBefore,
                 RemainingMinutesAfter = remainingMinutesAfter,
                 RemainingEnergyBefore = remainingEnergyBefore,
@@ -417,7 +417,7 @@ namespace StardewAI.Core.Training
             {
                 Parameter("budget.accepted_candidate_index", acceptedCandidateIndex.ToString()),
                 Parameter("budget.candidate_minutes", candidateMinutes.ToString()),
-                Parameter("budget.candidate_energy_cost", candidate.EnergyCost.ToString())
+                Parameter("budget.candidate_energy_cost", PlannedCandidateEnergy(candidate).ToString())
             };
             if (remainingMinutesBefore.HasValue)
             {
