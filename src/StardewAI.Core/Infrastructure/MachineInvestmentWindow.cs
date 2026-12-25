@@ -124,10 +124,9 @@ internal static class MachineInvestmentWindow
                 var grade = ReadInt(input, "quality");
                 var outputGrade = ReadInt(output, "quality");
                 if (string.IsNullOrWhiteSpace(inputId) || string.IsNullOrWhiteSpace(outputId) ||
-                    inputId == outputId || Count(snapshot, inputId, grade) is not long before ||
-                    Count(snapshot, outputId, outputGrade) is not long previous) continue;
+                    inputId == outputId || Count(snapshot, inputId, grade) is not long before) continue;
                 evidence.Add(new(inputId, grade, MachineSupportIntentProjection.RequiredInputCount(input), before,
-                    outputId, outputGrade, ReadInt(output, "stack"), previous, load.Minutes, (int)load.NetValuePerCycle));
+                    outputId, outputGrade, ReadInt(output, "stack"), null, load.Minutes, (int)load.NetValuePerCycle));
             }
         }
         return result;
@@ -138,8 +137,15 @@ internal static class MachineInvestmentWindow
         var slots = ReadStateFieldValue(snapshot, "player", "inventory");
         if (slots is not { ValueKind: JsonValueKind.Array } ||
             !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory"))) return null;
-        return slots.Value.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.Object &&
-            ReadString(s, "qualified_item_id") == id && ReadInt(s, "quality") == grade)
-            .Sum(s => (long)ReadInt(s, "stack"));
+        long count = 0;
+        foreach (var item in slots.Value.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object || ReadString(item, "qualified_item_id") != id) continue;
+            var quality = ReadInt(item, "quality", -1);
+            var stack = ReadInt(item, "stack");
+            if (quality < 0 || stack <= 0) return null;
+            if (quality == grade) count += stack;
+        }
+        return count;
     }
 }

@@ -10,8 +10,8 @@ public static class MachineSupportIntentStages
 
 public sealed record MachineInvestmentBatch(
     string InputId, int InputQuality, int Required, long InputBefore,
-    string OutputId, int OutputQuality, int Produced, long OutputBefore,
-    int Minutes, int ProcessingValue);
+    string OutputId, int OutputQuality, int Produced, long? OutputBefore,
+    int Minutes, int ProcessingValue, long? FirstReadyMinute = null, long? LastReadyMinute = null);
 
 public sealed class MachineSupportIntent
 {

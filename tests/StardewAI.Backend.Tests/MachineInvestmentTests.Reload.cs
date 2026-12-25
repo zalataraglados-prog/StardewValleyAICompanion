@@ -133,7 +133,10 @@ public sealed partial class MachineInvestmentTests
             if (i == 5) break;
             var ready = CoffeeCycle(clock + 200, beans - 5, 0, i);
             var once = repo.Get(ready);
-            Assert.Equal(processing.Revision, Assert.Single(once.MachineSupportIntents).Revision);
+            var observed = Assert.Single(once.MachineSupportIntents);
+            Assert.Equal(processing.Revision + 1, observed.Revision);
+            Assert.Equal(processing.ProcessedInputValue, observed.ProcessedInputValue);
+            Assert.Equal((long)i, Assert.Single(observed.InvestmentBatches!).OutputBefore);
             Assert.Equal(once.Revision, repo.Get(ready).Revision);
             CheckReload(ready, once, option, false);
         }
@@ -150,6 +153,7 @@ public sealed partial class MachineInvestmentTests
         var repo = BindKeg(s);
         repo.Get(s);
         repo.Get(CoffeeCycle(1500, 25, 120, 0));
+        repo.Get(CoffeeCycle(1700, 25, 0, 0));
         var idle = CoffeeCycle(clock, beans, null, harvested);
         if (reserved > 0) Reserve(repo, idle, 4, reserved);
         var ledger = repo.Get(idle);

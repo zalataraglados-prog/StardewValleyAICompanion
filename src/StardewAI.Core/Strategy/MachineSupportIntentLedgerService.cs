@@ -137,21 +137,31 @@ public sealed class MachineSupportIntentLedgerService
         var observed = new Dictionary<string, (MachineSupportIntent Next, string Reason)>(StringComparer.Ordinal);
         foreach (var row in current.MachineSupportIntents.Where(i => i.Status == StrategyCommitmentStatuses.Active))
         {
-            var target = row.Stage == MachineSupportIntentStages.PlacementBound
+            var target = row.Stage == MachineSupportIntentStages.PlacementBound &&
+                (row.InvestmentEndMinute is null || ReadableStatus(ReadStateFieldStatus(snapshot, "farm", "machines")))
                 ? FindTarget(snapshot, row) : default;
             var processing = ProcessingMinutes(target);
             if (row.InvestmentEndMinute is long end)
             {
                 if (MachineInvestmentWindow.Now(snapshot, out _) is not long now || now < row.InvestmentStartMinute)
                     continue;
-                if (now > end || now == end && processing is null)
+                // The cutoff forbids starting a batch. Only a product actually seen ready
+                // by that cutoff can still settle afterwards, not a predicted timer.
+                var settling = row.InvestmentBatches is [{ FirstReadyMinute: long first }] &&
+                    row.InvestmentReadyMinute <= first && first <= end;
+                if (!settling && (now > end || now == end && processing is null))
                 {
                     CloseIntent(row, "machine_investment_window_expired");
                     continue;
                 }
-                if (processing > end - now)
+                if (processing > 0 && processing > end - now)
                 {
                     CloseIntent(row, "machine_processing_exceeds_investment_window");
+                    continue;
+                }
+                if (settling && target.ValueKind != JsonValueKind.Object)
+                {
+                    CloseIntent(row, UnconfirmedProduct);
                     continue;
                 }
                 if (target.ValueKind == JsonValueKind.Object)
@@ -467,6 +477,7 @@ public sealed class MachineSupportIntentLedgerService
     }
 
     private const string ProcessingObserved = "exact_target_machine_processing_observed";
+    private const string UnconfirmedProduct = "machine_investment_product_unconfirmed";
 
     private static MachineSupportIntent Close(MachineSupportIntent row, string reason)
     {
@@ -489,42 +500,28 @@ public sealed class MachineSupportIntentLedgerService
         var batches = row.InvestmentBatches ?? [];
         var held = machine.TryGetProperty("held_item", out var item) && item.ValueKind == JsonValueKind.Object;
         if (processing.HasValue)
-        {
-            if (row.InvestmentReadyMinute.HasValue) return null;
-            var possible = batches.Where(b => held && MatchesOutput(b, item) &&
-                b.Minutes >= processing.Value &&
-                MachineInvestmentWindow.Count(snapshot, b.InputId, b.InputQuality) == b.InputBefore - b.Required)
-                .Distinct().ToArray();
-            // Existing single-activation proof only. Never infer further loads from the timer alone.
-            if (possible.Length != 1)
-                return (Close(row, ProcessingObserved), ProcessingObserved);
-
-            var busy = StrategyCommitmentLedgerSupport.CloneMachineSupport(row);
-            busy.Revision++;
-            busy.InvestmentBatches = possible;
-            busy.InvestmentReadyMinute = now + processing.Value;
-            return (busy, ProcessingObserved);
-        }
+            return ObserveHeldBatch(row, snapshot, machine, item, batches, now, processing.Value);
 
         if (held || item.ValueKind != JsonValueKind.Null ||
             ReadBool(machine, "ready_for_harvest") != false || ReadInt(machine, "minutes_until_ready", 1) > 0)
-            return null;
+            return row.InvestmentReadyMinute.HasValue ? (Close(row, UnconfirmedProduct), UnconfirmedProduct) : null;
 
         var next = StrategyCommitmentLedgerSupport.CloneMachineSupport(row);
         if (row.InvestmentReadyMinute is long ready)
         {
-            if (now < ready || batches.Length != 1) return null;
-            var completed = batches[0];
-            var count = MachineInvestmentWindow.Count(snapshot, completed.OutputId, completed.OutputQuality);
-            if (!count.HasValue) return null;
-            if (count != completed.OutputBefore + completed.Produced)
-                return (Close(row, "machine_investment_product_unconfirmed"), "machine_investment_product_unconfirmed");
+            if (batches is not [var completed] || completed.FirstReadyMinute is not long first ||
+                completed.LastReadyMinute is not long last || completed.OutputBefore is not long before ||
+                first < ready || first > row.InvestmentEndMinute || last < first || now < last ||
+                CollectionCount(snapshot, row, completed) != before + completed.Produced)
+                return (Close(row, UnconfirmedProduct), UnconfirmedProduct);
             next.ProcessedInputValue = (int)Math.Min(row.GrossBenefit,
                 (long)row.ProcessedInputValue + completed.ProcessingValue);
             next.InvestmentReadyMinute = null;
             next.InvestmentBatches = null;
             if (next.ProcessedInputValue == row.GrossBenefit)
                 return (Close(next, ProcessingObserved), "machine_investment_processing_covered");
+            if (now >= row.InvestmentEndMinute)
+                return (Close(next, "machine_investment_window_expired"), "machine_investment_window_expired");
         }
 
         var offers = new List<MachineInvestmentBatch>();
@@ -543,10 +540,63 @@ public sealed class MachineSupportIntentLedgerService
         next.InvestmentBatches = choices.Length == 0 ? null : choices;
         return (next, row.InvestmentReadyMinute.HasValue
             ? "machine_investment_product_collected" : "machine_investment_inputs_observed");
+    }
 
-        static bool MatchesOutput(MachineInvestmentBatch batch, JsonElement held) =>
-            ReadString(held, "qualified_item_id") == batch.OutputId &&
-            ReadInt(held, "quality") == batch.OutputQuality && ReadInt(held, "stack") == batch.Produced;
+    private static (MachineSupportIntent Next, string Reason)? ObserveHeldBatch(
+        MachineSupportIntent row, SnapshotEnvelope snapshot, JsonElement target, JsonElement item,
+        MachineInvestmentBatch[] batches, long now, int remaining)
+    {
+        bool Matches(MachineInvestmentBatch batch) =>
+            item.ValueKind == JsonValueKind.Object && ReadString(item, "qualified_item_id") == batch.OutputId &&
+            ReadInt(item, "quality", -1) == batch.OutputQuality && ReadInt(item, "stack") == batch.Produced &&
+            (!target.TryGetProperty("last_input_item", out var input) || input.ValueKind == JsonValueKind.Null ||
+             input.ValueKind == JsonValueKind.Object && ReadString(input, "qualified_item_id") == batch.InputId &&
+             ReadInt(input, "quality", -1) == batch.InputQuality);
+
+        var bound = row.InvestmentReadyMinute.HasValue;
+        if (!bound)
+        {
+            batches = batches.Where(b => Matches(b) && b.Minutes >= remaining &&
+                MachineInvestmentWindow.Count(snapshot, b.InputId, b.InputQuality) == b.InputBefore - b.Required)
+                .Distinct().ToArray();
+            // The original single-activation proof does not authorize a later load.
+            if (batches.Length != 1) return (Close(row, ProcessingObserved), ProcessingObserved);
+        }
+        if (batches is not [var batch] || !Matches(batch) || remaining > 0 && batch.FirstReadyMinute.HasValue)
+            return (Close(row, UnconfirmedProduct), UnconfirmedProduct);
+        if (remaining == 0)
+        {
+            if (now < row.InvestmentReadyMinute || now < batch.LastReadyMinute ||
+                ReadInt(target, "minutes_until_ready", 1) > 0)
+                return (Close(row, UnconfirmedProduct), UnconfirmedProduct);
+            // A player may store, spend or acquire identical output while this machine runs.
+            batch = batch with
+            {
+                FirstReadyMinute = batch.FirstReadyMinute ?? now,
+                LastReadyMinute = now,
+                OutputBefore = CollectionCount(snapshot, row, batch)
+            };
+        }
+        if (bound && batches[0] == batch) return null;
+        var next = StrategyCommitmentLedgerSupport.CloneMachineSupport(row);
+        next.Revision++;
+        next.InvestmentBatches = [batch];
+        next.InvestmentReadyMinute ??= now + remaining;
+        return (next, remaining == 0 ? "machine_investment_output_ready" : ProcessingObserved);
+    }
+
+    private static long? CollectionCount(SnapshotEnvelope snapshot, MachineSupportIntent row, MachineInvestmentBatch batch)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "location_id")) ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_x")) ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y")) ||
+            !string.Equals(ReadStateFieldString(snapshot, "player", "location_id"), row.TargetLocationId,
+                StringComparison.OrdinalIgnoreCase) ||
+            ReadStateFieldIntOptional(snapshot, "player", "tile_x") is not int x ||
+            ReadStateFieldIntOptional(snapshot, "player", "tile_y") is not int y ||
+            Math.Abs((long)x - row.TargetTileX!.Value) + Math.Abs((long)y - row.TargetTileY!.Value) != 1)
+            return null;
+        return MachineInvestmentWindow.Count(snapshot, batch.OutputId, batch.OutputQuality);
     }
 
     private static JsonElement FindTarget(
@@ -570,7 +620,7 @@ public sealed class MachineSupportIntentLedgerService
             return default;
         }
 
-        return machines.Value.EnumerateArray().FirstOrDefault(machine =>
+        var matches = machines.Value.EnumerateArray().Where(machine =>
             machine.ValueKind == JsonValueKind.Object &&
             string.Equals(
                 ReadString(machine, "location_id", "Farm"),
@@ -583,7 +633,8 @@ public sealed class MachineSupportIntentLedgerService
             string.Equals(
                 ReadString(machine, "qualified_item_id"),
                 intent.QualifiedItemId,
-                StringComparison.OrdinalIgnoreCase));
+                StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+        return matches is [var match] ? match : default;
     }
 
     private static int? ProcessingMinutes(JsonElement target)
