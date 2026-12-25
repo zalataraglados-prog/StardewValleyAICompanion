@@ -28,9 +28,28 @@ internal sealed partial class PurchaseBudget(SnapshotEnvelope snapshot, Strategy
 
     private bool acquisitionDebited;
 
-    internal int? OrdinaryLimit(int? currency) => acquisition is null && supply?.Status == "available"
-        ? supply.Balances.FirstOrDefault(row => row.CurrencyId == currency && row.ReservedAmount > 0)?.AvailableAmount
-        : null;
+    internal int? OrdinaryLimit(int? currency, JsonElement? stock)
+    {
+        if (acquisition is not null || currency is not int id || !NativeShopCurrencies.TryGetKey(id, out _))
+            return null;
+        if (ledger?.CurrencyReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active && r.CurrencyId == id) == true)
+        {
+            supply ??= ReadSupply();
+            return supply?.Status == "available" ? supply.Balances.Single(row => row.CurrencyId == id).AvailableAmount : null;
+        }
+
+        // Even without a claim, individually affordable orders compete for the same wallet.
+        if (id == NativeShopCurrencies.Money && ReadableStatus(ReadStateFieldStatus(snapshot, "player", "money")) &&
+            ReadStateFieldIntOptional(snapshot, "player", "money") is int money && money >= 0)
+            return money;
+        if (CurrencyReservationLedgerService.TryReadBalances(snapshot, new List<string>()) is { } balances)
+            return balances[id];
+        if (stock is not { ValueKind: JsonValueKind.Object } menu ||
+            !menu.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array) return null;
+        var quotes = entries.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object)
+            .Select(r => NullableReadInt(r, "currency_balance")).Distinct().Take(2).ToArray();
+        return quotes is [>= 0] ? quotes[0] : null;
+    }
 
     internal string? Check(int? currency, long? cost, bool debit = false, int? quotedBalance = null, bool shop = false)
     {

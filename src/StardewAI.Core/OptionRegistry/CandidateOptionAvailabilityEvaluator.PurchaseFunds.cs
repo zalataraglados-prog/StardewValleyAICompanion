@@ -12,13 +12,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     internal CurrencyReservation? AcquisitionPayment { get; init; }
 
-    private void CheckPurchaseFunds(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
+    private void CheckPurchaseFunds(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         EventCandidate[] events, EconomicCandidate[] economic)
     {
         var funds = new PurchaseBudget(snapshot, ledger, AcquisitionPayment);
-        if (!funds.HasClaims) return;
         var stock = ReadStateFieldValue(snapshot, "menus", "shop_stock");
         int? currency = stock is { ValueKind: JsonValueKind.Object } menu ? NullableReadInt(menu, "currency") : null;
+        var ordinaryLimit = funds.OrdinaryLimit(currency, stock);
         foreach (var row in economic.Where(c => c.Kind == "buy_shop_item" && c.Available))
         {
             var block = SnapshotValueReader.ReadParameter(row.Parameters, "continuation.seed_purchase_marker") is string marker
@@ -26,7 +26,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 : funds.Check(currency, (long)row.UnitPrice * row.Quantity, shop: true);
             if (block is not string reason)
             {
-                if (funds.OrdinaryLimit(currency) is int limit &&
+                if (ordinaryLimit is int limit &&
                     SnapshotValueReader.ReadParameter(row.Parameters, "continuation.seed_purchase_marker") is null)
                     row.Parameters = WithBudget(row.Parameters, currency!.Value, limit);
                 continue;
@@ -59,13 +59,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 row.BlockReasons = row.BlockReasons.Append(reason).ToArray();
             }
             else if (row.Kind == "buy_shop_item" && ReadParameterInt(p, "visit.total_price") is int total &&
-                funds.Check(currency, total) is not null)
+                (total > ordinaryLimit || funds.Check(currency, total) is not null))
             {
                 // Keep the funded primary purchase, defer its optional same-visit add-on.
                 row.Parameters = p.Where(x => !x.Name.StartsWith("visit.first_use_", System.StringComparison.Ordinal) &&
                     x.Name != "visit.total_price").ToArray();
             }
-            if (reason is null && row.Kind == "buy_shop_item" && funds.OrdinaryLimit(currency) is int limit)
+            if (reason is null && row.Kind == "buy_shop_item" && ordinaryLimit is int limit)
                 row.Parameters = WithBudget(row.Parameters, currency!.Value, limit);
         }
     }

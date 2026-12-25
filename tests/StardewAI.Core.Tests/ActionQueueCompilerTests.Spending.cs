@@ -97,18 +97,96 @@ public sealed partial class ActionQueueCompilerTests
     {
         var s = ShopPayment(currency: shopCurrency);
         var ledger = HoldCash(s, held, reservedCurrency, cancel: cancel);
-        var request = Request(s.StateHash, "executor.buy_shop_item");
-        request.Actions = Enumerable.Range(0, count).Select(i => new SmallModelAction
-        {
-            ActionId = "order:" + i, OptionId = "executor.buy_shop_item",
-            Parameters = [new() { Name = "qualified_item_id", Value = "(O)378" }, new() { Name = "quantity", Value = "1" }]
-        }).ToArray();
+        var request = CopperOrders(s, count);
         var compiler = new ActionQueueCompiler();
         Assert.Equal("pending", compiler.Compile(request, s).Status);
         var result = compiler.Compile(request, s, ledger);
         Assert.Equal(allowed ? "pending" : "blocked", result.Status);
         if (!allowed) Assert.Contains("payment_currency_reserved", result.Items.Last().BlockingReasons);
         Assert.Equal("pending", compiler.Compile(request, s, HoldCash(s, 1)).Status);
+    }
+
+    private static SmallModelActionEnvelope CopperOrders(SnapshotEnvelope s, int count)
+    {
+        var request = Request(s.StateHash, "executor.buy_shop_item");
+        request.Actions = Enumerable.Range(0, count).Select(i => new SmallModelAction
+        {
+            ActionId = "order:" + i, OptionId = "executor.buy_shop_item",
+            Parameters = [new() { Name = "qualified_item_id", Value = "(O)378" }, new() { Name = "quantity", Value = "1" }]
+        }).ToArray();
+        return request;
+    }
+
+    [Theory]
+    [InlineData(149, "blocked")]
+    [InlineData(150, "pending")]
+    public void SpendingDirectOrdersStillCheckUnreservedWallet(int balance, string expected)
+    {
+        var s = SpendingSnapshot(ShopPayment(), balance, state =>
+            state["menus"]!["shop_stock"]!["value"]!["entries"]![0]!["currency_balance"] = balance);
+        var queue = new ActionQueueCompiler().Compile(CopperOrders(s, 2), s);
+        Assert.Equal(expected, queue.Status);
+        if (expected == "blocked") Assert.Contains("payment_queue_balance_exceeded", queue.Items.Last().BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData(99, "none", 1)]
+    [InlineData(99, "empty", 1)]
+    [InlineData(99, "cancelled", 1)]
+    [InlineData(99, "different_currency", 1)]
+    [InlineData(99, "menu_only", 1)]
+    [InlineData(99, "other_wallet", 2)]
+    [InlineData(500, "reserved", 1)]
+    [InlineData(100, "none", 2)]
+    [InlineData(100, "cancelled", 2)]
+    public void SpendingJointShoppingKeepsAffordablePrimary(int balance, string mode, int expected)
+    {
+        var s = SpendingSnapshot(ShopPayment(seed: true), balance, state =>
+        {
+            var stock = state["menus"]!["shop_stock"]!["value"]!;
+            if (mode == "menu_only")
+            {
+                state["player"]!.AsObject().Remove("shop_currency_balances");
+                state["player"]!.AsObject().Remove("money");
+            }
+            if (mode == "other_wallet") stock["currency"] = 1;
+            var entries = stock["entries"]!.AsArray();
+            entries[0]!["currency_balance"] = mode == "other_wallet" ? 500 : balance;
+            var second = entries[0]!.DeepClone();
+            second["item_id"] = "474";
+            second["qualified_item_id"] = "(O)474";
+            second["synced_key"] = "second";
+            second["price"] = 80;
+            entries.Add(second);
+            stock["entry_count"] = entries.Count;
+        });
+        var ledger = mode switch
+        {
+            "empty" => new StrategyCommitmentLedger { SaveId = s.SaveId.Value!, PlayerId = s.PlayerId.Value! },
+            "cancelled" => HoldCash(s, 1, cancel: true),
+            "different_currency" => HoldCash(s, 1, currency: 1),
+            "reserved" => HoldCash(s, 401),
+            _ => null
+        };
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["economy.buy_supplies"], commitmentLedger: ledger);
+        var ranked = new EventCandidateRanker().Rank(new(), available);
+        Assert.Equal(2, ranked.Length);
+        var primary = ranked.Single(row => row.UnitPrice == 20);
+        var plan = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, StateHash = s.StateHash, RankedEventCandidates = ranked,
+            PrimaryCandidateIds = [primary.CandidateId]
+        }, s, 900, 60, 270, ledger);
+        var orders = plan.Steps.Where(step => step.Kind == "buy_shop_item").ToArray();
+        Assert.Equal(expected, orders.Length);
+        Assert.Equal("(O)472", SnapshotValueReader.ReadParameter(orders[0].Parameters, "qualified_item_id"));
+        var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
+        if (mode == "menu_only")
+        {
+            Assert.Equal("blocked", queue.Status);
+            Assert.Contains("player.money", queue.Items.SelectMany(item => item.MissingStateFactors));
+        }
+        else Assert.Equal("pending", queue.Status);
     }
 
     [Theory]
