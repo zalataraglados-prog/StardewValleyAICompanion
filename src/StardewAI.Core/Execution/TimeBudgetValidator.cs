@@ -229,9 +229,9 @@ namespace StardewAI.Core.Execution
                 return EstimateJointPlanStep(item);
             switch (item.OptionId)
             {
-                case "adjacentWork.maintain_crops":
+                case "farm.maintain_crops":
                     return Fixed(30, "crop_farming_rule.v1");
-                case "adjacentWork.collect_animal_products":
+                case "farm.collect_animal_products":
                 case "executor.collect_animal_product":
                     return EstimateCompiledSteps(item, "native_animal_tool_steps.v1");
                 case "animals.purchase":
@@ -241,7 +241,7 @@ namespace StardewAI.Core.Execution
                 case "animals.manage_animal":
                 case "executor.manage_animal":
                     return EstimateCompiledSteps(item, "native_animal_query_menu_steps.v1");
-                case "adjacentWork.care_for_pets":
+                case "farm.care_for_pets":
                 case "executor.pet_interact":
                 case "executor.fill_pet_bowl":
                     return EstimateCompiledSteps(item, "native_pet_care_steps.v1");
@@ -496,10 +496,10 @@ namespace StardewAI.Core.Execution
                 return assumptionRegistry.GetRequired("fish_pond_service");
             }
 
-            if (item.OptionId is "adjacentWork.collect_animal_products" or "executor.collect_animal_product" or
+            if (item.OptionId is "farm.collect_animal_products" or "executor.collect_animal_product" or
                 "animals.purchase" or "executor.choose_animal_purchase_response" or "executor.purchase_animal" or
                 "animals.manage_animal" or "executor.manage_animal" or
-                "adjacentWork.care_for_pets" or "executor.pet_interact" or "executor.fill_pet_bowl")
+                "farm.care_for_pets" or "executor.pet_interact" or "executor.fill_pet_bowl")
             {
                 return assumptionRegistry.GetRequired("animals");
             }

@@ -343,7 +343,7 @@ public static class CropMaintenanceCapacityEvaluator
             targets);
     }
 
-    internal static CropMaintenanceRouteEvaluation? AdjacentWorkRoute(SnapshotEnvelope snapshot,
+    internal static AdjacentRouteQuote? AdjacentWorkRoute(SnapshotEnvelope snapshot,
         JsonElement grid, (int X, int Y) origin, int x, int y, int limit, (int X, int Y)? requested)
     {
         var width = ReadInt(grid, "width");
@@ -377,9 +377,9 @@ public static class CropMaintenanceCapacityEvaluator
                 var target = remaining[0];
                 var stop = RouteGridPathfinder.AdjacentApproach((currentX, currentY), target.TileX, target.TileY,
                     width, height, blocked, unsupported, ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles);
-                if (stop is not { } reached) return null;
-                total = checked(total + reached.MovementTileCount);
-                (currentX, currentY) = (reached.EndTileX, reached.EndTileY);
+                if (stop is not { End: { } stand }) return null;
+                total = checked(total + stop.Value.MovementTileCount);
+                (currentX, currentY) = stand;
                 remaining.RemoveAt(0);
                 continue;
             }

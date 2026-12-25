@@ -52,7 +52,7 @@ internal static class PlanTileProjection
                 !string.Equals(step.TargetLocation, location, StringComparison.OrdinalIgnoreCase))
                 return null;
             if (AdjacentWorkApproach.Applies(step))
-                return AdjacentWorkApproach.Read(step) is { } end ? (end.EndTileX, end.EndTileY) : null;
+                return AdjacentWorkApproach.Read(step)?.End;
             if (step.Kind == "clear_obstacle")
             {
                 // A swing does not walk onto the removed obstacle. Only carry

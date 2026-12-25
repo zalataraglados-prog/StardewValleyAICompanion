@@ -172,13 +172,13 @@ namespace StardewAI.Core.Infrastructure
         // No clearance or character tiles: all native edges have equal cost.
         // Track the first adjacent stop on ALL shortest paths rather than assume
         // a particular heap tie order. Only an explicit stand overrides early stop.
-        internal static CropMaintenanceRouteEvaluation? AdjacentApproach(
+        internal static AdjacentRouteQuote? AdjacentApproach(
             (int X, int Y) origin, int x, int y, int width, int height,
             ISet<string> blocked, ISet<string> excluded, int limit, (int X, int Y)? requested = null)
         {
             if (!InBounds(origin.X, origin.Y, width, height) || !InBounds(x, y, width, height)) return null;
             bool Adjacent((int X, int Y) p) => PlanTileProjection.Adjacent(p.X, p.Y, x, y);
-            if (!requested.HasValue && Adjacent(origin)) return new(0, origin.X, origin.Y);
+            if (!requested.HasValue && Adjacent(origin)) return new(0, origin);
             bool CanEnter((int X, int Y) p) => InBounds(p.X, p.Y, width, height) &&
                 !blocked.Contains(Key(p.X, p.Y)) && !excluded.Contains(Key(p.X, p.Y));
             var stands = Neighbors(x, y).Where(p => (!requested.HasValue || requested == p) && CanEnter(p))
@@ -201,7 +201,14 @@ namespace StardewAI.Core.Infrastructure
                     if (paths.TryGetValue(next, out var known))
                     {
                         if (known.Distance == distance + 1 && (ambiguous || known.Stop != reached))
-                            paths[next] = (known.Distance, known.Stop, true);
+                        {
+                            // A path still walking will stop later than any path
+                            // already adjacent. Until then carry its unset stop.
+                            var latest = known.Stop is { } a && reached is { } b
+                                ? (a.MovementTileCount >= b.MovementTileCount ? a : b)
+                                : (CropMaintenanceRouteEvaluation?)null;
+                            paths[next] = (known.Distance, latest, true);
+                        }
                         continue;
                     }
                     if (!CanEnter(next)) continue;
@@ -211,7 +218,10 @@ namespace StardewAI.Core.Infrastructure
             }
             foreach (var stand in stands)
                 if (paths.TryGetValue(stand, out var path))
-                    return path.Ambiguous ? null : path.Stop ?? new CropMaintenanceRouteEvaluation(path.Distance, stand.X, stand.Y);
+                {
+                    if (path.Stop is not { } first) return new(path.Distance, stand);
+                    return new(first.MovementTileCount, path.Ambiguous ? null : (first.EndTileX, first.EndTileY));
+                }
             return null;
         }
 

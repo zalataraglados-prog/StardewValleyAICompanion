@@ -9,6 +9,9 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
 
+// A reachable action can have a bounded cost without a unique next origin.
+internal readonly record struct AdjacentRouteQuote(int MovementTileCount, (int X, int Y)? End);
+
 // Planning evidence only. An explicit stand is binding only for actions
 // whose native executor takes one, not for tool approach hints.
 internal static class AdjacentWorkApproach
@@ -31,6 +34,7 @@ internal static class AdjacentWorkApproach
 
     internal static bool RequiresRefresh(SnapshotEnvelope snapshot, SmallModelPlanStep step)
     {
+        if (Read(step) is { End: null }) return true;
         if (step.Kind == "till_soil") return ReadParameter(step.Parameters, "buried_nut_source_key") is not null;
         if (step.Kind != "plant_seed") return false;
         var seed = ReadParameter(step.Parameters, "seed_id");
@@ -40,11 +44,16 @@ internal static class AdjacentWorkApproach
                 ReadString(row, "seed_id") == seed && ReadBool(row, "is_raised") == true);
     }
 
-    internal static CropMaintenanceRouteEvaluation? Read(SmallModelPlanStep step) =>
-        ReadIntParameter(step.Parameters, Tiles(step.Kind)) is int tiles &&
-        ReadIntParameter(step.Parameters, Prefix(step.Kind) + "end_x") is int x &&
-        ReadIntParameter(step.Parameters, Prefix(step.Kind) + "end_y") is int y
-            ? new(tiles, x, y) : null;
+    internal static AdjacentRouteQuote? Read(SmallModelPlanStep step)
+    {
+        if (ReadIntParameter(step.Parameters, Tiles(step.Kind)) is not int tiles) return null;
+        var prefix = Prefix(step.Kind);
+        if (ReadParameter(step.Parameters, prefix + "end_recheck") == "true")
+            return step.Parameters.Any(p => p.Name == prefix + "end_x" || p.Name == prefix + "end_y")
+                ? null : new(tiles, null);
+        return ReadIntParameter(step.Parameters, prefix + "end_x") is int x &&
+            ReadIntParameter(step.Parameters, prefix + "end_y") is int y ? new(tiles, (x, y)) : null;
+    }
 
     internal static int Ticks(string kind, int tiles)
     {
@@ -83,8 +92,8 @@ internal static class AdjacentWorkApproach
         {
             // The original price includes the straight-line distance from
             // the snapshot player to the specified stand. Replace only that leg.
-            if (PlanTileProjection.PlayerTile(snapshot) is not { } player) return false;
-            var direct = System.Math.Abs(player.X - end.EndTileX) + System.Math.Abs(player.Y - end.EndTileY);
+            if (PlanTileProjection.PlayerTile(snapshot) is not { } player || end.End is not { } stand) return false;
+            var direct = System.Math.Abs(player.X - stand.X) + System.Math.Abs(player.Y - stand.Y);
             var extra = System.Math.Max(0, estimatedTicks - Ticks(step.Kind, direct));
             var cost = (long)extra + Ticks(step.Kind, end.MovementTileCount);
             if (cost > int.MaxValue) return false;
@@ -100,8 +109,10 @@ internal static class AdjacentWorkApproach
         }
         step.EstimatedMinutes = GameClockBudgetPolicy.TicksToGameMinutes(
             System.Math.Max(estimatedTicks, Ticks(step.Kind, end.MovementTileCount)));
-        step.Parameters = [..step.Parameters, Value(Tiles(step.Kind), end.MovementTileCount),
-            Value(Prefix(step.Kind) + "end_x", end.EndTileX), Value(Prefix(step.Kind) + "end_y", end.EndTileY)];
+        var walk = Value(Tiles(step.Kind), end.MovementTileCount);
+        step.Parameters = end.End is { } tile
+            ? [..step.Parameters, walk, Value(Prefix(step.Kind) + "end_x", tile.X), Value(Prefix(step.Kind) + "end_y", tile.Y)]
+            : [..step.Parameters, walk, new() { Name = Prefix(step.Kind) + "end_recheck", Value = "true" }];
         return true;
 
         static SmallModelActionParameter Value(string key, int n) =>
@@ -111,14 +122,15 @@ internal static class AdjacentWorkApproach
     internal static bool Matches(SnapshotEnvelope snapshot, IReadOnlyList<SmallModelPlanStep> steps, int index)
     {
         var step = steps[index];
-        return Read(step) is { } quote && TryProject(snapshot, steps, index, step, out var route) &&
+        return Read(step) is { } quote && (quote.End.HasValue || index == steps.Count - 1) &&
+            TryProject(snapshot, steps, index, step, out var route) &&
             route == quote && step.EstimatedMinutes >= GameClockBudgetPolicy.TicksToGameMinutes(Ticks(step.Kind, quote.MovementTileCount));
     }
 
     // Missing evidence or a possible refill leaves the original maintenance prefix
     // with its owner, but cannot certify a departure for a different objective.
     private static bool TryProject(SnapshotEnvelope snapshot, IReadOnlyList<SmallModelPlanStep> steps,
-        int count, SmallModelPlanStep step, out CropMaintenanceRouteEvaluation? route)
+        int count, SmallModelPlanStep step, out AdjacentRouteQuote? route)
     {
         route = null;
         if (step.Kind == "water_crop" &&

@@ -12,6 +12,23 @@ namespace StardewAI.Core.Tests;
 
 public sealed class FarmWorkApproachTests
 {
+    [Theory]
+    [InlineData("farm.maintain_crops", "crop_farming_rule.v1", 30)]
+    [InlineData("farm.collect_animal_products", "native_animal_tool_steps.v1", 2)]
+    [InlineData("farm.care_for_pets", "native_pet_care_steps.v1", 2)]
+    public void HighLevelOptionsRetainTheirTimingContracts(string option, string estimator, int minutes)
+    {
+        var report = new TimeBudgetValidator().Validate(new() { InGameTime = 900 }, new()
+        {
+            Items = [new() { OptionId = option, Status = "pending",
+                NormalizedCommand = new() { Steps = [new() { EstimatedTicks = 60 }] } }]
+        });
+        var row = Assert.Single(report.Items);
+        Assert.Equal(estimator, row.Estimator);
+        Assert.Equal(minutes, row.EstimatedMinutes);
+        if (option != "farm.maintain_crops") Assert.Contains("assumption_domain:animals", row.Notes);
+    }
+
     private static SnapshotEnvelope Farm(string obstacles = "", int x = 4, int y = 4, bool raised = false)
     {
         var state = JsonNode.Parse(PetCareMainlineTests.PetStateJson())!;
@@ -45,6 +62,7 @@ public sealed class FarmWorkApproachTests
         {
             "wall" => Enumerable.Range(0, 12).Select(i => (7, i)).ToArray(),
             "pocket" => [(5, 3), (6, 4), (5, 5)],
+            "fork" => [(5, 3), (6, 4), (5, 5), (4, 5), (3, 5)],
             "sealed" => [(5, 4), (3, 4), (4, 5), (4, 3)],
             _ => []
         };
@@ -153,5 +171,34 @@ public sealed class FarmWorkApproachTests
         var plan = Plan(raised, 60, Pick(raised, "plant_seed_tile"), Pick(raised, "pet_daily_interaction"));
         Assert.Equal("plant_seed", Assert.Single(plan.Steps).Kind);
         Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit.Last().Reasons);
+    }
+
+    [Theory]
+    [InlineData("plant_seed_tile", 510)]
+    [InlineData("apply_fertilizer_tile", 510)]
+    [InlineData("water_crop_tile", 535)]
+    [InlineData("till_soil_tile", 960)]
+    public void EqualPathsCanProveWorkWithoutProvingTheNextOrigin(string kind, int ticks)
+    {
+        var s = Farm("fork");
+        var row = Pick(s, kind, 4);
+        SmallModelPlanEnvelope Required(int minutes, bool close = false) => new DailyPlanCompiler().CompileJointRequest(
+            new() { StateHash = s.StateHash, UseJointCalendar = true, PlanDayClose = close,
+                RankedEventCandidates = [row], RequiredCandidateIds = [row.CandidateId] }, s, 900, minutes, 100);
+        var cost = GameClockBudgetPolicy.TicksToGameMinutes(ticks);
+        Assert.Empty(Required(cost - 1).Steps);
+        var single = Required(cost);
+        Assert.Equal(cost, Assert.Single(single.Steps).EstimatedMinutes);
+        Assert.Equal(ticks, Verify(s, single).Items.Single().NormalizedCommand.Steps.Single().EstimatedTicks);
+        Assert.Null(PlanTileProjection.EndTile(s, single.Steps, 1));
+        var plan = Plan(s, 180, row, Pick(s, "pet_daily_interaction"));
+        Assert.Single(plan.Steps);
+        Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit.Last().Reasons);
+        Assert.Contains(Required(180, true).CandidateAudit, a => a.Reasons.Contains("planned_return_unverified"));
+        var prefix = kind == "water_crop_tile" ? "budget.watering_" : "budget.farm_";
+        Assert.Contains(single.Steps[0].Parameters, p => p.Name == prefix + "end_recheck" && p.Value == "true");
+        single.Steps[0].Parameters = [..single.Steps[0].Parameters,
+            new() { Name = prefix + "end_x", Value = "3" }, new() { Name = prefix + "end_y", Value = "4" }];
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(single, s).Status);
     }
 }
