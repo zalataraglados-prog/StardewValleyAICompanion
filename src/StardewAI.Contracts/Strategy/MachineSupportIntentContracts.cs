@@ -78,6 +78,14 @@ public sealed class MachineSupportIntent
     [JsonPropertyName("target_tile_y")]
     public int? TargetTileY { get; set; }
 
+    [JsonPropertyName("investment_start_minute")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? InvestmentStartMinute { get; set; }
+
+    [JsonPropertyName("investment_end_minute")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? InvestmentEndMinute { get; set; }
+
     [JsonPropertyName("completion_reason")]
     public string CompletionReason { get; set; } = string.Empty;
 }

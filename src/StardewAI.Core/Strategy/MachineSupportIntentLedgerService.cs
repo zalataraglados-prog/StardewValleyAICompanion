@@ -101,6 +101,9 @@ public sealed class MachineSupportIntentLedgerService
                 request,
                 snapshot,
                 existing);
+        if (next.Stage == MachineSupportIntentStages.CraftSelected && next.SupportKind == SupportKind &&
+            !MachineInvestmentWindow.TryBind(next, existing, snapshot, ledger))
+            return Rejected(current, ["machine_support_investment_window_unavailable"]);
         ledger.MachineSupportIntents = ledger.MachineSupportIntents
             .Where(row => !string.Equals(
                 row.IntentId,
@@ -131,20 +134,29 @@ public sealed class MachineSupportIntentLedgerService
         SnapshotEnvelope snapshot,
         string updatedAt)
     {
-        var completed = current.MachineSupportIntents
-            .Where(row =>
-                string.Equals(
-                    row.Status,
-                    StrategyCommitmentStatuses.Active,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    row.Stage,
-                    MachineSupportIntentStages.PlacementBound,
-                    StringComparison.Ordinal) &&
-                TargetMachineProcessing(snapshot, row))
-            .Select(row => row.IntentId)
-            .ToHashSet(StringComparer.Ordinal);
-        if (completed.Count == 0)
+        var observed = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var row in current.MachineSupportIntents.Where(i => i.Status == StrategyCommitmentStatuses.Active))
+        {
+            var processing = row.Stage == MachineSupportIntentStages.PlacementBound
+                ? TargetProcessingMinutes(snapshot, row) : null;
+            if (row.InvestmentEndMinute is long end)
+            {
+                if (MachineInvestmentWindow.Now(snapshot, out _) is not long now || now < row.InvestmentStartMinute)
+                    continue;
+                if (now > end || now == end && processing is null)
+                {
+                    observed[row.IntentId] = "machine_investment_window_expired";
+                    continue;
+                }
+                if (processing > end - now)
+                {
+                    observed[row.IntentId] = "machine_processing_exceeds_investment_window";
+                    continue;
+                }
+            }
+            if (processing.HasValue) observed[row.IntentId] = ProcessingObserved;
+        }
+        if (observed.Count == 0)
         {
             return current;
         }
@@ -154,8 +166,8 @@ public sealed class MachineSupportIntentLedgerService
             snapshot,
             updatedAt);
         ledger.MachineSupportIntents = ledger.MachineSupportIntents
-            .Select(row => completed.Contains(row.IntentId)
-                ? Completed(row)
+            .Select(row => observed.TryGetValue(row.IntentId, out var reason)
+                ? Close(row, reason)
                 : row)
             .ToArray();
         StrategyCommitmentLedgerSupport.Advance(
@@ -163,14 +175,14 @@ public sealed class MachineSupportIntentLedgerService
             snapshot,
             updatedAt);
         foreach (var row in ledger.MachineSupportIntents.Where(row =>
-                     completed.Contains(row.IntentId)))
+                     observed.ContainsKey(row.IntentId)))
         {
             StrategyCommitmentLedgerSupport.AppendHistory(
                 ledger,
                 row.IntentId,
                 row.Revision,
                 row.SourceDecisionId,
-                "machine_support_complete",
+                row.Status == StrategyCommitmentStatuses.Completed ? "machine_support_complete" : "machine_support_cancel",
                 updatedAt,
                 row.CompletionReason);
         }
@@ -436,19 +448,19 @@ public sealed class MachineSupportIntentLedgerService
         }
     }
 
-    private static MachineSupportIntent Completed(
-        MachineSupportIntent row)
+    private const string ProcessingObserved = "exact_target_machine_processing_observed";
+
+    private static MachineSupportIntent Close(MachineSupportIntent row, string reason)
     {
         var next = StrategyCommitmentLedgerSupport.CloneMachineSupport(
             row);
         next.Revision++;
-        next.Status = StrategyCommitmentStatuses.Completed;
-        next.CompletionReason =
-            "exact_target_machine_processing_observed";
+        next.Status = reason == ProcessingObserved ? StrategyCommitmentStatuses.Completed : StrategyCommitmentStatuses.Cancelled;
+        next.CompletionReason = reason;
         return next;
     }
 
-    private static bool TargetMachineProcessing(
+    private static int? TargetProcessingMinutes(
         SnapshotEnvelope snapshot,
         MachineSupportIntent intent)
     {
@@ -456,7 +468,7 @@ public sealed class MachineSupportIntentLedgerService
             !intent.TargetTileX.HasValue ||
             !intent.TargetTileY.HasValue)
         {
-            return false;
+            return null;
         }
 
         var machines = ReadStateFieldValue(
@@ -466,10 +478,10 @@ public sealed class MachineSupportIntentLedgerService
         if (!machines.HasValue ||
             machines.Value.ValueKind != JsonValueKind.Array)
         {
-            return false;
+            return null;
         }
 
-        return machines.Value.EnumerateArray().Any(machine =>
+        var target = machines.Value.EnumerateArray().FirstOrDefault(machine =>
             machine.ValueKind == JsonValueKind.Object &&
             string.Equals(
                 ReadString(machine, "location_id", "Farm"),
@@ -482,9 +494,11 @@ public sealed class MachineSupportIntentLedgerService
             string.Equals(
                 ReadString(machine, "qualified_item_id"),
                 intent.QualifiedItemId,
-                StringComparison.OrdinalIgnoreCase) &&
-            (ReadInt(machine, "minutes_until_ready") > 0 ||
-             ReadBool(machine, "ready_for_harvest") == true));
+                StringComparison.OrdinalIgnoreCase));
+        if (target.ValueKind != JsonValueKind.Object) return null;
+        if (ReadBool(target, "ready_for_harvest") == true) return 0;
+        var minutes = ReadInt(target, "minutes_until_ready");
+        return minutes > 0 ? minutes : null;
     }
 
     private static StrategyCommitmentMutationResult Accepted(
