@@ -82,59 +82,34 @@ internal static class MachineDemandProjectionEvaluator
             recipe,
             inputs,
             commitmentLedger);
-        var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
         var clock = SnapshotGameClockBudgetReader.CurrentTime(snapshot);
         var window = MachineProcessingWindow.Create(clock, cropWave.Days, backlogUnits > 0);
         var windowMinutes = window.Minutes;
         var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
-        var capacity = fleetMinutes.Sum(remaining => window.CompleteLoads(remaining, cycleMinutes));
-        var deficit = Math.Max(0, batches - capacity);
-        var capacityPerNewMachine = window.CompleteLoads(windowMinutes, cycleMinutes);
-        // Without an arrival deadline a slow workshop can still need machines
-        // beyond the diagnostic day. Never credit it with completed loads today.
-        var backlogAdditional = capacityPerNewMachine == 0 && cropWave.Days < 0
-            ? deficit
-            : AdditionalMachines(deficit, capacityPerNewMachine);
+        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId);
+        var current = MachineWindowCapacity.Measure(
+            inputs.Select(i => new MachineCycle(i.Cycles, i.ProcessMinutes)), window, fleetMinutes,
+            inventorySameMachineCount, workshop: cropWave.Days < 0);
 
-        // A future wave starts in the morning. A crop already due today has
-        // only the remainder of today, and the fleet may still be busy then.
+        // Keep harvest recipes separate from the current backlog. A busy machine
+        // contributes only after its residual processing time in the service window.
         var service = MachineProcessingWindow.Create(cropWave.Days == 0 ? clock : 600,
             cropWave.ServiceIntervalDays, hasBacklog: false);
-        var capacityBetweenWaves = fleet.Rows.Sum(row =>
-            service.CompleteLoads(service.Minutes - Math.Max(0, row.BusyMinutes - windowMinutes), cycleMinutes));
-        var arrivalWaveDeficit = service.Minutes > 0
-            ? Math.Max(0, cropWave.Batches - capacityBetweenWaves)
-            : 0;
-        var serviceCapacity = service.CompleteLoads(service.Minutes, cycleMinutes);
-        var arrivalAdditional = AdditionalMachines(arrivalWaveDeficit, serviceCapacity);
-        var inventorySameMachineCount =
-            ReadInventorySameMachineCount(
-                snapshot,
-                qualifiedId);
+        var serviceFleet = fleet.Rows.Select(row =>
+            Math.Max(0, service.Minutes - Math.Max(0, row.BusyMinutes - windowMinutes))).ToArray();
+        var arrival = MachineWindowCapacity.Measure(cropWave.Loads, service, serviceFleet,
+            inventorySameMachineCount, calculateLead: false);
         var requiredAdditional = taskSources.Length > 0
-            ? fleet.Rows.Length + inventorySameMachineCount == 0
-                ? 1
-                : 0
-            : Math.Max(
-                0,
-                Math.Max(
-                    backlogAdditional,
-                    arrivalAdditional) -
-                inventorySameMachineCount);
-        // Price the first additional machine, not a share spread over machines
-        // we have not built. Inventory machines get the same head start as in Marginal.
-        var unmet = Math.Max(0L, deficit - (long)inventorySameMachineCount * capacityPerNewMachine);
-        // If one more machine cannot clear the backlog even now, there is no
-        // safe deferral for that first craft. Do not award it the excess loads.
-        var latestBuildLead = unmet > capacityPerNewMachine && capacityPerNewMachine > 0
-            ? windowMinutes
-            : window.LatestBuildLead(cycleMinutes, capacityPerNewMachine > 0 ? (int)unmet : 0);
+            ? fleet.Rows.Length + inventorySameMachineCount == 0 ? 1 : 0
+            : Math.Max(current.Additional, arrival.Additional);
+        var cycleMinutes = batches > 0 ? current.CycleMinutes : cropWave.ProcessMinutes;
+        var latestBuildLead = current.Lead;
         var buildWindowOpen = requiredAdditional > 0 &&
             (taskSources.Length > 0 ||
              cropWave.Days < 0 ||
              window.PreparationDue(latestBuildLead, MinimumCraftAndPlacementLeadMinutes));
-        var horizonComplete = cycleMinutes > 0 &&
-            (batches > 0 || (cropWave.Batches > 0 && cropWave.ServiceIntervalDays > 0));
+        var horizonComplete = (batches > 0 && !current.Unresolved) ||
+            (service.Minutes > 0 && !arrival.Unresolved && cropWave.Loads.Any(row => row.Cycles > 0));
         var productionRequired = horizonComplete && requiredAdditional > 0 && buildWindowOpen;
         var collectionRequired = ReadInt(recipe, "times_crafted") == 0;
         var machineData =
@@ -173,7 +148,11 @@ internal static class MachineDemandProjectionEvaluator
                             ? "blocked_incomplete_capacity_horizon"
                             : "no_proven_current_requirement";
         var priority = taskSources.Length > 0 ? 300 : productionRequired ? 200 : collectionRequired ? 100 : 0;
-        var horizonStatus = cropWave.Days >= 0 && cropWave.ProcessMinutes > 0
+        var horizonStatus = current.Unresolved || arrival.Unresolved
+            ? "incomplete_mixed_cycle_schedule"
+            : batches > 0 && current.CycleMinutes == 0
+                ? "bounded_mixed_cycle_schedule"
+            : cropWave.Days >= 0 && cropWave.ProcessMinutes > 0
             ? cropWave.Source == "committed_strategy_ledger"
                 ? "committed_crop_wave_static_native_machine_trigger_and_conservative_base_growth"
                 : cropWave.Source == "live_and_committed_crop_wave"
@@ -193,6 +172,12 @@ internal static class MachineDemandProjectionEvaluator
             ? "open_priority_task"
             : collectionRequired && !productionRequired
                 ? "open_first_craft_collection_path"
+                : requiredAdditional <= 0 && (current.Unresolved || arrival.Unresolved)
+                    ? "blocked_projection_incomplete"
+                : requiredAdditional <= 0 && current.OutsideHorizon
+                    ? "deferred_unfinishable_cycles_before_arrival"
+                : requiredAdditional <= 0 && arrival.OutsideHorizon && service.Minutes > 0
+                    ? "deferred_no_complete_cycle_between_arrivals"
                 : requiredAdditional <= 0
                     ? "deferred_existing_fleet_clears_backlog_within_horizon"
                     : !horizonComplete
@@ -223,10 +208,10 @@ internal static class MachineDemandProjectionEvaluator
             cropWave.Days,
             cropWave.Units,
             cropWave.ServiceIntervalDays,
-            capacity,
-            deficit,
-            capacityBetweenWaves,
-            arrivalWaveDeficit,
+            current.Capacity,
+            current.Deficit,
+            arrival.Capacity,
+            arrival.Deficit,
             requiredAdditional,
             latestBuildLead,
             windowMinutes,
@@ -487,12 +472,6 @@ internal static class MachineDemandProjectionEvaluator
                value > 0;
     }
 
-    private static int ReadConservativeCycleMinutes(IReadOnlyCollection<PredictedMachineDemandOutput> outputs)
-    {
-        var durations = outputs.Select(output => output.ProcessMinutes).Where(minutes => minutes > 0).Distinct().ToArray();
-        return durations.Length == 0 ? 0 : durations.Max();
-    }
-
     private static string[] ReadPriorityTaskSources(
         SnapshotEnvelope snapshot,
         string qualifiedId,
@@ -594,9 +573,6 @@ internal static class MachineDemandProjectionEvaluator
             .Select(row => new FleetRow(ReadBool(row, "ready_for_harvest") == true ? 0 : Math.Max(0, ReadInt(row, "minutes_until_ready"))))
             .ToArray());
     }
-
-    private static int AdditionalMachines(int deficit, int capacity) =>
-        deficit > 0 && capacity > 0 ? 1 + (deficit - 1) / capacity : 0;
 
     private static bool TagSetMatches(string? query, IReadOnlyCollection<string> contextTags)
     {

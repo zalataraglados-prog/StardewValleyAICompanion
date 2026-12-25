@@ -11,7 +11,7 @@ namespace StardewAI.Core.Infrastructure;
 internal sealed record MachineCropWaveProjection(
     int Days,
     int Units,
-    int Batches,
+    MachineCycle[] Loads,
     int ServiceIntervalDays,
     int ProcessMinutes,
     string Source,
@@ -27,7 +27,8 @@ internal static class MachineCropWaveProjectionEvaluator
     {
         var probes = inputs.GroupBy(i => MachineItemIdentity.Object(i.QualifiedItemId, i.ItemId))
             .Where(g => g.Key.Length > 0).ToDictionary(g => g.Key,
-                g => g.Select(i => i.BatchSize).Distinct().ToArray() is [var size] ? size : 0);
+                g => (Size: g.Select(i => i.BatchSize).Distinct().ToArray() is [var size] ? size : 0,
+                    Minutes: g.Max(i => i.ProcessMinutes)));
         var staticRules = ReadStaticMachineRules(recipe);
         var cropTags = ReadCropCatalogTags(snapshot);
         var crops = ReadStateFieldValue(snapshot, "farm", "crops");
@@ -58,7 +59,7 @@ internal static class MachineCropWaveProjectionEvaluator
             : new MachineCropWaveProjection(
                 matching.Min(row => row.Days),
                 0,
-                0,
+                [],
                 0,
                 0,
                 "live_crop_wave",
@@ -69,7 +70,8 @@ internal static class MachineCropWaveProjectionEvaluator
             live = live with
             {
                 Units = selected.Sum(row => row.Units),
-                Batches = selected.GroupBy(r => (r.Identity, r.Size)).Sum(g => g.Sum(r => r.Units) / g.Key.Size),
+                Loads = selected.GroupBy(r => (r.Identity, r.Size, r.ProcessMinutes))
+                    .Select(g => new MachineCycle(g.Sum(r => r.Units) / g.Key.Size, g.Key.ProcessMinutes)).ToArray(),
                 ServiceIntervalDays = MinimumPositive(selected.Select(row => row.RegrowDays)),
                 ProcessMinutes = selected.Max(row => row.ProcessMinutes)
             };
@@ -91,7 +93,7 @@ internal static class MachineCropWaveProjectionEvaluator
         return new MachineCropWaveProjection(
             live.Days,
             live.Units + committed.Units,
-            live.Batches + committed.Batches,
+            [.. live.Loads, .. committed.Loads],
             MinimumPositive(new[] { live.ServiceIntervalDays, committed.ServiceIntervalDays }),
             Math.Max(live.ProcessMinutes, committed.ProcessMinutes),
             "live_and_committed_crop_wave",
@@ -100,7 +102,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static MachineCropWaveProjection ReadCommittedCropWave(
         SnapshotEnvelope snapshot,
-        IReadOnlyDictionary<string, int> probes,
+        IReadOnlyDictionary<string, (int Size, int Minutes)> probes,
         IReadOnlyCollection<StaticMachineRule> staticRules,
         StrategyCommitmentLedger? commitmentLedger)
     {
@@ -132,7 +134,8 @@ internal static class MachineCropWaveProjectionEvaluator
         return new MachineCropWaveProjection(
             nextTotalDay - currentTotalDay.Value,
             selected.Sum(row => Math.Max(0, row.Row.MinimumUnitsPerWave)),
-            selected.Sum(row => Math.Max(0, row.Row.MinimumUnitsPerWave) / row.Load.Size),
+            selected.Select(row => new MachineCycle(Math.Max(0, row.Row.MinimumUnitsPerWave) / row.Load.Size,
+                row.Load.Minutes)).ToArray(),
             MinimumPositive(selected.Select(row => row.Row.RegrowDays ?? 0)),
             selected.Max(row => row.Load.Minutes),
             "committed_strategy_ledger",
@@ -201,10 +204,10 @@ internal static class MachineCropWaveProjectionEvaluator
          ReadStringArray(item, "random_item_ids").Length > 0);
 
     private static (int Size, int Minutes) Batch(IReadOnlyCollection<StaticMachineRule> rules,
-        string identity, IReadOnlyCollection<string> contextTags, IReadOnlyDictionary<string, int> probes)
+        string identity, IReadOnlyCollection<string> contextTags, IReadOnlyDictionary<string, (int Size, int Minutes)> probes)
     {
         if (identity.Length == 0) return default;
-        var size = probes.GetValueOrDefault(identity, -1);
+        var size = probes.TryGetValue(identity, out var probe) ? probe.Size : -1;
         var minutes = 0;
         foreach (var rule in rules)
         foreach (var trigger in rule.Triggers)
@@ -217,7 +220,7 @@ internal static class MachineCropWaveProjectionEvaluator
             size = trigger.RequiredCount;
             minutes = Math.Max(minutes, rule.ProcessMinutes);
         }
-        return size > 0 ? (size, minutes) : default;
+        return size > 0 ? (size, minutes > 0 ? minutes : probe.Minutes) : default;
     }
 
     private static bool HasItemPlacedTrigger(string trigger) =>
@@ -302,7 +305,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static int DivideRoundUp(int value, int divisor) => divisor <= 0 ? 0 : (value + divisor - 1) / divisor;
 
-    private static MachineCropWaveProjection Empty() => new(-1, 0, 0, 0, 0, "none", Array.Empty<string>());
+    private static MachineCropWaveProjection Empty() => new(-1, 0, [], 0, 0, "none", Array.Empty<string>());
 
     private sealed record StaticMachineRule(int ProcessMinutes, StaticMachineTrigger[] Triggers);
     private sealed record StaticMachineTrigger(
