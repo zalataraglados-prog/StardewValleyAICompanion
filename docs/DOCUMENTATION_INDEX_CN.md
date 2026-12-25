@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 补充第 4.39 节复验，区分造桶、投料和实际回款。
 - **2026-12-25T23:57:47+08:00 机器复验与造机时机。** [第 4.39 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-20261225) 补充第 4.37、4.38 节的修后结论，区分估值和开工时机。
 - **2026-12-25T22:18:14+08:00 生产代码复验与机器修复。** [第 4.38 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-acceptance-20261225) 第 4.36 节已有复验结论，接续第 4.37 节三项。
 - **2026-12-25T21:41:14+08:00 机器投料与造机审查（下一批）。** [第 4.37 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-audit-20261225) 限定第 4.31 节连续加工估值的适用范围，补充预留和夜间手动续料反例。

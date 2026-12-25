@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 接续已绑定小桶的首批投料，按截止时间验证剩余批次能否完成。
+
 > **2026-12-25T23:57:47+08:00 机器复验与造机时机。** [第 4.39 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-20261225) 接续造机时机，统一现役桶和新增桶的手动投料时段，再核对全天可用机会。
 
 > **2026-12-25T22:18:14+08:00 生产代码复验与机器修复。** [第 4.38 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-acceptance-20261225) 先核对投料失效后原生请求为零，再修造机预留和跨夜估值。
