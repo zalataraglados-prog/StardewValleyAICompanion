@@ -19,10 +19,10 @@ public sealed class MachineInvestmentTests : IDisposable
         root.Delete();
     }
 
-    private static SnapshotEnvelope Keg(int beans, int extra = 0, bool wheat = false)
+    private static SnapshotEnvelope Keg(int beans, int extra = 0, bool wheat = false, int placed = 0)
     {
         var id = wheat ? "262" : "433";
-        var s = MachineCraftingMainlineTests.Snapshot(2, true, beans, processMinutes: 120,
+        var s = MachineCraftingMainlineTests.Snapshot(2, true, beans, processMinutes: 120, placedMachineCount: placed,
             inputItemId: id, inputQualifiedId: "(O)" + id, predictedOutputItemId: wheat ? "346" : "395",
             predictedOutputQualifiedId: wheat ? "(O)346" : "(O)395");
         var player = JsonSerializer.SerializeToNode(s.State["player"])!;
@@ -146,7 +146,13 @@ public sealed class MachineInvestmentTests : IDisposable
     [InlineData(600, 65, 360)]
     public void NextMorningCraftOnlyCreditsManualReloads(int clock, int beans, int? net)
     {
-        var s = Keg(beans);
+        var s = NextMorning(clock, beans);
+        Assert.Equal(net, Profit(s, new FileStrategyCommitmentRepository(root.FullName)));
+    }
+
+    private static SnapshotEnvelope NextMorning(int clock, int beans, int placed = 0)
+    {
+        var s = Keg(beans, placed: placed);
         var time = JsonSerializer.SerializeToNode(s.State["time"])!;
         time["time"]!["value"] = clock;
         s.State["time"] = JsonSerializer.SerializeToElement(time);
@@ -156,7 +162,55 @@ public sealed class MachineInvestmentTests : IDisposable
             days_until_next_harvest_if_watered = 1, regrow_days = 2 } });
         s.State["farm"] = JsonSerializer.SerializeToElement(farm);
         s.StateHash = SnapshotHash.ComputeStateHash(s.State);
-        Assert.Equal(net, Profit(s, new FileStrategyCommitmentRepository(root.FullName)));
+        return s;
+    }
+
+    [Theory]
+    [InlineData(30, 0, 0, 1450, 1550)]
+    [InlineData(35, 5, 0, 1450, 1550)]
+    [InlineData(35, 0, 0, 1250, 1550)]
+    [InlineData(50, 0, 0, 650, 1550)]
+    [InlineData(65, 0, 0, 600, 1550)]
+    [InlineData(80, 0, 1, 1050, 1550)]
+    [InlineData(90, 0, 2, 1450, 1550)]
+    [InlineData(120, 0, 3, 1450, 1550)]
+    [InlineData(25, 0, 0, 0, 0)]
+    [InlineData(50, 0, 1, 0, 0, 710)]
+    [InlineData(50, 0, 1, 1450, 1550, 720)]
+    public void MorningDeadlineRetainsUsefulCraftDecisionsAcrossTheDay(
+        int beans, int reserved, int placed, int first, int last, int busy = 0)
+    {
+        var repo = new FileStrategyCommitmentRepository(root.FullName);
+        var offers = new List<(int Clock, int Net)>();
+        for (var elapsed = 0; elapsed < 1200; elapsed += 10)
+        {
+            var clock = GameClockBudgetPolicy.AddClockMinutes(600, elapsed);
+            var s = NextMorning(clock, beans, placed);
+            if (busy > 0)
+            {
+                var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+                farm["machines"]!["value"]![0]!["minutes_until_ready"] = Math.Max(0, busy - elapsed);
+                s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+                s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+            }
+            // Independent decisions: a prior test purchase must not create today's intent.
+            s.SaveId = new() { Status = "available", Value = "window-" + clock };
+            if (reserved > 0) Reserve(repo, s, 4, reserved);
+            if (Profit(s, repo) is int net) offers.Add((clock, net));
+        }
+
+        Assert.Equal(first, offers.FirstOrDefault().Clock);
+        Assert.Equal(last, offers.LastOrDefault().Clock);
+        Assert.Equal(first == 0 ? 0 : 1 + GameClockBudgetPolicy.ClockMinutesBetween(first, last) / 10,
+            offers.Count);
+        foreach (var (clock, net) in offers)
+        {
+            var starts = 1 + GameClockBudgetPolicy.ClockMinutesBetween(clock, 2550) / 120;
+            var existing = Math.Min(starts, 1 + (1190 - busy) / 120);
+            var extra = Math.Min(starts, (beans - reserved) / 5 - placed * existing);
+            Assert.Equal(75 * extra - 390, net);
+            Assert.True(net > 0);
+        }
     }
 
     [Fact]

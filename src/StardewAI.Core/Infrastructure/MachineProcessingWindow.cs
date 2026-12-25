@@ -8,6 +8,7 @@ internal readonly record struct MachineProcessingWindow(int Minutes, int? StartM
 {
     internal const int FullGameDayMinutes = 1600;
     private const int Morning = 600;
+    private const int ClockStepMinutes = 10;
     private static readonly int AwakeMinutes =
         GameClockBudgetPolicy.ClockMinutesBetween(Morning, GameClockBudgetPolicy.DayEndTime);
 
@@ -34,8 +35,9 @@ internal readonly record struct MachineProcessingWindow(int Minutes, int? StartM
         return phase < AwakeMinutes ? remaining : Math.Max(0, remaining - (FullGameDayMinutes - phase));
     }
 
-    public int CompleteLoads(int remaining, int duration, long limit)
+    public int CompleteLoads(int remaining, int duration, long limit = int.MaxValue)
     {
+        if (duration <= 0) return 0;
         var count = 0;
         remaining = NextLoad(remaining);
         while (remaining >= duration && count < limit)
@@ -47,6 +49,33 @@ internal readonly record struct MachineProcessingWindow(int Minutes, int? StartM
             remaining = NextLoad(remaining - loads * duration);
         }
         return count;
+    }
+
+    // Work backwards on the visible clock. Waiting never adds capacity, so find
+    // the last decision tick that can still start all the requested batches.
+    public int LatestBuildLead(int duration, int loads)
+    {
+        if (loads <= 0) return 0;
+        var low = 0;
+        var high = Minutes / ClockStepMinutes;
+        while (low < high)
+        {
+            var delay = low + (high - low + 1) / 2;
+            if (CompleteLoads(Minutes - delay * ClockStepMinutes, duration, loads) == loads)
+                low = delay;
+            else
+                high = delay - 1;
+        }
+        return Minutes - low * ClockStepMinutes;
+    }
+
+    public bool PreparationDue(int lead, int notice)
+    {
+        if (StartMinute is not int start || start >= AwakeMinutes) return false;
+        var wait = Minutes - lead;
+        // A morning deadline can put the advance notice on the preceding evening.
+        var nights = ((long)start + wait) / FullGameDayMinutes;
+        return wait - nights * (FullGameDayMinutes - AwakeMinutes) <= notice;
     }
 
     private int Phase(int remaining) =>
