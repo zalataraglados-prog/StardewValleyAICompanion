@@ -94,6 +94,8 @@ internal static class StrategyCommitmentLedgerSupport
             EvidenceStatus = row.EvidenceStatus,
             TaskSourcesJson = row.TaskSourcesJson,
             SupportSourcesJson = row.SupportSourcesJson,
+            InvestmentStartMinute = row.InvestmentStartMinute,
+            InvestmentEndMinute = row.InvestmentEndMinute,
             GrossBenefit = row.GrossBenefit,
             OpportunityCost = row.OpportunityCost,
             NetBenefit = row.NetBenefit,

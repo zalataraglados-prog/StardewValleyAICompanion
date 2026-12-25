@@ -1489,7 +1489,11 @@ namespace StardewAI.Core.Execution
                     machine.Value, selectedInput.Value, useStorePrices: true);
                 if (ReadIntParameter(action, "machine_input_store_net_value") is int quotedNet && quotedNet != storeNet)
                     reasons.Add("load_machine_input_store_quote_drifted");
-                var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet);
+                var viableSlots = MachineInvestmentWindow.ViableSlots(supportIntent, snapshot, commitmentLedger, machine.Value);
+                var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
+                    viableSlots is null || viableSlots.Contains(inputSlot!.Value));
+                if (supportContinuation.Status == "blocked_investment_window")
+                    reasons.Add(supportContinuation.Reason);
                 if ((supportIntent is not null ||
                      !string.IsNullOrWhiteSpace(ReadParameter(
                          action,

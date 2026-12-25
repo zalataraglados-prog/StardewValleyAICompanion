@@ -234,6 +234,25 @@ internal static class MachineDemandProjectionEvaluator
         }
 
         var probes = rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object).ToArray();
+        var free = FreeStacks(snapshot, ledger, probes, out fullyReserved);
+        return probes
+            .Select((row, index) => new PotentialMachineDemandInput(
+                ReadString(row, "qualified_item_id"),
+                ReadString(row, "item_id"),
+                free[index],
+                TryReadNonnegativeInt(
+                    row,
+                    "unit_sale_price",
+                    out var inputSalePrice),
+                inputSalePrice,
+                ReadPredictedOutputs(row),
+                TryReadNonnegativeInt(row, "sell_to_store_price", out var storePrice) ? storePrice : null))
+            .ToArray();
+    }
+
+    internal static int[] FreeStacks(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        JsonElement[] probes, out bool fullyReserved)
+    {
         var claims = ledger?.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active)
             .ToArray() ?? [];
         var duplicateSlots = probes.GroupBy(row => NullableReadInt(row, "slot_index"))
@@ -263,21 +282,9 @@ internal static class MachineDemandProjectionEvaluator
             return source.Free;
         }
 
-        var inputs = probes
-            .Select(row => new PotentialMachineDemandInput(
-                ReadString(row, "qualified_item_id"),
-                ReadString(row, "item_id"),
-                FreeStack(row),
-                TryReadNonnegativeInt(
-                    row,
-                    "unit_sale_price",
-                    out var inputSalePrice),
-                inputSalePrice,
-                ReadPredictedOutputs(row),
-                TryReadNonnegativeInt(row, "sell_to_store_price", out var storePrice) ? storePrice : null))
-            .ToArray();
-        fullyReserved = reservedStacks > 0 && reservedStacks == inputs.Length;
-        return inputs;
+        var free = probes.Select(FreeStack).ToArray();
+        fullyReserved = reservedStacks > 0 && reservedStacks == free.Length;
+        return free;
     }
 
     private static Dictionary<int, (string Item, int Quality, int Stack, int Free)>? ProjectPlayerInputs(
@@ -299,7 +306,7 @@ internal static class MachineDemandProjectionEvaluator
             .ToDictionary(row => row.SlotIndex, row => (row.QualifiedItemId, row.Quality, row.Stack, row.AvailableQuantity));
     }
 
-    private static int ReadInventorySameMachineCount(
+    internal static int ReadInventorySameMachineCount(
         SnapshotEnvelope snapshot,
         string qualifiedItemId)
     {

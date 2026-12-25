@@ -61,6 +61,7 @@ namespace StardewAI.Core.OptionRegistry
                     machineLocation,
                     x,
                     y);
+            var viableSlots = MachineInvestmentWindow.ViableSlots(supportIntent, snapshot, commitmentLedger, machine);
             return inputs.EnumerateArray()
                 .Where(input => input.ValueKind == JsonValueKind.Object)
                 .Select(input =>
@@ -150,7 +151,8 @@ namespace StardewAI.Core.OptionRegistry
                             : string.Empty;
                     var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
                         machine, input, useStorePrices: true);
-                    var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet);
+                    var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
+                        viableSlots is null || viableSlots.Contains(slotIndex));
                     var reservationGuard = supportIntent is null ||
                         commitmentLedger is null
                             ? null
@@ -168,8 +170,8 @@ namespace StardewAI.Core.OptionRegistry
                             "active",
                             StringComparison.Ordinal))
                     {
-                        blockReasons.Add(
-                            "machine_support_current_input_not_positive");
+                        blockReasons.Add(supportContinuation.Status == "blocked_investment_window"
+                            ? supportContinuation.Reason : "machine_support_current_input_not_positive");
                     }
                     if (reservationGuard is not null &&
                         !reservationGuard.Ready)

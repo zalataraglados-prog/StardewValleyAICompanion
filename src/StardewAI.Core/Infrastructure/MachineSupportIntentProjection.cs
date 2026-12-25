@@ -119,7 +119,8 @@ internal static class MachineSupportIntentProjection
 
     public static MachineSupportContinuation Load(
         MachineSupportIntent? intent,
-        int? currentInputNetBenefit)
+        int? currentInputNetBenefit,
+        bool investmentFeasible)
     {
         if (intent is null)
         {
@@ -168,11 +169,11 @@ internal static class MachineSupportIntentProjection
                 "exact_acquisition_route_owns_input_value_tradeoff");
         }
 
-        if (!currentInputNetBenefit.HasValue ||
-            currentInputNetBenefit <= 0)
+        var positive = currentInputNetBenefit > 0;
+        if (!positive || !investmentFeasible)
         {
             return new(
-                "blocked_current_input_not_positive",
+                positive ? "blocked_investment_window" : "blocked_current_input_not_positive",
                 "load_supported_machine",
                 intent.IntentId,
                 intent.Revision,
@@ -184,7 +185,7 @@ internal static class MachineSupportIntentProjection
                 intent.NetBenefit,
                 currentInputNetBenefit ?? 0,
                 0,
-                "continuation_requires_fresh_positive_input_net_value");
+                positive ? "machine_support_investment_requires_replan" : "continuation_requires_fresh_positive_input_net_value");
         }
 
         return new(
@@ -198,7 +199,7 @@ internal static class MachineSupportIntentProjection
             intent.DemandClass,
             intent.SupportSourcesJson,
             intent.NetBenefit,
-            currentInputNetBenefit.Value,
+            currentInputNetBenefit.GetValueOrDefault(),
             intent.SupportScore,
             "fresh_positive_input_continues_committed_machine_capacity");
     }

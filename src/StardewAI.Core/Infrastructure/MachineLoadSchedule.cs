@@ -27,6 +27,29 @@ internal sealed class MachineLoadSchedule
         return new(tasks, window);
     }
 
+    public static long? BestReturn(MachineCycle[] jobs, MachineProcessingWindow window,
+        int[] fleet, int owned, int extraMinutes = 0)
+    {
+        if (jobs.Length == 0) return 0;
+        var duration = jobs[0].Minutes;
+        if (jobs.Any(j => j.Minutes != duration))
+            return Create(jobs, window)?.Best(fleet, owned, extraMinutes);
+
+        var count = jobs.Sum(j => (long)j.Cycles);
+        long capacity = fleet.Sum(m => (long)window.CompleteLoads(m, duration, count)) +
+            (long)owned * window.CompleteLoads(window.Minutes, duration, count) +
+            window.CompleteLoads(extraMinutes, duration, count);
+        long value = 0;
+        foreach (var job in jobs.OrderByDescending(j => j.NetValuePerCycle))
+        {
+            var take = Math.Min(capacity, job.Cycles);
+            value = checked(value + checked(take * job.NetValuePerCycle));
+            capacity -= take;
+            if (capacity == 0) break;
+        }
+        return value;
+    }
+
     public long? Best(int[] fleet, int owned, int? extra = null)
     {
         var slots = fleet.Concat(Enumerable.Repeat(window.Minutes, Math.Min(owned, tasks.Length)));

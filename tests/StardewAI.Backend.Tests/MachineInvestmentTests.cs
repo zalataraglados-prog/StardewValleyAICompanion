@@ -8,7 +8,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Backend.Tests;
 
-public sealed class MachineInvestmentTests : IDisposable
+public sealed partial class MachineInvestmentTests : IDisposable
 {
     private readonly DirectoryInfo root = Directory.CreateTempSubdirectory("machine-investment-");
     private const string Goal = "goal.economy.earn_money";
@@ -150,7 +150,7 @@ public sealed class MachineInvestmentTests : IDisposable
         Assert.Equal(net, Profit(s, new FileStrategyCommitmentRepository(root.FullName)));
     }
 
-    private static SnapshotEnvelope NextMorning(int clock, int beans, int placed = 0)
+    private static SnapshotEnvelope NextMorning(int clock, int beans, int placed = 0, int days = 1)
     {
         var s = Keg(beans, placed: placed);
         var time = JsonSerializer.SerializeToNode(s.State["time"])!;
@@ -159,7 +159,7 @@ public sealed class MachineInvestmentTests : IDisposable
         var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
         farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
             harvest_item_id = "433", harvest_item_qualified_id = "(O)433", harvest_min_stack = 4,
-            days_until_next_harvest_if_watered = 1, regrow_days = 2 } });
+            days_until_next_harvest_if_watered = days, regrow_days = 2 } });
         s.State["farm"] = JsonSerializer.SerializeToElement(farm);
         s.StateHash = SnapshotHash.ComputeStateHash(s.State);
         return s;
