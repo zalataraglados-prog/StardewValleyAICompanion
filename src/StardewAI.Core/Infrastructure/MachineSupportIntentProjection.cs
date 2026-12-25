@@ -33,6 +33,7 @@ internal static class MachineSupportIntentProjection
     {
         return ledger?.MachineSupportIntents
             .Where(IsValid)
+            .Where(row => row.InvestmentReadyMinute is null && row.ProcessedInputValue == 0)
             .Where(row => string.Equals(
                 row.QualifiedItemId,
                 qualifiedItemId,

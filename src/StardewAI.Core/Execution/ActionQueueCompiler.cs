@@ -27,6 +27,7 @@ namespace StardewAI.Core.Execution
         private readonly OptionRegistry.OptionRegistry optionRegistry;
         private readonly Verifier.Verifier verifier;
         internal CurrencyReservation? AcquisitionPayment { get; init; }
+        internal MachineInputClaim? AcquisitionMachineInput { get; init; }
         private readonly SnapshotStateCache<
             ClearObstacleValidationIndex> clearObstacleValidationBySnapshot =
                 new();

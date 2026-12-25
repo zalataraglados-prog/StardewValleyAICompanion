@@ -8,6 +8,7 @@ using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -37,7 +38,8 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
         string rankingHash,
         SmallModelActionParameter[]? additionalLineage = null,
         AcquisitionRouteTargetDateOpportunityCost? selectedOpportunity = null,
-        bool controlSelection = false)
+        bool controlSelection = false,
+        MachineInputClaim? inputClaim = null)
     {
         var source = selected.Candidate;
         var routeOptionRole = selected.RouteOptionRole;
@@ -100,9 +102,22 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
             lineage);
         plan.PlanId = "acquisition_route_plan." + compilationIdentity;
         var annotationReasons = AnnotatePlan(plan, lineage);
+        if (inputClaim is not null)
+        {
+            var reserved = inputClaim.Reservation;
+            var projection = new MachineInputMaterialReservationGuard().Evaluate(snapshot, ledger,
+                reserved.SlotIndex, reserved.QualifiedItemId, inputClaim.Quantity, inputClaim);
+            var stamp = CandidateOptionAvailabilityEvaluator.MachineInputReservationParameters(projection);
+            if (!projection.Ready || ledger.Revision != committedLedgerRevision ||
+                plan.Steps.Where(s => s.Kind == "load_machine_input").ToArray() is not [var load])
+                annotationReasons = [.. annotationReasons, "support_machine_input_claim_projection_invalid"];
+            else
+                load.Parameters = load.Parameters.Where(p => !stamp.Any(s => s.Name == p.Name)).Concat(stamp).ToArray();
+        }
         var queue = annotationReasons.Length == 0
             ? new ActionQueueCompiler
             {
+                AcquisitionMachineInput = inputClaim,
                 AcquisitionPayment = source.OptionId == "economy.buy_supplies" && ledger.Revision == committedLedgerRevision
                     ? RoutePayment(ledger, goalId, requirement) : null
             }.Compile(plan, snapshot, ledger)

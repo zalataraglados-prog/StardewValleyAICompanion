@@ -161,6 +161,25 @@ internal static partial class BootstrapSelfTest
                 !compilation.TerminalReceiptEligible,
             "Committed machine support request did not compile through the shared queue: " +
             string.Join(",", compilation.BlockingReasons));
+        var queue = compilation.ActionQueue!;
+        var dispatch = new StardewAI.Core.Execution.ActionQueueDispatchReadinessService();
+        Require(dispatch.Evaluate(queue, queue.Items.Single(), commitResult.Ledger!, snapshot.StateHash, snapshot).Ready &&
+                !dispatch.Evaluate(queue, queue.Items.Single(), ledger, snapshot.StateHash, snapshot).Ready,
+            "Machine support dispatch must be bound to the committed material revision.");
+        foreach (var change in new[] { "quantity", "identity", "slot" })
+        {
+            var stale = JsonSerializer.Deserialize<AcquisitionRouteSupportingTransitionRequest>(
+                JsonSerializer.Serialize(request, JsonDefaults.Options), JsonDefaults.Options)!;
+            var input = stale.SupportMaterialConsumptions.Single(c => c.InputRole == "primary_input");
+            if (change == "quantity") input.ConsumedQuantity++;
+            if (change == "identity") input.ReservationId += "-other";
+            if (change == "slot") input.SlotIndex++;
+            var refused = AcquisitionRouteSupportingTransitionCompilationBuilder.BuildCore(
+                stale, commitReceipt, requirement, lowering, snapshot, commitResult.Ledger!, support,
+                new string('b', 64), new string('c', 64), new string('d', 64));
+            Require(!refused.DispatchReady && refused.BlockingReasons.Contains("support_machine_input_consumption_not_bound"),
+                "Changed machine consumption was not rejected: " + change);
+        }
         VerifyMachineInputSupportingReceipt(
             compilation,
             snapshot,

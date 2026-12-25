@@ -55,9 +55,15 @@ static partial class Program
             StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true ||
             optionId == StardewAI.Core.Strategy.PreparedInventoryConsumptionContract.Consumer &&
             !string.IsNullOrWhiteSpace(ReadStringOrEmpty(command, "goal_id"));
-        if (optionId is not ("executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
+        // Pre-ledger queues can still name a real input stack. Only the backend knows
+        // whether another decision reserved it after this item was compiled.
+        var concreteMachineLoad = optionId == "executor.load_machine_input" &&
+            !string.IsNullOrWhiteSpace(ReadQueueParameterString(item, "input_slot_index"));
+        if (!concreteMachineLoad &&
+            optionId is not ("executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
             !ActionQueueDispatchReadinessService.RequiresMaterialGuard(optionId,
-                ReadQueueParameterString(item, "machine_support_intent_id")) &&
+                ReadQueueParameterString(item, "machine_support_intent_id"),
+                ReadQueueParameterString(item, "material_reservation_guard_status")) &&
             !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;

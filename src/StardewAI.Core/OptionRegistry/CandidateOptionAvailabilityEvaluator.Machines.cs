@@ -152,7 +152,8 @@ namespace StardewAI.Core.OptionRegistry
                     intent.Status,
                     StrategyCommitmentStatuses.Active,
                     StringComparison.Ordinal))
-                .OrderBy(intent => intent.IntentId, StringComparer.Ordinal)
+                .OrderBy(intent => intent.InvestmentReadyMinute.HasValue || intent.ProcessedInputValue > 0)
+                .ThenBy(intent => intent.IntentId, StringComparer.Ordinal)
                 .ToArray() ?? Array.Empty<MachineSupportIntent>();
             if (activeIntents.Length == 0)
             {
@@ -187,6 +188,12 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var intent = activeIntents[0];
+            if (intent.InvestmentReadyMinute.HasValue || intent.ProcessedInputValue > 0)
+            {
+                var tasks = TaskMachineCapacityStartCandidates(snapshot, commitmentLedger);
+                if (tasks.Length > 0) return tasks;
+                return SupportedMachineInputCandidates(snapshot, commitmentLedger);
+            }
             if (!MachineSupportIntentProjection.IsValid(intent))
             {
                 return Array.Empty<EventCandidate>();
