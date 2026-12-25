@@ -7,6 +7,9 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
 
+// Passed by the verified portfolio compiler, never reconstructed from action parameters.
+internal sealed record MachineInputClaim(MaterialReservation Reservation, int Quantity);
+
 internal sealed class MachineInputMaterialReservationGuard
 {
     private readonly MaterialSupplyProjection projection = new();
@@ -16,7 +19,8 @@ internal sealed class MachineInputMaterialReservationGuard
         StrategyCommitmentLedger ledger,
         int slotIndex,
         string qualifiedItemId,
-        int requiredQuantity)
+        int requiredQuantity,
+        MachineInputClaim? claim = null)
     {
         var activeReservations = ledger.MaterialReservations
             .Where(row => string.Equals(
@@ -24,6 +28,11 @@ internal sealed class MachineInputMaterialReservationGuard
                 StrategyCommitmentStatuses.Active,
                 StringComparison.Ordinal))
             .ToArray();
+        if (claim is not null &&
+            (!activeReservations.Contains(claim.Reservation) || claim.Quantity != requiredQuantity ||
+             claim.Reservation.Quantity < requiredQuantity || claim.Reservation.NodeId != "player:" + ledger.PlayerId ||
+             claim.Reservation.SlotIndex != slotIndex || claim.Reservation.QualifiedItemId != qualifiedItemId))
+            return Blocked(ledger, "machine_input_authorized_claim_drifted");
         if (activeReservations.Length == 0)
         {
             return Ready(
@@ -68,7 +77,7 @@ internal sealed class MachineInputMaterialReservationGuard
             .ToArray();
         if (requiredQuantity <= 0 ||
             slot is null ||
-            slot.AvailableQuantity < requiredQuantity)
+            (long)slot.AvailableQuantity + (claim?.Quantity ?? 0) < requiredQuantity)
         {
             return Blocked(
                 ledger,

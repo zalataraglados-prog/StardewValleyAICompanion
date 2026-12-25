@@ -1271,7 +1271,7 @@ namespace StardewAI.Core.Execution
             return false;
         }
 
-        private static string[] ValidateLoadMachineInputPlan(
+        private string[] ValidateLoadMachineInputPlan(
             SmallModelAction action,
             SnapshotEnvelope snapshot,
             StardewAI.Contracts.Strategy.StrategyCommitmentLedger?
@@ -1518,7 +1518,7 @@ namespace StardewAI.Core.Execution
                                 ReadString(
                                     selectedInput.Value,
                                     "qualified_item_id"),
-                                requiredCount);
+                                requiredCount, AcquisitionMachineInput);
                     if (!reservationGuard.Ready)
                     {
                         reasons.AddRange(

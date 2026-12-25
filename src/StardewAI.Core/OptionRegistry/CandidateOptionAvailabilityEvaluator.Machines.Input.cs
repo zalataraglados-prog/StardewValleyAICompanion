@@ -325,7 +325,7 @@ namespace StardewAI.Core.OptionRegistry
             ";material_reservation_ids_json=" +
             JsonSerializer.Serialize(guard.ReservationIds);
 
-        private static SmallModelActionParameter[]
+        internal static SmallModelActionParameter[]
             MachineInputReservationParameters(
                 MachineInputMaterialReservationGuardResult guard) =>
             [
