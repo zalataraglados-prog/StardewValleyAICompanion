@@ -29,9 +29,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             player.LocationId != ReadStateFieldString(snapshot, "player", "location_id"))
             return false;
 
-        // Dispatch requires a prepared transfer for any active claim on either node, even another slot.
-        var bound = ledger.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active)
-            .Select(r => r.NodeId).ToHashSet(StringComparer.Ordinal);
+        var bound = MaterialTransferIntentBinder.NodesRequiringPreparation(ledger).ToHashSet(StringComparer.Ordinal);
         if (bound.Contains(player.NodeId)) return false;
         var materials = player.Slots.Where(s => CanDepositResource(s, inventory))
             .OrderBy(s => s.Stack).ThenBy(s => s.SlotIndex).ToArray();

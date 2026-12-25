@@ -180,7 +180,6 @@ MiningFloorStepPlannerTests.cs
 MiningFloorStepPlannerTests.QuestSlay.cs
 MiningFloorStepPlannerTests.Staircases.cs
 MiningMonsterRouteSourceGuardTests.cs
-MiningReachDepthIngressTests.cs
 MiningReachDepthPlanningTests.cs
 MiningResourceClumpClosureTests.cs
 MiningStoneRouteSourceGuardTests.cs

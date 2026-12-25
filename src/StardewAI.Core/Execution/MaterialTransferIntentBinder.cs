@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -27,6 +28,12 @@ public static class MaterialTransferIntentBinder
 
     private static readonly IReadOnlyList<string> ReadOnlyRequiredNames = Array.AsReadOnly(RequiredNames);
     public static IReadOnlyList<string> RequiredParameterNames => ReadOnlyRequiredNames;
+
+    // A free slot is not sufficient for an unprepared transfer. Dispatch
+    // protects active claims on both physical inventories, including other slots.
+    internal static IEnumerable<string> NodesRequiringPreparation(StrategyCommitmentLedger? ledger) =>
+        ledger?.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active)
+            .Select(r => r.NodeId) ?? Enumerable.Empty<string>();
 
     public static SmallModelActionParameter[] ToParameters(MaterialTransferIntent intent) => new[]
     {
