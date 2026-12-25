@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T04:42:20+08:00 矿井与水产复验。** [第 4.47 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mine-safety-20261226) 大葱与鱼塘已整合，鱼竿与电梯离线复验通过。30/35 个入口已有专项检查。矿区选路与取钥匙的撤退条件待修。
+
 > **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 清障已整合，大葱离线复验通过，28/35 个入口已有专项检查。鱼塘预留和高效鱼竿待修。
 
 > **2026-12-26T03:32:55+08:00 清障、采集与交付复核。** [第 4.45 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#clearance-and-foraging-20261226) 实物捐赠与交付修复已整合至实验室分支，25/35 个入口已有专项检查。清障与手采各有一项待修。

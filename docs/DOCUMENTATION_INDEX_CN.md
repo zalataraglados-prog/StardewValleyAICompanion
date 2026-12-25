@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-26T04:42:20+08:00 矿井与水产复验。** [第 4.47 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mine-safety-20261226) 接续第 4.46 节，记录大葱与鱼塘整合、鱼竿复验、矿井 264 例离线对照和电梯复验。
 - **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 接续第 4.45 节，记录清障与大葱复验，以及动物产品、鱼塘和抛竿的专项对照。
 - **2026-12-26T03:32:55+08:00 清障、采集与交付复核。** [第 4.45 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#clearance-and-foraging-20261226) 接续第 4.44 节，记录捐赠与交付复验、清障体力和手采容量，更新评分方向入口清单。
 - **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 接续第 4.43 节，记录评分方向入口清单、订单复验与实物交付的预留反例。
