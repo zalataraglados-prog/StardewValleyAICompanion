@@ -1232,6 +1232,9 @@
 
 ### 4.50 2026-12-26T06:31:18+08:00 矿洞消耗、图腾校准和跨任务库存复验（实验室分支）
 
+<!-- audit_invalidation: scope=第4.50节4133f24e待整合及矿洞和图腾待复验状态; invalidated_at=2026-12-26T07:47:36+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-materials-20261226; reason=两版完整CI与独立复验通过并已合入实验室分支; historical_only=true -->
+> **2026-12-26T07:47:36+08:00 进度修订。** 原反例保留，整合范围与农田物资对照见[第 4.51 节](#field-materials-20261226)。
+
 **整合范围。** [第 4.49 节](#ledger-review-20261226)之后，[矿区与钥匙 `ed531a91`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51849000598)、[读书 `c4d8282e`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51851036362)、[礼盒 `62d742b3`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51853335780)、[住房和伴侣 `406b4f75`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51855275990) 四版均已通过 45 步完整 CI，一起合入实验室分支 `1fae16be`。
 
 **上一批复验。** 在 `4133f24e` 重放原输入，放蟹笼、装饵、开晶球合计 18 组冲突，在新计划、旧计划重编和原命令派发检查中均被拒绝。普通卖货和出货的 16 组首条命令、4 组第二条命令也拦住了。后者独立检查，未模拟第一笔成交。其余读书、礼盒、住房、伴侣的 1,344 个对照输出与前版一致。该版[完整 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51857568938)尚在运行，本次未合入。
@@ -1249,6 +1252,29 @@
 **计数与边界。** 新增 462 条离线检查记录，包括矿洞 135、矿洞数量变化 80、图腾 147、交易变化 100。含多入口、重复状态与正常对照。评分目录仍为 35/35 个去重入口已有专项依据。未开游戏，未证明实物已扣除、确认被跳过或角色受到伤害。
 
 [复验记录、对照表及输出摘要](../experiments/r2-lab-evidence/20261226/shared-inventory.json) · SHA-256 `c1e5351a4e94798bf6e6ede51e85d11ef36319ce33421ab445c458d8a5b92993`。主线与正式训练准入未变。
+
+<a id="field-materials-20261226"></a>
+
+### 4.51 2026-12-26T07:47:36+08:00 矿洞及图腾复验与农田物资检查（实验室分支）
+
+**整合范围。** [第 4.50 节](#shared-inventory-20261226)的[蟹笼、鱼饵、晶球和交易修复 `4133f24e`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51857568938)及[矿洞消耗和图腾校准修复 `e3dbab10`](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51861444731)均已通过 45 步完整 CI，合入实验室分支 `93dafb7f`。
+
+**原反例复验。** 保持上批输入不变，重新检查矿洞 135、库存变化 80、图腾 147 个状态。20 组矿洞冲突的旧具体命令及旧的 `mining.reach_depth` 父命令均被拦住。新计划在 5 组双格场景换用备用格，缺食物的 9 组选择离矿，缺炸弹或楼梯的 6 组改为挖石。库存先减一再登记，原有 10 组冲突也没有通过旧命令。7 种图腾的 14 组冲突都在校准入口拦截。其余 13 份对照输出与前版逐字节一致。
+
+**已移交，普通施肥和播种会占用为别的任务保留的物资。** 本节依据 `EVD-063`、`EVD-064`、`EVD-226` 和运行时的 [ExecutePlantSeed](../tools/StardewAI.RuntimeTestHarness/ModEntry.FarmFixtures.cs) 与 [ExecuteApplyFertilizer](../tools/StardewAI.RuntimeTestHarness/ModEntry.CropTileActions.cs)。两者成功后各从选定格消耗一件。以下只验证至执行请求构造和材料检查，未运行游戏。
+
+| 范围 | 复现条件与观察 |
+| --- | --- |
+| 普通照料和技能提升方向 | 使用 `farm.maintain_crops` 独立入口及 `raise_skill_levels` 全候选。春季 8 点，玩家在 (4,6)，邻格 (5,6) 可作业。初级肥料、普通种子、混合种子分别检查 1 留 1、2 留 2、两笔各留 1 和双格首格全留。24 组都仍指向被占用的槽 2，新计划、原计划重编和原命令材料检查均放行。混合种子正确绑定实物 `(O)770`，预估作物没有被当作库存物品。 |
+| 两块地共用同一堆 | 再加 (3,6)。2 件留 1 件时 6 组均计划两次使用。模拟第一格完成后，同步更新背包、物资图和地块，再按新快照登记同一预留。旧第二条命令仍放行，新计划也仍指向最后一份。在另设同物备用槽 8 的 6 组里，完成第一格后重新规划的请求仍指向只剩预留物的槽 2。若实际取用的是可用备用格，则不算冲突。3 件留 1 件则足够用两次。 |
+| 直接动作与旧参数 | 播种仅传 `slot_index` 时，请求会沿用该格。两个格号字段矛盾时拒绝。未指定格的播种请求仍能编译，按执行器源码将查找首个匹配物品。未指定格的施肥命令已拒绝。 |
+| 默认自主和就近补种 | 本组默认自主候选未加入上述动作。启用就近补种后，防风草的预留检查正常，首格全留且有同物时改用槽 8，两块地一次只补一块，账本更新后拒绝旧命令。此入口没有追加混合种子或施肥。 |
+
+**修复后按原输入验收。** 普通入口需在按目标合并候选前检查可用格，日计划按扣除预留后的余量累计安排，重编和原命令派发前复核实际来源。保留就近补种、专属种植计划的来源约束和原生地块规则。本次没有实测种子或肥料损失。
+
+本轮新增 685 条离线检查记录，含 432 条按入口对照、175 条两格接续对照、78 条直接动作对照。含正常与拒绝条件，同一场景可有多条记录。35/35 仍仅代表评分目录的去重入口已有专项检查。
+
+[复验记录、条件与结果](../experiments/r2-lab-evidence/20261226/field-materials.json) · SHA-256 `75ff328dbf22cce31dbb3f52b851b91607c7a2af246c7c3928e43dfb4c877222`。主线与正式训练准入未变。
 
 ## 5. 当前技术接续
 

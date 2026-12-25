@@ -1,0 +1,2643 @@
+{
+  "commit": "e3dbab1043ea916e215921cb61ef7b2b131e8495",
+  "integration": "93dafb7f3a1dc0f460f0943b65dc5029242cab31",
+  "previous": "4d252ac0801a914414b87e567fe970c5a7d60e80",
+  "ci_runs": {
+    "4133f24eb88e5e9d40d1c25e3ae0d90f51aca604": 51857568938,
+    "e3dbab1043ea916e215921cb61ef7b2b131e8495": 51861444731
+  },
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.51 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 35,
+    "without_specific_evidence": 0,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json",
+          "field-materials.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "三级房屋报价、材料预留、在建与金额变化",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json",
+          "shared-inventory.json",
+          "field-materials.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "八类原版起点、领取条件和礼盒邻格寻路",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "采矿月刊的槽位预留、合法余量、使用条件和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "花束、求婚、室友的前置、唯一道具预留和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "剧情中断的自动推进、明确回答、选项顺序和旧问题拒绝",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "output_sha256": {
+    "houseLive": "0092f54d6a43b0b1ffbe3d34b15db70b6634c5ae9ed69edf76ccc2b711abb094",
+    "houseOrder": "15a84962ec937d20f87bf78e55332a748e63c1f394079c48162f07b9ba473097",
+    "partnerLive": "292f5b01d3ccd8e20cd747c19a8bd356a90008feb5022c129667a337671b82f7",
+    "partnerLater": "a34f3a99535aae8d2a1f6e2acb64f2af6376fc997da7b9d172f98bb271377156",
+    "gift": "1c7dc7544740d1600e609949649f01899033d8d0214daed9962eb5e5fe9f07a2",
+    "ring": "c26e3f063fd96615683bd4ab108bdc70384289e5f7837bad556e1e9267e8473b",
+    "tradeLive": "6e52b0cdebdde07c9a75f69a3b2bc8d2210804c77b2442012da5d1ad4f6b2d51",
+    "bookMulti": "79c3ff8844f4b2385d75e2b93620d8764268376bce87f63402909e662d21c557",
+    "storyRank": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+    "sales": "95bcbe5a7a1ca6858e72385d001650da72b35dae382aacfe0febe918f1abe1ae",
+    "salesTail": "fcbd91bc24dcad9fc20b7d8c54faf8ab1aafc648217b1222340192759e3b84f8",
+    "cross": "2304208eea323d9ccdf647fa7e446d4441d7f3e36904f0fb7d716e36933ab845",
+    "saleDebit": "f711c1f78f859eac53e373f7db31f9f5009bc28b36830563f65f36e637f7db34",
+    "mine": "c6c9e8482dbdbb79a91251caa85a04445992c53b9d90860c65e59f50bb04a1a0",
+    "mineDebit": "793ad29e6bd5f55241d735ccb78e6d2de06aaf09fcfd568abe86dbf15c52d80b",
+    "totem": "cbcd3d51cae78cef9efb3244a34fe6d90bd9505be4abed26e6dda62eff7b15e8",
+    "field": "0a64d6f31967370a63b2a3b12d10246e619fa28d3d4d763ab7091ef0ae394039",
+    "fieldTail": "3e48deec58e62ad5278bc5a525e6d05c7fa48affed0d9c9d2260b1fe4c49046b",
+    "fieldRaw": "eae2a8c8a8dc17378fa7235959080247c0dfdfade58bb40d7443a6dd8f72fd81",
+    "mineParent": "998708e1475f4ed102c298f3cc8310b8320567dd6e453cbcdde7090c30735a04"
+  },
+  "checks": 685,
+  "scope": "受控离线测试。按探针输出行计数，含正常、预留、释放、不同入口及同一输入的对照。进程内 HTTP 记录器核实派发检查有无发出请求，鱼塘交付用作阳性对照。只构造执行请求，未开游戏或消耗物品。",
+  "previous_replay": {
+    "mine": 135,
+    "quantity": 80,
+    "totem": 147,
+    "unaffected_rows": 1778,
+    "old_parent_rejected": 20,
+    "alternate_slot": 5,
+    "totem_conflicts_rejected": 14,
+    "method": "保留上一版输入，在相同矿洞场景另取旧的推进矿层父命令逐项复核，不增加状态计数。steps 表示新日计划，priorGuard 和 parentResult 分别为旧的具体动作和旧父命令的材料检查。",
+    "mining": {
+      "columns": [
+        "kind",
+        "mode",
+        "steps",
+        "slot",
+        "priorGuard",
+        "parentResult",
+        "parentCheck"
+      ],
+      "rows": [
+        [
+          "stair",
+          "only",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "stair",
+          "full",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "stair",
+          "multi",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "stair",
+          "twins",
+          [
+            "executor.place_staircase"
+          ],
+          "8",
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "bomb",
+          "only",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "bomb",
+          "full",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "bomb",
+          "multi",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "bomb",
+          "twins",
+          [
+            "executor.place_bomb"
+          ],
+          "8",
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "food",
+          "only",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "food",
+          "full",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "food",
+          "multi",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "food",
+          "twins",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lethal",
+          "only",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lethal",
+          "full",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lethal",
+          "multi",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lethal",
+          "twins",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lowEnergy",
+          "only",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lowEnergy",
+          "full",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lowEnergy",
+          "multi",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked",
+          "blocked",
+          true
+        ],
+        [
+          "lowEnergy",
+          "twins",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked",
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "after_debit": {
+      "columns": [
+        "kind",
+        "mode",
+        "steps",
+        "slot",
+        "priorGuard"
+      ],
+      "rows": [
+        [
+          "stair",
+          "last",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked"
+        ],
+        [
+          "stair",
+          "swap",
+          [
+            "executor.place_staircase"
+          ],
+          "8",
+          "blocked"
+        ],
+        [
+          "bomb",
+          "last",
+          [
+            "executor.mine_stone"
+          ],
+          null,
+          "blocked"
+        ],
+        [
+          "bomb",
+          "swap",
+          [
+            "executor.place_bomb"
+          ],
+          "8",
+          "blocked"
+        ],
+        [
+          "food",
+          "last",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked"
+        ],
+        [
+          "food",
+          "swap",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked"
+        ],
+        [
+          "lethal",
+          "last",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked"
+        ],
+        [
+          "lethal",
+          "swap",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked"
+        ],
+        [
+          "lowEnergy",
+          "last",
+          [
+            "executor.exit_mine"
+          ],
+          null,
+          "blocked"
+        ],
+        [
+          "lowEnergy",
+          "swap",
+          [
+            "executor.consume_food"
+          ],
+          "8",
+          "blocked"
+        ]
+      ]
+    },
+    "calibration": {
+      "columns": [
+        "kind",
+        "mode",
+        "ready",
+        "priorGuard"
+      ],
+      "rows": [
+        [
+          "rain",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "rain",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "treasure",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "treasure",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_688",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_688",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_689",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_689",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_690",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_690",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_261",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_261",
+          "multi",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_886",
+          "full",
+          false,
+          "blocked"
+        ],
+        [
+          "warp_886",
+          "multi",
+          false,
+          "blocked"
+        ]
+      ]
+    }
+  },
+  "fields": {
+    "checks": 432,
+    "blocked_stock_attempts": 24,
+    "planned_excess": 6,
+    "setup": "春季农场 8 点，玩家 (4,6)，相邻湿地 (5,6)，两格时另有 (3,6)，已种一格防风草。fert 初级肥料、seed 防风草、mixed 混合种子。single 仅普通照料，skills 提升技能全入口，local 启用就近补种，automatic 默认自主。后两种只对实际发出的对应候选编排联合日程。格号从 0 起。单次检查中，先无预留编译，再用另一决策预留，最后撤销。offer 是可选格，ready 是新计划对应命令，prior 是原命令的材料检查，rebuild 是原计划重编结果，stamp 是本地补种标记。",
+    "conflicts": {
+      "columns": [
+        "kind",
+        "path",
+        "mode",
+        "node",
+        "qty",
+        "active",
+        "offer",
+        "real",
+        "slot",
+        "ready",
+        "prior",
+        "rebuild",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "fert",
+          "single",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2,
+            8
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2,
+            8
+          ],
+          "(O)368",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)472",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "single",
+          2,
+          1,
+          1,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "full",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "multi",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "twins",
+          2,
+          2,
+          2,
+          [
+            2
+          ],
+          "(O)770",
+          "2",
+          true,
+          true,
+          "pending",
+          false
+        ]
+      ]
+    },
+    "overbooked": {
+      "columns": [
+        "kind",
+        "path",
+        "qty",
+        "active",
+        "scheduled"
+      ],
+      "rows": [
+        [
+          "fert",
+          "single",
+          2,
+          1,
+          2
+        ],
+        [
+          "fert",
+          "skills",
+          2,
+          1,
+          2
+        ],
+        [
+          "seed",
+          "single",
+          2,
+          1,
+          2
+        ],
+        [
+          "seed",
+          "skills",
+          2,
+          1,
+          2
+        ],
+        [
+          "mixed",
+          "single",
+          2,
+          1,
+          2
+        ],
+        [
+          "mixed",
+          "skills",
+          2,
+          1,
+          2
+        ]
+      ]
+    },
+    "local": {
+      "columns": [
+        "mode",
+        "node",
+        "qty",
+        "active",
+        "offer",
+        "slot",
+        "ready",
+        "scheduled",
+        "stamp",
+        "prior",
+        "rebuild",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "single",
+          2,
+          1,
+          1,
+          [],
+          null,
+          false,
+          0,
+          false,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "full",
+          2,
+          2,
+          2,
+          [],
+          null,
+          false,
+          0,
+          false,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "multi",
+          2,
+          2,
+          2,
+          [],
+          null,
+          false,
+          0,
+          false,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "spare",
+          2,
+          2,
+          1,
+          [
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "two",
+          2,
+          3,
+          2,
+          [
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "other",
+          5,
+          2,
+          2,
+          [
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "second",
+          8,
+          2,
+          2,
+          [
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "twins",
+          2,
+          2,
+          2,
+          [
+            8
+          ],
+          "8",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pair",
+          2,
+          2,
+          1,
+          [
+            2,
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pairFree",
+          2,
+          3,
+          1,
+          [
+            2,
+            2
+          ],
+          "2",
+          true,
+          1,
+          true,
+          false,
+          "blocked",
+          true
+        ]
+      ]
+    }
+  },
+  "after_first": {
+    "checks": 175,
+    "conflicts": 12,
+    "method": "第一格模拟完成，删除该格可用动作，同时减少来源格、相应投影及物资图的堆数。独立检查旧队列第二项与新计划，再用同一预留刷新账本。pair 两件留一，pairFree 三件留一，twins 同物多格首格留一，second 预留第二格，clean 预留木头。oldTarget/newTarget 是行 6 的目标横坐标。表内均为重新登记后的状态。",
+    "rows": {
+      "columns": [
+        "kind",
+        "path",
+        "mode",
+        "node",
+        "active",
+        "after",
+        "aligned",
+        "oldCount",
+        "oldSlot",
+        "slot",
+        "oldTarget",
+        "newTarget",
+        "scheduled",
+        "ready",
+        "prior",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "fert",
+          "single",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "single",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "fert",
+          "skills",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "single",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "skills",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "seed",
+          "local",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          1,
+          "2",
+          null,
+          "3",
+          null,
+          0,
+          false,
+          false,
+          true
+        ],
+        [
+          "seed",
+          "local",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          1,
+          "2",
+          "2",
+          "3",
+          "5",
+          1,
+          true,
+          false,
+          true
+        ],
+        [
+          "seed",
+          "local",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          1,
+          "2",
+          "2",
+          "3",
+          "5",
+          1,
+          true,
+          false,
+          true
+        ],
+        [
+          "seed",
+          "local",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          1,
+          "2",
+          "8",
+          "3",
+          "5",
+          1,
+          true,
+          false,
+          true
+        ],
+        [
+          "seed",
+          "local",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          1,
+          "2",
+          "2",
+          "3",
+          "5",
+          1,
+          true,
+          false,
+          true
+        ],
+        [
+          "mixed",
+          "single",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "single",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "pair",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "pairFree",
+          2,
+          1,
+          2,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "second",
+          8,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "twins",
+          2,
+          1,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ],
+        [
+          "mixed",
+          "skills",
+          "clean",
+          5,
+          2,
+          1,
+          true,
+          2,
+          "2",
+          "2",
+          "5",
+          "5",
+          1,
+          true,
+          true,
+          false
+        ]
+      ]
+    }
+  },
+  "raw": {
+    "checks": 78,
+    "method": "明确指定普通原子动作。primary/backup 选槽 2 或 8，legacy 仅传旧参数，noSlot 未传槽位，disagree 两个别名互相矛盾。双格同物测试中，未指定来源的播种请求仍无槽号。首个匹配项由执行器源码判断，未运行游戏。",
+    "rows": {
+      "columns": [
+        "kind",
+        "path",
+        "node",
+        "slot",
+        "seed",
+        "ready",
+        "prior",
+        "diag"
+      ],
+      "rows": [
+        [
+          "fert",
+          "primary",
+          8,
+          2,
+          "",
+          true,
+          true,
+          []
+        ],
+        [
+          "fert",
+          "primary",
+          2,
+          2,
+          "",
+          true,
+          true,
+          []
+        ],
+        [
+          "fert",
+          "backup",
+          8,
+          8,
+          "",
+          true,
+          true,
+          []
+        ],
+        [
+          "fert",
+          "backup",
+          2,
+          8,
+          "",
+          true,
+          true,
+          []
+        ],
+        [
+          "fert",
+          "noSlot",
+          8,
+          null,
+          null,
+          false,
+          false,
+          [
+            "apply_fertilizer_inventory_identity_required"
+          ]
+        ],
+        [
+          "fert",
+          "noSlot",
+          2,
+          null,
+          null,
+          false,
+          false,
+          [
+            "apply_fertilizer_inventory_identity_required"
+          ]
+        ],
+        [
+          "seed",
+          "primary",
+          8,
+          2,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "primary",
+          2,
+          2,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "backup",
+          8,
+          8,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "backup",
+          2,
+          8,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "noSlot",
+          8,
+          null,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "noSlot",
+          2,
+          null,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "legacy",
+          8,
+          2,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "legacy",
+          2,
+          2,
+          "472",
+          true,
+          true,
+          []
+        ],
+        [
+          "seed",
+          "disagree",
+          8,
+          null,
+          null,
+          false,
+          false,
+          [
+            "plant_seed_inventory_slot_mismatch"
+          ]
+        ],
+        [
+          "seed",
+          "disagree",
+          2,
+          null,
+          null,
+          false,
+          false,
+          [
+            "plant_seed_inventory_slot_mismatch"
+          ]
+        ],
+        [
+          "mixed",
+          "primary",
+          8,
+          2,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "primary",
+          2,
+          2,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "backup",
+          8,
+          8,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "backup",
+          2,
+          8,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "noSlot",
+          8,
+          null,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "noSlot",
+          2,
+          null,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "legacy",
+          8,
+          2,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "legacy",
+          2,
+          2,
+          "770",
+          true,
+          true,
+          []
+        ],
+        [
+          "mixed",
+          "disagree",
+          8,
+          null,
+          null,
+          false,
+          false,
+          [
+            "plant_seed_inventory_slot_mismatch"
+          ]
+        ],
+        [
+          "mixed",
+          "disagree",
+          2,
+          null,
+          null,
+          false,
+          false,
+          [
+            "plant_seed_inventory_slot_mismatch"
+          ]
+        ]
+      ]
+    }
+  }
+}
