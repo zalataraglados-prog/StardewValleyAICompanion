@@ -73,11 +73,12 @@ namespace StardewAI.Core.Execution
                         ? terrainFeature
                         : default;
                 if (target.ValueKind == JsonValueKind.Object &&
-                    ReadString(target, "type").EndsWith(".Tree", StringComparison.Ordinal))
+                    (ReadString(target, "type") == "Tree" || ReadString(target, "type").EndsWith(".Tree", StringComparison.Ordinal)))
                 {
                     if (string.Equals(ReadParameter(action, "clear_completion_mode"), "wild_tree_removed", StringComparison.Ordinal))
                     {
                         reasons.AddRange(ValidateWildTreeChopPlan(action, snapshot, target));
+                        ValidateTreeWorkEnergy(action, snapshot, target, reasons, acquisition: true);
                     }
                     else if (string.Equals(ReadParameter(action, "clear_completion_mode"), "tree_moss_removed", StringComparison.Ordinal))
                     {
@@ -90,6 +91,8 @@ namespace StardewAI.Core.Execution
                         {
                             reasons.Add(string.IsNullOrWhiteSpace(status) ? "tree_clear_projection_unavailable" : status);
                         }
+                        ValidateTreeWorkEnergy(action, snapshot, target, reasons, acquisition: false);
+                        ValidateTreeClearanceAxe(action, snapshot, target, reasons);
                         var expectedHits = NullableReadInt(target, "expected_axe_hits_to_clear");
                         var maximumHits = ReadIntParameter(action, "max_tool_swings");
                         if (!expectedHits.HasValue)
