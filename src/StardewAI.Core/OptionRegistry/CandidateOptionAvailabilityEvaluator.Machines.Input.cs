@@ -54,14 +54,14 @@ namespace StardewAI.Core.OptionRegistry
             var machineQualifiedItemId = ReadString(
                 machine,
                 "qualified_item_id");
-            var supportIntent =
+            var targetIntent =
                 MachineSupportIntentProjection.SelectForLoad(
                     commitmentLedger,
                     machineQualifiedItemId,
                     machineLocation,
                     x,
                     y);
-            var viableSlots = MachineInvestmentWindow.ViableSlots(supportIntent, snapshot, commitmentLedger, machine);
+            var viableSlots = MachineInvestmentWindow.ViableSlots(targetIntent, snapshot, commitmentLedger, machine);
             return inputs.EnumerateArray()
                 .Where(input => input.ValueKind == JsonValueKind.Object)
                 .Select(input =>
@@ -151,6 +151,7 @@ namespace StardewAI.Core.OptionRegistry
                             : string.Empty;
                     var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
                         machine, input, useStorePrices: true);
+                    var supportIntent = MachineSupportIntentProjection.ForInput(targetIntent, snapshot, input);
                     var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
                         viableSlots is null || viableSlots.Contains(slotIndex));
                     var reservationGuard = commitmentLedger is null

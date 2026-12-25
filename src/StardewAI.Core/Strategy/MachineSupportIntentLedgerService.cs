@@ -101,6 +101,9 @@ public sealed class MachineSupportIntentLedgerService
                 request,
                 snapshot,
                 existing);
+        if (MachineSupportIntentProjection.SpecialOrderSources(next).Length > 0 &&
+            !MachineSupportIntentProjection.TaskDemandMatchesSnapshot(snapshot, ledger, next))
+            return Rejected(current, ["machine_support_task_demand_drifted"]);
         if (next.Stage == MachineSupportIntentStages.CraftSelected && next.SupportKind == SupportKind &&
             !MachineInvestmentWindow.TryBind(next, existing, snapshot, ledger))
             return Rejected(current, ["machine_support_investment_window_unavailable"]);
@@ -448,33 +451,8 @@ public sealed class MachineSupportIntentLedgerService
             AcquisitionSupportKind,
             StringComparison.Ordinal);
 
-    private static bool ExactCollectionTaskSources(string json)
-    {
-        try
-        {
-            var sources = JsonSerializer.Deserialize<string[]>(json) ??
-                Array.Empty<string>();
-            var canonical = sources
-                .Where(source => !string.IsNullOrWhiteSpace(source))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(source => source, StringComparer.Ordinal)
-                .ToArray();
-            return sources.Length > 0 &&
-                sources.Length == canonical.Length &&
-                sources.SequenceEqual(canonical, StringComparer.Ordinal) &&
-                sources.All(source =>
-                    source.StartsWith(
-                        "ordinary_quest:ResourceCollectionQuest:",
-                        StringComparison.Ordinal) ||
-                    source.StartsWith(
-                        "special_order:",
-                        StringComparison.Ordinal));
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
+    private static bool ExactCollectionTaskSources(string json) =>
+        ExplicitGoalSupportProjection.TryReadExactCollectionTaskSources(json, out _, requireCanonical: true);
 
     private const string ProcessingObserved = "exact_target_machine_processing_observed";
     private const string UnconfirmedProduct = "machine_investment_product_unconfirmed";

@@ -1473,7 +1473,7 @@ namespace StardewAI.Core.Execution
                     ReadIntParameter(action, "predicted_output_net_value"),
                     ReadIntParameter(action, "machine_additional_consumed_total_value")))
                     reasons.Add("load_machine_input_batch_quote_drifted");
-                var supportIntent =
+                var targetIntent =
                     MachineSupportIntentProjection.SelectForLoad(
                         commitmentLedger,
                         ReadString(
@@ -1482,6 +1482,7 @@ namespace StardewAI.Core.Execution
                         targetLocation ?? string.Empty,
                         targetX.Value,
                         targetY.Value);
+                var supportIntent = MachineSupportIntentProjection.ForInput(targetIntent, snapshot, selectedInput.Value);
                 var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
                     machine.Value, selectedInput.Value, useStorePrices: true);
                 if (ReadIntParameter(action, "machine_input_store_net_value") is int quotedNet && quotedNet != storeNet)
