@@ -316,6 +316,8 @@
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyCorpus.cs" />
     <Compile Include="WildTreeTapperOutputSourceGuardTests.cs" />
     <Compile Include="WildTreeChopAcquisitionMainlineTests.cs" />
+    <Compile Include="SpringOnionHarvestMainlineTests.cs" />
+    <Compile Include="FarmReadAdapterSources.cs" />
     <Compile Include="DeferredNativeDropPickupTests.cs" />
     <Compile Include="ExecutorSinglePathGovernanceTests.cs" />
     <Compile Include="SkullKeySnapshotContractSourceGuardTests.cs" />

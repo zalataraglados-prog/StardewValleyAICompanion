@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -724,6 +725,16 @@ public sealed partial class ModEntry : Mod
 
     private static bool CanInventoryAcceptHarvest(Crop crop)
     {
+        // The native forage branch creates the onion directly, not from indexOfHarvest.
+        if (crop.GetType() == typeof(Crop) && crop.forageCrop.Value &&
+            crop.whichForageCrop.Value == Crop.forageCrop_springOnionID && crop.GetHarvestMethod() == HarvestMethod.Grab)
+        {
+            var player = Game1.player;
+            return SpringOnionHarvestPolicy.CanAccept(
+                player.professions.Contains(SpringOnionHarvestPolicy.Botanist), player.ForagingLevel,
+                quality => player.couldInventoryAcceptThisItem(SpringOnionHarvestPolicy.QualifiedItemId, 1, quality));
+        }
+
         if (string.IsNullOrWhiteSpace(crop.indexOfHarvest.Value))
         {
             return true;

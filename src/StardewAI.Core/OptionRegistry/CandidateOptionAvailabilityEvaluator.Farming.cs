@@ -568,12 +568,7 @@ namespace StardewAI.Core.OptionRegistry
         private static EventCandidate[] SpringOnionHarvestCandidates(SnapshotEnvelope snapshot)
         {
             return HarvestCropCandidates(snapshot, crop =>
-                ReadBool(crop, "forage_crop") == true &&
-                string.Equals(ReadString(crop, "forage_crop_id"), "1", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_id"), "399", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_qualified_id"), "(O)399", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_projection_status"), "exact_from_decompiled_native_spring_onion_branch", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_method"), "Grab", StringComparison.Ordinal) &&
+                ActionQueueCompiler.IsSpringOnionGrab(crop) &&
                 string.Equals(ReadString(crop, "harvest_experience_skill_id"), "foraging", StringComparison.Ordinal) &&
                 NullableReadInt(crop, "harvest_experience_on_success_min") == 3 &&
                 NullableReadInt(crop, "harvest_experience_on_success_max") == 3 &&
@@ -637,11 +632,14 @@ namespace StardewAI.Core.OptionRegistry
                         (!string.IsNullOrWhiteSpace(skillCondition) ? ";skill_experience_condition=" + skillCondition : string.Empty) +
                         (!string.IsNullOrWhiteSpace(skillStatus) ? ";skill_experience_projection_status=" + skillStatus : string.Empty) +
                         ";harvest_executor_status=runtime_verified";
+                    var canAccept = !ActionQueueCompiler.IsSpringOnionGrab(crop) ||
+                        ActionQueueCompiler.InventoryMayAcceptHarvestYield(snapshot, crop);
                     return new EventCandidate
                     {
                         CandidateId = "harvest:" + locationId + ":" + x + "," + y,
                         Kind = "harvest_crop_tile",
-                        Available = true,
+                        Available = canAccept,
+                        BlockReasons = canAccept ? [] : ["harvest_crop_inventory_cannot_accept_grab_yield"],
                         LocationId = locationId,
                         TileX = x,
                         TileY = y,

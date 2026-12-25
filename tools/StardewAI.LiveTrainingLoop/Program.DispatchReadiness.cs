@@ -65,6 +65,7 @@ static partial class Program
                 ReadQueueParameterString(item, "machine_support_intent_id"),
                 ReadQueueParameterString(item, "material_reservation_guard_status"),
                 name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresHarvestCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;
@@ -74,7 +75,7 @@ static partial class Program
         if (string.IsNullOrWhiteSpace(queueItemId))
         {
             throw new InvalidOperationException(
-                "material-ledger guarded queue item did not include queue_item_id");
+                "guarded queue item did not include queue_item_id");
         }
         var url = options.BackendUrl +
             "/api/v1/action-queues/" + Uri.EscapeDataString(queueId) +
