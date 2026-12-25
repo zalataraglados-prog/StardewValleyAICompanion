@@ -1,0 +1,172 @@
+{
+  "baseline": "e3c6832365ef9780be20531f02e1f6e156c2f930",
+  "verified": "ba87b99f20b677a6d11d6bde2d453f7d786bf117",
+  "lab_merge": "f6b739bb6da77bd8a35e2663c2ffac34fcc255e0",
+  "workflow": {
+    "run": 51794450127,
+    "job": 160123166926,
+    "event": "workflow_dispatch",
+    "steps_succeeded": 45,
+    "core": 4181,
+    "backend": 4409
+  },
+  "scope": "Net 8 SDK 8.0.425, Release locked restore, no deploy. Checked out two isolated copies. No native action, runtime save, game launch or training.",
+  "inventory": {
+    "default_local_sources": 590,
+    "game_free_local_sources": 288,
+    "default_only_local_sources": 302,
+    "removed_registration": "TeacherWateringRouteReplayTests.cs",
+    "new_file": "Fresh616ReviewTest.cs",
+    "rename": "Renamed616ReviewTest.cs",
+    "observed": [
+      "remove -> missing",
+      "new -> unregistered",
+      "explicit exception -> classified",
+      "rename -> unregistered new plus stale original",
+      "restore -> matches baseline inventory"
+    ],
+    "limit": "Source membership only. Reason for exceptions and test method discovery need separate review."
+  },
+  "game_free": {
+    "discovered": 4181,
+    "passed": 4181,
+    "preserved": 3799,
+    "previous_gap_matches": 155
+  },
+  "normal": {
+    "discovered": 6628,
+    "preserved": 6617,
+    "selected_passed": 255,
+    "previous_gap_matches": 159,
+    "default_only_file": "NativeMaterialTransferBatchTests.LiveTrainingLoop.cs",
+    "default_only_cases": [
+      "StardewAI.Core.Tests.NativeMaterialTransferBatchTests.PartialFailureKeepsPrefixAndDoesNotInventTailOrUnlock",
+      "StardewAI.Core.Tests.NativeMaterialTransferBatchTests.SingleSessionPreservesEachConfirmedLine(count: 2, withdraw: False)",
+      "StardewAI.Core.Tests.NativeMaterialTransferBatchTests.SingleSessionPreservesEachConfirmedLine(count: 5, withdraw: True)",
+      "StardewAI.Core.Tests.NativeMaterialTransferBatchTests.SingleSessionPreservesEachConfirmedLine(count: 6, withdraw: False)"
+    ]
+  },
+  "compiled_in_both": [
+    "ActionQueueCompilerTests.Spending.cs",
+    "ActionQueueCompilerTests.ToolUpgradeSupply.cs",
+    "CrabPotApproachTests.cs",
+    "FarmWorkApproachTests.cs",
+    "MachineCraftingInvestmentTests.cs",
+    "MiningFloorStepPlannerTests.Survival.cs",
+    "MixedSeedTests.cs",
+    "NativeMaterialTransferBatchTests.cs",
+    "ShippingMenuReadinessTests.cs"
+  ],
+  "previous_gap_files_and_counts": {
+    "MiningFloorStepPlannerTests.Survival.cs": 9,
+    "MixedSeedTests.cs": 15,
+    "ShippingMenuReadinessTests.cs": 4,
+    "FarmWorkApproachTests.cs": 21,
+    "CrabPotApproachTests.cs": 4,
+    "ActionQueueCompilerTests.Spending.cs": 30,
+    "ActionQueueCompilerTests.ToolUpgradeSupply.cs": 19,
+    "MachineCraftingInvestmentTests.cs": 30,
+    "NativeMaterialTransferBatchTests.cs": 27
+  },
+  "mine": {
+    "setup": "Same six synthetic cases as quality-616.json. Additional temporary test only after clean build and targeted test run.",
+    "outcomes": [
+      {
+        "mode": "free",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": true,
+        "guard": []
+      },
+      {
+        "mode": "same-chest-stone",
+        "stage": "no candidate",
+        "why": [
+          "material_transfer_intent_required"
+        ],
+        "explain": []
+      },
+      {
+        "mode": "same-player-stone",
+        "stage": "no candidate",
+        "why": [
+          "material_transfer_intent_required"
+        ],
+        "explain": []
+      },
+      {
+        "mode": "weapon-reserved",
+        "stage": "no candidate",
+        "why": [
+          "material_transfer_intent_required"
+        ],
+        "explain": []
+      },
+      {
+        "mode": "cancelled",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": true,
+        "guard": []
+      },
+      {
+        "mode": "stale-hash",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": false,
+        "guard": [
+          "dispatch_material_transfer_state_hash_drifted"
+        ]
+      }
+    ],
+    "limit": "Unprepared transfers from or into protected nodes suppressed. No automatic preparation path proved."
+  },
+  "interaction_tests": [
+    "StardewAI.Core.Tests.DirectApproachTests.FirstInteractionPaysForDetourAndRechecksDistance(kind: \"pan_ore_spot\", x: 12, y: 10, fixedTicks: 180)",
+    "StardewAI.Core.Tests.DirectApproachTests.FirstInteractionPaysForDetourAndRechecksDistance(kind: \"rummage_garbage\", x: 97, y: 80, fixedTicks: 45)",
+    "StardewAI.Core.Tests.DirectApproachTests.FirstInteractionPaysForDetourAndRechecksDistance(kind: \"pet_daily_interaction\", x: 12, y: 10, fixedTicks: 120)",
+    "StardewAI.Core.Tests.DirectApproachTests.FirstInteractionPaysForDetourAndRechecksDistance(kind: \"fill_pet_bowl\", x: 20, y: 20, fixedTicks: 120)"
+  ],
+  "comparison": {
+    "before": "92823a6b0e6f261229ceea9164802c3069d7d222",
+    "after": "ba87b99f20b677a6d11d6bde2d453f7d786bf117",
+    "results": {
+      "farm": {
+        "count": 114,
+        "same_result": true,
+        "sha256": "35f279ca0d6fc19d24e72f3ac52384f35a11f4e3dfd8401f09426cf7756de259"
+      },
+      "pot": {
+        "count": 15,
+        "same_result": true,
+        "sha256": "427c9ce573330dbcf1b200955fae2ecbb7afa1e2aedc510abf5f863cda283cc3"
+      },
+      "reload": {
+        "count": 72,
+        "same_result": true,
+        "sha256": "5535464df68353b5cd2bd2e1ef50ce108f2340d3107ec9a8ca52c1d5f1bbf52d"
+      },
+      "bound": {
+        "count": 313,
+        "same_result": true,
+        "sha256": "e3630e2fba53a05f1b7ba6f2e243ac9b17753d0a9650c3f68ef512c49981da61"
+      }
+    },
+    "notes": "Farm and pot compare quoted budgets, steps and queues, including refusals. Machine probes preserve pre-existing defects as controls. No full-game or universal equivalence claim."
+  }
+}
