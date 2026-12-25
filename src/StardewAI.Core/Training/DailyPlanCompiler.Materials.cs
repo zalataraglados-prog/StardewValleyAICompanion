@@ -52,14 +52,14 @@ public sealed partial class DailyPlanCompiler
             }
 
             if (candidate.Kind == "apply_fertilizer_tile")
-                return [new(Player, candidate.SlotIndex, item, 1, CandidateInt(candidate, "fertilizer_stack_available"))];
+                return [new(Player, candidate.SlotIndex, item, 1, FarmStack(candidate, CandidateInt(candidate, "fertilizer_stack_available")))];
 
             if (candidate.Kind == "plant_seed_tile")
             {
                 var seed = PlantSeedId(candidate);
                 var node = candidate.SlotIndex.HasValue ? Player : "seed:" + seed;
                 return [new(node, candidate.SlotIndex ?? 0, item.Length == 0 ? seed : item, 1,
-                    candidate.Quantity > 0 ? candidate.Quantity : null)];
+                    FarmStack(candidate, candidate.Quantity > 0 ? candidate.Quantity : null))];
             }
 
             if (candidate.Kind is "craft_machine_item" or "craft_storage_item" or "craft_quest_item" or
@@ -77,6 +77,10 @@ public sealed partial class DailyPlanCompiler
                 ? Math.Max(1, candidate.Quantity) : 1;
             return [new(Player, index, item, amount)];
         }
+
+        private static int? FarmStack(PolicyEventCandidatePrediction candidate, int? physical) =>
+            CandidateInt(candidate, FarmInputSupply.Limit) is int free && physical.HasValue
+                ? Math.Min(free, physical.Value) : physical;
 
         private static int? EffectCount(PolicyEventCandidatePrediction row, string key) =>
             int.TryParse(ParseValue(row.ExpectedEffect, key + "="), out var value) ? value : null;

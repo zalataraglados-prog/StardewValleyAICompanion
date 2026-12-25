@@ -96,6 +96,7 @@ namespace StardewAI.Core.Execution
             bool globallyBlocked,
             StrategyCommitmentLedger? commitmentLedger,
             PurchaseBudget payments,
+            FarmInputSupply? farmInputs,
             (int X, int Y)? connectorOrigin)
         {
             var blocking = new List<string>();
@@ -345,6 +346,10 @@ namespace StardewAI.Core.Execution
                 : BuildNormalizedParameters(action, snapshot, commitmentLedger, blocking);
             if (commitmentLedger?.MaterialReservations.Length > 0 &&
                 !ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, parameters))
+                blocking.Add(ReservedSlotConsumption.Conflict);
+
+            if (farmInputs is not null && FarmInputSupply.Applies(action.OptionId) &&
+                !CropSeedPlantingBinding.IsPresent(parameters) && !farmInputs.TrySpend(action.OptionId, parameters))
                 blocking.Add(ReservedSlotConsumption.Conflict);
 
             var status = blocking.Count == 0 && safety.Feasibility == "feasible"

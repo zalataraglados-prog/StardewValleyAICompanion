@@ -60,30 +60,37 @@ internal static class DonationMaterialSupply
     internal static bool Allows(SnapshotEnvelope? snapshot, StrategyCommitmentLedger? ledger,
         int? slot, string? item, int? stack, int? quantity, int? quality = null)
     {
+        var free = Available(snapshot, ledger, slot, item, stack, quality);
+        return !free.HasValue || quantity is > 0 && quantity <= free.Value;
+    }
+
+    // Null means this stack is outside the reservation scope, not an inventory estimate.
+    internal static int? Available(SnapshotEnvelope? snapshot, StrategyCommitmentLedger? ledger,
+        int? slot, string? item, int? stack, int? quality)
+    {
         if (ledger is null || !ledger.MaterialReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active))
-            return true;
+            return null;
         if (slot is null or < 0 || string.IsNullOrWhiteSpace(item) || string.IsNullOrWhiteSpace(ledger.PlayerId) ||
             snapshot is not null && (ledger.SaveId != StrategyCommitmentLedgerSupport.SaveId(snapshot) ||
                 ledger.PlayerId != StrategyCommitmentLedgerSupport.PlayerId(snapshot)))
-            return false;
+            return 0;
 
         var node = "player:" + ledger.PlayerId;
         var claims = ledger.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active &&
             r.NodeId == node && r.SlotIndex == slot).ToArray();
-        if (claims.Length == 0) return true;
-        if (stack is null or < 1 || quantity is null or < 1 ||
-            claims.Any(r => r.QualifiedItemId != item || r.Quantity <= 0)) return false;
+        if (claims.Length == 0) return null;
+        if (stack is null or < 1 || claims.Any(r => r.QualifiedItemId != item || r.Quantity <= 0)) return 0;
 
         if (snapshot is null)
-            return (long)stack.Value - claims.Sum(r => (long)r.Quantity) >= quantity.Value;
+            return (int)Math.Max(0L, stack.Value - claims.Sum(r => (long)r.Quantity));
 
         if (!MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph is null ||
-            graph.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId) return false;
+            graph.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId) return 0;
         var supply = new MaterialSupplyProjection().Project(graph, claims);
-        return supply.Status == "available" && supply.Slots.Any(row => row.NodeId == node &&
-            row.SlotIndex == slot && row.QualifiedItemId == item && row.Stack == stack &&
-            row.AvailableQuantity >= quantity.Value) &&
-            (!quality.HasValue || graph.InventoryNodes.Where(n => n.NodeId == node).SelectMany(n => n.Slots)
-                .Any(row => row.SlotIndex == slot && row.Quality == quality.Value));
+        if (supply.Status != "available" ||
+            quality.HasValue && !graph.InventoryNodes.Where(n => n.NodeId == node).SelectMany(n => n.Slots)
+                .Any(row => row.SlotIndex == slot && row.Quality == quality.Value)) return 0;
+        return supply.Slots.FirstOrDefault(row => row.NodeId == node && row.SlotIndex == slot &&
+            row.QualifiedItemId == item && row.Stack == stack)?.AvailableQuantity ?? 0;
     }
 }

@@ -122,6 +122,30 @@ public sealed partial class BackendEndpointTests
         await CheckMaterialDispatch(s, "", option, 2, itemId, compiled: command);
     }
 
+    [Theory]
+    [InlineData("472", "executor.plant_seed")]
+    [InlineData("770", "executor.plant_seed")]
+    [InlineData("368", "executor.apply_fertilizer")]
+    public async Task FarmInputDispatchChecksActualPacketAndReboundTail(string id, string executor)
+    {
+        var compiler = new ActionQueueCompiler();
+        foreach (var after in new[] { false, true })
+        {
+            var s = TeacherLocalPlantingFixture.FarmInput(id, after ? 2 : 1);
+            var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["farm.maintain_crops"], false);
+            var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), s.StateHash);
+            var queue = compiler.Compile(plan, s);
+            Assert.Equal("pending", queue.Status);
+            var command = queue.Items[after ? 1 : 0];
+            var actual = BuildSlotRequest(command);
+            Assert.Equal(executor, actual.OptionId);
+            Assert.Equal(2, id == "368" ? actual.SlotIndex : actual.InventorySlotIndex);
+            if (id != "368") Assert.Equal(id, actual.SeedId);
+            if (after) s = TeacherLocalPlantingFixture.FarmInput(id, 1, afterFirst: true);
+            await CheckMaterialDispatch(s, "farm.maintain_crops", executor, 2, "(O)" + id, compiled: command);
+        }
+    }
+
     private static TrainingExecutionRequest BuildSlotRequest(ActionQueueItem command)
     {
         var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
@@ -190,7 +214,7 @@ public sealed partial class BackendEndpointTests
             {
                 StateHash = s.StateHash, ExpectedLedgerRevision = initial.Revision, ReservationId = "held",
                 SourceDecisionId = "other", GoalId = "other", Purpose = "trade",
-                NodeId = "player:123", SlotIndex = slot, QualifiedItemId = itemId, Quantity = 1
+                NodeId = "player:" + initial.PlayerId, SlotIndex = slot, QualifiedItemId = itemId, Quantity = 1
             });
             Assert.True(held.Accepted, string.Join(",", held.Errors));
             Assert.False(await Ready());
