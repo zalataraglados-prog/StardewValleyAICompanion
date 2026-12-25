@@ -1,0 +1,2173 @@
+{
+  "commit": "a9e596dde7d656d71e92132ded5136eb710a993a",
+  "integration": "b805c944ddfb4c7b4b7d6d786cc7df1d77a00b8c",
+  "previous": "4b258b6e5511645410d45d6c949c34b36a6126b3",
+  "scope": "Synthetic offline checks against production code, through compilation and dispatch checks. No live gameplay or training. The six result sets matched byte for byte on a clean rebuild of this revision.",
+  "raw_sha256": {
+    "give": "4957f1a8c9137e24a1fb8946f7ec02f1da20dfb5461ae3116531a7529b2ae014",
+    "other": "8283419144bc121350e7071721868c6a8702b5300b9b540f922ffc6d9e2eca9e",
+    "normal": "5bbd7946d5e012a9cd38d1282cf81478367ab506aa8e0300a47054b4a0c2ab5b",
+    "tree": "f5dadcf17d441598b341b438c4335308638605ad3bba21e4c6ad76c45272ccc4",
+    "forage": "245dc2cab19603b63fa6551bad2d212441544116e20ddc092ec314e982815cf8",
+    "woods": "db72bbe45779c5f3db037cbad487c83c65f8f02f42c284b1107b90b5b45802f9"
+  },
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.45 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 25,
+    "without_specific_evidence": 10,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "donation": {
+    "baseline": "f8dddcd23ab6b1ff647ff109b879b1b16af8648f",
+    "states_per_version": 201,
+    "scenario_counts": {
+      "protected_control": 6,
+      "allowed": 28,
+      "observation": 11,
+      "conflict": 22
+    },
+    "scope": "Each scenario progresses from free to held to released. Both endpoints are ready on both versions. The rebuilt old plan is checked at the original terminal option and source slot, not a movement prefix or alternative slot. Own-goal rows are observations only. A missing original terminal cannot dispatch.",
+    "columns": [
+      "topic",
+      "selection",
+      "mode",
+      "initial_stack",
+      "required",
+      "held_quantity",
+      "reserved_slot",
+      "category",
+      "before_old_queue",
+      "before_recompiled",
+      "after_old_queue",
+      "after_recompiled",
+      "after_reselected",
+      "replacement_slot_if_same_id"
+    ],
+    "rows": [
+      [
+        "museum",
+        "explicit",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "explicit",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "museum",
+        "catalog",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        false,
+        true,
+        false,
+        true,
+        true,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        false,
+        false,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "museum",
+        "catalog",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        false,
+        false,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "spring",
+        "explicit",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "explicit",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "spring",
+        "catalog",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "spring",
+        "catalog",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "quality",
+        "explicit",
+        "single",
+        5,
+        5,
+        5,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "full",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "partial",
+        6,
+        5,
+        1,
+        0,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "short",
+        6,
+        5,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "other-slot",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "other-item",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "own",
+        6,
+        5,
+        6,
+        0,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "explicit",
+        "same-id",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "quality",
+        "catalog",
+        "single",
+        5,
+        5,
+        5,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "full",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "partial",
+        6,
+        5,
+        1,
+        0,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "short",
+        6,
+        5,
+        2,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "other-slot",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "other-item",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "own",
+        6,
+        5,
+        6,
+        0,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "quality",
+        "catalog",
+        "same-id",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        true,
+        1
+      ],
+      [
+        "field",
+        "explicit",
+        "full",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "field",
+        "explicit",
+        "spare",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "field",
+        "explicit",
+        "other-item",
+        1,
+        1,
+        1,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "field",
+        "explicit",
+        "own",
+        1,
+        1,
+        1,
+        0,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "delivery",
+        "explicit",
+        "full",
+        25,
+        25,
+        25,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "delivery",
+        "explicit",
+        "spare",
+        26,
+        25,
+        1,
+        2,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "delivery",
+        "explicit",
+        "short",
+        26,
+        25,
+        2,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "delivery",
+        "explicit",
+        "other-item",
+        25,
+        25,
+        25,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "delivery",
+        "explicit",
+        "own",
+        25,
+        25,
+        25,
+        2,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "full",
+        1,
+        1,
+        1,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "spare",
+        2,
+        1,
+        1,
+        2,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "other-item",
+        1,
+        1,
+        1,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "own",
+        1,
+        1,
+        1,
+        2,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "pam",
+        "explicit",
+        "full",
+        12,
+        12,
+        12,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "pam",
+        "explicit",
+        "spare",
+        13,
+        12,
+        1,
+        2,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "pam",
+        "explicit",
+        "short",
+        13,
+        12,
+        2,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "pam",
+        "explicit",
+        "other-item",
+        12,
+        12,
+        12,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "pam",
+        "explicit",
+        "own",
+        12,
+        12,
+        12,
+        2,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "color",
+        "explicit",
+        "full",
+        3,
+        3,
+        3,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "color",
+        "explicit",
+        "spare",
+        4,
+        3,
+        1,
+        2,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "color",
+        "explicit",
+        "short",
+        4,
+        3,
+        2,
+        2,
+        "conflict",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ],
+      [
+        "color",
+        "explicit",
+        "other-item",
+        3,
+        3,
+        3,
+        1,
+        "allowed",
+        true,
+        true,
+        true,
+        true,
+        true,
+        null
+      ],
+      [
+        "color",
+        "explicit",
+        "own",
+        3,
+        3,
+        3,
+        2,
+        "observation",
+        true,
+        true,
+        false,
+        false,
+        null,
+        null
+      ]
+    ]
+  },
+  "clearance": {
+    "scope": "Individual options under goal.skills.raise_skill_levels without executor calibration. Daily budget is floor(current energy). Nineteen values per lane, repeated using default ranking with calibration. Both runs agree on eligibility to dispatch and quoted costs. No direct rain candidate from the execution primitive alone. Farm and green rain use supplied cost projections. No timing or native completion measurement.",
+    "fixtures": [
+      "WildTreeChopAcquisitionMainlineTests.StateJson",
+      "GreenRainResourceClumpMainlineTests.StateJson",
+      "FarmSitePreparationCandidateTests"
+    ],
+    "tree": "Farm (12,10), player (10,10), mature tree without seed, moss or tapper. One axe in slot 2. Hits include the stump. Fields expected_axe_hits_to_clear and tree_chop_expected_tool_swings agree. Two energy per swing except for a synthetic zero-cost projection using iridium axe level. Runtime stops at nonpositive stamina even if the quote is zero. Positive budget comparisons do not predict the exact last exhausted swing.",
+    "energies": [
+      0,
+      0.5,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      9.5,
+      10,
+      12,
+      16,
+      20,
+      23,
+      24,
+      26,
+      29,
+      30,
+      100
+    ],
+    "lanes": [
+      {
+        "fixture": "basic",
+        "option": "executor.clear_obstacle",
+        "projected_swings": 15,
+        "fixture_energy": 30,
+        "quoted": 10,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "basic",
+        "option": "foraging.chop_wild_tree",
+        "projected_swings": 15,
+        "fixture_energy": 30,
+        "quoted": 30,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "copper",
+        "option": "executor.clear_obstacle",
+        "projected_swings": 12,
+        "fixture_energy": 24,
+        "quoted": 10,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "copper",
+        "option": "foraging.chop_wild_tree",
+        "projected_swings": 12,
+        "fixture_energy": 24,
+        "quoted": 24,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "iridium",
+        "option": "executor.clear_obstacle",
+        "projected_swings": 3,
+        "fixture_energy": 6,
+        "quoted": 10,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "iridium",
+        "option": "foraging.chop_wild_tree",
+        "projected_swings": 3,
+        "fixture_energy": 6,
+        "quoted": 6,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          6,
+          7,
+          8,
+          9,
+          9.5,
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "efficient",
+        "option": "executor.clear_obstacle",
+        "projected_swings": 3,
+        "fixture_energy": 0,
+        "quoted": 10,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "efficient",
+        "option": "foraging.chop_wild_tree",
+        "projected_swings": 3,
+        "fixture_energy": 0,
+        "quoted": 0,
+        "command": "executor.clear_obstacle",
+        "pending_and_ready_at": [
+          0,
+          0.5,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          9.5,
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "rain",
+        "option": "foraging.clear_green_rain_bushes",
+        "projected_swings": 3,
+        "fixture_energy": 6,
+        "quoted": 6,
+        "command": "executor.break_current_location_resource_clump",
+        "pending_and_ready_at": [
+          6,
+          7,
+          8,
+          9,
+          9.5,
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      },
+      {
+        "fixture": "farm",
+        "option": "executor.break_farm_resource_clump",
+        "projected_swings": 5,
+        "fixture_energy": 10,
+        "quoted": 10,
+        "command": "executor.break_farm_resource_clump",
+        "pending_and_ready_at": [
+          10,
+          12,
+          16,
+          20,
+          23,
+          24,
+          26,
+          29,
+          30,
+          100
+        ]
+      }
+    ],
+    "woods_scope": "GreenRainResourceClumpMainlineTests.SecretWoodsPrediction unchanged. Recompile after varying live axe upgrade and output separately or together, with matching snapshot hash. Queue status is required. Standalone material guard readiness alone cannot authorize a blocked command.",
+    "woods": [
+      {
+        "axe": 2,
+        "qty": 8,
+        "action": "executor.break_current_location_resource_clump",
+        "command": "break_resource_clump",
+        "status": "pending",
+        "ready": true,
+        "diag": [],
+        "pending_and_ready": true
+      },
+      {
+        "axe": 2,
+        "qty": 10,
+        "action": "executor.break_current_location_resource_clump",
+        "command": "break_resource_clump",
+        "status": "blocked",
+        "ready": true,
+        "diag": [
+          "secret_woods_entry_log_tool_or_output_projection_drifted"
+        ],
+        "pending_and_ready": false
+      },
+      {
+        "axe": 1,
+        "qty": 8,
+        "action": "executor.break_current_location_resource_clump",
+        "command": "break_resource_clump",
+        "status": "blocked",
+        "ready": true,
+        "diag": [
+          "secret_woods_entry_log_tool_or_output_projection_drifted"
+        ],
+        "pending_and_ready": false
+      },
+      {
+        "axe": 1,
+        "qty": 10,
+        "action": "executor.break_current_location_resource_clump",
+        "command": "break_resource_clump",
+        "status": "blocked",
+        "ready": true,
+        "diag": [
+          "secret_woods_entry_log_tool_or_output_projection_drifted"
+        ],
+        "pending_and_ready": false
+      }
+    ]
+  },
+  "forage": {
+    "scope": "SpringOnionHarvestMainlineTests, Forest (11,10), player (10,10), hand harvest, 12 slots. Game 1.6.15 Crop.harvest for variety 1 and Item.canStackWith. Foraging level 0 with no professions yields quality 0. Professions 13 and 16 yield quality 4. No claim for random quality or forced scythe. The farm maintenance control produced no onion dispatch in the forest.",
+    "inventory": "Unused occupied slots contain unrelated full stacks. Normal/silver/gold/iridium mean a single onion of that grade. Max is 999 iridium. Mixed adds a normal onion to one iridium. Mixedmax adds one normal to a full iridium stack. Gap is one empty slot. None is full with no onions.",
+    "columns": [
+      "yield_quality",
+      "inventory",
+      "free_slots",
+      "can_fit",
+      "pending_and_ready"
+    ],
+    "onions": [
+      [
+        0,
+        "empty",
+        12,
+        true,
+        true
+      ],
+      [
+        0,
+        "none",
+        0,
+        false,
+        false
+      ],
+      [
+        0,
+        "normal",
+        0,
+        true,
+        true
+      ],
+      [
+        0,
+        "silver",
+        0,
+        false,
+        false
+      ],
+      [
+        0,
+        "gold",
+        0,
+        false,
+        false
+      ],
+      [
+        0,
+        "iridium",
+        0,
+        false,
+        false
+      ],
+      [
+        0,
+        "max",
+        0,
+        false,
+        false
+      ],
+      [
+        0,
+        "mixed",
+        0,
+        true,
+        true
+      ],
+      [
+        0,
+        "mixedmax",
+        0,
+        true,
+        true
+      ],
+      [
+        0,
+        "gap",
+        1,
+        true,
+        true
+      ],
+      [
+        4,
+        "empty",
+        12,
+        true,
+        true
+      ],
+      [
+        4,
+        "none",
+        0,
+        false,
+        false
+      ],
+      [
+        4,
+        "normal",
+        0,
+        false,
+        true
+      ],
+      [
+        4,
+        "silver",
+        0,
+        false,
+        false
+      ],
+      [
+        4,
+        "gold",
+        0,
+        false,
+        false
+      ],
+      [
+        4,
+        "iridium",
+        0,
+        true,
+        false
+      ],
+      [
+        4,
+        "max",
+        0,
+        false,
+        false
+      ],
+      [
+        4,
+        "mixed",
+        0,
+        true,
+        true
+      ],
+      [
+        4,
+        "mixedmax",
+        0,
+        false,
+        true
+      ],
+      [
+        4,
+        "gap",
+        1,
+        true,
+        true
+      ]
+    ],
+    "mismatched": [
+      [
+        4,
+        "normal"
+      ],
+      [
+        4,
+        "iridium"
+      ],
+      [
+        4,
+        "mixedmax"
+      ]
+    ],
+    "controls_scope": "Readiness only. Drops reaching the ground and pickup into inventory were not tested. Unavailable means a tree with a seed to shake, non-ginger target, or unready bush.",
+    "control_columns": [
+      "option",
+      "state",
+      "free_slots",
+      "pending_and_ready",
+      "terminal",
+      "first_reason"
+    ],
+    "controls": [
+      [
+        "foraging.harvest_tree_moss",
+        "empty",
+        11,
+        true,
+        "executor.clear_obstacle",
+        null
+      ],
+      [
+        "foraging.harvest_tree_moss",
+        "none",
+        0,
+        true,
+        "executor.clear_obstacle",
+        null
+      ],
+      [
+        "foraging.harvest_tree_moss",
+        "unavailable",
+        0,
+        false,
+        null,
+        "blocked_tree_seed_must_be_shaken_first"
+      ],
+      [
+        "foraging.harvest_ginger",
+        "empty",
+        11,
+        true,
+        "executor.harvest_ginger",
+        null
+      ],
+      [
+        "foraging.harvest_ginger",
+        "none",
+        0,
+        true,
+        "executor.harvest_ginger",
+        null
+      ],
+      [
+        "foraging.harvest_ginger",
+        "unavailable",
+        0,
+        false,
+        null,
+        "empty_action_list"
+      ],
+      [
+        "foraging.harvest_bushes",
+        "empty",
+        12,
+        true,
+        "executor.harvest_bush",
+        null
+      ],
+      [
+        "foraging.harvest_bushes",
+        "none",
+        0,
+        true,
+        "executor.harvest_bush",
+        null
+      ],
+      [
+        "foraging.harvest_bushes",
+        "unavailable",
+        0,
+        false,
+        null,
+        "bush_not_ready"
+      ]
+    ]
+  }
+}
