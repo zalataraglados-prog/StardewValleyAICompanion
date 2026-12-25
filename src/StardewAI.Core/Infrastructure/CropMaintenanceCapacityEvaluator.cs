@@ -343,7 +343,7 @@ public static class CropMaintenanceCapacityEvaluator
             targets);
     }
 
-    internal static CropMaintenanceRouteEvaluation? FarmApproach(SnapshotEnvelope snapshot,
+    internal static CropMaintenanceRouteEvaluation? AdjacentWorkRoute(SnapshotEnvelope snapshot,
         JsonElement grid, (int X, int Y) origin, int x, int y, int limit, (int X, int Y)? requested)
     {
         var width = ReadInt(grid, "width");

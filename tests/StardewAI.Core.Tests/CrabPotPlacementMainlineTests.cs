@@ -464,7 +464,7 @@ public sealed class CrabPotPlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(int stack, bool legalTile, long ownerId)
+    internal static SnapshotEnvelope Snapshot(int stack, bool legalTile, long ownerId)
     {
         var ranges = legalTile
             ? $$"""[{"y":10,"start_x":12,"end_x":12,"production_signature":"{{ProductionSignature}}","fish_area_id":"Beach","base_junk_chance":0.2,"native_order_catch_rows":[{"qualified_item_id":"(O)372","base_chance":0.25}],"conservative_serviced_probability_status":"complete_native_supported_bait_lower_bound","conservative_serviced_outcome_rows":[{"qualified_item_id":"(O)372","single_cycle_probability":0.25}]}]"""

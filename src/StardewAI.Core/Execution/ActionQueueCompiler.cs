@@ -77,10 +77,15 @@ namespace StardewAI.Core.Execution
 
             if (planSteps is not null)
                 for (var i = 0; i < planSteps.Length; i++)
-                    if (FarmWorkApproach.Applies(planSteps[i]) &&
-                        planSteps[i].Parameters.Any(p => p.Name == FarmWorkApproach.Tiles(planSteps[i].Kind)) &&
-                        !FarmWorkApproach.Matches(snapshot, planSteps, i))
-                        diagnostics.Add(planSteps[i].Kind == "water_crop" ? "watering_route_changed" : "farm_route_changed");
+                    if (AdjacentWorkApproach.Applies(planSteps[i]) &&
+                        planSteps[i].Parameters.Any(p => p.Name == AdjacentWorkApproach.Tiles(planSteps[i].Kind)) &&
+                        !AdjacentWorkApproach.Matches(snapshot, planSteps, i))
+                        diagnostics.Add(planSteps[i].Kind switch
+                        {
+                            "water_crop" => "watering_route_changed",
+                            "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" => "crab_pot_route_changed",
+                            _ => "farm_route_changed"
+                        });
 
             var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
             var items = modelOutput.Actions
@@ -98,9 +103,10 @@ namespace StardewAI.Core.Execution
                 .ToArray();
             if (planSteps is not null && diagnostics.Count == 0)
                 for (var i = 0; i < items.Length; i++)
-                    if (FarmWorkApproach.Applies(planSteps[i]) && FarmWorkApproach.Read(planSteps[i]) is { } route &&
-                        items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind)
-                        work.EstimatedTicks = FarmWorkApproach.Ticks(work.StepType, route.MovementTileCount);
+                    if (AdjacentWorkApproach.Applies(planSteps[i]) && AdjacentWorkApproach.Read(planSteps[i]) is { } route &&
+                        items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind &&
+                        work.StepType != "collect_crab_pot")
+                        work.EstimatedTicks = AdjacentWorkApproach.Ticks(work.StepType, route.MovementTileCount);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
             return new ActionQueueEnvelope

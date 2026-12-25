@@ -185,12 +185,13 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
-            var farm = item.OptionId is "executor.water_crop" or "executor.plant_seed" or
-                "executor.till_soil" or "executor.apply_fertilizer";
-            if ((farm || item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+            var adjacentWork = item.OptionId is "executor.water_crop" or "executor.plant_seed" or
+                "executor.till_soil" or "executor.apply_fertilizer" or "executor.place_crab_pot" or
+                "executor.load_crab_pot_bait" or "executor.collect_crab_pot";
+            if ((adjacentWork || item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
                 "executor.fill_pet_bowl" or "executor.clear_obstacle" or "executor.select_safe_item_slot") &&
                 ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
-                (!farm || Parameter(item, Infrastructure.FarmWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null) &&
+                (!adjacentWork || Parameter(item, Infrastructure.AdjacentWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null) &&
                 item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
                     p.Value == "daily_plan_joint_calendar_checked"))
             {
@@ -201,11 +202,17 @@ namespace StardewAI.Core.Execution
                     ParameterInt(item, "estimated_minutes") is not int minutes || minutes <= 0 ||
                     ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
                     return Unknown("joint_plan_step.v1.duration_unknown");
-                if (farm &&
-                    (ParameterInt(item, Infrastructure.FarmWorkApproach.Tiles(step.StepType)) is not int walk ||
-                     walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
-                     step.EstimatedTicks != Infrastructure.FarmWorkApproach.Ticks(step.StepType, walk)))
-                    return Unknown("joint_plan_step.v1.duration_unknown");
+                if (adjacentWork)
+                {
+                    if (ParameterInt(item, Infrastructure.AdjacentWorkApproach.Tiles(step.StepType)) is not int walk ||
+                        walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
+                        return Unknown("joint_plan_step.v1.duration_unknown");
+                    var ticks = Infrastructure.AdjacentWorkApproach.Ticks(step.StepType, walk);
+                    if (step.StepType == "collect_crab_pot")
+                        return minutes >= TicksToMinutes(ticks) ? EstimateJointPlanStep(item)
+                            : Unknown("joint_plan_step.v1.duration_unknown");
+                    if (step.EstimatedTicks != ticks) return Unknown("joint_plan_step.v1.duration_unknown");
+                }
                 if (step.StepType == "select_safe_item_slot" &&
                     (step.EstimatedTicks != 10 || ParameterInt(item, "safe_slot_index") is not int slot ||
                      slot < 0 || step.Target != slot.ToString()))
@@ -222,9 +229,9 @@ namespace StardewAI.Core.Execution
                 return EstimateJointPlanStep(item);
             switch (item.OptionId)
             {
-                case "farm.maintain_crops":
+                case "adjacentWork.maintain_crops":
                     return Fixed(30, "crop_farming_rule.v1");
-                case "farm.collect_animal_products":
+                case "adjacentWork.collect_animal_products":
                 case "executor.collect_animal_product":
                     return EstimateCompiledSteps(item, "native_animal_tool_steps.v1");
                 case "animals.purchase":
@@ -234,7 +241,7 @@ namespace StardewAI.Core.Execution
                 case "animals.manage_animal":
                 case "executor.manage_animal":
                     return EstimateCompiledSteps(item, "native_animal_query_menu_steps.v1");
-                case "farm.care_for_pets":
+                case "adjacentWork.care_for_pets":
                 case "executor.pet_interact":
                 case "executor.fill_pet_bowl":
                     return EstimateCompiledSteps(item, "native_pet_care_steps.v1");
@@ -489,10 +496,10 @@ namespace StardewAI.Core.Execution
                 return assumptionRegistry.GetRequired("fish_pond_service");
             }
 
-            if (item.OptionId is "farm.collect_animal_products" or "executor.collect_animal_product" or
+            if (item.OptionId is "adjacentWork.collect_animal_products" or "executor.collect_animal_product" or
                 "animals.purchase" or "executor.choose_animal_purchase_response" or "executor.purchase_animal" or
                 "animals.manage_animal" or "executor.manage_animal" or
-                "farm.care_for_pets" or "executor.pet_interact" or "executor.fill_pet_bowl")
+                "adjacentWork.care_for_pets" or "executor.pet_interact" or "executor.fill_pet_bowl")
             {
                 return assumptionRegistry.GetRequired("animals");
             }

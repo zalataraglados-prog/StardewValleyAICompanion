@@ -156,7 +156,7 @@ public sealed class CrabPotBaitMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string status = "ready",
         int stack = 1,
         long ownerBefore = 1234,
