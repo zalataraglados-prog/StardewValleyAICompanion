@@ -86,7 +86,7 @@ internal static class MachineDemandProjectionEvaluator
         var window = MachineProcessingWindow.Create(clock, cropWave.Days, backlogUnits > 0);
         var windowMinutes = window.Minutes;
         var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
-        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId);
+        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId, commitmentLedger);
         var current = MachineWindowCapacity.Measure(
             inputs.Select(i => new MachineCycle(i.Cycles, i.ProcessMinutes)), window, fleetMinutes,
             inventorySameMachineCount, workshop: cropWave.Days < 0);
@@ -308,7 +308,8 @@ internal static class MachineDemandProjectionEvaluator
 
     internal static int ReadInventorySameMachineCount(
         SnapshotEnvelope snapshot,
-        string qualifiedItemId)
+        string qualifiedItemId,
+        StrategyCommitmentLedger? ledger)
     {
         var placement = ReadStateFieldValue(
             snapshot,
@@ -323,6 +324,8 @@ internal static class MachineDemandProjectionEvaluator
         }
 
         long total = 0;
+        var counted = new HashSet<int>();
+        var guard = new InventoryPlacementMaterialReservationGuard();
         foreach (var row in rows.EnumerateArray())
         {
             if (row.ValueKind == JsonValueKind.Object &&
@@ -331,6 +334,12 @@ internal static class MachineDemandProjectionEvaluator
                     qualifiedItemId,
                     StringComparison.OrdinalIgnoreCase))
             {
+                // Placement blocks the whole slot, even for a partial reservation.
+                // Legacy projections without slot identity are not aliases of slot zero.
+                var slot = ReadInt(row, "inventory_slot_index", -1);
+                if (slot >= 0 && (!counted.Add(slot) ||
+                    guard.Evaluate(ledger, slot, qualifiedItemId).ReservationIds.Length > 0))
+                    continue;
                 total += Math.Max(0, ReadInt(row, "stack"));
                 if (total >= int.MaxValue)
                 {

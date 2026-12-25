@@ -85,7 +85,7 @@ internal static class MachineInvestmentWindow
                  ReadInt(row, "tile_x", -1) != intent.TargetTileX || ReadInt(row, "tile_y", -1) != intent.TargetTileY))
             .Select(row => Math.Max(0, window.Minutes - (ReadBool(row, "ready_for_harvest") == true
                 ? 0 : Math.Max(0, ReadInt(row, "minutes_until_ready"))))).ToArray();
-        var owned = MachineDemandProjectionEvaluator.ReadInventorySameMachineCount(snapshot, intent.QualifiedItemId);
+        var owned = MachineDemandProjectionEvaluator.ReadInventorySameMachineCount(snapshot, intent.QualifiedItemId, ledger);
         try
         {
             if (MachineLoadSchedule.BestReturn(loads.Values.ToArray(), window, fleet, owned) is not long baseline)
