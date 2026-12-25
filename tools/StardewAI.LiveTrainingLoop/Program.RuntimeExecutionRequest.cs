@@ -967,6 +967,9 @@ static partial class Program
         executionRequest.ExpectedHasCompletedRequestAfter = expectedHasCompletedRequestAfter;
         executionRequest.RequestItemRuntimeType = requestItemRuntimeType;
         executionRequest.RequestItemToolbarSlotsJson = requestItemToolbarSlotsJson;
+        if (optionId == "executor.complete_fish_pond_request" &&
+            ReadQueueParameterString(item, FishPondRequestAllocation.CountsParameter) is { Length: > 0 } fishPondCounts)
+            executionRequest.RequestItemTakeCountsJson = fishPondCounts;
         executionRequest.NativeReceiptCallbacksStatus = nativeReceiptCallbacksStatus;
         executionRequest.ExpectedContainerBaitQualifiedItemId = expectedContainerBaitQualifiedItemId;
         executionRequest.ExpectedContainerBaitUnitStateSha256 = expectedContainerBaitUnitStateSha256;

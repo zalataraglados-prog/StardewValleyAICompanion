@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Text.Json;
 using Microsoft.Xna.Framework;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewValley;
@@ -272,24 +272,23 @@ public sealed partial class ModEntry
             reason = "fish_pond_request_projection_drifted_or_intercepted";
             return false;
         }
-        if (!TryParseFishPondRequestSlots(request.RequestItemToolbarSlotsJson, out var slots) || slots.Length == 0)
+        if (!FishPondRequestAllocation.TryBind(request.RequestItemToolbarSlotsJson, request.QualifiedItemId,
+            request.Quantity, request.RequestItemTakeCountsJson, out var slots))
         {
             reason = "fish_pond_request_toolbar_binding_invalid";
             return false;
         }
-        var boundCount = 0;
-        foreach (var slot in slots)
+        foreach (var row in slots)
         {
-            if (slot is < 0 or > 11 || slot >= Game1.player.Items.Count ||
-                Game1.player.Items[slot] is not Item item ||
-                !string.Equals(item.QualifiedItemId, request.QualifiedItemId, StringComparison.OrdinalIgnoreCase))
+            if (row.Slot >= Game1.player.Items.Count || Game1.player.Items[row.Slot] is not Item item ||
+                item.QualifiedItemId != request.QualifiedItemId || item.Stack != row.Stack ||
+                (item.GetType().FullName ?? item.GetType().Name) != row.RuntimeType)
             {
                 reason = "fish_pond_request_toolbar_binding_drifted";
                 return false;
             }
-            boundCount += item.Stack;
         }
-        if (boundCount < request.Quantity || !FishPondRequestExpectedStateMatches(pond, request))
+        if (!FishPondRequestExpectedStateMatches(pond, request))
         {
             reason = "fish_pond_request_expected_state_drifted";
             return false;
@@ -474,19 +473,31 @@ public sealed partial class ModEntry
         {
             return;
         }
-        var slot = active.RequestSlots.FirstOrDefault(index =>
-            index < Game1.player.Items.Count && Game1.player.Items[index] is Item item &&
-            string.Equals(item.QualifiedItemId, request.QualifiedItemId, StringComparison.OrdinalIgnoreCase));
-        if (slot < 0 || slot >= Game1.player.Items.Count || Game1.player.Items[slot] is not Item)
+        // FishPond.doAction removes exactly one ActiveObject. A different
+        // matching stack is not a substitute when the original binding drifts.
+        var before = active.Pond.neededItemCount.Value;
+        if (before != request.Quantity - active.DeliveredCount ||
+            !FishPondCommonStateMatches(active.Pond, request) || active.Pond.hasCompletedRequest.Value ||
+            active.Pond.output.Value is not null || active.Pond.neededItem.Value?.QualifiedItemId != request.QualifiedItemId ||
+            !FishPondRequestAllocation.TryNext(active.RequestSlots, active.DeliveredCount, out var slot, out var stack) ||
+            slot >= Game1.player.Items.Count || Game1.player.Items[slot] is not Item item ||
+            item.QualifiedItemId != request.QualifiedItemId || item.Stack != stack)
         {
-            CompleteFishPondBlocked(active, "fish_pond_request_bound_items_exhausted");
+            CompleteFishPondBlocked(active, "fish_pond_request_toolbar_binding_drifted");
             return;
         }
         Game1.player.CurrentToolIndex = slot;
-        var before = active.Pond.neededItemCount.Value;
+        if (!ReferenceEquals(Game1.player.ActiveObject, item))
+        {
+            CompleteFishPondBlocked(active, "fish_pond_request_active_item_drifted");
+            return;
+        }
         var handled = CheckFishPondAction(active);
         var after = active.Pond.neededItemCount.Value;
-        if (!handled || after >= before)
+        var remainder = Game1.player.Items[slot];
+        if (!handled || (before == 1 ? after is not (0 or -1) : after != before - 1) ||
+            (stack == 1 ? remainder is not null : remainder?.QualifiedItemId != request.QualifiedItemId ||
+                remainder.Stack != stack - 1))
         {
             CompleteFishPondBlocked(active, "fish_pond_request_native_interaction_not_consumed");
             return;
@@ -620,34 +631,5 @@ public sealed partial class ModEntry
         return Game1.player.Items
             .Where(item => item is not null && string.Equals(item.QualifiedItemId, qualifiedItemId, StringComparison.OrdinalIgnoreCase))
             .Sum(item => item!.Stack);
-    }
-
-    private static bool TryParseFishPondRequestSlots(string json, out int[] slots)
-    {
-        slots = Array.Empty<int>();
-        try
-        {
-            using var document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-            var parsed = new List<int>();
-            foreach (var row in document.RootElement.EnumerateArray())
-            {
-                if (row.ValueKind != JsonValueKind.Object || !row.TryGetProperty("slot_index", out var value) ||
-                    value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var slot) || parsed.Contains(slot))
-                {
-                    return false;
-                }
-                parsed.Add(slot);
-            }
-            slots = parsed.ToArray();
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 }
