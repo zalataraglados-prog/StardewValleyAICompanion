@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-25T19:17:34+08:00 工具投资复验（待合入）。** [第 4.32 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tool-timing-20261225) 对应 `58520a8e`。送修预留、门禁与领取已离线复验。最佳升级日与实机交易仍未判定。
+
 > **2026-12-22T01:34:20+08:00 投资收益复验（待合入）。** [第 4.31 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#investment-20261222) 已核对单机新增价值与原版升级前置。短期报价不保证实收或整日最优。
 
 > **2026-12-22T00:14:01+08:00 生产需求复验（待合入）。** [第 4.30 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#production-demand-20261222) 32 份原件、15 份原有对照和 57 份受控输入已离线复验。实际拾取和长期收益仍待核对。
