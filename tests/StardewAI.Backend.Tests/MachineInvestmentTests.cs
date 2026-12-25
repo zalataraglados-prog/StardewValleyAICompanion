@@ -139,6 +139,26 @@ public sealed class MachineInvestmentTests : IDisposable
         Assert.Equal(expected, Profit(s, repo));
     }
 
+    [Theory]
+    [InlineData(2030, 30, null)]
+    [InlineData(1600, 40, null)]
+    [InlineData(1550, 40, 60)]
+    [InlineData(600, 65, 360)]
+    public void NextMorningCraftOnlyCreditsManualReloads(int clock, int beans, int? net)
+    {
+        var s = Keg(beans);
+        var time = JsonSerializer.SerializeToNode(s.State["time"])!;
+        time["time"]!["value"] = clock;
+        s.State["time"] = JsonSerializer.SerializeToElement(time);
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
+            harvest_item_id = "433", harvest_item_qualified_id = "(O)433", harvest_min_stack = 4,
+            days_until_next_harvest_if_watered = 1, regrow_days = 2 } });
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        Assert.Equal(net, Profit(s, new FileStrategyCommitmentRepository(root.FullName)));
+    }
+
     [Fact]
     public void ChestReservationDoesNotDeductTheSameSlotOnThePlayer()
     {

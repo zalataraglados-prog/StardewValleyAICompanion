@@ -187,6 +187,87 @@ public sealed partial class MachineCraftingMainlineTests
         Assert.Equal("pending", queue.Status);
     }
 
+    private static SnapshotEnvelope UntilHarvest(SnapshotEnvelope s, int clock, int days, int busy = 0)
+    {
+        var time = JsonSerializer.SerializeToNode(s.State["time"])!;
+        time["time"]!["value"] = clock;
+        s.State["time"] = JsonSerializer.SerializeToElement(time);
+        var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+        farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
+            harvest_item_id = "262", harvest_item_qualified_id = "(O)262", harvest_min_stack = 4,
+            days_until_next_harvest_if_watered = days, regrow_days = 2 } });
+        if (busy > 0)
+            farm["machines"]!["value"]![0]!["minutes_until_ready"] = busy;
+        s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        return s;
+    }
+
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 225)]
+    [InlineData(true, true, 0)]
+    public void ManualCapacityUsesOnlyAnUnambiguousClock(bool original, bool alias, int gain)
+    {
+        var s = UntilHarvest(Investment(0, 0, 5, (30, 120, 75)), 600, 1);
+        var time = JsonSerializer.SerializeToNode(s.State["time"])!;
+        if (alias)
+        {
+            time["time_of_day"] = time["time"]!.DeepClone();
+            time["time_of_day"]!["value"] = 2030;
+        }
+        if (!original) time["time"]!["status"] = "blocked";
+        s.State["time"] = JsonSerializer.SerializeToElement(time);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var demand = Demand(s);
+        Assert.Equal(450, demand.BacklogProcessingNetValue);
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+        if (gain == 0) Assert.Equal("incomplete_machine_clock", demand.StoreValue.Status);
+    }
+
+    [Theory]
+    [InlineData(2030, 1, 120, 730, 3)]
+    [InlineData(2030, 1, 730, 730, 1)]
+    [InlineData(2030, 1, 731, 730, 0)]
+    [InlineData(2030, 2, 120, 2330, 13)]
+    [InlineData(2030, 2, 730, 2330, 3)]
+    [InlineData(600, 1, 120, 1600, 10)]
+    [InlineData(2550, 1, 10, 410, 1)]
+    [InlineData(2600, 1, 10, 400, 0)]
+    public void MachineClockRunsOvernightButManualStartsWaitForMorning(
+        int clock, int days, int duration, int window, int loads)
+    {
+        var demand = Demand(UntilHarvest(Investment(0, 0, 5, (100, duration, 75)), clock, days));
+        Assert.Equal(window, demand.MinutesUntilNextArrival);
+        Assert.Equal(20 * 75, demand.BacklogProcessingNetValue);
+        Assert.Equal(loads * 75, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(loads * 75, demand.CapacityDeficitProcessingNetValue);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, 3)]
+    [InlineData(0, 1, 0, 1)]
+    [InlineData(1, 0, 0, 1)]
+    [InlineData(1, 0, 120, 2)]
+    [InlineData(1, 0, 330, 3)]
+    [InlineData(1, 0, 400, 3)]
+    public void PriorCapacityUsesTheSameReloadBoundary(int placed, int owned, int busy, int added)
+    {
+        var demand = Demand(UntilHarvest(Investment(placed, owned, 5, (20, 120, 75)), 2030, 1, busy));
+        Assert.Equal(added * 75, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 275)]
+    [InlineData(1, 0, 200)]
+    [InlineData(1, 350, 275)]
+    public void MixedCyclesCanFinishButNotReloadAtNight(int placed, int busy, int gain)
+    {
+        // Start the short load before the long one, even though the latter pays more.
+        var demand = Demand(UntilHarvest(Investment(placed, 0, 1, (2, 360, 200), (1, 80, 75)), 2030, 1, busy));
+        Assert.Equal(gain, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
     [Theory]
     [InlineData(0, 200)]
     [InlineData(1, 130)]

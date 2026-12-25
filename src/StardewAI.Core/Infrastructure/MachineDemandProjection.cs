@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using static StardewAI.Core.Infrastructure.MachineProcessingWindow;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
@@ -52,7 +53,6 @@ internal sealed record MachineDemandProjection(
 
 internal static class MachineDemandProjectionEvaluator
 {
-    private const int FullGameDayMinutes = 1600;
     private const int MinimumCraftAndPlacementLeadMinutes = 60;
 
     public static MachineDemandProjection Evaluate(
@@ -83,11 +83,9 @@ internal static class MachineDemandProjectionEvaluator
             inputs,
             commitmentLedger);
         var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
-        var windowMinutes = cropWave.Days >= 0
-            ? MinutesUntilFutureMorning(snapshot, cropWave.Days)
-            : backlogUnits > 0
-                ? FullGameDayMinutes
-                : 0;
+        var window = MachineProcessingWindow.Create(
+            SnapshotGameClockBudgetReader.CurrentTime(snapshot), cropWave.Days, backlogUnits > 0);
+        var windowMinutes = window.Minutes;
         var capacity = cycleMinutes > 0 && windowMinutes > 0
             ? fleet.Rows.Sum(row => Math.Max(0, windowMinutes - row.BusyMinutes) / cycleMinutes)
             : 0;
@@ -155,9 +153,9 @@ internal static class MachineDemandProjectionEvaluator
         var noExtras = ReadInt(machineData, "additional_consumed_item_count", -1) == 0;
         // Preserve the historical salePrice diagnostic. Never use it as a missing store quote.
         var economicValue = MachineDemandEconomicValueProjection.Evaluate(
-            inputs, windowMinutes, fleetMinutes, inventorySameMachineCount, noExtras);
+            inputs, window, fleetMinutes, inventorySameMachineCount, noExtras);
         var storeValue = MachineDemandEconomicValueProjection.Evaluate(
-            inputs, windowMinutes, fleetMinutes, inventorySameMachineCount, noExtras, useStorePrices: true);
+            inputs, window, fleetMinutes, inventorySameMachineCount, noExtras, useStorePrices: true);
 
         var machineScale = taskSources.Length > 0
             ? "collection_scale_one_off"
@@ -601,19 +599,6 @@ internal static class MachineDemandProjectionEvaluator
                 string.Equals(ReadString(row, "qualified_item_id"), qualifiedId, StringComparison.Ordinal))
             .Select(row => new FleetRow(ReadBool(row, "ready_for_harvest") == true ? 0 : Math.Max(0, ReadInt(row, "minutes_until_ready"))))
             .ToArray());
-    }
-
-    private static int MinutesUntilFutureMorning(SnapshotEnvelope snapshot, int days)
-    {
-        if (days <= 0)
-        {
-            return 0;
-        }
-        var time = ReadStateFieldInt(snapshot, "time", "time", 600);
-        var hour = Math.Clamp(time / 100, 6, 26);
-        var minute = Math.Clamp(time % 100, 0, 59);
-        var untilTwoAm = Math.Max(0, 26 * 60 - (hour * 60 + minute));
-        return untilTwoAm + 400 + (days - 1) * FullGameDayMinutes;
     }
 
     private static int DivideRoundUp(int value, int divisor) => divisor <= 0 ? 0 : (value + divisor - 1) / divisor;
