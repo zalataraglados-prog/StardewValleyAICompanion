@@ -99,10 +99,10 @@ namespace StardewAI.Core.Training
                                 candidate.ExpectedEffect,
                                 goalId)
                             : null;
-                    if (string.Equals(
-                            option.OptionId,
-                            "farm.establish_supported_machine_capacity",
-                            StringComparison.Ordinal) &&
+                    var directedEconomicLoad = option.OptionId == "farm.load_supported_machine_input" &&
+                        !string.IsNullOrWhiteSpace(goalId) && goalId != "grandpa.maximum_21" &&
+                        ParseValue(candidate.ExpectedEffect, "machine_support_demand_class=") == "production_capacity_requirement";
+                    if ((option.OptionId == "farm.establish_supported_machine_capacity" || directedEconomicLoad) &&
                         !SupportedMachineCapacityMatchesGoal(
                             candidate,
                             goalSupport,

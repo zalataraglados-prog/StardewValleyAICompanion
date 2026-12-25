@@ -45,11 +45,13 @@ internal static class MachineInvestmentWindow
 
     // Null denotes a legacy or non-economic intent. An empty set requires a fresh decision.
     public static HashSet<int>? ViableSlots(MachineSupportIntent? intent, SnapshotEnvelope snapshot,
-        StrategyCommitmentLedger? ledger, JsonElement machine)
+        StrategyCommitmentLedger? ledger, JsonElement machine, List<MachineInvestmentBatch>? evidence = null)
     {
         if (intent?.InvestmentEndMinute is not long end) return null;
         var result = new HashSet<int>();
-        if (Now(snapshot, out var phase) is not long now || intent.InvestmentStartMinute is not long start ||
+        if (intent.InvestmentReadyMinute.HasValue || intent.ProcessedInputValue < 0 ||
+            intent.ProcessedInputValue >= intent.GrossBenefit ||
+            Now(snapshot, out var phase) is not long now || intent.InvestmentStartMinute is not long start ||
             now < start || now >= end || end - now > int.MaxValue ||
             !machine.TryGetProperty("loadable_inputs", out var inputs) || inputs.ValueKind != JsonValueKind.Array)
             return result;
@@ -99,7 +101,8 @@ internal static class MachineInvestmentWindow
                             ? first with { Cycles = first.Cycles - 1 } : pair.Value)
                         .Where(job => job.Cycles > 0).ToArray();
                     var tail = MachineLoadSchedule.BestReturn(rest, window, fleet, owned, window.Minutes - first.Minutes);
-                    allowed = tail.HasValue && checked(tail.Value + first.NetValuePerCycle - baseline) >= intent.GrossBenefit;
+                    allowed = tail.HasValue && checked(tail.Value + first.NetValuePerCycle - baseline) >=
+                        intent.GrossBenefit - intent.ProcessedInputValue;
                     viable[key] = allowed;
                 }
                 if (allowed) result.Add(slot);
@@ -109,6 +112,34 @@ internal static class MachineInvestmentWindow
         {
             result.Clear();
         }
+        if (evidence is not null)
+        {
+            foreach (var input in probes.Where(p => result.Contains(ReadInt(p, "slot_index", -1))))
+            {
+                var load = loads[ReadInt(input, "slot_index")];
+                var output = input.GetProperty("predicted_output");
+                if (!output.TryGetProperty("item", out var item) || item.ValueKind != JsonValueKind.Object) continue;
+                var inputId = ReadString(input, "qualified_item_id");
+                var outputId = ReadString(item, "qualified_item_id");
+                var grade = ReadInt(input, "quality");
+                var outputGrade = ReadInt(output, "quality");
+                if (string.IsNullOrWhiteSpace(inputId) || string.IsNullOrWhiteSpace(outputId) ||
+                    inputId == outputId || Count(snapshot, inputId, grade) is not long before ||
+                    Count(snapshot, outputId, outputGrade) is not long previous) continue;
+                evidence.Add(new(inputId, grade, MachineSupportIntentProjection.RequiredInputCount(input), before,
+                    outputId, outputGrade, ReadInt(output, "stack"), previous, load.Minutes, (int)load.NetValuePerCycle));
+            }
+        }
         return result;
+    }
+
+    internal static long? Count(SnapshotEnvelope snapshot, string id, int grade)
+    {
+        var slots = ReadStateFieldValue(snapshot, "player", "inventory");
+        if (slots is not { ValueKind: JsonValueKind.Array } ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory"))) return null;
+        return slots.Value.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.Object &&
+            ReadString(s, "qualified_item_id") == id && ReadInt(s, "quality") == grade)
+            .Sum(s => (long)ReadInt(s, "stack"));
     }
 }
