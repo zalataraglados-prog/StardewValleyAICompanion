@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 四类农务及三类蟹笼工作通过离线对照，未做实机验收。
+
 > **2026-12-25T20:15:27+08:00 浇水后任务交接复验（待合入）。** [第 4.34 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-handoff-20261225) 五类浇水后续任务已完成离线对照。未做实机验收。
 
 > **2026-12-25T19:58:47+08:00 付款预留复验（待合入）。** [第 4.33 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#spending-20261225) 对应 `c41b9337`。三类支出已完成离线复验，未进行实机交易。
