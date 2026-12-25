@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 清障已整合，大葱离线复验通过，28/35 个入口已有专项检查。鱼塘预留和高效鱼竿待修。
+
 > **2026-12-26T03:32:55+08:00 清障、采集与交付复核。** [第 4.45 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#clearance-and-foraging-20261226) 实物捐赠与交付修复已整合至实验室分支，25/35 个入口已有专项检查。清障与手采各有一项待修。
 
 > **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 订单、收取与备用机已整合，17/35 个入口有专项证据，四个实物消费入口待修。

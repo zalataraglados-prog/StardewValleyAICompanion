@@ -1,0 +1,1861 @@
+{
+  "commit": "cf20bd6282130f264b0f415de6ab70d4ccca25c0",
+  "integration": "8da148da9eecc7c27bba0b9dc00870326d41b73a",
+  "previous": "cb571497a6927c4518321cdeadb3f318fff99d95",
+  "scope": "Offline synthetic fixtures and native 1.6.15 behavior checks. No game run, save mutation or training. Three added aspects are measured against the lab code revision. Onion is a separate candidate awaiting integration. The seven comparable raw result sets below are byte-identical on both revisions.",
+  "raw_sha256": {
+    "milkprobe": "1a7bf34ba9a110a015818a7620d6318bc41fa4b3d7e761b29b2372897a037aa0",
+    "castprobe": "072c59cbf09313b264c1fb8c8dc31bfab524f9a38e4bb8350ad606485e826487",
+    "castdual": "64c2b0440f6448a07c7fab84a7ebc896552efc98451af7d292c7d9b5e5688d3d",
+    "pond": "f62d9247e6a370ef0e6272471a23dd6753626ce257232285a4cd1b3212650ece",
+    "pondmulti": "888bea26530e1afc85474b09a3d95857dfb9b4faf925ca44677b95758b023d45",
+    "woods": "db72bbe45779c5f3db037cbad487c83c65f8f02f42c284b1107b90b5b45802f9",
+    "normal": "f859b63dced57c7d8e794efb7f2d21067d39a5778a1209eaaa8df04e512a3473"
+  },
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.46 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 28,
+    "without_specific_evidence": 7,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "clearance": {
+    "baseline": "a9e596dde7d656d71e92132ded5136eb710a993a",
+    "previous_evidence": "clearance-and-foraging.json",
+    "replay": {
+      "normal": {
+        "rows": 209,
+        "changed_by_tool": {
+          "basic": 8,
+          "copper": 5,
+          "iridium": 5,
+          "efficient": 9
+        },
+        "unexplained": 0
+      },
+      "tree": {
+        "rows": 209,
+        "changed_by_tool": {
+          "basic": 8,
+          "copper": 5,
+          "iridium": 5,
+          "efficient": 9
+        },
+        "unexplained": 0
+      }
+    },
+    "controls": [
+      "woods",
+      "forage",
+      "give",
+      "other"
+    ]
+  },
+  "onion": {
+    "candidate": "ab08f1f118a2ff91e3b2466145ec37db49f01cf1",
+    "deterministic_cases": 20,
+    "mask_cases": 80,
+    "before": {
+      "scope": "Effective level follows player.skills_detail.skills[].effective_level. The legacy fixture lacks this field. Its level-zero expectation is not valid when the actual level is unavailable. Known level 0 and Botanist deterministically require normal and iridium stacks respectively. Other cases check the conservative all-possible-outcomes policy, not a realized random outcome.",
+      "legacy_nominal_differences": [
+        [
+          true,
+          "normal"
+        ],
+        [
+          true,
+          "iridium"
+        ],
+        [
+          true,
+          "mixedmax"
+        ]
+      ],
+      "effective_differences": [
+        [
+          true,
+          "normal"
+        ],
+        [
+          true,
+          "iridium"
+        ],
+        [
+          true,
+          "mixedmax"
+        ]
+      ],
+      "quality_bit_order": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "quality": {
+        "unbuffed": {
+          "required_mask": 1,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 0
+        },
+        "botanist": {
+          "required_mask": 8,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 8
+        },
+        "experienced": {
+          "required_mask": 7,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 6
+        },
+        "buff": {
+          "required_mask": 7,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 6
+        },
+        "unknown": {
+          "required_mask": 15,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 7
+        }
+      }
+    },
+    "after": {
+      "scope": "Effective level follows player.skills_detail.skills[].effective_level. The legacy fixture lacks this field. Its level-zero expectation is not valid when the actual level is unavailable. Known level 0 and Botanist deterministically require normal and iridium stacks respectively. Other cases check the conservative all-possible-outcomes policy, not a realized random outcome.",
+      "legacy_nominal_differences": [
+        [
+          false,
+          "normal"
+        ],
+        [
+          false,
+          "mixed"
+        ],
+        [
+          false,
+          "mixedmax"
+        ]
+      ],
+      "effective_differences": [],
+      "quality_bit_order": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "quality": {
+        "unbuffed": {
+          "required_mask": 1,
+          "ready_masks": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11,
+            13,
+            15
+          ],
+          "policy_differences": 0
+        },
+        "botanist": {
+          "required_mask": 8,
+          "ready_masks": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "policy_differences": 0
+        },
+        "experienced": {
+          "required_mask": 7,
+          "ready_masks": [
+            7,
+            15
+          ],
+          "policy_differences": 0
+        },
+        "buff": {
+          "required_mask": 7,
+          "ready_masks": [
+            7,
+            15
+          ],
+          "policy_differences": 0
+        },
+        "unknown": {
+          "required_mask": 15,
+          "ready_masks": [
+            15
+          ],
+          "policy_differences": 0
+        }
+      }
+    }
+  },
+  "pond": {
+    "scope": "FishPondMainlineTests adapted to vanilla Sturgeon population gates 2 and 6. One diamond or three omni geodes. File-backed reservations for another quest: free, held, released. Direct and full skill catalog. Each comparison starts and ends with the same eligibility. Inferred consumption traverses the actual toolbar binding in order, first matching slot per item, per ModEntry.FishPonds and FishPond.doAction. No observed inventory loss. Gate control changes the projected maximum only for recompilation, so excluded from conflict counts.",
+    "states": 120,
+    "categories": {
+      "insufficient_free": 12,
+      "allowed": 14,
+      "reorder_or_cap": 4,
+      "not_ready_control": 6,
+      "output_control": 2,
+      "gate_drift_control": 2
+    },
+    "columns": [
+      "needed",
+      "case",
+      "source",
+      "bound_slot_stack",
+      "reserved_slot",
+      "held_item",
+      "held_quantity",
+      "inferred_slot_order",
+      "category",
+      "fresh_ready",
+      "old_terminal_guard_only",
+      "rebuilt_queue"
+    ],
+    "rows": [
+      [
+        1,
+        "only",
+        "direct",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "only",
+        "skills",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "all",
+        "direct",
+        [
+          [
+            0,
+            2
+          ]
+        ],
+        0,
+        "(O)72",
+        2,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "all",
+        "skills",
+        [
+          [
+            0,
+            2
+          ]
+        ],
+        0,
+        "(O)72",
+        2,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "spare",
+        "direct",
+        [
+          [
+            0,
+            2
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "spare",
+        "skills",
+        [
+          [
+            0,
+            2
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "other",
+        "direct",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        2,
+        "(O)388",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "other",
+        "skills",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        2,
+        "(O)388",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "first",
+        "direct",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "reorder_or_cap",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "first",
+        "skills",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "reorder_or_cap",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "last",
+        "direct",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        2,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "last",
+        "skills",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        2,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "outside",
+        "direct",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "outside",
+        "skills",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "outside_only",
+        "direct",
+        [],
+        12,
+        "(O)72",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        1,
+        "outside_only",
+        "skills",
+        [],
+        12,
+        "(O)72",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        1,
+        "output",
+        "direct",
+        [],
+        0,
+        "(O)72",
+        1,
+        [],
+        "output_control",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "output",
+        "skills",
+        [],
+        0,
+        "(O)72",
+        1,
+        [],
+        "output_control",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        1,
+        "fullbag",
+        "direct",
+        [],
+        0,
+        "(O)72",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        1,
+        "fullbag",
+        "skills",
+        [],
+        0,
+        "(O)72",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        1,
+        "gate",
+        "direct",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "gate_drift_control",
+        true,
+        true,
+        "blocked"
+      ],
+      [
+        1,
+        "gate",
+        "skills",
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        0,
+        "(O)72",
+        1,
+        [
+          0
+        ],
+        "gate_drift_control",
+        true,
+        true,
+        "blocked"
+      ],
+      [
+        3,
+        "short",
+        "direct",
+        [
+          [
+            0,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "short",
+        "skills",
+        [
+          [
+            0,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "split",
+        "direct",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          2,
+          2
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "split",
+        "skills",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          2,
+          2
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "prefix",
+        "direct",
+        [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          2
+        ],
+        "reorder_or_cap",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "prefix",
+        "skills",
+        [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          2
+        ],
+        "reorder_or_cap",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "tail",
+        "direct",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          2,
+          2
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "tail",
+        "skills",
+        [
+          [
+            0,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          2,
+          2
+        ],
+        "insufficient_free",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "safe",
+        "direct",
+        [
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "safe",
+        "skills",
+        [
+          [
+            0,
+            3
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        2,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "enough",
+        "direct",
+        [
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "enough",
+        "skills",
+        [
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "offbar",
+        "direct",
+        [],
+        0,
+        "(O)749",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        3,
+        "offbar",
+        "skills",
+        [],
+        0,
+        "(O)749",
+        1,
+        [],
+        "not_ready_control",
+        false,
+        null,
+        "blocked"
+      ],
+      [
+        3,
+        "unrelated",
+        "direct",
+        [
+          [
+            0,
+            3
+          ]
+        ],
+        2,
+        "(O)388",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "unrelated",
+        "skills",
+        [
+          [
+            0,
+            3
+          ]
+        ],
+        2,
+        "(O)388",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "freeFour",
+        "direct",
+        [
+          [
+            0,
+            4
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ],
+      [
+        3,
+        "freeFour",
+        "skills",
+        [
+          [
+            0,
+            4
+          ]
+        ],
+        0,
+        "(O)749",
+        1,
+        [
+          0,
+          0,
+          0
+        ],
+        "allowed",
+        true,
+        true,
+        "pending"
+      ]
+    ]
+  },
+  "animal": {
+    "scope": "Synthetic animal harvest projections from AnimalProductMainlineTests for White Cow and Sheep, quality 2; single and double yields; daily budget 3 or 4. Bridge harvest_status and inventory fit are fixture inputs. Successful plans are recompiled after changing just the declared condition. No measurement of actual insertion, targeting or animal movement.",
+    "cases": 112,
+    "modes": [
+      "free",
+      "room1",
+      "room2",
+      "mismatch",
+      "noSpace",
+      "almost",
+      "max",
+      "noTool",
+      "unready",
+      "toolDrift",
+      "qualityDrift",
+      "noCapacity",
+      "yieldDrift",
+      "shift"
+    ],
+    "ready": 38,
+    "stale_blocked": 20,
+    "unchanged_ready": 18
+  },
+  "fishing": {
+    "scope": "FishingMainlineTests.BaseState on the Beach, BambooPole control or IridiumRod level 3 in slot 0. The production projection has no per-rod Efficient flag. Baseline uses unmodified candidate cost. The counterfactual overrides that cost only before ranking and compilation, using the native Efficient branch. This is not a run of an enchanted rod in game. Launch threshold applies separately from the independent daily budget. No inference of the catch.",
+    "authority": "Stardew Valley 1.6.15 EfficientToolEnchantment.CanApplyTo, FishingRod.DoFunction IL_00e1..011d and beginUsing; ordinary cast 8 - 0.1 * FishingLevel, no debit for Efficient, local start requires stamina > 1.",
+    "levels": [
+      0,
+      10
+    ],
+    "stamina": [
+      1,
+      1.5,
+      3,
+      7,
+      8,
+      200
+    ],
+    "budgets": [
+      0,
+      6,
+      7,
+      8,
+      100
+    ],
+    "cases": 186,
+    "blocked_controls": [
+      "full",
+      "busy",
+      "menu",
+      "missingRod",
+      "removed",
+      "unreadable"
+    ],
+    "paired_iridium": 60,
+    "changed_admission": 25,
+    "change_columns": [
+      "level",
+      "stamina",
+      "budget"
+    ],
+    "flips": [
+      [
+        0,
+        1.5,
+        0
+      ],
+      [
+        0,
+        1.5,
+        6
+      ],
+      [
+        0,
+        1.5,
+        7
+      ],
+      [
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        3,
+        6
+      ],
+      [
+        0,
+        3,
+        7
+      ],
+      [
+        0,
+        7,
+        0
+      ],
+      [
+        0,
+        7,
+        6
+      ],
+      [
+        0,
+        7,
+        7
+      ],
+      [
+        0,
+        8,
+        0
+      ],
+      [
+        0,
+        8,
+        6
+      ],
+      [
+        0,
+        8,
+        7
+      ],
+      [
+        0,
+        200,
+        0
+      ],
+      [
+        0,
+        200,
+        6
+      ],
+      [
+        0,
+        200,
+        7
+      ],
+      [
+        10,
+        1.5,
+        0
+      ],
+      [
+        10,
+        1.5,
+        6
+      ],
+      [
+        10,
+        3,
+        0
+      ],
+      [
+        10,
+        3,
+        6
+      ],
+      [
+        10,
+        7,
+        0
+      ],
+      [
+        10,
+        7,
+        6
+      ],
+      [
+        10,
+        8,
+        0
+      ],
+      [
+        10,
+        8,
+        6
+      ],
+      [
+        10,
+        200,
+        0
+      ],
+      [
+        10,
+        200,
+        6
+      ]
+    ],
+    "dual": {
+      "rows": 54,
+      "scope": "Two slot-distinct level-3 rods, slot order permuted. Level 10, stamina 1/3/8, budget 0/6/7. Both unmodified candidates quote 7. With only the designated slot set to zero in the counterfactual, the plan uses precisely that slot under budgets 0 and 6. At stamina 1 compilation blocks it. This does not exercise a real enchantment in game."
+    }
+  }
+}
