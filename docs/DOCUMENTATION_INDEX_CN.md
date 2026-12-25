@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 接续第 4.42 节，区分机器可用数量、已收集进度与交付库存。
 - **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续第 4.41 节，区分六批投料、收取增值与实际到账。
 - **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 接续第 4.40 节，区分开工记录、后续投料与普通入口的预留。
 - **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 补充第 4.39 节复验，区分造桶、投料和实际回款。

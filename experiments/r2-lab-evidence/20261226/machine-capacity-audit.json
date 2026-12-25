@@ -1,0 +1,919 @@
+{
+  "commit": "6ddd9cf2c1b6f37a80c0828da07e3ec105710244",
+  "receipt_commit": "9e7aeaa26f88e1514b98229821c8e08fdb345bf9",
+  "integrated_source": "f8a08a5a9d905fb49d4c6a02e1d774aa8b53dfab",
+  "integration": "13ce83d82010a90e026575cf2cf61ae006b99b48",
+  "previous_evidence": "9611c001eb306b4c96d293de7ba94d2ca5f6c9f1",
+  "scope": "Synthetic states with production earn_money candidates, ranking, planning, support binding, ledger, queue and dispatch checks. Explicit placement availability is measured separately. No game execution, player trace or sale. Counts are controlled states, not incident frequencies.",
+  "receipt": {
+    "ordinary": {
+      "states": 44,
+      "layouts": 8,
+      "changed_block_old_plan": 36,
+      "no_batch": 8,
+      "accepted_fresh": 36
+    },
+    "observations": [
+      {
+        "case": "full",
+        "before": 5,
+        "after": 6,
+        "collect": true,
+        "pre_hhmm": 600,
+        "post_hhmm": 600,
+        "pre_status": "active",
+        "post_status": "completed",
+        "credited": 450,
+        "reload": false,
+        "reason": "exact_target_machine_processing_observed"
+      },
+      {
+        "case": "full-then",
+        "before": 5,
+        "after": 6,
+        "collect": true,
+        "pre_hhmm": 600,
+        "post_hhmm": 610,
+        "pre_status": "active",
+        "post_status": "completed",
+        "credited": 450,
+        "reload": false,
+        "reason": "exact_target_machine_processing_observed"
+      },
+      {
+        "case": "full-later",
+        "before": 5,
+        "after": 6,
+        "collect": true,
+        "pre_hhmm": 610,
+        "post_hhmm": 610,
+        "pre_status": "cancelled",
+        "post_status": "cancelled",
+        "credited": 375,
+        "reload": false,
+        "reason": "machine_investment_window_expired"
+      },
+      {
+        "case": "full-none",
+        "before": 5,
+        "after": 5,
+        "collect": true,
+        "pre_hhmm": 600,
+        "post_hhmm": 600,
+        "pre_status": "active",
+        "post_status": "cancelled",
+        "credited": 375,
+        "reload": false,
+        "reason": "machine_investment_product_unconfirmed"
+      },
+      {
+        "case": "full-skip",
+        "before": 5,
+        "after": 6,
+        "collect": false,
+        "pre_hhmm": 2500,
+        "post_hhmm": 600,
+        "pre_status": "active",
+        "post_status": "cancelled",
+        "credited": 375,
+        "reload": false,
+        "reason": "machine_investment_window_expired"
+      },
+      {
+        "case": "full-overrun",
+        "before": 5,
+        "after": 6,
+        "collect": false,
+        "pre_hhmm": 600,
+        "post_hhmm": 610,
+        "pre_status": "cancelled",
+        "post_status": "cancelled",
+        "credited": 375,
+        "reload": false,
+        "reason": "machine_processing_exceeds_investment_window"
+      },
+      {
+        "case": "take",
+        "before": 0,
+        "after": 1,
+        "collect": true,
+        "pre_hhmm": 1900,
+        "post_hhmm": 1900,
+        "pre_status": "active",
+        "post_status": "active",
+        "credited": 150,
+        "reload": true,
+        "reason": ""
+      },
+      {
+        "case": "extra",
+        "before": 2,
+        "after": 3,
+        "collect": true,
+        "pre_hhmm": 1900,
+        "post_hhmm": 1900,
+        "pre_status": "active",
+        "post_status": "active",
+        "credited": 150,
+        "reload": true,
+        "reason": ""
+      },
+      {
+        "case": "unchanged",
+        "before": 1,
+        "after": 1,
+        "collect": true,
+        "pre_hhmm": 1900,
+        "post_hhmm": 1900,
+        "pre_status": "active",
+        "post_status": "cancelled",
+        "credited": 75,
+        "reload": false,
+        "reason": "machine_investment_product_unconfirmed"
+      },
+      {
+        "case": "extra-unchanged",
+        "before": 2,
+        "after": 2,
+        "collect": true,
+        "pre_hhmm": 1900,
+        "post_hhmm": 1900,
+        "pre_status": "active",
+        "post_status": "cancelled",
+        "credited": 75,
+        "reload": false,
+        "reason": "machine_investment_product_unconfirmed"
+      },
+      {
+        "case": "take-missing",
+        "before": 0,
+        "after": 0,
+        "collect": true,
+        "pre_hhmm": 1900,
+        "post_hhmm": 1900,
+        "pre_status": "active",
+        "post_status": "cancelled",
+        "credited": 75,
+        "reload": false,
+        "reason": "machine_investment_product_unconfirmed"
+      }
+    ]
+  },
+  "capacity": {
+    "inputs": "30 coffee beans, 5 per 120 minute batch, next-day regrowth forecast. Independent 10-minute decisions before crafting, separate 14:50 craft authorization then an empty placed keg from 15:00 to 16:00. The support target is already occupied after placement. Reservation claims apply to the carried keg, not the placed one.",
+    "matrix": {
+      "total": 36,
+      "reserved": 12,
+      "partial": 4,
+      "released_or_fresh": 12
+    },
+    "before": {
+      "clocks": [
+        {
+          "phase": "before_craft",
+          "spare": "nospare",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": [
+            1450,
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "before_craft",
+          "spare": "single",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 120,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "before_craft",
+          "spare": "held",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 120,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "before_craft",
+          "spare": "held",
+          "ledger": "released",
+          "snapshots": 120,
+          "explicit_placement_available": 120,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "after_placement",
+          "spare": "nospare",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": [
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "after_placement",
+          "spare": "single",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "after_placement",
+          "spare": "held",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 7,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "after_placement",
+          "spare": "held",
+          "ledger": "released",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": []
+        }
+      ],
+      "slots": [
+        {
+          "phase": "before_craft",
+          "inventory": 0,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.craft_machine_item"
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 1,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": true,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 1,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": true,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 2,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 0,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.load_machine_input"
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 1,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 1,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 2,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        }
+      ]
+    },
+    "after": {
+      "clocks": [
+        {
+          "phase": "before_craft",
+          "spare": "nospare",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": [
+            1450,
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "before_craft",
+          "spare": "single",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 120,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "before_craft",
+          "spare": "held",
+          "ledger": "current",
+          "snapshots": 120,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 120,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": [
+            1450,
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "before_craft",
+          "spare": "held",
+          "ledger": "released",
+          "snapshots": 120,
+          "explicit_placement_available": 120,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.craft_machine_item",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "after_placement",
+          "spare": "nospare",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 0,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": [
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "after_placement",
+          "spare": "single",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": []
+        },
+        {
+          "phase": "after_placement",
+          "spare": "held",
+          "ledger": "current",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 7,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": [
+            1500,
+            1510,
+            1520,
+            1530,
+            1540,
+            1550
+          ]
+        },
+        {
+          "phase": "after_placement",
+          "spare": "held",
+          "ledger": "released",
+          "snapshots": 7,
+          "explicit_placement_available": 0,
+          "inventory_reservation_rejections": 0,
+          "bound_tile_rejections": 7,
+          "action_checked": "executor.load_machine_input",
+          "action_ready_hhmm": []
+        }
+      ],
+      "slots": [
+        {
+          "phase": "before_craft",
+          "inventory": 0,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.craft_machine_item"
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 1,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": true,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 1,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.craft_machine_item"
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": true,
+          "ready_action": null
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.craft_machine_item"
+        },
+        {
+          "phase": "before_craft",
+          "inventory": 2,
+          "reserved": 2,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.craft_machine_item"
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 0,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.load_machine_input"
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 1,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 1,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 1,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.load_machine_input"
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 0,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 2,
+          "placement_candidate": false,
+          "ready_action": null
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 1,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.load_machine_input"
+        },
+        {
+          "phase": "after_placement",
+          "inventory": 2,
+          "reserved": 2,
+          "slots_checked": [
+            5,
+            10
+          ],
+          "counted": 0,
+          "placement_candidate": false,
+          "ready_action": "executor.load_machine_input"
+        }
+      ],
+      "release_binding": {
+        "scope": "A separate replay runs the placement binder after cancellation in the same ledger before compiling the queue. The primary clock sweep checks only crafting before placement and loading after placement.",
+        "checks": 40,
+        "released_snapshots": 10,
+        "ready_place_hhmm": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "ready_craft_hhmm": [],
+        "sha256": "1d594e54d8f6c7b6e926206f4048d1daf4d99331a4cfb07399a437f7e4e285bb"
+      }
+    }
+  },
+  "special_order": {
+    "source": "Game data 1.6.15, SpecialOrders Pam. Collect and Donate share the same two tags. The adapter distinguishes objectives. Donation stock verified with QuestContextTagMatcher.MatchesDonateObjective. Action pairs list absent then unreserved inventory keg. No independent investment gain. Short stock is observational only.",
+    "collect": 12,
+    "donate": 12,
+    "product_tags": [
+      "juice_item",
+      "preserve_sheet_index_192"
+    ],
+    "potato": "192",
+    "control": "188",
+    "cases": [
+      {
+        "case": "absent",
+        "order_present": false,
+        "input": "192",
+        "collected": null,
+        "donated": null,
+        "eligible_held": 12,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "ongoing",
+        "order_present": true,
+        "input": "192",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 11,
+        "sources": [
+          "special_order:Pam:objective:0",
+          "special_order:Pam:objective:1"
+        ],
+        "actions_if_ready": [
+          "executor.craft_machine_item",
+          "executor.place_machine"
+        ]
+      },
+      {
+        "case": "done",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 12,
+        "sources": [
+          "special_order:Pam:objective:1"
+        ],
+        "actions_if_ready": [
+          "executor.craft_machine_item",
+          "executor.place_machine"
+        ]
+      },
+      {
+        "case": "partial",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 11,
+        "eligible_held": 1,
+        "sources": [
+          "special_order:Pam:objective:1"
+        ],
+        "actions_if_ready": [
+          "executor.craft_machine_item",
+          "executor.place_machine"
+        ]
+      },
+      {
+        "case": "short",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 0,
+        "sources": [
+          "special_order:Pam:objective:1"
+        ],
+        "actions_if_ready": [
+          "executor.craft_machine_item",
+          "executor.place_machine"
+        ]
+      },
+      {
+        "case": "other",
+        "order_present": true,
+        "input": "188",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 12,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "delivered",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 12,
+        "eligible_held": 0,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      }
+    ],
+    "one_owned_before_acceptance": [
+      {
+        "input": "192",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 12,
+        "spare": 0,
+        "sources": [
+          "special_order:Pam:objective:0",
+          "special_order:Pam:objective:1"
+        ],
+        "action": "executor.craft_machine_item"
+      },
+      {
+        "input": "192",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 12,
+        "spare": 1,
+        "sources": [
+          "special_order:Pam:objective:0",
+          "special_order:Pam:objective:1"
+        ],
+        "action": "executor.place_machine"
+      },
+      {
+        "input": "192",
+        "collected": 11,
+        "donated": 5,
+        "eligible_held": 7,
+        "spare": 0,
+        "sources": [
+          "special_order:Pam:objective:0",
+          "special_order:Pam:objective:1"
+        ],
+        "action": "executor.craft_machine_item"
+      },
+      {
+        "input": "192",
+        "collected": 11,
+        "donated": 5,
+        "eligible_held": 7,
+        "spare": 1,
+        "sources": [
+          "special_order:Pam:objective:0",
+          "special_order:Pam:objective:1"
+        ],
+        "action": "executor.place_machine"
+      },
+      {
+        "input": "188",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 12,
+        "spare": 0,
+        "sources": [],
+        "action": null
+      },
+      {
+        "input": "188",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 12,
+        "spare": 1,
+        "sources": [],
+        "action": null
+      }
+    ]
+  },
+  "replay": {
+    "f8a08a5a_and_9e7aeaa2_identical": [
+      "dailyown",
+      "spare",
+      "pam"
+    ],
+    "cold_rebuild_9e7aeaa2_identical": [
+      "dailyown",
+      "spare",
+      "pam"
+    ],
+    "sha256_by_version": {
+      "9e7aeaa2": {
+        "ordinary": "27984953ce0405e57082f68750f69f0245ce2652be2a4ffc0fce39a8b5142400",
+        "edges": "8750d654f540e778076eb5a3796ca26ad3d3120bcdd4ad787861f13e0fbd6929",
+        "dailyown": "969e5e0223bf31103bd01084a5416ebddde750f2b8bdbb0f6356d25891bea6c2",
+        "spare": "8463915e71ad898dfa9d0635ff2f6fc00866156a11ddd1a86c3deb892d36fd2b",
+        "pam": "1431b1738102ad578d7f15746ddc14a1ed3b775701b70082b381278acb8eb40b",
+        "prior": "39ef3d34ff05c7cf5d470912dc0000e86069000b3e0ffd1fbb71443967233ff4"
+      },
+      "6ddd9cf2": {
+        "ordinary": "27984953ce0405e57082f68750f69f0245ce2652be2a4ffc0fce39a8b5142400",
+        "edges": "8750d654f540e778076eb5a3796ca26ad3d3120bcdd4ad787861f13e0fbd6929",
+        "dailyown": "a26fe9a11e8d720bea655557aaf49746801b2c263767f4f3e490e8f639a14d0b",
+        "spare": "feb9d375049b1e25aba7ae5751dd0387c01150a6a0d7f5f4ac8b1313392897cf",
+        "pam": "1431b1738102ad578d7f15746ddc14a1ed3b775701b70082b381278acb8eb40b",
+        "prior": "39ef3d34ff05c7cf5d470912dc0000e86069000b3e0ffd1fbb71443967233ff4"
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 接续特别订单收集与交付的区分，保留尚未收齐及已有库存的对照。
+
 > **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续同桶收取前后的库存变化和次晨尾批确认，不延长开批时限。
 
 > **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 首批选择已在单独版本复验，接续核查第二批投料和普通入口预留。
