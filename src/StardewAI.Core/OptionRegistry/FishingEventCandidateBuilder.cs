@@ -6,6 +6,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 
 namespace StardewAI.Core.OptionRegistry
 {
@@ -74,7 +75,7 @@ namespace StardewAI.Core.OptionRegistry
             var playerY = StateInt(snapshot, "player", "tile_y");
             var routeDistances = grid.RouteDistances(playerX, playerY);
             var fishingLevel = Int(locationContext, "fishing_level");
-            var energyCost = Math.Max(1, (int)Math.Ceiling(8d - fishingLevel * 0.1d));
+            var efficiency = new Dictionary<int, bool>();
             var candidates = new List<EventCandidate>();
             var contextBlocks = new List<string>();
 
@@ -88,6 +89,10 @@ namespace StardewAI.Core.OptionRegistry
 
                 var rodSlot = Int(rodContext, "rod_slot_index");
                 var rodQualifiedId = String(rodContext, "rod_qualified_item_id");
+                var efficient = FishingAttemptBudgetPolicy.ReadEfficiency(snapshot, rodSlot, rodQualifiedId);
+                if (efficient.HasValue) efficiency[rodSlot] = efficient.Value;
+                var energyCost = efficient == true ? 0 : Math.Max(1, (int)Math.Ceiling(
+                    FishingAttemptBudgetPolicy.EnergyPerAttempt(Math.Max(0, fishingLevel), false)));
                 var reservedTileIndices = AddSpecialCandidates(
                     rodContext,
                     tiles,
@@ -127,7 +132,7 @@ namespace StardewAI.Core.OptionRegistry
 
             if (candidates.Count > 0)
             {
-                return AggregateMechanicalCandidates(candidates)
+                return AggregateMechanicalCandidates(candidates, efficiency)
                     .OrderBy(candidate => candidate.EstimatedTicks)
                     .ThenBy(candidate => candidate.CandidateId, StringComparer.Ordinal)
                     .ToArray();
@@ -560,7 +565,8 @@ namespace StardewAI.Core.OptionRegistry
             };
         }
 
-        private static IEnumerable<EventCandidate> AggregateMechanicalCandidates(IEnumerable<EventCandidate> projectedOutcomes)
+        private static IEnumerable<EventCandidate> AggregateMechanicalCandidates(
+            IEnumerable<EventCandidate> projectedOutcomes, IReadOnlyDictionary<int, bool> efficiency)
         {
             return projectedOutcomes
                 .GroupBy(candidate => string.Join("|", new[]
@@ -651,7 +657,9 @@ namespace StardewAI.Core.OptionRegistry
                             Parameter("possible_qualified_item_ids_json", possibleIdsJson),
                             Parameter("outcome_local_chance_preview_sum", knownMass),
                             Parameter("outcome_probability_status", allProbabilitiesKnown ? "all_local_previews_known" : "partial_unknown_fallthrough")
-                        }.Concat(AggregatedFishingExperienceParameters(outcomes, first)).ToArray()
+                        }.Concat(first.SlotIndex is int slot && efficiency.TryGetValue(slot, out var efficient)
+                            ? new[] { Parameter("rod_is_efficient", efficient) } : Array.Empty<SmallModelActionParameter>())
+                            .Concat(AggregatedFishingExperienceParameters(outcomes, first)).ToArray()
                     };
                 });
         }

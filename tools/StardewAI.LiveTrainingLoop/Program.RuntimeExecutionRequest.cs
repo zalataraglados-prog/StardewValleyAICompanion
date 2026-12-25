@@ -1287,6 +1287,11 @@ static partial class Program
         if (fishingRodSlotIndex.HasValue)
         {
             executionRequest.RodSlotIndex = fishingRodSlotIndex.Value;
+            if (optionId == "executor.catch_fish" && ReadQueueParameterBool(item, "rod_is_efficient") is bool efficient)
+            {
+                executionRequest.ExpectedRodEfficient = efficient;
+                executionRequest.ExpectedRodQualifiedItemId = ReadQueueParameterString(item, "rod_qualified_item_id");
+            }
         }
         if (!string.IsNullOrWhiteSpace(fishingRuleKey))
         {

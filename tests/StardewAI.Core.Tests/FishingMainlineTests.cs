@@ -301,6 +301,138 @@ public sealed class FishingMainlineTests
                 "acquisition_retry_attempt_ordinal")));
     }
 
+    private static SnapshotEnvelope RodState(double stamina, params bool?[] rods)
+    {
+        var state = JsonNode.Parse(BaseState())!;
+        var fishing = state["fishing"]!;
+        fishing["location_context"]!["value"]!["fishing_level"] = 10;
+        state["player"]!["energy"]!["value"] = stamina;
+        var items = state["player"]!["inventory"]!["value"]!.AsArray();
+        var inventory = fishing["rod_inventory"]!["value"]!.AsArray();
+        var contexts = fishing["rod_contexts"]!["value"]!.AsArray();
+        var template = contexts[0]!.ToJsonString();
+        items.Clear();
+        inventory.Clear();
+        contexts.Clear();
+        for (var i = 0; i < rods.Length; i++)
+        {
+            const string id = "(T)IridiumRod";
+            items.Add(new JsonObject { ["slot_index"] = i, ["qualified_item_id"] = id, ["upgrade_level"] = 3 });
+            var rod = new JsonObject { ["slot_index"] = i, ["qualified_item_id"] = id, ["upgrade_level"] = 3, ["in_use"] = false };
+            var context = JsonNode.Parse(template)!;
+            context["rod_slot_index"] = i;
+            context["rod_qualified_item_id"] = id;
+            context["rod_upgrade_level"] = 3;
+            if (rods[i].HasValue)
+            {
+                context["rod_is_efficient"] = rods[i].GetValueOrDefault();
+                rod["rod_is_efficient"] = rods[i].GetValueOrDefault();
+            }
+            inventory.Add(rod);
+            contexts.Add(context);
+        }
+        return Snapshot(state.ToJsonString());
+    }
+
+    private static SmallModelPlanEnvelope RodPlan(SnapshotEnvelope snapshot, int budget, int attempts = 1)
+    {
+        const string goal = "goal.skills.raise_skill_levels";
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["fishing.catch_fish"]);
+        if (attempts > 1)
+        {
+            var candidate = Assert.Single(available.Options.Single().EventCandidates);
+            candidate.Parameters = candidate.Parameters.Append(Parameter(
+                "acquisition_retry_required_attempt_count", attempts.ToString())).ToArray();
+        }
+        var ranked = new EventCandidateRanker().Rank(new(), available, goal);
+        return new DailyPlanCompiler().Compile(ranked, snapshot.StateHash, goal, energyBudget: budget);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 0)]
+    [InlineData(true, 6)]
+    [InlineData(false, 6)]
+    public void EfficientCastUsesTheChosenRodOnly(bool first, int budget)
+    {
+        var s = RodState(3, first, !first);
+        var candidates = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["fishing.catch_fish"])
+            .Options.Single().EventCandidates.OrderBy(c => c.SlotIndex).ToArray();
+        Assert.Equal(first ? new[] { 0, 7 } : new[] { 7, 0 }, candidates.Select(c => c.EnergyCost));
+        var plan = RodPlan(s, budget);
+        var step = Assert.Single(plan.Steps, step => step.Kind == "catch_fish");
+        AssertParameter(step.Parameters, "rod_slot_index", first ? "0" : "1");
+        AssertParameter(step.Parameters, "budget.candidate_energy_cost", "0");
+        var queue = new ActionQueueCompiler().Compile(plan, s);
+        var item = Assert.Single(queue.Items, item => item.OptionId == "executor.catch_fish");
+        Assert.Equal("pending", queue.Status);
+        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, new(), s.StateHash, s).Ready);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(1.1, true)]
+    public void ZeroDebitDoesNotWaiveTheNativeStartThreshold(double stamina, bool allowed)
+    {
+        var s = RodState(stamina, true);
+        var queue = new ActionQueueCompiler().Compile(RodPlan(s, 0), s);
+        var cast = Assert.Single(queue.Items, item => item.OptionId == "executor.catch_fish");
+        Assert.Equal(allowed, queue.Status == "pending");
+        if (!allowed) Assert.Contains("fishing_energy_too_low", cast.BlockingReasons);
+    }
+
+    [Fact]
+    public void OnlyConsistentSlotEvidenceCanLowerCastOrForecastCost()
+    {
+        var original = RodState(20, false, true, null);
+        Assert.Equal((1, "(T)IridiumRod"), Assert.Single(
+            FishingAttemptBudgetPolicy.ReadEfficientRods(JsonSerializer.SerializeToElement(original.State))));
+        var state = JsonSerializer.SerializeToNode(original.State)!;
+        var row = state["fishing"]!["rod_inventory"]!["value"]![1]!;
+        row["rod_is_efficient"] = false;
+        Assert.Empty(FishingAttemptBudgetPolicy.ReadEfficientRods(JsonSerializer.SerializeToElement(state)));
+        var candidates = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(Snapshot(state.ToJsonString()), ["fishing.catch_fish"]).Options.Single().EventCandidates;
+        Assert.Equal(3, candidates.Length);
+        Assert.All(candidates, c => Assert.Equal(7, c.EnergyCost));
+    }
+
+    [Fact]
+    public void EfficientCastMustStillMatchWhenRecompiledOrDispatched()
+    {
+        var selected = RodState(20, true);
+        var plan = RodPlan(selected, 0);
+        var compiler = new ActionQueueCompiler();
+        var queue = compiler.Compile(plan, selected);
+        var item = Assert.Single(queue.Items, item => item.OptionId == "executor.catch_fish");
+        foreach (var s in new[] { RodState(20, false), RodState(20, (bool?)null) })
+        {
+            plan.StateHash = s.StateHash;
+            Assert.Contains("fishing_rod_energy_quote_drifted", Assert.Single(compiler.Compile(plan, s).Items,
+                cast => cast.OptionId == "executor.catch_fish").BlockingReasons);
+            item.NormalizedCommand.StateHash = s.StateHash;
+            Assert.False(new ActionQueueDispatchReadinessService().Evaluate(queue, item, new(), s.StateHash, s).Ready);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 20, false)]
+    [InlineData(false, 21, true)]
+    [InlineData(true, 0, true)]
+    [InlineData(null, 20, false)]
+    [InlineData(null, 21, true)]
+    public void RetryPlanBudgetsEveryCastOnce(bool? efficient, int budget, bool allowed)
+    {
+        var s = RodState(100, efficient);
+        var plan = RodPlan(s, budget, 3);
+        Assert.Equal(allowed ? 3 : 0, plan.Steps.Count(step => step.Kind == "catch_fish"));
+        Assert.Equal(efficient == true ? 0 : 21, Assert.Single(plan.CandidateAudit).CandidateEnergyCost);
+        if (!allowed) return;
+        Assert.All(plan.Steps, step => AssertParameter(step.Parameters, "budget.candidate_energy_cost", budget.ToString()));
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, s).Status);
+    }
+
     [Fact]
     public void FractionalPlayerEnergyKeepsFishingCompilable()
     {

@@ -66,6 +66,7 @@ static partial class Program
                 ReadQueueParameterString(item, "material_reservation_guard_status"),
                 name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresHarvestCheck(optionId, name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresFishingCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;

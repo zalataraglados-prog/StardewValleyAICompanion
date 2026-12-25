@@ -19,7 +19,7 @@ namespace StardewAI.Core.Execution
 {
     public sealed partial class ActionQueueCompiler
     {
-        private static string[] ValidateCatchFishPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        internal static string[] ValidateCatchFishPlan(SmallModelAction action, SnapshotEnvelope snapshot)
         {
             if (action.OptionId != "executor.catch_fish")
             {
@@ -142,20 +142,32 @@ namespace StardewAI.Core.Execution
                 reasons.Add("fishing_bobber_tile_not_fishable");
             }
 
-            var transparentContextAllows = distributionComplete && !string.IsNullOrWhiteSpace(outcomeDistributionJson) &&
-                FishingDistributionContextAllows(
-                    snapshot,
-                    locationId,
-                    rodSlot.GetValueOrDefault(),
-                    standX.GetValueOrDefault(),
-                    standY.GetValueOrDefault(),
-                    bobberX.GetValueOrDefault(),
-                    bobberY.GetValueOrDefault(),
-                    ruleKey,
-                    outcomeDistributionJson);
-            if (!transparentContextAllows)
+            var currentCast = MatchingFishingCast(
+                snapshot,
+                locationId,
+                rodSlot.GetValueOrDefault(),
+                standX.GetValueOrDefault(),
+                standY.GetValueOrDefault(),
+                bobberX.GetValueOrDefault(),
+                bobberY.GetValueOrDefault(),
+                ruleKey,
+                outcomeDistributionJson);
+            if (currentCast is null)
             {
                 reasons.Add("fishing_rule_context_no_longer_allows_candidate");
+            }
+            else
+            {
+                var cost = FishingAttemptBudgetPolicy.PlannedEnergy(currentCast.EnergyCost,
+                    ReadIntParameter(action, "acquisition_retry_required_attempt_count"));
+                if (ReadParameter(action, "rod_qualified_item_id") is { Length: > 0 } expectedRod &&
+                    expectedRod != FishingCandidateParameter(currentCast, "rod_qualified_item_id"))
+                    reasons.Add("fishing_rod_identity_drifted");
+                var changed = ReadParameter(action, "rod_is_efficient") is { } efficiency &&
+                    !string.Equals(efficiency, FishingCandidateParameter(currentCast, "rod_is_efficient"), StringComparison.OrdinalIgnoreCase);
+                if (changed || (ReadIntParameter(action, "budget.candidate_energy_cost") is int quoted && quoted != cost) ||
+                    (ReadIntParameter(action, "budget.remaining_energy_before") is int left && left < cost))
+                    reasons.Add("fishing_rod_energy_quote_drifted");
             }
 
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
@@ -472,7 +484,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static bool FishingDistributionContextAllows(
+        private static EventCandidate? MatchingFishingCast(
             SnapshotEnvelope snapshot,
             string locationId,
             int rodSlot,
@@ -483,7 +495,7 @@ namespace StardewAI.Core.Execution
             string distributionKey,
             string outcomeDistributionJson)
         {
-            return FishingEventCandidateBuilder.Build(snapshot).Any(candidate =>
+            return FishingEventCandidateBuilder.Build(snapshot).FirstOrDefault(candidate =>
                 candidate.Available &&
                 candidate.Kind == "catch_fish" &&
                 string.Equals(candidate.LocationId, locationId, StringComparison.Ordinal) &&

@@ -11,6 +11,8 @@ public sealed record FishingTerminalProbabilityProjectionResult
     public bool Resolved { get; init; }
     public string TargetLocationId { get; init; } = string.Empty;
     public int RodSlotIndex { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? EfficientRodQualifiedItemId { get; init; }
     public int BobberTileIndex { get; init; }
     public int BobberTileX { get; init; }
     public int BobberTileY { get; init; }
@@ -150,7 +152,11 @@ public static class FishingTerminalProbabilitySnapshotProjector
             baseFishingLevel,
             repeatedCastEquipmentStable,
             ruleInventoryComplete,
-            Array.Empty<string>());
+            Array.Empty<string>())
+        {
+            EfficientRodQualifiedItemId = Bool(locationContext, "rod_is_efficient") == true &&
+                String(locationContext, "selected_rod_qualified_item_id") is { Length: > 0 } rodId ? rodId : null
+        };
     }
 
     public static FishingTerminalProbabilityProjectionResult Project(
@@ -255,6 +261,7 @@ public static class FishingTerminalProbabilitySnapshotProjector
             Resolved = probability.Resolved,
             TargetLocationId = targetLocationId,
             RodSlotIndex = rodSlotIndex,
+            EfficientRodQualifiedItemId = probability.Resolved ? context.EfficientRodQualifiedItemId : null,
             BobberTileIndex = bobberTileIndex,
             BobberTileX = bobberX,
             BobberTileY = bobberY,

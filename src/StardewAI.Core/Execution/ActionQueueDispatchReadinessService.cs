@@ -23,6 +23,9 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == "executor.load_machine_input" &&
             (!string.IsNullOrWhiteSpace(machineSupportId) || !string.IsNullOrWhiteSpace(materialGuard));
 
+    public static bool RequiresFishingCheck(string optionId, Func<string, string?> read) =>
+        optionId == "executor.catch_fish" && !string.IsNullOrWhiteSpace(read("rod_is_efficient"));
+
     public static bool RequiresHarvestCheck(string optionId, Func<string, string?> read) =>
         optionId == "executor.harvest_crop" &&
         !string.Equals(read("harvest_method"), "Scythe", StringComparison.OrdinalIgnoreCase) &&
@@ -61,14 +64,20 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.Status = result.Ready ? "ready" : "blocked";
             return result;
         }
-        if (RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
+        var fishing = RequiresFishingCheck(item.OptionId, name => Parameter(item, name));
+        if (fishing || RequiresHarvestCheck(item.OptionId, name => Parameter(item, name)))
         {
             var command = item.NormalizedCommand;
-            result.BlockingReasons = item.Status == "pending" && command.OptionId == item.OptionId &&
-                snapshot is not null && snapshot.StateHash == currentStateHash && command.StateHash == currentStateHash
-                ? ActionQueueCompiler.ValidateHarvestCropPlan(
-                    new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters }, snapshot)
-                : ["dispatch_harvest_state_drifted"];
+            if (item.Status != "pending" || command.OptionId != item.OptionId ||
+                snapshot is null || snapshot.StateHash != currentStateHash || command.StateHash != currentStateHash)
+                result.BlockingReasons = [fishing ? "dispatch_fishing_state_drifted" : "dispatch_harvest_state_drifted"];
+            else
+            {
+                var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
+                result.BlockingReasons = fishing
+                    ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
+                    : ActionQueueCompiler.ValidateHarvestCropPlan(action, snapshot);
+            }
             result.Ready = result.BlockingReasons.Length == 0;
             result.Status = result.Ready ? "ready" : "blocked";
             return result;
