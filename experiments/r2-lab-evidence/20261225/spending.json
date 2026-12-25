@@ -1,0 +1,916 @@
+{
+  "before_revision": "58520a8e4e2d1b89532c2fb374a2dc13a738a23a",
+  "source_prices": {
+    "version": "1.6.15",
+    "D2_at_1900": {
+      "copper_ore": 75,
+      "parsnip_seed": 20,
+      "cauliflower_seed": 80,
+      "white_chicken": 800,
+      "compatible_homes": 0
+    },
+    "building_data": {
+      "Coop": {
+        "gold": 4000,
+        "materials": {
+          "(O)388": 300,
+          "(O)390": 100
+        }
+      },
+      "Big Barn": {
+        "gold": 12000,
+        "materials": {
+          "(O)388": 450,
+          "(O)390": 200
+        }
+      }
+    },
+    "house_tiers": [
+      [
+        10000,
+        "(O)388",
+        450
+      ],
+      [
+        65000,
+        "(O)709",
+        100
+      ]
+    ]
+  },
+  "scope": "Offline reservation controls, no game dispatch or automated trade. Balances, availability and order choices in fixtures do not describe a player purchase.",
+  "cases": {
+    "columns": [
+      "mode",
+      "original_hold",
+      "free_gold",
+      "queue_before",
+      "queue_after",
+      "candidate_after",
+      "joint_after",
+      "old_plan_before",
+      "old_plan_after"
+    ],
+    "modes": {
+      "none": "no hold",
+      "exact": "exact gold remains",
+      "short": "short by one gold",
+      "cancel": "release the conflicting reservation",
+      "tokens": "only star tokens reserved",
+      "two_holds": "two active money holds, short by one gold in total"
+    },
+    "meaning": "True means available or pending, null means not applicable. Old plan was compiled before reserving. Building material revision checks are independent. Route means first hop, not payment. Pair is two separate one-unit actions.",
+    "groups": {
+      "shop": {
+        "gold": 500,
+        "bill": 75,
+        "per_case": [
+          [
+            "none",
+            0,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "exact",
+            425,
+            75,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "short",
+            426,
+            74,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "cancel",
+            426,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "tokens",
+            426,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "two_holds",
+            426,
+            74,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "chicken": {
+        "gold": 5000,
+        "bill": 800,
+        "per_case": [
+          [
+            "none",
+            0,
+            5000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            4200,
+            800,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "short",
+            4201,
+            799,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "cancel",
+            4201,
+            5000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "tokens",
+            4201,
+            5000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "two_holds",
+            4201,
+            799,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ]
+        ]
+      },
+      "coop": {
+        "gold": 9000,
+        "bill": 4000,
+        "per_case": [
+          [
+            "none",
+            0,
+            9000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            5000,
+            4000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "short",
+            5001,
+            3999,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            "cancel",
+            5001,
+            9000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "tokens",
+            5001,
+            9000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "two_holds",
+            5001,
+            3999,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      },
+      "upgrade": {
+        "gold": 17000,
+        "bill": 12000,
+        "per_case": [
+          [
+            "none",
+            0,
+            17000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            5000,
+            12000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "short",
+            5001,
+            11999,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          [
+            "cancel",
+            5001,
+            17000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "tokens",
+            5001,
+            17000,
+            true,
+            true,
+            true,
+            true,
+            false,
+            false
+          ],
+          [
+            "two_holds",
+            5001,
+            11999,
+            true,
+            false,
+            false,
+            false,
+            false,
+            false
+          ]
+        ]
+      },
+      "seed": {
+        "gold": 500,
+        "bill": 20,
+        "per_case": [
+          [
+            "none",
+            0,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            480,
+            20,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "short",
+            481,
+            19,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "cancel",
+            481,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "tokens",
+            481,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "two_holds",
+            481,
+            19,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ]
+        ]
+      },
+      "route": {
+        "gold": 500,
+        "bill": 75,
+        "per_case": [
+          [
+            "none",
+            0,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            425,
+            75,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "short",
+            426,
+            74,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "cancel",
+            426,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "tokens",
+            426,
+            500,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "two_holds",
+            426,
+            74,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ]
+        ]
+      },
+      "pair": {
+        "gold": 500,
+        "bill": 150,
+        "per_case": [
+          [
+            "none",
+            0,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "exact",
+            350,
+            150,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "short",
+            351,
+            149,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "cancel",
+            351,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "tokens",
+            351,
+            500,
+            true,
+            true,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "two_holds",
+            351,
+            149,
+            true,
+            false,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "house1": {
+        "gold": 20000,
+        "bill": 10000,
+        "per_case": [
+          [
+            "none",
+            0,
+            20000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            10000,
+            10000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "short",
+            10001,
+            9999,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "cancel",
+            10001,
+            20000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "tokens",
+            10001,
+            20000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "two_holds",
+            10001,
+            9999,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ]
+        ]
+      },
+      "house2": {
+        "gold": 80000,
+        "bill": 65000,
+        "per_case": [
+          [
+            "none",
+            0,
+            80000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "exact",
+            15000,
+            65000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "short",
+            15001,
+            64999,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            "cancel",
+            15001,
+            80000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "tokens",
+            15001,
+            80000,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          [
+            "two_holds",
+            15001,
+            64999,
+            true,
+            false,
+            false,
+            false,
+            true,
+            false
+          ]
+        ]
+      }
+    }
+  },
+  "mixed_seed_plan": [
+    {
+      "mode": "none",
+      "free": 500,
+      "planned_before": 2,
+      "planned_after": 2
+    },
+    {
+      "mode": "exact",
+      "free": 100,
+      "planned_before": 2,
+      "planned_after": 2
+    },
+    {
+      "mode": "short",
+      "free": 99,
+      "planned_before": 2,
+      "planned_after": 1
+    },
+    {
+      "mode": "cancel",
+      "free": 500,
+      "planned_before": 2,
+      "planned_after": 2
+    },
+    {
+      "mode": "tokens",
+      "free": 500,
+      "planned_before": 2,
+      "planned_after": 2
+    },
+    {
+      "mode": "two_holds",
+      "free": 99,
+      "planned_before": 2,
+      "planned_after": 1
+    }
+  ],
+  "without_holds": {
+    "order": [
+      100,
+      99
+    ],
+    "value": [
+      "queue_status",
+      "pending_purchase_items"
+    ],
+    "baseline": [
+      [
+        "pending",
+        2
+      ],
+      [
+        "pending",
+        2
+      ]
+    ],
+    "first_fix": [
+      [
+        "pending",
+        2
+      ],
+      [
+        "blocked",
+        1
+      ]
+    ],
+    "final": [
+      [
+        "pending",
+        2
+      ],
+      [
+        "pending",
+        1
+      ]
+    ]
+  },
+  "bound_seed_order": [
+    {
+      "mode": "bound",
+      "ok": true,
+      "admitted": 1,
+      "reasons": []
+    },
+    {
+      "mode": "same_seed_no_marker",
+      "ok": false,
+      "admitted": 0,
+      "reasons": []
+    },
+    {
+      "mode": "wrong_marker",
+      "ok": false,
+      "admitted": 0,
+      "reasons": []
+    },
+    {
+      "mode": "other_shop",
+      "ok": false,
+      "admitted": 0,
+      "reasons": [
+        "seed_purchase_marker_invalid"
+      ]
+    },
+    {
+      "mode": "duplicate",
+      "ok": false,
+      "admitted": 1,
+      "reasons": [
+        "seed_purchase_marker_invalid"
+      ]
+    },
+    {
+      "mode": "no_ledger",
+      "ok": false,
+      "admitted": 0,
+      "reasons": [
+        "seed_purchase_marker_invalid"
+      ]
+    },
+    {
+      "mode": "later_revision",
+      "ok": false,
+      "admitted": 0,
+      "reasons": [
+        "seed_purchase_marker_invalid"
+      ]
+    },
+    {
+      "mode": "lower_cap",
+      "ok": false,
+      "admitted": 0,
+      "reasons": [
+        "seed_purchase_marker_invalid"
+      ]
+    }
+  ],
+  "machine_purchase_self_check": true,
+  "prior_failure": {
+    "test": "ASelectedForeignGoalIsHeldRatherThanDroppedOrDispatchedThroughTheCropOwner",
+    "reproduced_at": [
+      "22246c53",
+      "288c4df2",
+      "c41b9337"
+    ],
+    "first_plan_exclusion": "route_origin_recheck_required",
+    "scope": "The first schedule contained only watering. The expected handoff was never reached."
+  },
+  "ordinary_seed_without_binding": [
+    {
+      "mode": "unbound",
+      "free": 0,
+      "before": true,
+      "after": false
+    },
+    {
+      "mode": "spare",
+      "free": 20,
+      "before": true,
+      "after": true
+    },
+    {
+      "mode": "released",
+      "free": 20,
+      "before": true,
+      "after": true
+    }
+  ],
+  "http": {
+    "bill": 75,
+    "gold": 500,
+    "reservations": [
+      0,
+      425,
+      426,
+      "cancel"
+    ],
+    "before": [
+      "pending",
+      "pending",
+      "pending",
+      "pending"
+    ],
+    "after": [
+      "pending",
+      "pending",
+      "blocked",
+      "pending"
+    ]
+  },
+  "revision": "c41b9337d1acd2c0f6f4c582b5517cb8b1969573",
+  "replays": {
+    "originals": 32,
+    "controls": 15,
+    "changed": 0,
+    "compared": [
+      "step IDs",
+      "estimated minutes",
+      "queue action types"
+    ]
+  }
+}
