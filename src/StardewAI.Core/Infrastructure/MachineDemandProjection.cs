@@ -83,39 +83,30 @@ internal static class MachineDemandProjectionEvaluator
             inputs,
             commitmentLedger);
         var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
-        var window = MachineProcessingWindow.Create(
-            SnapshotGameClockBudgetReader.CurrentTime(snapshot), cropWave.Days, backlogUnits > 0);
+        var clock = SnapshotGameClockBudgetReader.CurrentTime(snapshot);
+        var window = MachineProcessingWindow.Create(clock, cropWave.Days, backlogUnits > 0);
         var windowMinutes = window.Minutes;
-        var capacity = cycleMinutes > 0 && windowMinutes > 0
-            ? fleet.Rows.Sum(row => Math.Max(0, windowMinutes - row.BusyMinutes) / cycleMinutes)
-            : 0;
+        var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
+        var capacity = fleetMinutes.Sum(remaining => window.CompleteLoads(remaining, cycleMinutes));
         var deficit = Math.Max(0, batches - capacity);
-        var capacityPerNewMachine = cycleMinutes > 0 && windowMinutes > 0
-            ? windowMinutes / cycleMinutes
-            : 0;
-        var backlogAdditional = deficit <= 0
-            ? 0
-            : capacityPerNewMachine > 0
-                ? DivideRoundUp(deficit, capacityPerNewMachine)
-                : deficit;
-        var serviceWindowMinutes = cropWave.ServiceIntervalDays > 0
-            ? cropWave.ServiceIntervalDays * FullGameDayMinutes
-            : 0;
-        var capacityBetweenWaves = cycleMinutes > 0 && serviceWindowMinutes > 0
-            ? fleet.Rows.Sum(row =>
-                Math.Max(0, serviceWindowMinutes - Math.Max(0, row.BusyMinutes - windowMinutes)) / cycleMinutes)
-            : 0;
-        var arrivalWaveDeficit = serviceWindowMinutes > 0
+        var capacityPerNewMachine = window.CompleteLoads(windowMinutes, cycleMinutes);
+        // Without an arrival deadline a slow workshop can still need machines
+        // beyond the diagnostic day. Never credit it with completed loads today.
+        var backlogAdditional = capacityPerNewMachine == 0 && cropWave.Days < 0
+            ? deficit
+            : AdditionalMachines(deficit, capacityPerNewMachine);
+
+        // A future wave starts in the morning. A crop already due today has
+        // only the remainder of today, and the fleet may still be busy then.
+        var service = MachineProcessingWindow.Create(cropWave.Days == 0 ? clock : 600,
+            cropWave.ServiceIntervalDays, hasBacklog: false);
+        var capacityBetweenWaves = fleet.Rows.Sum(row =>
+            service.CompleteLoads(service.Minutes - Math.Max(0, row.BusyMinutes - windowMinutes), cycleMinutes));
+        var arrivalWaveDeficit = service.Minutes > 0
             ? Math.Max(0, cropWave.Batches - capacityBetweenWaves)
             : 0;
-        var capacityPerNewMachineBetweenWaves = cycleMinutes > 0 && serviceWindowMinutes > 0
-            ? serviceWindowMinutes / cycleMinutes
-            : 0;
-        var arrivalAdditional = arrivalWaveDeficit <= 0
-            ? 0
-            : capacityPerNewMachineBetweenWaves > 0
-                ? DivideRoundUp(arrivalWaveDeficit, capacityPerNewMachineBetweenWaves)
-                : arrivalWaveDeficit;
+        var serviceCapacity = service.CompleteLoads(service.Minutes, cycleMinutes);
+        var arrivalAdditional = AdditionalMachines(arrivalWaveDeficit, serviceCapacity);
         var inventorySameMachineCount =
             ReadInventorySameMachineCount(
                 snapshot,
@@ -130,14 +121,18 @@ internal static class MachineDemandProjectionEvaluator
                     backlogAdditional,
                     arrivalAdditional) -
                 inventorySameMachineCount);
-        var latestBuildLead = backlogAdditional > 0 && cycleMinutes > 0
-            ? DivideRoundUp(deficit, backlogAdditional) * cycleMinutes
-            : 0;
+        // Price the first additional machine, not a share spread over machines
+        // we have not built. Inventory machines get the same head start as in Marginal.
+        var unmet = Math.Max(0L, deficit - (long)inventorySameMachineCount * capacityPerNewMachine);
+        // If one more machine cannot clear the backlog even now, there is no
+        // safe deferral for that first craft. Do not award it the excess loads.
+        var latestBuildLead = unmet > capacityPerNewMachine && capacityPerNewMachine > 0
+            ? windowMinutes
+            : window.LatestBuildLead(cycleMinutes, capacityPerNewMachine > 0 ? (int)unmet : 0);
         var buildWindowOpen = requiredAdditional > 0 &&
             (taskSources.Length > 0 ||
              cropWave.Days < 0 ||
-             windowMinutes <= latestBuildLead +
-             MinimumCraftAndPlacementLeadMinutes);
+             window.PreparationDue(latestBuildLead, MinimumCraftAndPlacementLeadMinutes));
         var horizonComplete = cycleMinutes > 0 &&
             (batches > 0 || (cropWave.Batches > 0 && cropWave.ServiceIntervalDays > 0));
         var productionRequired = horizonComplete && requiredAdditional > 0 && buildWindowOpen;
@@ -149,7 +144,6 @@ internal static class MachineDemandProjectionEvaluator
             outputMachineData.ValueKind == JsonValueKind.Object
                 ? outputMachineData
                 : default;
-        var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
         var noExtras = ReadInt(machineData, "additional_consumed_item_count", -1) == 0;
         // Preserve the historical salePrice diagnostic. Never use it as a missing store quote.
         var economicValue = MachineDemandEconomicValueProjection.Evaluate(
@@ -601,7 +595,8 @@ internal static class MachineDemandProjectionEvaluator
             .ToArray());
     }
 
-    private static int DivideRoundUp(int value, int divisor) => divisor <= 0 ? 0 : (value + divisor - 1) / divisor;
+    private static int AdditionalMachines(int deficit, int capacity) =>
+        deficit > 0 && capacity > 0 ? 1 + (deficit - 1) / capacity : 0;
 
     private static bool TagSetMatches(string? query, IReadOnlyCollection<string> contextTags)
     {

@@ -187,14 +187,15 @@ public sealed partial class MachineCraftingMainlineTests
         Assert.Equal("pending", queue.Status);
     }
 
-    private static SnapshotEnvelope UntilHarvest(SnapshotEnvelope s, int clock, int days, int busy = 0)
+    private static SnapshotEnvelope UntilHarvest(SnapshotEnvelope s, int clock, int days, int busy = 0,
+        int arrivalUnits = 4)
     {
         var time = JsonSerializer.SerializeToNode(s.State["time"])!;
         time["time"]!["value"] = clock;
         s.State["time"] = JsonSerializer.SerializeToElement(time);
         var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
         farm["crops"]!["value"] = JsonSerializer.SerializeToNode(new[] { new {
-            harvest_item_id = "262", harvest_item_qualified_id = "(O)262", harvest_min_stack = 4,
+            harvest_item_id = "262", harvest_item_qualified_id = "(O)262", harvest_min_stack = arrivalUnits,
             days_until_next_harvest_if_watered = days, regrow_days = 2 } });
         if (busy > 0)
             farm["machines"]!["value"]![0]!["minutes_until_ready"] = busy;
@@ -320,16 +321,91 @@ public sealed partial class MachineCraftingMainlineTests
 
     [Theory]
     [InlineData(15, 0)]
-    [InlineData(65, 0)]
-    [InlineData(69, 0)]
+    [InlineData(50, 0)]
+    [InlineData(54, 0)]
+    [InlineData(55, 1)]
+    [InlineData(65, 1)]
+    [InlineData(69, 1)]
     [InlineData(70, 1)]
     public void MachineFleetCountsCompleteLoads(int units, int extra)
     {
         var snapshot = Investment(1, 0, 5, (units, 120, 75));
         var demand = Demand(snapshot);
+        Assert.Equal(10, demand.CapacityBeforeNextArrival);
         Assert.Equal(extra, demand.RequiredAdditionalMachineCount);
         Assert.Equal(units / 5 * 75, demand.BacklogProcessingNetValue);
         AssertInvestment(snapshot, extra > 0);
+    }
+
+    [Theory]
+    [InlineData(600, 710, 5, 5, 890, false)]
+    [InlineData(600, 720, 4, 6, 1010, false)]
+    [InlineData(1440, 200, 4, 6, 1010, false)]
+    [InlineData(1450, 190, 4, 6, 1010, true)]
+    public void BusyFleetAndLatestStartUseTheSameManualCapacity(
+        int clock, int busy, int capacity, int deficit, int lead, bool open)
+    {
+        var demand = Demand(UntilHarvest(Investment(1, 0, 5, (50, 120, 75)), clock, 1, busy));
+        Assert.Equal(capacity, demand.CapacityBeforeNextArrival);
+        Assert.Equal(deficit, demand.CapacityDeficitUnits);
+        Assert.Equal(deficit * 75, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.Equal(lead, demand.LatestBuildLeadMinutes);
+        Assert.Equal(open, demand.BuildWindowOpen);
+    }
+
+    [Theory]
+    [InlineData(0, 5, 1, 0, 0)]
+    [InlineData(0, 5, 0, 1, 0)]
+    [InlineData(0, 125, 1, 0, 1)]
+    [InlineData(0, 125, 1, 1, 0)]
+    [InlineData(0, 125, 0, 0, 2)]
+    [InlineData(2320, 125, 1, 0, 1)]
+    public void RecurringWaveUsesMorningStartsAndResidualBusyTime(
+        int busy, int units, int placed, int owned, int required)
+    {
+        var demand = Demand(UntilHarvest(Investment(placed, owned, 5, (1, 120, 75)), 600, 1, busy, units));
+        var capacity = placed == 0 ? 0 : busy == 0 ? 20 : 14;
+        Assert.Equal(capacity, demand.CapacityBetweenArrivalWaves);
+        Assert.Equal(Math.Max(0, units / 5 - capacity), demand.ArrivalWaveCapacityDeficitUnits);
+        Assert.Equal(required, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(0, demand.StoreValue.CapacityDeficitNetValue);
+        Assert.False(demand.BuildWindowOpen);
+    }
+
+    [Theory]
+    [InlineData(2450, false)]
+    [InlineData(2500, true)]
+    public void MorningOnlyDemandHasAnAwakePreparationWindow(int clock, bool open)
+    {
+        var demand = Demand(UntilHarvest(Investment(0, 0, 5, (1, 120, 75)), clock, 1, arrivalUnits: 5));
+        Assert.Equal(1, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(0, demand.LatestBuildLeadMinutes);
+        Assert.Equal(open, demand.BuildWindowOpen);
+        Assert.Equal(0, demand.StoreValue.CapacityDeficitNetValue);
+    }
+
+    [Theory]
+    [InlineData(600, 1, 0, 1, 0)]
+    [InlineData(1450, 1, 0, 1, 0)]
+    [InlineData(1450, 2, 0, 0, 1)]
+    public void InventoryMachinesCoverCurrentLoadsOnlyOnce(int clock, int days, int placed, int owned, int extra)
+    {
+        var demand = Demand(UntilHarvest(Investment(placed, owned, 5, (30, 120, 75)), clock, days));
+        Assert.Equal(extra, demand.RequiredAdditionalMachineCount);
+        Assert.False(demand.BuildWindowOpen);
+    }
+
+    [Theory]
+    [InlineData(1440, false)]
+    [InlineData(1450, true)]
+    public void MultidayDeadlineWaitsForTheLastUsefulFirstDayStart(int clock, bool open)
+    {
+        // Six starts today, another ten tomorrow. A 17th batch cannot fit.
+        var demand = Demand(UntilHarvest(Investment(0, 0, 5, (80, 120, 75)), clock, 2));
+        Assert.Equal(1, demand.RequiredAdditionalMachineCount);
+        Assert.Equal(2610, demand.LatestBuildLeadMinutes);
+        Assert.Equal(open, demand.BuildWindowOpen);
+        Assert.Equal(16 * 75, demand.StoreValue.CapacityDeficitNetValue);
     }
 
     [Fact]
