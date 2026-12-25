@@ -498,6 +498,9 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "skills.read_books")
+                return BookReadCandidates(snapshot, commitmentLedger);
+
             if (optionId == "fishing.service_fish_ponds")
                 return FishPondServiceCandidates(snapshot, commitmentLedger);
 

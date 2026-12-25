@@ -41,7 +41,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["rewards.claim_prize_ticket"] = PrizeTicketRewardCandidates,
                 ["housing.advance_farmhouse"] = (snapshot, _) => FarmhouseUpgradeCandidates(snapshot),
                 ["housing.renovate"] = HomeRenovationCandidates,
-                ["skills.read_books"] = (snapshot, _) => BookReadCandidates(snapshot),
                 ["skills.choose_profession"] = (snapshot, _) => ProfessionChoiceCandidates(snapshot),
                 ["skills.claim_mastery"] = MasteryClaimCandidates,
                 ["social.emote"] = PlayerEmoteCandidates,

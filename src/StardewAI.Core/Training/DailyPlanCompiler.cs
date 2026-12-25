@@ -625,7 +625,7 @@ namespace StardewAI.Core.Training
             if (candidate.Kind is "donate_community_center_item" or "donate_museum_item" or
                 "donate_field_office_piece" or "place_machine_item" or "place_storage_item")
                 return CandidateInt(candidate, "inventory_slot_index") ?? candidate.SlotIndex;
-            if (candidate.Kind is "social_gift_current" or "quest_drop_box_donation" or "quest_npc_interaction")
+            if (candidate.Kind is "social_gift_current" or "quest_drop_box_donation" or "quest_npc_interaction" or "read_inventory_book")
                 return CandidateInt(candidate, "slot_index");
             if (candidate.Kind == "crack_geode")
                 return CandidateInt(candidate, "geode_slot_index");

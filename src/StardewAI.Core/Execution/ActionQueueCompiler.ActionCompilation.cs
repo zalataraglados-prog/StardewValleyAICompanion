@@ -270,7 +270,7 @@ namespace StardewAI.Core.Execution
                 snapshot,
                 commitmentLedger));
             blocking.AddRange(ValidatePlaceStoragePlan(action, snapshot, commitmentLedger));
-            blocking.AddRange(ValidateReadBookPlan(action, snapshot));
+            blocking.AddRange(ValidateReadBookPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateReadSecretNotePlan(action, snapshot));
             blocking.AddRange(ValidateUseFireworkPlan(action, snapshot));
             blocking.AddRange(ValidateUseHorseFlutePlan(action, snapshot));

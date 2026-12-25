@@ -58,6 +58,8 @@
     <Compile Include="CrabPotApproachTests.cs" />
     <Compile Include="MachineCraftingInvestmentTests.cs" />
     <Compile Include="MachineFamilyMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.Fixture.cs" />
     <Compile Include="MachineFamilyMainlineTests.Fixture.cs" />
     <Compile Include="FullShipmentContributionTests.cs" />
     <Compile Include="MiningFloorStepPlannerTests.RuntimeGuards.cs" />
