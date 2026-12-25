@@ -77,10 +77,10 @@ namespace StardewAI.Core.Execution
 
             if (planSteps is not null)
                 for (var i = 0; i < planSteps.Length; i++)
-                    if (planSteps[i].Kind == "water_crop" &&
-                        planSteps[i].Parameters.Any(p => p.Name == WateringApproach.Tiles) &&
-                        !WateringApproach.Matches(snapshot, planSteps, i))
-                        diagnostics.Add("watering_route_changed");
+                    if (FarmWorkApproach.Applies(planSteps[i]) &&
+                        planSteps[i].Parameters.Any(p => p.Name == FarmWorkApproach.Tiles(planSteps[i].Kind)) &&
+                        !FarmWorkApproach.Matches(snapshot, planSteps, i))
+                        diagnostics.Add(planSteps[i].Kind == "water_crop" ? "watering_route_changed" : "farm_route_changed");
 
             var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
             var items = modelOutput.Actions
@@ -98,9 +98,9 @@ namespace StardewAI.Core.Execution
                 .ToArray();
             if (planSteps is not null && diagnostics.Count == 0)
                 for (var i = 0; i < items.Length; i++)
-                    if (planSteps[i].Kind == "water_crop" && WateringApproach.Read(planSteps[i]) is { } route &&
-                        items[i].NormalizedCommand.Steps is [{ StepType: "water_crop" } water])
-                        water.EstimatedTicks = WateringApproach.Ticks(route.MovementTileCount);
+                    if (FarmWorkApproach.Applies(planSteps[i]) && FarmWorkApproach.Read(planSteps[i]) is { } route &&
+                        items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind)
+                        work.EstimatedTicks = FarmWorkApproach.Ticks(work.StepType, route.MovementTileCount);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
             return new ActionQueueEnvelope

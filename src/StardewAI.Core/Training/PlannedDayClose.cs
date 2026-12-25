@@ -54,7 +54,7 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
         {
             var steps = previous.Concat(work).ToArray();
             end = PlanTileProjection.EndTile(snapshot, steps, steps.Length);
-            if (end is null && work.LastOrDefault()?.Kind is "plant_seed" or "interact")
+            if (end is null && work.LastOrDefault()?.Kind == "interact")
             {
                 // These actions stand next to the target; the object tile is not the origin.
                 var last = steps[^1];

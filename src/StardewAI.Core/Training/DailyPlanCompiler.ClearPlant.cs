@@ -249,6 +249,7 @@ namespace StardewAI.Core.Training
             {
                 Parameter("seed_id", seedId)
             };
+            parameters.AddRange(AdjacentItemRoute(candidate));
             if (!string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
             {
                 parameters.Add(Parameter("qualified_item_id", candidate.QualifiedItemId));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -166,6 +167,52 @@ namespace StardewAI.Core.Infrastructure
                 }
             }
             return distances;
+        }
+
+        // No clearance or character tiles: all native edges have equal cost.
+        // Track the first adjacent stop on ALL shortest paths rather than assume
+        // a particular heap tie order. Only an explicit stand overrides early stop.
+        internal static CropMaintenanceRouteEvaluation? AdjacentApproach(
+            (int X, int Y) origin, int x, int y, int width, int height,
+            ISet<string> blocked, ISet<string> excluded, int limit, (int X, int Y)? requested = null)
+        {
+            if (!InBounds(origin.X, origin.Y, width, height) || !InBounds(x, y, width, height)) return null;
+            bool Adjacent((int X, int Y) p) => PlanTileProjection.Adjacent(p.X, p.Y, x, y);
+            if (!requested.HasValue && Adjacent(origin)) return new(0, origin.X, origin.Y);
+            bool CanEnter((int X, int Y) p) => InBounds(p.X, p.Y, width, height) &&
+                !blocked.Contains(Key(p.X, p.Y)) && !excluded.Contains(Key(p.X, p.Y));
+            var stands = Neighbors(x, y).Where(p => (!requested.HasValue || requested == p) && CanEnter(p))
+                .OrderBy(p => Math.Abs(origin.X - p.X) + Math.Abs(origin.Y - p.Y)).ToArray();
+            if (stands.Length == 0) return null;
+            var frontier = new Queue<(int X, int Y)>();
+            var paths = new Dictionary<(int X, int Y), (int Distance, CropMaintenanceRouteEvaluation? Stop, bool Ambiguous)>
+                { [origin] = (0, null, false) };
+            frontier.Enqueue(origin);
+            while (frontier.Count > 0)
+            {
+                var current = frontier.Dequeue();
+                if (current == stands[0]) break;
+                var (distance, stop, ambiguous) = paths[current];
+                if (distance >= limit) continue;
+                foreach (var next in Neighbors(current.X, current.Y))
+                {
+                    var reached = stop ?? (!requested.HasValue && Adjacent(next)
+                        ? new CropMaintenanceRouteEvaluation(distance + 1, next.X, next.Y) : null);
+                    if (paths.TryGetValue(next, out var known))
+                    {
+                        if (known.Distance == distance + 1 && (ambiguous || known.Stop != reached))
+                            paths[next] = (known.Distance, known.Stop, true);
+                        continue;
+                    }
+                    if (!CanEnter(next)) continue;
+                    paths.Add(next, (distance + 1, reached, ambiguous));
+                    frontier.Enqueue(next);
+                }
+            }
+            foreach (var stand in stands)
+                if (paths.TryGetValue(stand, out var path))
+                    return path.Ambiguous ? null : path.Stop ?? new CropMaintenanceRouteEvaluation(path.Distance, stand.X, stand.Y);
+            return null;
         }
 
         public static int? ShortestPathLength(

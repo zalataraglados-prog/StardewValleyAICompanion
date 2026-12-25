@@ -283,14 +283,15 @@ namespace StardewAI.Core.Training
                 }
 
                 if (routeSnapshot is not null && candidateSteps is [{ Kind: "fill_pet_bowl" } fill] &&
-                    !WateringApproach.CanFollowWatering(routeSnapshot, steps, fill))
+                    !FarmWorkApproach.CanFollowWatering(routeSnapshot, steps, fill))
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", ["watering_can_recheck_required"],
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
 
-                if (routeSnapshot is not null && steps.Count > 0 &&
+                var farmWork = candidateSteps is [var work] && FarmWorkApproach.Applies(work);
+                if (routeSnapshot is not null && steps.Count > 0 && !farmWork &&
                     (!RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps) ||
                      !RepriceEmbeddedApproach(routeSnapshot, steps, candidate, candidateSteps,
                          collectionRoutes, ref candidateMinutes)))
@@ -301,13 +302,13 @@ namespace StardewAI.Core.Training
                 }
 
                 if (routeSnapshot is not null &&
-                    candidateSteps is [{ Kind: "move_to_tile" or "traverse_connector" or
-                        "harvest_crop" or "collect_spawned_object" or "water_crop" } travel, ..] &&
+                    candidateSteps is [var travel, ..] &&
+                    (farmWork || travel.Kind is "move_to_tile" or "traverse_connector" or "harvest_crop" or "collect_spawned_object") &&
                     (steps.Count > 0 || travel.Kind != "traverse_connector"))
                 {
                     var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
-                    var priced = travel.Kind == "water_crop"
-                        ? WateringApproach.TryBudget(routeSnapshot, steps, travel, candidate.EstimatedTicks)
+                    var priced = farmWork
+                        ? FarmWorkApproach.TryBudget(routeSnapshot, steps, travel, candidate.EstimatedTicks)
                         : travel.Kind is "harvest_crop" or "collect_spawned_object"
                         ? TryBudgetCollection(routeSnapshot, steps, travel, candidate, collectionRoutes)
                         : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,
@@ -491,6 +492,7 @@ namespace StardewAI.Core.Training
                         comparison?.Reasons.ContainsKey(candidate) == true ||
                         (localWork is not null && primaryCandidates?.Contains(candidate.CandidateId) == true) ||
                         localPlant || storageSupport || candidate == sharedDeparture || departAt.HasValue ||
+                        (farmWork && routeSnapshot is not null && FarmWorkApproach.RequiresRefresh(routeSnapshot, candidateSteps[0])) ||
                         candidate.OptionId == "social.watch_movie" ||
                         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
                         (candidate.OptionId == "inventory.transfer_item" &&

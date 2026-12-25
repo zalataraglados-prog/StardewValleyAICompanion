@@ -185,10 +185,12 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
-            if (item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
-                "executor.fill_pet_bowl" or "executor.clear_obstacle" or "executor.water_crop" &&
+            var farm = item.OptionId is "executor.water_crop" or "executor.plant_seed" or
+                "executor.till_soil" or "executor.apply_fertilizer";
+            if ((farm || item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+                "executor.fill_pet_bowl" or "executor.clear_obstacle" or "executor.select_safe_item_slot") &&
                 ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
-                (item.OptionId != "executor.water_crop" || ParameterInt(item, Infrastructure.WateringApproach.Tiles) is >= 0) &&
+                (!farm || Parameter(item, Infrastructure.FarmWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null) &&
                 item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
                     p.Value == "daily_plan_joint_calendar_checked"))
             {
@@ -199,10 +201,14 @@ namespace StardewAI.Core.Execution
                     ParameterInt(item, "estimated_minutes") is not int minutes || minutes <= 0 ||
                     ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
                     return Unknown("joint_plan_step.v1.duration_unknown");
-                if (item.OptionId == "executor.water_crop" &&
-                    (ParameterInt(item, Infrastructure.WateringApproach.Tiles) is not int walk ||
-                     walk > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
-                     step.EstimatedTicks != Infrastructure.WateringApproach.Ticks(walk)))
+                if (farm &&
+                    (ParameterInt(item, Infrastructure.FarmWorkApproach.Tiles(step.StepType)) is not int walk ||
+                     walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+                     step.EstimatedTicks != Infrastructure.FarmWorkApproach.Ticks(step.StepType, walk)))
+                    return Unknown("joint_plan_step.v1.duration_unknown");
+                if (step.StepType == "select_safe_item_slot" &&
+                    (step.EstimatedTicks != 10 || ParameterInt(item, "safe_slot_index") is not int slot ||
+                     slot < 0 || step.Target != slot.ToString()))
                     return Unknown("joint_plan_step.v1.duration_unknown");
                 return Fixed(Math.Max(minutes, TicksToMinutes(step.EstimatedTicks)), "joint_native_work.v1");
             }

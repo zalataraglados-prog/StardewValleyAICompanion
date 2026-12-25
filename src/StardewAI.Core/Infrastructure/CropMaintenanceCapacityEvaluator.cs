@@ -343,19 +343,17 @@ public static class CropMaintenanceCapacityEvaluator
             targets);
     }
 
-    internal static CropMaintenanceRouteEvaluation? WateringApproach(SnapshotEnvelope snapshot,
-        JsonElement grid, (int X, int Y) origin, int x, int y)
+    internal static CropMaintenanceRouteEvaluation? FarmApproach(SnapshotEnvelope snapshot,
+        JsonElement grid, (int X, int Y) origin, int x, int y, int limit, (int X, int Y)? requested)
     {
         var width = ReadInt(grid, "width");
         var height = ReadInt(grid, "height");
         if (!RouteGridPathfinder.InBounds(x, y, width, height) ||
             !RouteGridPathfinder.InBounds(origin.X, origin.Y, width, height)) return null;
-        if (PlanTileProjection.Adjacent(origin.X, origin.Y, x, y))
-            return new(0, origin.X, origin.Y);
         var excluded = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
         RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
-        return BuildRoute(origin.X, origin.Y, width, height, RouteGridPathfinder.ReadBlockedTiles(grid),
-            excluded, [new(x, y, false, true, false, false)], preserveOrder: true);
+        return RouteGridPathfinder.AdjacentApproach(origin, x, y, width, height,
+            RouteGridPathfinder.ReadBlockedTiles(grid), excluded, limit, requested);
     }
 
     private static CropMaintenanceRouteEvaluation? BuildRoute(
@@ -374,6 +372,17 @@ public static class CropMaintenanceCapacityEvaluator
         var total = 0;
         while (remaining.Count > 0)
         {
+            if (preserveOrder)
+            {
+                var target = remaining[0];
+                var stop = RouteGridPathfinder.AdjacentApproach((currentX, currentY), target.TileX, target.TileY,
+                    width, height, blocked, unsupported, ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles);
+                if (stop is not { } reached) return null;
+                total = checked(total + reached.MovementTileCount);
+                (currentX, currentY) = (reached.EndTileX, reached.EndTileY);
+                remaining.RemoveAt(0);
+                continue;
+            }
             var distances = RouteGridPathfinder.DistancesFrom(
                 currentX,
                 currentY,
@@ -381,7 +390,7 @@ public static class CropMaintenanceCapacityEvaluator
                 height,
                 blocked,
                 unsupported);
-            var choices = (preserveOrder ? remaining.Take(1) : remaining)
+            var choices = remaining
                 .SelectMany(target => RouteGridPathfinder
                     .Neighbors(target.TileX, target.TileY)
                     .Select(stand => new
@@ -396,17 +405,12 @@ public static class CropMaintenanceCapacityEvaluator
                             ? distances[stand.Y * width + stand.X]
                             : -1
                     }))
-                .Where(value => value.Distance >= 0 &&
-                    (!preserveOrder || value.Distance <= ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles));
-            // BuildAdjacentToolPath tries reachable stands by Manhattan distance, then native neighbor order.
-            // The original capacity estimate instead chooses the next nearest target as well.
-            var selected = (preserveOrder
-                ? choices.OrderBy(value => Math.Abs(currentX - value.Stand.X) + Math.Abs(currentY - value.Stand.Y))
-                : choices.OrderBy(value => value.Distance)
-                    .ThenBy(value => value.Target.TileY)
-                    .ThenBy(value => value.Target.TileX)
-                    .ThenBy(value => value.Stand.Y)
-                    .ThenBy(value => value.Stand.X)).FirstOrDefault();
+                .Where(value => value.Distance >= 0);
+            var selected = choices.OrderBy(value => value.Distance)
+                .ThenBy(value => value.Target.TileY)
+                .ThenBy(value => value.Target.TileX)
+                .ThenBy(value => value.Stand.Y)
+                .ThenBy(value => value.Stand.X).FirstOrDefault();
             if (selected is null)
                 return null;
             total = checked(total + selected.Distance);

@@ -219,7 +219,7 @@ public sealed class PetCareMainlineTests
         }
     }
 
-    private static string PetStateJson()
+    internal static string PetStateJson()
     {
         return CommonState("""
         "pets":{"value":[{
@@ -280,7 +280,7 @@ public sealed class PetCareMainlineTests
         """.Replace("FARM_FIELD", farmField);
     }
 
-    private static SnapshotEnvelope Snapshot(string json)
+    internal static SnapshotEnvelope Snapshot(string json)
     {
         var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, JsonOptions)!;
         return new SnapshotEnvelope
