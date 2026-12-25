@@ -75,10 +75,10 @@ internal static partial class BootstrapSelfTest
             var after = CurrentTeacherFrontierSupport.Read<SnapshotEnvelope>(proof.AfterSnapshotPath, "After support");
             var settled = CurrentTeacherFrontierSupport.Read<StrategyCommitmentLedger>(proof.SettledLedgerPath, "Settled support ledger");
             var preparationRankingPath = Path.Combine(nextRoot, "pre-commit-ranking.json");
-            var preparationAvailability = new CandidateOptionAvailabilityEvaluator().Evaluate(after,
-                new[] { "economy.buy_supplies" }, commitmentLedger: settled);
-            Write(preparationRankingPath, CollectionRanking(after.StateHash,
-                new EventCandidateRanker().Rank(new BaselineTrainingReport(), preparationAvailability, control.GoalId)));
+            // The support transition already owns a currency claim. Use the same route-bound
+            // ranking as the live preparation, not an unrelated shopper's free balance.
+            Write(preparationRankingPath, AcquisitionRouteDispatchCompilationBuilder.BuildCurrentControlRanking(
+                freshInputs, controlPath, proofPath));
             var prepared = RustyKeyRollingStepPreparationBuilder.Build(freshInputs, controlPath, preparationRankingPath, proofPath);
             Require(prepared.StepReady && prepared.Kind == "terminal_acquisition" &&
                 EqualJson(prepared.AtomicCommitRequest!, rebound.SelectedAcquisitionAdmission!.AtomicCommitRequest!) &&
