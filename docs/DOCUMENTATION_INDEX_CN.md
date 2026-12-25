@@ -21,6 +21,7 @@
 
 ## 关键时间关系
 
+- **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 接续第 4.43 节，记录评分方向入口清单、订单复验与实物交付的预留反例。
 - **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 接续第 4.42 节，区分机器可用数量、已收集进度与交付库存。
 - **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续第 4.41 节，区分六批投料、收取增值与实际到账。
 - **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 接续第 4.40 节，区分开工记录、后续投料与普通入口的预留。

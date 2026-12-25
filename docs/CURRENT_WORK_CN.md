@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 接续实物捐赠与交付的预留校验，按同一张入口清单补齐审查。
+
 > **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 接续特别订单收集与交付的区分，保留尚未收齐及已有库存的对照。
 
 > **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续同桶收取前后的库存变化和次晨尾批确认，不延长开批时限。

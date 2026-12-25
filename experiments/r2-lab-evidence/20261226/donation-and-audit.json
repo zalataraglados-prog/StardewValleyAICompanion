@@ -1,0 +1,1720 @@
+{
+  "commit": "f8dddcd23ab6b1ff647ff109b879b1b16af8648f",
+  "integration": "0ac01943600aecaa42fd99123b03a37009a18ddc",
+  "previous": "57175938897b9626b926051ada9e64abb6ebdc8d",
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.44 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 17,
+    "without_specific_evidence": 18,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "order_fix": {
+    "basic": [
+      {
+        "case": "absent",
+        "order_present": false,
+        "input": "192",
+        "collected": null,
+        "donated": null,
+        "eligible_held": 12,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "ongoing",
+        "order_present": true,
+        "input": "192",
+        "collected": 11,
+        "donated": 0,
+        "eligible_held": 11,
+        "sources": [
+          "special_order:Pam:objective:0"
+        ],
+        "actions_if_ready": [
+          "executor.craft_machine_item",
+          "executor.place_machine"
+        ]
+      },
+      {
+        "case": "done",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 12,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "partial",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 11,
+        "eligible_held": 1,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "short",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 0,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "other",
+        "order_present": true,
+        "input": "188",
+        "collected": 12,
+        "donated": 0,
+        "eligible_held": 12,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      },
+      {
+        "case": "delivered",
+        "order_present": true,
+        "input": "192",
+        "collected": 12,
+        "donated": 12,
+        "eligible_held": 0,
+        "sources": [],
+        "actions_if_ready": [
+          null,
+          null
+        ]
+      }
+    ],
+    "prior": {
+      "matched_actions": 4,
+      "controls": 6,
+      "sources": [
+        "special_order:Pam:objective:0"
+      ]
+    },
+    "rechecked": [
+      "ordinary",
+      "edges",
+      "spare",
+      "dailyown",
+      "release-check"
+    ]
+  },
+  "donation": {
+    "scope": "Production candidates, ranking, plan compilation, file-backed reservations and terminal readiness checks on synthetic states. No game execution. The direct checks supply explicit option IDs. Catalog checks also use the corresponding direction goal. Each case starts with no reservation, adds one on the same state, then cancels it. All fresh unreserved and released controls pass. No explicit reservation override. The same-goal label alone is observational. A null current readiness indicates no terminal. Separate groups overlap in mechanics and are not a frequency estimate.",
+    "setup": [
+      "Pantry/0, normal parsnip x1. Pantry/3, gold parsnips x5. Other ingredient already complete. Same-id cases add a free matching stack in slot 1.",
+      "Museum donation (O)96 x1. Field office (O)823 x1. Other-item controls reserve stone or wood instead.",
+      "ItemDeliveryQuest Robin wood x1 or x25, current slot 2. PamKitchen potato juice x12 with collection complete. Color test uses the existing preserved-parent fixture with a target count of 3. Quantities are test conditions."
+    ],
+    "basis": [
+      "CommunityCenterDonationMainlineTests.Snapshot",
+      "MuseumDonationMainlineTests.Snapshot",
+      "FieldOfficeDonationMainlineTests.Snapshot",
+      "QuestTypedExecutionTests.ItemDeliveryQuestBindsToTypedNpcTerminalInsteadOfBlanketBlocker",
+      "QuestTypedExecutionTests.DonateObjectivePreservedParentColorCompilesThroughSingleTypedTerminalPath"
+    ],
+    "phase_count": 201,
+    "conflicts": 22,
+    "museum_conflict_controls": 6,
+    "results": {
+      "museum": {
+        "option": "executor.donate_museum_item",
+        "conflict": 0,
+        "protected_control": 6,
+        "allowed": 6,
+        "observation": 2
+      },
+      "spring": {
+        "option": "executor.donate_community_center_item",
+        "conflict": 6,
+        "protected_control": 0,
+        "allowed": 6,
+        "observation": 2
+      },
+      "quality": {
+        "option": "executor.donate_community_center_item",
+        "conflict": 8,
+        "protected_control": 0,
+        "allowed": 6,
+        "observation": 2
+      },
+      "field": {
+        "option": "executor.donate_field_office_piece",
+        "conflict": 1,
+        "protected_control": 0,
+        "allowed": 2,
+        "observation": 1
+      },
+      "delivery": {
+        "option": "executor.quest_npc_interact",
+        "conflict": 2,
+        "protected_control": 0,
+        "allowed": 2,
+        "observation": 1
+      },
+      "delivery1": {
+        "option": "executor.quest_npc_interact",
+        "conflict": 1,
+        "protected_control": 0,
+        "allowed": 2,
+        "observation": 1
+      },
+      "pam": {
+        "option": "executor.quest_drop_box_donate",
+        "conflict": 2,
+        "protected_control": 0,
+        "allowed": 2,
+        "observation": 1
+      },
+      "color": {
+        "option": "executor.quest_drop_box_donate",
+        "conflict": 2,
+        "protected_control": 0,
+        "allowed": 2,
+        "observation": 1
+      }
+    },
+    "columns": [
+      "topic",
+      "selection",
+      "mode",
+      "initial_stack",
+      "required",
+      "held_quantity",
+      "reserved_slot",
+      "category",
+      "new_slot",
+      "new_ready",
+      "new_guard",
+      "old_queue_ready",
+      "recompiled_previous_plan_ready"
+    ],
+    "rows": [
+      [
+        "museum",
+        "explicit",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "protected_control",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "explicit",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "explicit",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "explicit",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "explicit",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "explicit",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "explicit",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        1,
+        true,
+        "ready",
+        false,
+        false
+      ],
+      [
+        "museum",
+        "catalog",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "protected_control",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "catalog",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "catalog",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "catalog",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "catalog",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "ready",
+        false,
+        true
+      ],
+      [
+        "museum",
+        "catalog",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        null,
+        null,
+        null,
+        false,
+        false
+      ],
+      [
+        "museum",
+        "catalog",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "protected_control",
+        1,
+        true,
+        "ready",
+        false,
+        false
+      ],
+      [
+        "spring",
+        "explicit",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "explicit",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "single",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "full",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "partial",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "other-slot",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "other-item",
+        2,
+        1,
+        2,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "own",
+        2,
+        1,
+        2,
+        0,
+        "observation",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "spring",
+        "catalog",
+        "same-id",
+        2,
+        1,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "single",
+        5,
+        5,
+        5,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "full",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "partial",
+        6,
+        5,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "short",
+        6,
+        5,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "other-slot",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "other-item",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "own",
+        6,
+        5,
+        6,
+        0,
+        "observation",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "explicit",
+        "same-id",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "single",
+        5,
+        5,
+        5,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "full",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "partial",
+        6,
+        5,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "short",
+        6,
+        5,
+        2,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "other-slot",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "other-item",
+        6,
+        5,
+        6,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "own",
+        6,
+        5,
+        6,
+        0,
+        "observation",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "quality",
+        "catalog",
+        "same-id",
+        6,
+        5,
+        6,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "field",
+        "explicit",
+        "full",
+        1,
+        1,
+        1,
+        0,
+        "conflict",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "field",
+        "explicit",
+        "spare",
+        2,
+        1,
+        1,
+        0,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "field",
+        "explicit",
+        "other-item",
+        1,
+        1,
+        1,
+        1,
+        "allowed",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "field",
+        "explicit",
+        "own",
+        1,
+        1,
+        1,
+        0,
+        "observation",
+        0,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery",
+        "explicit",
+        "full",
+        25,
+        25,
+        25,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery",
+        "explicit",
+        "spare",
+        26,
+        25,
+        1,
+        2,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery",
+        "explicit",
+        "short",
+        26,
+        25,
+        2,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery",
+        "explicit",
+        "other-item",
+        25,
+        25,
+        25,
+        1,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery",
+        "explicit",
+        "own",
+        25,
+        25,
+        25,
+        2,
+        "observation",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "full",
+        1,
+        1,
+        1,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "spare",
+        2,
+        1,
+        1,
+        2,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "other-item",
+        1,
+        1,
+        1,
+        1,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "delivery1",
+        "explicit",
+        "own",
+        1,
+        1,
+        1,
+        2,
+        "observation",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "pam",
+        "explicit",
+        "full",
+        12,
+        12,
+        12,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "pam",
+        "explicit",
+        "spare",
+        13,
+        12,
+        1,
+        2,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "pam",
+        "explicit",
+        "short",
+        13,
+        12,
+        2,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "pam",
+        "explicit",
+        "other-item",
+        12,
+        12,
+        12,
+        1,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "pam",
+        "explicit",
+        "own",
+        12,
+        12,
+        12,
+        2,
+        "observation",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "color",
+        "explicit",
+        "full",
+        3,
+        3,
+        3,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "color",
+        "explicit",
+        "spare",
+        4,
+        3,
+        1,
+        2,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "color",
+        "explicit",
+        "short",
+        4,
+        3,
+        2,
+        2,
+        "conflict",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "color",
+        "explicit",
+        "other-item",
+        3,
+        3,
+        3,
+        1,
+        "allowed",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ],
+      [
+        "color",
+        "explicit",
+        "own",
+        3,
+        3,
+        3,
+        2,
+        "observation",
+        2,
+        true,
+        "not_applicable",
+        true,
+        true
+      ]
+    ],
+    "independent_rebuild_sha256": {
+      "other": "fbd4045d08d3fc1c8e3810689d962d0909398f9153f08cfa72221916ff1f2398",
+      "give": "fe5f5ccc15e6ad46c86df8c569a8706e6b981fd994b65eacda23772cc9849f1f"
+    }
+  }
+}
