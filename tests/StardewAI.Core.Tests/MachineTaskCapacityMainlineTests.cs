@@ -342,6 +342,19 @@ public sealed class MachineTaskCapacityMainlineTests
     }
 
     [Theory]
+    [InlineData("special_order:Orchard:objective:0", true)]
+    [InlineData("special_order:Pack:Orchard:objective:12", true)]
+    [InlineData("special_order:Orchard", false)]
+    [InlineData("special_order::objective:1", false)]
+    [InlineData("special_order:Orchard:objective:-1", false)]
+    [InlineData("special_order:Orchard:objective:1:extra", false)]
+    public void SpecialCollectionEvidenceRequiresTheOriginalObjectiveIndex(string source, bool valid)
+    {
+        var effect = "priority_task_sources_json=" + JsonSerializer.Serialize(new[] { source });
+        Assert.Equal(valid, ExplicitGoalSupportProjection.HasExactCollectionTaskSources(effect));
+    }
+
+    [Theory]
     [InlineData(false, "craft_machine_item")]
     [InlineData(true, "place_machine_item")]
     public void ExactAcquisitionRouteUsesExistingCapacityLifecycle(

@@ -86,7 +86,7 @@ internal static class MachineDemandProjectionEvaluator
         var window = MachineProcessingWindow.Create(clock, cropWave.Days, backlogUnits > 0);
         var windowMinutes = window.Minutes;
         var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
-        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId);
+        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId, commitmentLedger);
         var current = MachineWindowCapacity.Measure(
             inputs.Select(i => new MachineCycle(i.Cycles, i.ProcessMinutes)), window, fleetMinutes,
             inventorySameMachineCount, workshop: cropWave.Days < 0);
@@ -308,7 +308,8 @@ internal static class MachineDemandProjectionEvaluator
 
     internal static int ReadInventorySameMachineCount(
         SnapshotEnvelope snapshot,
-        string qualifiedItemId)
+        string qualifiedItemId,
+        StrategyCommitmentLedger? ledger)
     {
         var placement = ReadStateFieldValue(
             snapshot,
@@ -323,6 +324,8 @@ internal static class MachineDemandProjectionEvaluator
         }
 
         long total = 0;
+        var counted = new HashSet<int>();
+        var guard = new InventoryPlacementMaterialReservationGuard();
         foreach (var row in rows.EnumerateArray())
         {
             if (row.ValueKind == JsonValueKind.Object &&
@@ -331,6 +334,12 @@ internal static class MachineDemandProjectionEvaluator
                     qualifiedItemId,
                     StringComparison.OrdinalIgnoreCase))
             {
+                // Placement blocks the whole slot, even for a partial reservation.
+                // Legacy projections without slot identity are not aliases of slot zero.
+                var slot = ReadInt(row, "inventory_slot_index", -1);
+                if (slot >= 0 && (!counted.Add(slot) ||
+                    guard.Evaluate(ledger, slot, qualifiedItemId).ReservationIds.Length > 0))
+                    continue;
                 total += Math.Max(0, ReadInt(row, "stack"));
                 if (total >= int.MaxValue)
                 {
@@ -514,36 +523,7 @@ internal static class MachineDemandProjectionEvaluator
             }
         }
 
-        var orders = ReadStateFieldValue(snapshot, "quests", "special_orders");
-        if (orders.HasValue && orders.Value.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var order in orders.Value.EnumerateArray())
-            {
-                if (order.ValueKind != JsonValueKind.Object ||
-                    !order.TryGetProperty("objectives", out var objectives) || objectives.ValueKind != JsonValueKind.Array)
-                {
-                    continue;
-                }
-                var index = 0;
-                foreach (var objective in objectives.EnumerateArray())
-                {
-                    if (objective.ValueKind == JsonValueKind.Object && ReadBool(objective, "complete") != true &&
-                        objective.TryGetProperty("per_type_fields", out var fields) && fields.ValueKind == JsonValueKind.Object &&
-                        fields.TryGetProperty("acceptable_context_tag_sets", out var sets) && sets.ValueKind == JsonValueKind.Array &&
-                        outputs.Any(output =>
-                            ExactTaskOutput(output) &&
-                            sets.EnumerateArray().Any(set =>
-                                set.ValueKind == JsonValueKind.String &&
-                                TagSetMatches(
-                                    set.GetString(),
-                                    output.ContextTags))))
-                    {
-                        sources.Add("special_order:" + ReadString(order, "quest_key", "unknown") + ":objective:" + index);
-                    }
-                    index++;
-                }
-            }
-        }
+        sources.AddRange(SpecialCollectionSources(snapshot, outputs));
 
         var raccoon = ReadStateFieldValue(snapshot, "world_progress", "raccoon_request");
         if (raccoon.HasValue && raccoon.Value.ValueKind == JsonValueKind.Object &&
@@ -566,6 +546,46 @@ internal static class MachineDemandProjectionEvaluator
         }
         return sources.Distinct(StringComparer.Ordinal).OrderBy(source => source, StringComparer.Ordinal).ToArray();
     }
+
+    // Donate, Deliver and several other objectives expose the same tags. Only
+    // collecting the output advances an active, positive CollectObjective.
+    private static IEnumerable<string> SpecialCollectionSources(
+        SnapshotEnvelope snapshot, IReadOnlyCollection<PredictedMachineDemandOutput> outputs)
+    {
+        var orders = ReadStateFieldValue(snapshot, "quests", "special_orders");
+        if (orders is not { ValueKind: JsonValueKind.Array } ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "special_orders")))
+            yield break;
+
+        foreach (var order in orders.Value.EnumerateArray())
+        {
+            var key = ReadString(order, "quest_key");
+            if (string.IsNullOrWhiteSpace(key) || ReadString(order, "quest_state") is not ("InProgress" or "0") ||
+                !order.TryGetProperty("objectives", out var objectives) || objectives.ValueKind != JsonValueKind.Array)
+                continue;
+
+            for (var index = 0; index < objectives.GetArrayLength(); index++)
+            {
+                var objective = objectives[index];
+                if (ReadString(objective, "runtime_type") != "CollectObjective" ||
+                    ReadBool(objective, "fail_on_completion") || ReadBool(objective, "complete", true) ||
+                    !TryReadNonnegativeInt(objective, "current_count", out var current) ||
+                    !TryReadPositiveInt(objective, "max_count", out var required) || current >= required ||
+                    !objective.TryGetProperty("per_type_fields", out var fields) || !ReadBool(fields, "available") ||
+                    !fields.TryGetProperty("acceptable_context_tag_sets", out var sets) || sets.ValueKind != JsonValueKind.Array)
+                    continue;
+
+                if (outputs.Any(output => ExactTaskOutput(output) && sets.EnumerateArray().Any(set =>
+                        set.ValueKind == JsonValueKind.String && TagSetMatches(set.GetString(), output.ContextTags))))
+                    yield return "special_order:" + key + ":objective:" + index;
+            }
+        }
+    }
+
+    internal static bool MatchesSpecialCollectionInput(SnapshotEnvelope snapshot, string[] sources, JsonElement input) =>
+        input.TryGetProperty("predicted_output", out var output) && ReadString(output, "status") == "available" &&
+        SpecialCollectionSources(snapshot, [ReadPredictedOutput(output)]).Any(source =>
+            sources.Contains(source, StringComparer.Ordinal));
 
     private static FleetProjection ReadFleetCapacity(SnapshotEnvelope snapshot, string qualifiedId)
     {

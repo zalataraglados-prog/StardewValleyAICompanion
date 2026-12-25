@@ -87,6 +87,21 @@ internal static class MachineSupportIntentProjection
             .FirstOrDefault();
     }
 
+    // Called only on validated support intents. Ordinary collection bindings
+    // use their own quest checks and do not require the special-order projection.
+    internal static string[] SpecialOrderSources(MachineSupportIntent? intent) =>
+        intent?.DemandClass == "priority_task_requirement" &&
+        ExplicitGoalSupportProjection.TryReadExactCollectionTaskSources(intent.TaskSourcesJson, out var sources, true)
+            ? sources.Where(source => source.StartsWith("special_order:", StringComparison.Ordinal)).ToArray()
+            : [];
+
+    internal static MachineSupportIntent? ForInput(MachineSupportIntent? target, SnapshotEnvelope snapshot, JsonElement input)
+    {
+        var sources = SpecialOrderSources(target);
+        return sources.Length == 0 || MachineDemandProjectionEvaluator.MatchesSpecialCollectionInput(snapshot, sources, input)
+            ? target : null;
+    }
+
     public static MachineSupportContinuation Placement(
         MachineSupportIntent? intent)
     {
@@ -454,30 +469,8 @@ internal static class MachineSupportIntentProjection
             return false;
         }
 
-        try
-        {
-            var sources = JsonSerializer.Deserialize<string[]>(
-                row.TaskSourcesJson) ?? Array.Empty<string>();
-            var canonical = sources
-                .Where(source => !string.IsNullOrWhiteSpace(source))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(source => source, StringComparer.Ordinal)
-                .ToArray();
-            return sources.Length > 0 &&
-                sources.Length == canonical.Length &&
-                sources.SequenceEqual(canonical, StringComparer.Ordinal) &&
-                sources.All(source =>
-                    source.StartsWith(
-                        "ordinary_quest:ResourceCollectionQuest:",
-                        StringComparison.Ordinal) ||
-                    source.StartsWith(
-                        "special_order:",
-                        StringComparison.Ordinal));
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        return ExplicitGoalSupportProjection.TryReadExactCollectionTaskSources(
+            row.TaskSourcesJson, out _, requireCanonical: true);
     }
 
     internal static bool AcquisitionRouteIntentIsValid(
