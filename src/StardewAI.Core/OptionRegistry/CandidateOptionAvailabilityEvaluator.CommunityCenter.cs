@@ -6,13 +6,15 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] CommunityCenterDonationCandidates(SnapshotEnvelope snapshot)
+    private EventCandidate[] CommunityCenterDonationCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var progress = ReadStateFieldValue(snapshot, "world_progress", "community_center");
         if (!progress.HasValue || progress.Value.ValueKind != JsonValueKind.Object ||
@@ -69,6 +71,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 .Concat(moneyPaymentCandidates)
                 .Concat(CommunityCenterDonationRouteCandidates(
                     snapshot,
+                    ledger,
                     progressRow,
                     bundles,
                     currentLocation,
@@ -135,6 +138,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 }
 
                 var slot = ReadInt(candidate, "inventory_slot_index");
+                if (!DonationSlotAvailable(snapshot, ledger, candidate))
+                    reasons.Add("donation_material_reserved_or_drifted");
                 var ingredientIndex = ReadInt(candidate, "ingredient_index");
                 var before = ReadInt(candidate, "completed_ingredient_count_before");
                 var after = ReadInt(candidate, "completed_ingredient_count_after");
@@ -366,8 +371,14 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return reasons;
     }
 
+    private static bool DonationSlotAvailable(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement row) =>
+        DonationMaterialSupply.Allows(snapshot, ledger, NullableReadInt(row, "inventory_slot_index"),
+            ReadString(row, "qualified_item_id"), NullableReadInt(row, "stack_before"),
+            NullableReadInt(row, "required_stack"), NullableReadInt(row, "quality"));
+
     private EventCandidate[] CommunityCenterDonationRouteCandidates(
         SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger,
         JsonElement progress,
         JsonElement bundles,
         string currentLocation,
@@ -430,6 +441,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 }
 
                 var slot = ReadInt(candidate, "inventory_slot_index");
+                var slotAvailable = DonationSlotAvailable(snapshot, ledger, candidate);
+                if (!slotAvailable)
+                    reasons.Add("donation_material_reserved_or_drifted");
                 var ingredientIndex = ReadInt(candidate, "ingredient_index");
                 var requiredSlots = ReadInt(bundle, "required_slot_count");
                 var ingredientCount = bundle.TryGetProperty("ingredients", out var ingredients) &&
@@ -473,6 +487,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                         CommunityCenterDonationParameterProtocol.BundleIngredientIndex,
                         ingredientIndex.ToString(CultureInfo.InvariantCulture)),
                     Parameter("continuation.inventory_slot_index", slot.ToString(CultureInfo.InvariantCulture)),
+                    Parameter("continuation.expected_stack_before", ReadInt(candidate, "stack_before").ToString(CultureInfo.InvariantCulture)),
                     Parameter("continuation.item_id", ReadString(candidate, "item_id")),
                     Parameter(
                         "continuation." +
@@ -508,7 +523,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     AvailabilityClass = connector is null
                         ? "community_center_donation_route_blocked"
                         : "community_center_donation_rolling_route",
-                    AllowedNow = noteLocked ? false : connector?.AllowedNow,
+                    AllowedNow = noteLocked || !slotAvailable ? false : connector?.AllowedNow,
                     AllowedToday = connector?.AllowedToday,
                     NextOpenTime = connector?.NextOpenTime,
                     EffectiveOpenTime = connector?.EffectiveOpenTime,

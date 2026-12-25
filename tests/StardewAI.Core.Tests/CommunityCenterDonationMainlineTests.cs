@@ -474,7 +474,7 @@ public sealed class CommunityCenterDonationMainlineTests
         Assert.Contains("community_center_first_note_projection_not_ready", candidate.BlockReasons);
     }
 
-    private static SnapshotEnvelope Snapshot(int completedBefore)
+    internal static SnapshotEnvelope Snapshot(int completedBefore)
     {
         var completedAfter = completedBefore + 1;
         var json = $$$"""
@@ -645,7 +645,7 @@ public sealed class CommunityCenterDonationMainlineTests
         };
     }
 
-    private static SnapshotEnvelope RemoteSnapshot(SnapshotEnvelope snapshot, int? completed = null)
+    internal static SnapshotEnvelope RemoteSnapshot(SnapshotEnvelope snapshot, int? completed = null)
     {
         var root = JsonSerializer.SerializeToNode(snapshot.State, JsonOptions)!.AsObject();
         root["player"]!["location_id"]!["value"] = "Town";

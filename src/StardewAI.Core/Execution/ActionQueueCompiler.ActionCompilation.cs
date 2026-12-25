@@ -234,6 +234,9 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateFairStrengthGamePlan(action, snapshot));
             blocking.AddRange(ValidateFairWheelSpinPlan(action, snapshot));
             blocking.AddRange(ValidateCommunityCenterDonationPlan(action, snapshot));
+            if (DonationMaterialSupply.IsDonation(action.OptionId, name => ReadParameter(action, name)) &&
+                !DonationMaterialSupply.AllowsCommand(snapshot, commitmentLedger, action.OptionId, action.Parameters))
+                blocking.Add("donation_material_reserved_or_drifted");
             blocking.AddRange(ValidateCommunityCenterRewardPlan(action, snapshot));
             blocking.AddRange(ValidateCommunityCenterMoneyPaymentPlan(action, snapshot));
             blocking.AddRange(ValidateJojaDevelopmentPlan(action, snapshot));
