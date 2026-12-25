@@ -57,6 +57,8 @@
     <Compile Include="FarmWorkApproachTests.cs" />
     <Compile Include="CrabPotApproachTests.cs" />
     <Compile Include="MachineCraftingInvestmentTests.cs" />
+    <Compile Include="MachineFamilyMainlineTests.cs" />
+    <Compile Include="MachineFamilyMainlineTests.Fixture.cs" />
     <Compile Include="FullShipmentContributionTests.cs" />
     <Compile Include="MiningFloorStepPlannerTests.RuntimeGuards.cs" />
     <Compile Include="MiningFloorPlannerSources.cs" />

@@ -55,50 +55,10 @@ static partial class Program
             StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true ||
             optionId == StardewAI.Core.Strategy.PreparedInventoryConsumptionContract.Consumer &&
             !string.IsNullOrWhiteSpace(ReadStringOrEmpty(command, "goal_id"));
-        if (!string.Equals(
-                optionId,
-                "executor.transfer_material",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "inventory.transfer_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.donate_museum_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_machine_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_storage_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_quest_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_crab_pot",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_rain_totem",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.place_machine",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.place_storage",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.remove_machine",
-                StringComparison.Ordinal) && !preparedCooking && !localPlant && !bundleTrade)
+        if (optionId is not ("executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
+            !ActionQueueDispatchReadinessService.RequiresMaterialGuard(optionId,
+                ReadQueueParameterString(item, "machine_support_intent_id")) &&
+            !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;
         }

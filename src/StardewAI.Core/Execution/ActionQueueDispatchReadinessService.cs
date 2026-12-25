@@ -12,6 +12,13 @@ namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueDispatchReadinessService
 {
+    // The runtime must request the same ledger checks the backend enforces.
+    public static bool RequiresMaterialGuard(string optionId, string? machineSupportId) =>
+        optionId is "executor.donate_museum_item" or "executor.craft_machine_item" or
+            "executor.craft_storage_item" or "executor.craft_quest_item" or "executor.craft_crab_pot" or
+            "executor.craft_rain_totem" or "executor.place_machine" or "executor.place_storage" ||
+        optionId == "executor.load_machine_input" && !string.IsNullOrWhiteSpace(machineSupportId);
+
     public ActionQueueDispatchReadiness Evaluate(
         ActionQueueEnvelope queue,
         ActionQueueItem item,
@@ -68,46 +75,7 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.BlockingReasons = result.Ready ? Array.Empty<string>() : new[] { "dispatch_crop_seed_planting_binding_drifted" };
             return result;
         }
-        if (!string.Equals(
-                item.OptionId,
-                "executor.donate_museum_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.craft_machine_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.craft_storage_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.craft_quest_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.craft_crab_pot",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.craft_rain_totem",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.place_machine",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                item.OptionId,
-                "executor.place_storage",
-                StringComparison.Ordinal) &&
-            !(string.Equals(
-                  item.OptionId,
-                  "executor.load_machine_input",
-                  StringComparison.Ordinal) &&
-              !string.IsNullOrWhiteSpace(
-                  Parameter(
-                      item,
-                      "machine_support_intent_id"))) &&
+        if (!RequiresMaterialGuard(item.OptionId, Parameter(item, "machine_support_intent_id")) &&
             !IsStrategicMachineRemoval(item))
         {
             result.Ready = true;
