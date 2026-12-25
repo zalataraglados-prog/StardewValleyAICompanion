@@ -14,6 +14,17 @@ namespace StardewAI.GoalConditionedBootstrap;
 
 public static partial class AcquisitionRouteDispatchCompilationBuilder
 {
+    private static CurrencyReservation? RoutePayment(StrategyCommitmentLedger ledger, string goalId,
+        AcquisitionRouteTargetDateUnlock requirement)
+    {
+        var route = requirement.RouteOccurrenceId;
+        var id = AcquisitionRouteTargetDateReservationBuilder.ReservationId(route, "currency", 0, 0);
+        var matches = ledger.CurrencyReservations.Where(row => row.Status == StrategyCommitmentStatuses.Active &&
+            row.GoalId == goalId && row.ReservationId == id &&
+            row.SourceDecisionId == AcquisitionRouteTargetDateReservationBuilder.DecisionPrefix + route).Take(2).ToArray();
+        return matches is [var claim] ? claim : null;
+    }
+
     internal static AcquisitionRouteDispatchCompilation Compile(
         string goalId,
         AcquisitionRouteTargetDateUnlock requirement,
@@ -90,7 +101,11 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
         plan.PlanId = "acquisition_route_plan." + compilationIdentity;
         var annotationReasons = AnnotatePlan(plan, lineage);
         var queue = annotationReasons.Length == 0
-            ? new ActionQueueCompiler().Compile(plan, snapshot, ledger)
+            ? new ActionQueueCompiler
+            {
+                AcquisitionPayment = source.OptionId == "economy.buy_supplies" && ledger.Revision == committedLedgerRevision
+                    ? RoutePayment(ledger, goalId, requirement) : null
+            }.Compile(plan, snapshot, ledger)
             : null;
         if (queue is not null)
             StabilizeQueueIdentity(queue, compilationIdentity);

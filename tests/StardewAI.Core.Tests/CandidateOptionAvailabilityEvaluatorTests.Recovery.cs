@@ -770,7 +770,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         .Replace("BLOCKED", blocked ? "true" : "false"));
     }
 
-    private static SnapshotEnvelope BuySnapshot(
+    internal static SnapshotEnvelope BuySnapshot(
         string entryOverride,
         int safetyTimer = 0)
     {

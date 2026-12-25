@@ -4,7 +4,7 @@ namespace StardewAI.GoalConditionedBootstrap;
 
 public static partial class AcquisitionRouteTargetDateReservationBuilder
 {
-    private const string DecisionPrefix = "target-date-acquisition-route:";
+    internal const string DecisionPrefix = "target-date-acquisition-route:";
 
     internal static AcquisitionRouteTargetDateReservation Evaluate(
         AcquisitionRouteTargetDateCurrency route,

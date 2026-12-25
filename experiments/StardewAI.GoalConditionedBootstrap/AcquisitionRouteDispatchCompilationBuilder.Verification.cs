@@ -56,7 +56,7 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
             ? Array.Empty<PolicyEventCandidatePrediction>()
             : new EventCandidateRanker().Rank(
                     new BaselineTrainingReport(),
-                    new CandidateOptionAvailabilityEvaluator().Evaluate(
+                    new CandidateOptionAvailabilityEvaluator { AcquisitionPayment = RoutePayment(ledger, goalId, requirement) }.Evaluate(
                         snapshot,
                         evaluationCandidates,
                         includeExecutorCalibrationOptions: true,

@@ -232,7 +232,7 @@ public sealed class MarriageHouseMainlineTests
         Assert.Contains("\"meets_grandpa_house_level_after_construction\":true", json, StringComparison.Ordinal);
     }
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         int levelBefore,
         int levelAfter,
         int price,

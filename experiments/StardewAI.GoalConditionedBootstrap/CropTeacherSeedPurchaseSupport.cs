@@ -42,7 +42,15 @@ public sealed class CropTeacherSeedPurchaseSupport
     }
     public IReadOnlyDictionary<string, string> InputHashes => source.InputHashes;
     public StrategyCommitmentLedger BaseLedger => Copy(source.Ledger);
-    public ReservationPortfolioCommitRequest MarkerRequest => source.MarkerRequest;
+    public ReservationPortfolioCommitRequest MarkerRequest
+    {
+        get
+        {
+            var request = source.MarkerRequest;
+            request.SeedPurchase = new(CommitmentId, intent.SeedQualifiedItemId, intent.ShopId, intent.MaxUnitPrice);
+            return request;
+        }
+    }
 
     public static CropTeacherSeedPurchaseSupport Open(string runRequestPath, string snapshotPath, string ledgerPath,
         string commitmentId, string supportStepId, string? priorVerifiedSnapshotPath = null) =>

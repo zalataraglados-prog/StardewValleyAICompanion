@@ -80,6 +80,7 @@ namespace StardewAI.Core.Training
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
             var materials = new MaterialReservations();
+            var shopSpending = new Dictionary<int, long>();
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var reservedDecisionGroups = new HashSet<string>(StringComparer.Ordinal);
             var departures = new HashSet<(string, int, int, string, int, int, string)>();
@@ -391,6 +392,22 @@ namespace StardewAI.Core.Training
                     }
                 }
 
+                // Planning hint only: the action compiler independently reads the live quote and ledger.
+                if (!rollingDeferred && candidate.Kind == "buy_shop_item" &&
+                    CandidateInt(candidate, "budget.shop_currency") is int currency &&
+                    CandidateInt(candidate, "budget.shop_available") is int limit)
+                {
+                    long total = shopSpending.GetValueOrDefault(currency) + candidateSteps
+                        .Where(s => s.Kind == "buy_shop_item")
+                        .Sum(s => (long)(Infrastructure.SnapshotValueReader.ReadIntParameter(s.Parameters, "expected_unit_price") ?? 0));
+                    if (total > limit)
+                    {
+                        audit.Add(CandidateAudit(candidate, "skipped", ["payment_currency_reserved"],
+                            candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                        continue;
+                    }
+                    shopSpending[currency] = total;
+                }
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
                 var nextRemainingEnergy = remainingEnergy.HasValue ? Math.Max(0, remainingEnergy.Value - effectiveEnergyCost) : (int?)null;
                 var acceptedSteps = waitSteps

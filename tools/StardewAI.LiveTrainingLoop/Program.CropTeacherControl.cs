@@ -343,7 +343,7 @@ static partial class Program
             string beforeSnapshotPath,
             JsonObject beforeSnapshot,
             string stateHash,
-            string goalId)
+            string goalId, string? purchaseMarker = null)
     {
         if (step.RemainingQuantity <= 0 ||
             string.IsNullOrWhiteSpace(step.SeedQualifiedItemId) ||
@@ -367,6 +367,8 @@ static partial class Program
                     System.Globalization.CultureInfo.InvariantCulture)),
             Parameter("continuation.quantity", "1")
         };
+        if (purchaseMarker is not null)
+            parameters = parameters.Append(Parameter("continuation.seed_purchase_marker", purchaseMarker)).ToArray();
         var compiled = await BuildQueueFromDailyPlanAsync(
             http,
             options,

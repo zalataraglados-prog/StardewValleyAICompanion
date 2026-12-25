@@ -316,7 +316,7 @@ public sealed class CrabPotSupplyMainlineTests
         Assert.Equal(keepOpen, QueueReplanFilter.CanShareCounter(items[0], items[1], items[2], items[3], receipt, after));
     }
 
-    private static SnapshotEnvelope VisitSnapshot(string scenario)
+    internal static SnapshotEnvelope VisitSnapshot(string scenario)
     {
         var snapshot = Snapshot("(O)710", false, true);
         var state = JsonSerializer.SerializeToNode(snapshot.State)!.AsObject();

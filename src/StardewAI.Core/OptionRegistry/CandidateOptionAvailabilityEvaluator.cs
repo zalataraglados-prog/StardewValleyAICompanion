@@ -261,6 +261,8 @@ namespace StardewAI.Core.OptionRegistry
                 option.OptionId,
                 candidate.Parameters,
                 commitmentLedger);
+            if (commitmentLedger is not null && commitmentLedger.CurrencyReservations.Length != 0)
+                CheckPurchaseFunds(snapshot, commitmentLedger, eventCandidates, economicCandidates);
             if (option.OptionId is "economy.sell_items" or "economy.ship_items")
                 trade?.Apply(option.OptionId, eventCandidates, economicCandidates, notes);
             if (trade is not null && option.OptionId == "quest.advance")

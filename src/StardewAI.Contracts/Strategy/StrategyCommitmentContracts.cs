@@ -63,6 +63,10 @@ namespace StardewAI.Contracts.Strategy
 
     public sealed class StrategyCommitmentHistoryEntry
     {
+        [JsonPropertyName("seed_purchase")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public SeedPurchaseBinding? SeedPurchase { get; set; }
+
         [JsonPropertyName("ledger_revision")]
         public int LedgerRevision { get; set; }
 

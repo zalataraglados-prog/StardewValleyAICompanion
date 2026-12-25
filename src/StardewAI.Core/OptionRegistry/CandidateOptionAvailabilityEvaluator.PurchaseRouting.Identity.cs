@@ -143,6 +143,8 @@ namespace StardewAI.Core.OptionRegistry
             parameters.Add(Parameter(
                 "continuation.quantity",
                 Value("continuation.quantity", "1")));
+            if (bound.TryGetValue("continuation.seed_purchase_marker", out var marker))
+                parameters.Add(Parameter("continuation.seed_purchase_marker", marker));
             return parameters.ToArray();
         }
 

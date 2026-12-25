@@ -26,6 +26,7 @@ namespace StardewAI.Core.Execution
         private const int DefaultMoveRouteRepairMinutesPerClear = 2;
         private readonly OptionRegistry.OptionRegistry optionRegistry;
         private readonly Verifier.Verifier verifier;
+        internal CurrencyReservation? AcquisitionPayment { get; init; }
         private readonly SnapshotStateCache<
             ClearObstacleValidationIndex> clearObstacleValidationBySnapshot =
                 new();
@@ -74,6 +75,7 @@ namespace StardewAI.Core.Execution
 
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
 
+            var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
             var items = modelOutput.Actions
                 .Select((action, index) => CompileAction(
                     action,
@@ -83,6 +85,7 @@ namespace StardewAI.Core.Execution
                     modelOutput.Actor,
                     diagnostics.Count > 0,
                     commitmentLedger,
+                    payments,
                     index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
                         ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();

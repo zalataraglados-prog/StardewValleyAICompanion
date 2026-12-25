@@ -29,7 +29,8 @@ namespace StardewAI.Core.OptionRegistry
                 snapshot,
                 previews,
                 "purchase",
-                PurchaseContinuationParameters);
+                (candidate, location) => PurchaseContinuationParameters(candidate, location,
+                    boundParameters.Where(p => p.Name == "continuation.seed_purchase_marker").ToArray()));
         }
 
         private EventCandidate[] ShopObjectiveStageCandidates(

@@ -521,6 +521,7 @@ internal static partial class BootstrapSelfTest
                     {
                         kind = "shop_stock",
                         shop_id = "SeedShop",
+                        currency = 0,
                         read_only = false,
                         safety_timer = 0,
                         entry_count = 1,

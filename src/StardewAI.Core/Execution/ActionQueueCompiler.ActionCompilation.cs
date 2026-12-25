@@ -16,6 +16,7 @@ using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using StardewAI.Core.WorldModel;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Execution
 {
@@ -94,6 +95,7 @@ namespace StardewAI.Core.Execution
             ActionActorRef actor,
             bool globallyBlocked,
             StrategyCommitmentLedger? commitmentLedger,
+            PurchaseBudget payments,
             (int X, int Y)? connectorOrigin)
         {
             var blocking = new List<string>();
@@ -301,7 +303,23 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(CropSaleStockConsumptionPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
             blocking.AddRange(ValidateSelectSafeItemSlotPlan(action, snapshot));
             blocking.AddRange(ValidateCloseMenuPlan(action, snapshot));
-            blocking.AddRange(ValidateBuyShopItemPlan(action, snapshot));
+            blocking.AddRange(ValidateBuyShopItemPlan(action, snapshot, payments));
+            var paymentBlock = action.OptionId switch
+            {
+                "executor.purchase_animal" => payments.Check(NativeShopCurrencies.Money,
+                    AnimalPurchaseIntParameter(action, "expected_price"), true, AnimalPurchaseIntParameter(action, "expected_money_before")),
+                "executor.construct_building" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "construction_build_cost"), true, ReadIntParameter(action, "expected_money_before")),
+                "executor.submit_tool_upgrade" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "tool_upgrade_price_gold"), true, ReadIntParameter(action, "tool_upgrade_money_before")),
+                "executor.purchase_farmhouse_upgrade" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "price"), true, ReadIntParameter(action, "expected_money_before")),
+                "executor.choose_animal_purchase_response" when AnimalPurchaseIntParameter(action, "expected_price") is int price =>
+                    payments.Check(NativeShopCurrencies.Money, price, quotedBalance: AnimalPurchaseIntParameter(action, "expected_money_before")),
+                "executor.traverse_connector" or "executor.interact" => payments.Approach(action.Parameters),
+                _ => null
+            };
+            if (paymentBlock is not null) blocking.Add(paymentBlock);
             blocking.AddRange(ValidateSellShopItemPlan(action, snapshot));
             blocking.AddRange(ValidateChooseDialogueResponsePlan(action, snapshot));
             blocking.AddRange(ValidateAnimalPurchasePlan(action, snapshot));

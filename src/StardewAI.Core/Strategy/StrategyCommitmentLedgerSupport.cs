@@ -296,6 +296,7 @@ internal static class StrategyCommitmentLedgerSupport
 
     private static StrategyCommitmentHistoryEntry CloneHistory(StrategyCommitmentHistoryEntry row) => new()
     {
+        SeedPurchase = row.SeedPurchase,
         LedgerRevision = row.LedgerRevision,
         CommitmentId = row.CommitmentId,
         CommitmentRevision = row.CommitmentRevision,
