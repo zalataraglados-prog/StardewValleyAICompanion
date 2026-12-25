@@ -169,6 +169,7 @@ public sealed partial class PlayerReadAdapter
                 upgrade.TradeItemId ?? string.Empty,
                 upgrade.TradeItemAmount,
                 tradeAvailable,
+                tradeAvailable > 0 ? SharedNative.NativeToolUpgradeProjection.TradeStacks(player, tradeQid!) : Array.Empty<object>(),
                 player.Money,
                 requirementsSatisfied,
                 "Game1.toolData.ConventionalUpgradeFrom+ShopBuilder.GetToolUpgradeData");
@@ -190,6 +191,7 @@ public sealed partial class PlayerReadAdapter
         [property: JsonPropertyName("trade_item_id")] string TradeItemId,
         [property: JsonPropertyName("trade_item_amount")] int TradeItemAmount,
         [property: JsonPropertyName("trade_item_available")] int TradeItemAvailable,
+        [property: JsonPropertyName("trade_item_native_stacks")] object[] TradeItemNativeStacks,
         [property: JsonPropertyName("money_available")] int MoneyAvailable,
         [property: JsonPropertyName("requirements_satisfied")] bool RequirementsSatisfied,
         [property: JsonPropertyName("source_contract")] string SourceContract);

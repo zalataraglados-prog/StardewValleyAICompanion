@@ -167,7 +167,7 @@ public sealed class CurrencyReservationLedgerService
             errors.Add("currency_reservation_purpose_required");
     }
 
-    private static IReadOnlyDictionary<int, int>? TryReadBalances(
+    internal static IReadOnlyDictionary<int, int>? TryReadBalances(
         SnapshotEnvelope snapshot,
         ICollection<string> errors)
     {
@@ -197,7 +197,7 @@ public sealed class CurrencyReservationLedgerService
             return null;
         }
         var supported = ids.EnumerateArray()
-            .Where(row => row.TryGetInt32(out _))
+            .Where(row => row.ValueKind == JsonValueKind.Number && row.TryGetInt32(out _))
             .Select(row => row.GetInt32())
             .ToArray();
         if (supported.Length != NativeShopCurrencies.All.Count ||
@@ -210,6 +210,11 @@ public sealed class CurrencyReservationLedgerService
         var result = new Dictionary<int, int>();
         foreach (var row in rows.EnumerateArray())
         {
+            if (row.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add("shop_currency_balance_row_invalid");
+                return null;
+            }
             var id = ReadInt(row, "currency_id");
             var key = ReadString(row, "currency_key");
             var balance = ReadInt(row, "balance");
@@ -228,9 +233,8 @@ public sealed class CurrencyReservationLedgerService
             return null;
         }
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "money")) ||
-            !ReadStateFieldValue(snapshot, "player", "money")
-                .GetValueOrDefault()
-                .TryGetInt32(out var money) ||
+            ReadStateFieldValue(snapshot, "player", "money") is not { ValueKind: JsonValueKind.Number } field ||
+            !field.TryGetInt32(out var money) ||
             result[NativeShopCurrencies.Money] != money)
         {
             errors.Add("shop_currency_money_balance_drifted");
@@ -257,6 +261,7 @@ public sealed class CurrencyReservationLedgerService
 
     private static int? ReadInt(JsonElement value, string name) =>
         value.TryGetProperty(name, out var property) &&
+        property.ValueKind == JsonValueKind.Number &&
         property.TryGetInt32(out var result)
             ? result
             : null;

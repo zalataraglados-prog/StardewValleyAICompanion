@@ -191,7 +191,6 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateJukeboxSelectionPlan(action, snapshot));
             blocking.AddRange(ValidatePlayerCustomizationPlan(action, snapshot));
             blocking.AddRange(ValidateGeodeProcessingPlan(action, snapshot));
-            blocking.AddRange(ValidateToolUpgradePlan(action, snapshot));
             blocking.AddRange(ValidateQuestCancellationPlan(action, snapshot));
             blocking.AddRange(ValidateAdventureGuildRewardPlan(action, snapshot));
             blocking.AddRange(ValidatePrizeTicketRewardPlan(action, snapshot));
@@ -273,6 +272,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateUseTreasureTotemPlan(action, snapshot));
             blocking.AddRange(ValidateUseWarpTotemPlan(action, snapshot));
             blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles));
+            blocking.AddRange(ValidateToolUpgradePlan(action, snapshot, commitmentLedger, connectorTiles));
             blocking.AddRange(ValidateFaceDirectionPlan(action));
             blocking.AddRange(ValidateInteractPlan(action, snapshot));
             blocking.AddRange(ValidateAcceptDailyQuestPlan(action, snapshot));

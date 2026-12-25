@@ -167,6 +167,7 @@ public sealed partial class ModEntry
             reasons.Add("tool_upgrade_source_axe_slot_drifted");
         }
         if (Game1.player.Money != request.ToolUpgradeMoneyBefore ||
+            !ToolTradeStacksMatch(request) ||
             Game1.player.Money < request.ToolUpgradePriceGold ||
             CountInventoryItems(request.ToolUpgradeTradeQualifiedItemId) !=
                 request.ToolUpgradeTradeAvailableBefore ||
@@ -292,6 +293,11 @@ public sealed partial class ModEntry
         AdvanceToolUpgradeReceiptSettlement(active);
     }
 
+    private static bool ToolTradeStacksMatch(TrainingExecutionRequest request) =>
+        string.IsNullOrEmpty(request.ToolUpgradeTradeStacksJson) ||
+        System.Text.Json.JsonSerializer.Serialize(SharedNative.NativeToolUpgradeProjection.TradeStacks(
+            Game1.player, request.ToolUpgradeTradeQualifiedItemId)) == request.ToolUpgradeTradeStacksJson;
+
     private static bool TryClickToolUpgradeRow(
         ActiveToolUpgrade active,
         ShopMenu menu,
@@ -327,6 +333,11 @@ public sealed partial class ModEntry
         }
         if (menu.safetyTimer > 0)
             return false;
+        if (Game1.player.Money != request.ToolUpgradeMoneyBefore || !ToolTradeStacksMatch(request))
+        {
+            failure = "tool_upgrade_money_or_trade_material_drifted";
+            return false;
+        }
         if (index < menu.currentItemIndex)
         {
             menu.receiveLeftClick(

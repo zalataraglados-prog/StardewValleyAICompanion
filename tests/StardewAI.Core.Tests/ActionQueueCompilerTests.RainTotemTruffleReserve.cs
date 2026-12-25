@@ -804,7 +804,7 @@ public sealed partial class ActionQueueCompilerTests
         {
             const string contract =
                 "shared_route->Blacksmith_checkAction->answerDialogue(Upgrade)->ShopMenu(ClintUpgrade).receiveLeftClick_exact_row->Tool.actionWhenPurchased->two_day_wait->Blacksmith_checkAction->native_tool_claim";
-            var claim = lifecycleStage == "claim_ready_axe_upgrade";
+            var claim = lifecycleStage is "claim_ready_axe_upgrade" or "route_to_blacksmith_tool_claim";
             return new
             {
                 schema_version = "tool_upgrade.v1",

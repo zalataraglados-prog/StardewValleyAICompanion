@@ -5,6 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
@@ -44,8 +47,20 @@ public sealed partial class ActionQueueCompiler
 
     private static string[] ValidateToolUpgradePlan(
         SmallModelAction action,
-        SnapshotEnvelope snapshot)
+        SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger,
+        int? connectorTiles)
     {
+        if (action.OptionId == "executor.traverse_connector" &&
+            ReadParameter(action, ToolUpgradeSupply.RouteStage) is { Length: > 0 } stage)
+        {
+            if (stage is not ("route_to_blacksmith_tool_upgrade" or "route_to_blacksmith_tool_claim") ||
+                !connectorTiles.HasValue || !new CandidateOptionAvailabilityEvaluator()
+                    .ToolUpgradeRouteMatches(snapshot, action, stage, connectorTiles.Value))
+                return ["tool_upgrade_route_or_gate_window_drifted"];
+            return stage == "route_to_blacksmith_tool_upgrade" &&
+                ToolUpgradeSupply.BlockReason(snapshot, ledger) is string blocked ? [blocked] : [];
+        }
         if (action.OptionId is not (
             "executor.submit_tool_upgrade" or "executor.claim_tool_upgrade"))
         {
@@ -98,7 +113,10 @@ public sealed partial class ActionQueueCompiler
         if (claim)
             ValidateToolUpgradeClaim(action, value, reasons);
         else
+        {
             ValidateToolUpgradeSubmission(action, value, reasons);
+            if (ToolUpgradeSupply.BlockReason(snapshot, ledger) is string reason) reasons.Add(reason);
+        }
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 
@@ -145,6 +163,7 @@ public sealed partial class ActionQueueCompiler
             ExactToolUpgradeParameter(action, "tool_upgrade_trade_item_id", ReadString(detail, "trade_item_id")) &&
             ExactToolUpgradeInt(action, "tool_upgrade_trade_amount", ReadInt(detail, "trade_item_amount")) &&
             ExactToolUpgradeInt(action, "tool_upgrade_trade_available_before", ReadInt(detail, "trade_item_available")) &&
+            (ReadParameter(action, ToolUpgradeSupply.StackBinding) ?? string.Empty) == ToolUpgradeSupply.TradeStacks(detail) &&
             ExactToolUpgradeInt(action, "tool_upgrade_expected_days_left_after", 2);
         if (!exact)
             reasons.Add("tool_upgrade_submission_state_or_cost_drifted");

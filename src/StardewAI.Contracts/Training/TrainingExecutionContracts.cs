@@ -996,6 +996,9 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("tool_upgrade_trade_available_before")]
         public int? ToolUpgradeTradeAvailableBefore { get; set; }
 
+        [JsonPropertyName("tool_upgrade_trade_stacks_json")]
+        public string ToolUpgradeTradeStacksJson { get; set; } = string.Empty;
+
         [JsonPropertyName("tool_upgrade_expected_days_left_after")]
         public int? ToolUpgradeExpectedDaysLeftAfter { get; set; }
 
