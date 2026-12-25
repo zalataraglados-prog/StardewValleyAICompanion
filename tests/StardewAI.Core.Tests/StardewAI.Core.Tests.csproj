@@ -51,6 +51,33 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(GameFreeGovernance)' == 'true'">
+    <Compile Include="MiningFloorStepPlannerTests.Survival.cs" />
+    <Compile Include="MixedSeedTests.cs" />
+    <Compile Include="ShippingMenuReadinessTests.cs" />
+    <Compile Include="FarmWorkApproachTests.cs" />
+    <Compile Include="CrabPotApproachTests.cs" />
+    <Compile Include="MachineCraftingInvestmentTests.cs" />
+    <Compile Include="FullShipmentContributionTests.cs" />
+    <Compile Include="MiningFloorStepPlannerTests.RuntimeGuards.cs" />
+    <Compile Include="MiningFloorPlannerSources.cs" />
+    <Compile Include="MiningReadAdapterSources.cs" />
+    <Compile Include="PetCareMainlineTests.cs" />
+    <Compile Include="CrabPotMainlineTests.cs" />
+    <Compile Include="CrabPotPlacementMainlineTests.cs" />
+    <Compile Include="CrabPotBaitMainlineTests.cs" />
+    <Compile Include="MachineCraftingMainlineTests.cs" />
+    <Compile Include="MachineCraftingGoalSupportTests.cs" />
+    <Compile Include="NativeMaterialTransferBatchTests.cs" />
+    <Compile Include="ActionQueueCompilerTests.Spending.cs" />
+    <Compile Include="ActionQueueCompilerTests.ToolUpgradeSupply.cs" />
+    <Compile Include="ActionQueueCompilerTests.CommonFixture.cs" />
+    <Compile Include="ActionQueueCompilerTests.RainTotemTruffleReserve.cs" />
+    <Compile Include="MasterAnglerMainlineTests.cs" />
+    <Compile Include="FishingMainlineTests.cs" />
+    <Compile Include="CrabPotSupplyMainlineTests.cs" />
+    <Compile Include="MarriageHouseMainlineTests.cs" />
+    <Compile Include="AnimalPurchaseMainlineTests.cs" />
+    <Compile Include="BuildingConstructionMainlineTests.cs" />
     <Compile Include="..\..\src\StardewAI.TransparentBridge\Adapters\NativeWeddingCalendarProjectionCache.cs" Link="NativeWeddingCalendarProjectionCache.cs" />
     <Compile Include="NativeWeddingCalendarProjectionTests.cs" />
     <Compile Include="CurrentMarriageHouseSettlementTests.cs" />

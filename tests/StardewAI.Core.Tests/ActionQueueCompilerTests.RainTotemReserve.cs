@@ -140,10 +140,6 @@ public sealed partial class ActionQueueCompilerTests
                 parameter.Value == "wild_tree:3:0");
     }
 
-    private static SmallModelActionParameter RainReserveParameter(
-        string name,
-        string value) => new() { Name = name, Value = value };
-
     private sealed class RainTotemReserveFixture : IDisposable
     {
         private RainTotemReserveFixture(
