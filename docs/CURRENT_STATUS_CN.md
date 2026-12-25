@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-25T21:18:09+08:00 生产代码维护（合入后生效）。** [第 4.36 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225) 已复现漏测与补给规则冲突。修复和同版 CI 待验，千问自主学习实验暂缓。
+
 > **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 四类农务及三类蟹笼工作通过离线对照，未做实机验收。
 
 > **2026-12-25T20:15:27+08:00 浇水后任务交接复验（待合入）。** [第 4.34 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-handoff-20261225) 五类浇水后续任务已完成离线对照。未做实机验收。

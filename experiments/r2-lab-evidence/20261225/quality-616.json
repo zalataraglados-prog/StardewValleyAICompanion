@@ -1,0 +1,181 @@
+{
+  "timestamp": "2026-12-25T21:18:09+08:00",
+  "scope": "Offline diagnostic only. Core tests, .NET SDK 8.0.425. No CI fix, native dispatch, gameplay or model run.",
+  "main": "54b4d39c8fb87fe5edc3b4ceef3520ed31ba939f",
+  "merge_base": "d1fd8fbe16a8dca898c6a9af87f43553ddd31f8c",
+  "method": "MSBuild Compile evaluation and test discovery. Default run limited to named methods. GameFreeGovernance true ran full Core. Counts include theory cases. C# syntax counts include signature through closing brace, parameters and if statements.",
+  "pr613": {
+    "commit": "56f92a38f95c36980a682cdf994e668fe4f00258",
+    "new_cs": 17,
+    "missing_cs_with_default_passes": {
+      "MiningFloorStepPlannerTests.Survival.cs": 9,
+      "MixedSeedTests.cs": 15,
+      "ShippingMenuReadinessTests.cs": 4
+    },
+    "original_game_free_passes": 3560,
+    "missing_cases_in_original_game_free": 0,
+    "temporary_test_inputs": [
+      "MiningFloorStepPlannerTests.Survival.cs",
+      "MixedSeedTests.cs",
+      "ShippingMenuReadinessTests.cs",
+      "FullShipmentContributionTests.cs",
+      "MiningFloorStepPlannerTests.RuntimeGuards.cs",
+      "MiningFloorPlannerSources.cs",
+      "MiningReadAdapterSources.cs"
+    ],
+    "target_passes_after_temporary_inclusion": {
+      "MiningFloorStepPlannerTests.Survival.cs": 9,
+      "MixedSeedTests.cs": 15,
+      "ShippingMenuReadinessTests.cs": 4
+    },
+    "daily_plan_compile_core": {
+      "lines": 368,
+      "parameters": 14,
+      "ifs": 28
+    }
+  },
+  "lab": {
+    "commit": "e3c6832365ef9780be20531f02e1f6e156c2f930",
+    "new_cs": 34,
+    "missing_cs_with_default_passes": {
+      "MiningFloorStepPlannerTests.Survival.cs": 9,
+      "MixedSeedTests.cs": 15,
+      "ShippingMenuReadinessTests.cs": 4,
+      "FarmWorkApproachTests.cs": 21,
+      "CrabPotApproachTests.cs": 4,
+      "ActionQueueCompilerTests.Spending.cs": 30,
+      "ActionQueueCompilerTests.ToolUpgradeSupply.cs": 19,
+      "MachineCraftingInvestmentTests.cs": 30,
+      "NativeMaterialTransferBatchTests.cs": 27
+    },
+    "original_game_free_passes": 3799,
+    "missing_cases_in_original_game_free": 0,
+    "temporary_test_inputs": [
+      "MiningFloorStepPlannerTests.Survival.cs",
+      "MixedSeedTests.cs",
+      "ShippingMenuReadinessTests.cs",
+      "FarmWorkApproachTests.cs",
+      "CrabPotApproachTests.cs",
+      "MachineCraftingInvestmentTests.cs",
+      "MachineCraftingMainlineTests.cs",
+      "MachineCraftingGoalSupportTests.cs",
+      "FullShipmentContributionTests.cs",
+      "MiningFloorStepPlannerTests.RuntimeGuards.cs",
+      "MiningFloorPlannerSources.cs",
+      "MiningReadAdapterSources.cs",
+      "PetCareMainlineTests.cs",
+      "CrabPotMainlineTests.cs",
+      "CrabPotPlacementMainlineTests.cs",
+      "CrabPotBaitMainlineTests.cs"
+    ],
+    "target_passes_after_temporary_inclusion": {
+      "MiningFloorStepPlannerTests.Survival.cs": 9,
+      "MixedSeedTests.cs": 15,
+      "ShippingMenuReadinessTests.cs": 4,
+      "FarmWorkApproachTests.cs": 21,
+      "CrabPotApproachTests.cs": 4,
+      "MachineCraftingInvestmentTests.cs": 30
+    },
+    "daily_plan_compile_core": {
+      "lines": 476,
+      "parameters": 18,
+      "ifs": 43
+    }
+  },
+  "temporary_game_free_totals": {
+    "pr613": 3619,
+    "lab": 3988,
+    "original_lab_tests_lost": 0
+  },
+  "negative_control": {
+    "commit": "56f92a38f95c36980a682cdf994e668fe4f00258",
+    "removed_file": "TeacherWateringRouteReplayTests.cs",
+    "remaining_passed": 3547,
+    "lost_test_cases": 13
+  },
+  "mine_supply": {
+    "inputs": "ReturningMiner + MaterialTransferTestFixture.Snapshot(false), same Farm, player (4,6) has pickaxe and food. Sword in chest (4,5) slot 25. Unrelated stone reservation in chest slot 0 or inventory slot 2. Same ledger used from selection through compilation. Stale hash injected at dispatch only.",
+    "same_results_on_both_revisions": [
+      {
+        "mode": "free",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": true,
+        "guard": []
+      },
+      {
+        "mode": "same-chest-stone",
+        "selected": "(W)0",
+        "stage": "blocked",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [
+          "dispatch_material_transfer_preparation_binding_drifted"
+        ],
+        "ready": false,
+        "guard": [
+          "dispatch_queue_item_not_pending",
+          "dispatch_material_transfer_preparation_binding_drifted"
+        ]
+      },
+      {
+        "mode": "same-player-stone",
+        "selected": "(W)0",
+        "stage": "blocked",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [
+          "dispatch_material_transfer_preparation_binding_drifted"
+        ],
+        "ready": false,
+        "guard": [
+          "dispatch_queue_item_not_pending",
+          "dispatch_material_transfer_preparation_binding_drifted"
+        ]
+      },
+      {
+        "mode": "weapon-reserved",
+        "stage": "no candidate",
+        "why": [
+          "material_transfer_intent_required"
+        ],
+        "explain": []
+      },
+      {
+        "mode": "cancelled",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": true,
+        "guard": []
+      },
+      {
+        "mode": "stale-hash",
+        "selected": "(W)0",
+        "stage": "pending",
+        "steps": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reason": [],
+        "ready": false,
+        "guard": [
+          "dispatch_material_transfer_state_hash_drifted"
+        ]
+      }
+    ]
+  }
+}
