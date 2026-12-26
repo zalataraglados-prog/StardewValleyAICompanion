@@ -1423,6 +1423,27 @@
 
 [复验记录与条件](../experiments/r2-lab-evidence/20261226/receiver-observations.json) · SHA-256 `e28b7776626dac46dc3fa3a1a480e0a52a664251768043cdf603ff5240b0f935`。实现见[观察入口](../experiments/StardewAI.DemonstrationRecorder/ModEntry.Receivers.cs)、[状态比较](../experiments/StardewAI.DemonstrationRecorder/ReceiverFacts.cs)和[回归测试](../tests/StardewAI.Backend.Tests/RecorderReceiverTests.cs)。
 
+<a id="settlement-observations-20261226"></a>
+
+### 4.59 2026-12-26T21:17:11+08:00 从原生结算页核对跨夜出货（合入后生效）
+
+<!-- audit_invalidation: scope=第4.58节末段中跨夜样本尚待核对的状态; invalidated_at=2026-12-26T21:17:11+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226; reason=四组单人隔离过夜均已核对，旧录制仍缺结算行，不能回填; historical_only=true -->
+
+接续[第 4.58 节](#receiver-observations-20261226)。同一份单人测试农场按组复制。大出货箱通过原生菜单操作，迷你出货箱预置物品，测试驱动把角色移到床位后调出游戏睡觉问答。每组在修复前后使用相同驱动各跑一次。只验原生结算、保存和记录，未验路径、玩家意图或多人钱包。
+
+| 同一天的安排 | 睡前大箱待结算 | 原生结算明细 | 次日现金 |
+|---|---:|---|---:|
+| 投放 1 个铁锭 | 120 | 铁锭 120 | 620 |
+| 投放后全部撤回 | 0 | 无出货页，无结算事件 | 500 |
+| 铁锭另加迷你箱内的两颗银星青豆 | 120 | 铁锭 120，青豆 2 × 50 | 720 |
+| 铁锭另加迷你箱内的普通、金星青豆各一颗 | 120 | 铁锭 120，青豆 40 和 60 | 720 |
+
+各组初始现金 500。后两组的现金、累计出货计数和睡前大箱观察都相同。旧版仅记录结算菜单切换，无法从这些数值恢复青豆品质。新版按菜单实例保留一次原生汇总页的行明细，逐项比对物品、品质、数量、行总价和单价，避免把分类和汇总重复相加。页面出现时已是春 2 日，属于前一晚的出货。缺字段应保留未知。
+
+每组核对保存前后存档正文与 SaveGameInfo、保存时和次日录制。前一段 2 份快照，次日 1 份。新旧的现金与实际出货完全一致，定向测试 31 项通过。实际回款、物品来源、动作意图分别判断，有其他收支时须拆开核对。旧包不补推，隔离测试不进入训练。接下来核对采集物移除、背包变化与经验，排除同刻其他来源。
+
+[复验记录与条件](../experiments/r2-lab-evidence/20261226/settlement-observations.json) · SHA-256 `0a8303de20d02133752868b5921c791856c4d3422f859ee8acdfaecbdf007981`。实现见[观察入口](../experiments/StardewAI.DemonstrationRecorder/ModEntry.Receivers.cs)、[结算读取](../experiments/StardewAI.DemonstrationRecorder/ShippingSettlementFacts.cs)和[回归测试](../tests/StardewAI.Backend.Tests/RecorderShippingSettlementTests.cs)。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

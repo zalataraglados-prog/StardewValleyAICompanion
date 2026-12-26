@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 接下来核对采集物移除、背包与经验变化，排除同刻其他来源。旧录制不回填。
+
 > **2026-12-26T20:49:52+08:00 机器与出货复核。** [第 4.58 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#receiver-observations-20261226) 用跨夜样本核对最终清单、结算明细与钱包变化，分开其他收支，再查采集收益。
 
 > **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 从整合后的版本接续，先核机器投料、产物及出货结算，再复查采集收益。新增真人片段沿用第 4.56 节的核对方法。

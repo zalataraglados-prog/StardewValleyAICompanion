@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 四组单人跨夜出货已复验。同价、同数量也能分辨不同品质，撤回不生成结算。
+
 > **2026-12-26T20:49:52+08:00 机器与出货复核。** [第 4.58 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#receiver-observations-20261226) 相邻熔炉可区分，共用出货库存的重开和撤回已复验。待结算金额不能计作到账。
 
 > **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 实验引擎保持显式启用。紧急恢复与剧情优先，普通排序沿用现行承诺账本。实验室受控录制不计入训练。

@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 接续第 4.58 节，补录跨夜出货明细，核对存档与次日余额。
 - **2026-12-26T20:49:52+08:00 机器与出货复核。** [第 4.58 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#receiver-observations-20261226) 接续第 4.57 节，机器状态和出货入箱已隔离复验，跨夜到账仍待核对。
 - **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 第 9 节保留效率复盘。鱼店补给与自然选择分别归第 10、11 节，保留原锚点。
 - **2026-12-26T19:25:56+08:00 开箱与物品去向。** [第 4.56 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#item-observation-20261226) 接续第 4.55 节。旧录制的采样说明仅作历史记录，补充首次开箱、同箱刷新、换箱和地面变化复核。
