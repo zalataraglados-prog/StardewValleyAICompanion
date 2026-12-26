@@ -1,0 +1,123 @@
+{
+  "recorded_at": "2026-12-27T05:57:44+08:00",
+  "verified": "01f743b671b11d9a3ee84ba40201888bba6ce865",
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "scope": "controlled_isolated_game_single_option_with_in_process_dispatch_check",
+  "option": "fishing.collect_crab_pots",
+  "goal": "goal.fishing.complete_master_angler",
+  "start": {
+    "map": "Beach",
+    "tile": [
+      30,
+      35
+    ],
+    "money": 1505,
+    "time": 1000,
+    "bag_slots": 12,
+    "fishing_level": 4
+  },
+  "unit_price": {
+    "(O)710": 1500,
+    "(O)685": 5
+  },
+  "pot_tile": [
+    29,
+    37
+  ],
+  "hold_case_other_goal_reserved_after_pot": 1,
+  "observations": 31,
+  "verified_actions": 27,
+  "blocked_before_request": 1,
+  "admitted_training_rows": 0,
+  "previous_supply_summary_sha256": "803e01bd29880aea05186bc92f897c242cb81fb1b6fa0852b68a34550957ff5a",
+  "private_manifest_sha256": "0c7b94d219b5b0de396fdc7218e5635ec18aa4e5766b8d384167003aad7d4439",
+  "action_columns": [
+    "step",
+    "executor_option_suffix",
+    "start",
+    "observed_end",
+    "end_map",
+    "end_cash",
+    "end_free_slots",
+    "result"
+  ],
+  "cases": {
+    "Regular": {
+      "initial_free_slots": 2,
+      "openings": 1,
+      "applied": 9,
+      "inventory_event_ticks": [
+        994,
+        1218,
+        1898,
+        2029
+      ],
+      "end_time": 1020,
+      "end_money": 0,
+      "end_baited_pot_on_beach": true,
+      "blocked_reason": null,
+      "actions": [
+        [0, "traverse_connector", 1000, 1000, "FishShop", 1505, 2, "verified"],
+        [1, "move_to_tile", 1000, 1010, "FishShop", 1505, 2, "verified"],
+        [2, "interact", 1010, 1010, "FishShop", 1505, 2, "verified"],
+        [3, "buy_shop_item", 1010, 1010, "FishShop", 5, 1, "verified"],
+        [4, "buy_shop_item", 1010, 1010, "FishShop", 0, 0, "verified"],
+        [5, "close_menu", 1010, 1010, "FishShop", 0, 0, "verified"],
+        [6, "traverse_connector", 1010, 1010, "Beach", 0, 0, "verified"],
+        [7, "place_crab_pot", 1010, 1020, "Beach", 0, 1, "verified"],
+        [8, "load_crab_pot_bait", 1020, 1020, "Beach", 0, 2, "verified"]
+      ]
+    },
+    "Single": {
+      "initial_free_slots": 1,
+      "openings": 2,
+      "applied": 14,
+      "inventory_event_ticks": [
+        971,
+        1623,
+        2281,
+        2799
+      ],
+      "end_time": 1030,
+      "end_money": 0,
+      "end_baited_pot_on_beach": true,
+      "blocked_reason": null,
+      "actions": [
+        [0, "traverse_connector", 1000, 1000, "FishShop", 1505, 1, "verified"],
+        [1, "move_to_tile", 1000, 1010, "FishShop", 1505, 1, "verified"],
+        [2, "interact", 1010, 1010, "FishShop", 1505, 1, "verified"],
+        [3, "buy_shop_item", 1010, 1010, "FishShop", 5, 0, "verified"],
+        [4, "close_menu", 1010, 1010, "FishShop", 5, 0, "verified"],
+        [5, "traverse_connector", 1010, 1010, "Beach", 5, 0, "verified"],
+        [6, "place_crab_pot", 1010, 1020, "Beach", 5, 1, "verified"],
+        [7, "traverse_connector", 1020, 1020, "FishShop", 5, 1, "verified"],
+        [8, "move_to_tile", 1020, 1030, "FishShop", 5, 1, "verified"],
+        [9, "interact", 1030, 1030, "FishShop", 5, 1, "verified"],
+        [10, "buy_shop_item", 1030, 1030, "FishShop", 0, 0, "verified"],
+        [11, "close_menu", 1030, 1030, "FishShop", 0, 0, "verified"],
+        [12, "traverse_connector", 1030, 1030, "Beach", 0, 0, "verified"],
+        [13, "load_crab_pot_bait", 1030, 1030, "Beach", 0, 1, "verified"]
+      ]
+    },
+    "Hold": {
+      "initial_free_slots": 2,
+      "openings": 1,
+      "applied": 4,
+      "inventory_event_ticks": [
+        1072
+      ],
+      "end_time": 1010,
+      "end_money": 5,
+      "end_baited_pot_on_beach": false,
+      "blocked_reason": "payment_currency_reserved",
+      "actions": [
+        [0, "traverse_connector", 1000, 1000, "FishShop", 1505, 2, "verified"],
+        [1, "move_to_tile", 1000, 1010, "FishShop", 1505, 2, "verified"],
+        [2, "interact", 1010, 1010, "FishShop", 1505, 2, "verified"],
+        [3, "buy_shop_item", 1010, 1010, "FishShop", 5, 1, "verified"],
+        [4, "buy_shop_item", 1010, 1010, "FishShop", 5, 1, "blocked"]
+      ]
+    }
+  }
+}
