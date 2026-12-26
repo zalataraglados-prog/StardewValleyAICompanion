@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 using StardewValley;
-using StardewObject = StardewValley.Object;
+using StardewAI.SharedNative;
 
 namespace StardewAI.TransparentBridge.Adapters;
 
@@ -30,10 +30,8 @@ public sealed partial class PlayerReadAdapter
         var rows = offsets.Select(offset =>
         {
             var tile = new Vector2(center.X + offset.X, center.Y + offset.Y);
-            location.objects.TryGetValue(tile, out var item);
-            var checkDeclaringType = item?.GetType().GetMethod(
-                nameof(StardewObject.checkForAction),
-                new[] { typeof(Farmer), typeof(bool) })?.DeclaringType?.FullName ?? string.Empty;
+            var item = NativeObjectTrap.At(location, (int)tile.X, (int)tile.Y);
+            var owner = NativeObjectTrap.ActionOwner(item);
             return new
             {
                 tile_x = (int)tile.X,
@@ -50,9 +48,8 @@ public sealed partial class PlayerReadAdapter
                 qualified_item_id = item?.QualifiedItemId ?? string.Empty,
                 runtime_type = item?.GetType().FullName ?? string.Empty,
                 object_type = item?.Type ?? string.Empty,
-                check_for_action_declaring_type = checkDeclaringType,
-                native_null_tool_branch_reachable = item is not null &&
-                    string.Equals(checkDeclaringType, typeof(StardewObject).FullName, StringComparison.Ordinal),
+                check_for_action_declaring_type = owner?.FullName ?? string.Empty,
+                native_null_tool_branch_reachable = NativeObjectTrap.ReachesPreamble(item, owner, player),
                 native_null_tool_branch_is_asset_destructive = true
             };
         }).ToArray();

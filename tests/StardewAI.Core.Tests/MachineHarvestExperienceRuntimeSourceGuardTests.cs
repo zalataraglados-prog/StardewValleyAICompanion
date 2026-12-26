@@ -56,10 +56,12 @@ public sealed class MachineHarvestExperienceRuntimeSourceGuardTests
             "actualMasteryDelta == expectedMasteryDelta",
             runtime,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "var acted = machine.checkForAction(Game1.player);",
-            runtime,
-            StringComparison.Ordinal);
+        var guard = runtime.IndexOf("WouldTriggerObjectTrap(location, target, direct: true)", StringComparison.Ordinal);
+        var action = runtime.IndexOf("var acted = machine.checkForAction(Game1.player);", StringComparison.Ordinal);
+        var receipt = runtime.IndexOf("ReferenceEquals(machine, MachineAt(location, target))", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && guard < action && action < receipt);
+        Assert.Contains("machineRetained &&", runtime, StringComparison.Ordinal);
+        Assert.Contains("machine_missing_or_replaced", runtime, StringComparison.Ordinal);
     }
 
     [Fact]

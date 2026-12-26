@@ -52,6 +52,64 @@ public sealed partial class BackendEndpointTests
         return s;
     }
     [Theory]
+    [InlineData("executor.collect_machine_output")]
+    [InlineData("executor.forge_item")]
+    [InlineData("executor.tailor_item")]
+    public async Task ObjectTrapDispatchReadsFreshStandForOldCommand(string optionId)
+    {
+        var s = MachineFamilyMainlineTests.Furnaces(5, 1);
+        var item = LocalDispatchItem(s.StateHash, optionId);
+        item.NormalizedCommand.OptionId = optionId;
+        var player = JsonNode.Parse(s.State["player"].GetRawText())!;
+        var x = player["tile_x"]!["value"]!.GetValue<int>();
+        var y = player["tile_y"]!["value"]!.GetValue<int>();
+        var machine = optionId == "executor.collect_machine_output";
+        item.NormalizedCommand.Parameters =
+        [
+            Parameter(machine ? "target_tile_x" : "interaction_tile_x", (x + 1).ToString()),
+            Parameter(machine ? "target_tile_y" : "interaction_tile_y", y.ToString()),
+            optionId switch
+            {
+                "executor.forge_item" => Parameter("forge_source_kind", "mini_forge"),
+                "executor.tailor_item" => Parameter("tailoring_source_kind", "placed_sewing_machine"),
+                _ => Parameter("target_location", "Farm")
+            }
+        ];
+        player["object_trap_recovery"] = JsonSerializer.SerializeToNode(new
+        {
+            status = "available", value = new
+            {
+                location_id = "Farm", player_tile_x = x, player_tile_y = y,
+                trapped_by_four_non_passable_objects = true,
+                adjacent_objects = new[] { (x, y - 1), (x + 1, y), (x, y + 1), (x - 1, y) }.Select(t => new
+                {
+                    tile_x = t.Item1, tile_y = t.Item2, object_present = true, object_passable = false,
+                    native_null_tool_branch_reachable = true, object_type = "Crafting"
+                })
+            }
+        });
+        s.State["player"] = JsonSerializer.SerializeToElement(player);
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IStrategyCommitmentRepository>();
+            services.AddSingleton<IStrategyCommitmentRepository>(new InMemoryStrategyCommitmentRepository());
+        }));
+        app.Services.GetRequiredService<StateStore>().Snapshots[s.StateHash] = s;
+        var live = new LiveTrainingOptions { BackendUrl = "http://test" };
+        using var transport = new LoadTransport(app.Server.CreateHandler(), live, s);
+        using var client = new HttpClient(transport);
+        var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+            .GetMethod("ReadDispatchReadinessAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var result = await (Task<JsonObject?>)method.Invoke(null,
+            [client, live, JsonSerializer.SerializeToNode(item), s.StateHash, "local-queue"])!;
+        Assert.Equal(1, transport.Checks);
+        Assert.False(result!["ready"]!.GetValue<bool>());
+        Assert.Equal("destructive_object_trap_preamble_blocked", result["blocking_reasons"]![0]!.GetValue<string>());
+        Assert.Equal(0, transport.Executions);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public async Task MachineLoadDispatchRechecksActualRemainingSupplyWithoutALedgerEdit(int slot)

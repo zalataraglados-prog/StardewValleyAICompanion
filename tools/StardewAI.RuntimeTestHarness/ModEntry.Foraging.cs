@@ -258,6 +258,11 @@ public sealed partial class ModEntry
 
         StopAllMovement();
         Game1.player.faceDirection(DirectionTo(playerTile, active.Target));
+        if (WouldTriggerObjectTrap(active.Location, active.Target))
+        {
+            CompleteSpawnedObjectPickupBlocked(active, ObjectTrapBlocked);
+            return;
+        }
         var handled = active.Location.checkAction(
             new TileLocation(active.Target.X, active.Target.Y),
             new TileRectangle(Game1.viewport.X, Game1.viewport.Y, Game1.viewport.Width, Game1.viewport.Height),

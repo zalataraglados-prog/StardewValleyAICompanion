@@ -118,6 +118,11 @@ public sealed partial class ModEntry
         StopAllMovement();
         Game1.player.faceDirection(DirectionTo(Game1.player.TilePoint, active.Target));
         var request = active.Pending.Request;
+        if (WouldTriggerObjectTrap(active.Location, active.Target, direct: request.ForgeSourceKind != "forge_action"))
+        {
+            CompleteForgeBlocked(active, ObjectTrapBlocked);
+            return;
+        }
         bool handled;
         if (request.ForgeSourceKind == "forge_action")
         {

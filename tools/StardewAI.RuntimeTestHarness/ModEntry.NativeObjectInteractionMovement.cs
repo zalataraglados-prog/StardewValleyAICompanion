@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using StardewAI.SharedNative;
 using StardewModdingAPI;
 using StardewValley;
 
@@ -95,7 +96,18 @@ public sealed partial class ModEntry
     }
 
     private static bool IsDestructiveObjectTrap(GameLocation location, Point stand) =>
-        Neighbors(stand).All(tile =>
-            location.objects.TryGetValue(tile.ToVector2(), out var item) &&
-            !item.isPassable());
+        NativeObjectTrap.IsSealed(location, stand);
+
+    private const string ObjectTrapBlocked = "destructive_object_trap_preamble_blocked";
+
+    // Recheck the live stand at the actual call, including after movement.
+    private static bool WouldTriggerObjectTrap(GameLocation location, Point target, bool direct = false)
+    {
+        if (!location.objects.TryGetValue(target.ToVector2(), out var item) ||
+            !direct && (Game1.player.isRidingHorse() || item.Type is not ("Crafting" or "interactive")))
+            return false;
+
+        return IsDestructiveObjectTrap(item.Location ?? location, Game1.player.TilePoint) &&
+            NativeObjectTrap.ReachesPreamble(item, NativeObjectTrap.ActionOwner(item), Game1.player);
+    }
 }

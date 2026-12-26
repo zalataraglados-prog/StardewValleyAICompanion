@@ -248,6 +248,8 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateHomeRenovationPlan(action, snapshot));
             blocking.AddRange(ValidatePanOreSpotPlan(action, snapshot));
+            if (ObjectInteractionTrap.Blocks(snapshot, action.OptionId, action.Parameters))
+                blocking.Add(ObjectInteractionTrap.Reason);
             blocking.AddRange(ValidateCollectMachineOutputPlan(action, snapshot));
             blocking.AddRange(ValidateLoadMachineInputPlan(action, snapshot, commitmentLedger, machineLoads));
             blocking.AddRange(ValidateNameHatchedAnimalPlan(action, snapshot));
