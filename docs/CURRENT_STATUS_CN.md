@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 农田、缝纫、锻造和同类放置修复已通过离线复验与完整 CI，合入实验室分支。
+
 > **2026-12-26T07:47:36+08:00 矿洞复验和农田物资检查。** [第 4.51 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-materials-20261226) 两版跨任务库存修复均已整合。普通施肥与播种仍可占用预留材料，已移交修复。
 
 > **2026-12-26T06:31:18+08:00 矿洞和共享物资复验。** [第 4.50 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-inventory-20261226) 矿区、读书、礼盒、住房及伴侣已整合。上一批五条消耗路径通过离线复验，矿洞消耗和图腾校准的预留冲突已移交。
