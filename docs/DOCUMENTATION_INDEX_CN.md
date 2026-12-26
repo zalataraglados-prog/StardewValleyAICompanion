@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-26T23:49:51+08:00 整批取货与背包余量（合入后生效）。** [第 4.62 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-20261226) 接续第 4.61 节，补机器取货的原生分堆、部分转移及执行前复查。
+
 - **2026-12-26T23:14:08+08:00 连续采集与背包余量（合入后生效）。** [第 4.61 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#forage-pair-capacity-20261226) 接续第 4.60 节，区分单次拾取收益和连续拾取可用的容量。
 
 - **2026-12-26T21:31:01+08:00 跨段结算复验。** [第 4.60 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-restart-20261226) 接续第 4.59 节，区分录制段内的重复刷新和跨段的同页观察。
