@@ -108,6 +108,31 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         var prepared = JsonNode.Parse(File.ReadAllText(Path.Combine(files.OwnerRoot, "operation-000001-prepared.json")))!;
         Assert.Equal("owner_loop.v1", prepared["dispatch_protocol"]!.GetValue<string>());
         Assert.Equal(Path.Combine(operation.RuntimeDirectory, "compiled-seed-queue.json"), prepared["queue_path"]!.GetValue<string>());
+
+        var queue = JsonNode.Parse(File.ReadAllText(prepared["queue_path"]!.GetValue<string>()))!;
+        var order = Assert.Single(queue["items"]!.AsArray().OfType<JsonObject>(),
+            i => i["option_id"]!.GetValue<string>() == "executor.buy_shop_item");
+        Task<JsonObject?> Check() => InvokeLive<Task<JsonObject?>>("ReadDispatchReadinessAsync", runtime.Client,
+            runtime.LiveOptions, order, f.Before.StateHash, queue["queue_id"]!.GetValue<string>());
+        var funded = await Check();
+        Assert.True(funded?["ready"]?.GetValue<bool>() == true, funded?.ToJsonString() ?? "dispatch skipped");
+
+        var parameters = order["normalized_command"]!["parameters"]!.AsArray();
+        var marker = Assert.Single(parameters.OfType<JsonObject>(),
+            p => p["name"]!.GetValue<string>() == "continuation.seed_purchase_marker");
+        marker["value"] = "another-owner";
+        var refused = await Check();
+        Assert.NotNull(refused);
+        Assert.False(refused["ready"]!.GetValue<bool>());
+        Assert.Contains("seed_purchase_marker_invalid", refused["blocking_reasons"]!.AsArray().Select(n => n!.GetValue<string>()));
+
+        // Same shop, item and goal, but an ordinary order cannot spend the owner's reservation.
+        parameters.Remove(marker);
+        var ordinary = await Check();
+        Assert.NotNull(ordinary);
+        Assert.False(ordinary["ready"]!.GetValue<bool>());
+        Assert.Contains("payment_currency_reserved", ordinary["blocking_reasons"]!.AsArray().Select(n => n!.GetValue<string>()));
+
         Assert.Equal(1, runtime.Handler.Commits); Assert.Equal(0, runtime.Handler.Settlements);
     }
 

@@ -128,8 +128,16 @@ public sealed partial class ActionQueueCompilerTests
         var ranked = new EventCandidateRanker().Rank(new(), early);
         var plan = new DailyPlanCompiler().Compile(ranked, s.StateHash);
         var compiler = new ActionQueueCompiler();
-        Assert.Equal("pending", compiler.Compile(plan, s).Status);
+        var initial = compiler.Compile(plan, s);
+        Assert.Equal("pending", initial.Status);
         Assert.Equal(claim ? "pending" : "blocked", compiler.Compile(plan, s, ledger).Status);
+        var trip = Assert.Single(initial.Items, i => i.OptionId == "executor.traverse_connector");
+        var service = new ActionQueueDispatchReadinessService();
+        Assert.Equal(claim, service.Evaluate(initial, trip, ledger, s.StateHash, s).Ready);
+        ledger.MaterialReservations = [];
+        var cashOnly = service.Evaluate(initial, trip, ledger, s.StateHash, s);
+        Assert.Equal(claim, cashOnly.Ready);
+        if (!claim) Assert.Contains("tool_upgrade_money_reserved", cashOnly.BlockingReasons);
         var minutes = Assert.Single(plan.Steps).EstimatedMinutes!.Value +
             int.Parse(Assert.Single(ranked).Parameters.Single(p => p.Name == "route.projected_followup_minutes").Value);
         Assert.True(CanDepart(Options(1000, GameClockBudgetPolicy.AddClockMinutes(1000, minutes + 1))));
@@ -178,7 +186,11 @@ public sealed partial class ActionQueueCompilerTests
         var before = Options(null);
         var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), before), snapshot.StateHash);
         var compiler = new ActionQueueCompiler();
-        Assert.Equal("pending", compiler.Compile(plan, snapshot).Status);
+        var initial = compiler.Compile(plan, snapshot);
+        Assert.Equal("pending", initial.Status);
+        var submit = Assert.Single(initial.Items, i => i.OptionId == "executor.submit_tool_upgrade");
+        Assert.Equal(allowed, new ActionQueueDispatchReadinessService()
+            .Evaluate(initial, submit, ledger, snapshot.StateHash, snapshot).Ready);
         var fresh = Options(ledger);
         Assert.Equal(allowed, fresh.Options.Single().EventCandidates.Any(c => c.Available && c.Kind == "submit_tool_upgrade"));
         var reranked = new EventCandidateRanker().Rank(new(), fresh);
