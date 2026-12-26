@@ -10,11 +10,18 @@ namespace StardewAI.DemonstrationRecorder;
 public sealed partial class ModEntry
 {
     private readonly ConditionalWeakTable<object, ReceiverFacts> receiverFacts = new();
+    private readonly ShippingSettlementFacts shippingSettlements = new();
 
     private void SubscribeReceivers(IModHelper helper)
     {
         helper.Events.GameLoop.UpdateTicking += (_, _) => ObserveReceivers();
-        helper.Events.GameLoop.UpdateTicked += (_, _) => ObserveReceivers(recheck: true);
+        helper.Events.GameLoop.UpdateTicked += (_, _) =>
+        {
+            ObserveReceivers(recheck: true);
+            // The overnight page may already be active when recording starts.
+            if (active is not null && Game1.activeClickableMenu is ShippingMenu menu)
+                RecordShippingSettlement(menu);
+        };
         helper.Events.Player.InventoryChanged += (_, e) =>
         {
             if (e.IsLocalPlayer) ObserveReceivers(recheck: true);
@@ -26,9 +33,29 @@ public sealed partial class ModEntry
         };
         helper.Events.Display.MenuChanged += (_, e) =>
         {
-            if (e.NewMenu is ItemGrabMenu { shippingBin: true } && e.OldMenu is not ItemGrabMenu { shippingBin: true })
+            if (e.NewMenu is ShippingMenu menu) RecordShippingSettlement(menu);
+            else if (e.NewMenu is ItemGrabMenu { shippingBin: true } && e.OldMenu is not ItemGrabMenu { shippingBin: true })
                 ObserveReceivers(shippingOpened: true);
         };
+    }
+
+    private void RecordShippingSettlement(ShippingMenu menu)
+    {
+        var session = active;
+        if (session is null || (!Context.IsWorldReady && !Game1.showingEndOfNightStuff) ||
+            !Context.IsMainPlayer || Context.IsMultiplayer || Game1.IsMultiplayer || Game1.server is not null)
+            return;
+
+        var settlement = shippingSettlements.ReadOnce<ShippingMenu, Item>(menu, ShippingMenu.total_category,
+            static i => new(i.QualifiedItemId, i.Quality, i.Stack));
+        if (settlement is null) return;
+        session.Enqueue("shipping_settlement_observed", new
+        {
+            game_tick = (long)Game1.ticks, year = Game1.year, season = Game1.currentSeason,
+            day = Game1.dayOfMonth, time = Game1.timeOfDay,
+            menu_reference_id = worldReferences.GetOrCreateValue(session).Id(menu),
+            settlement
+        });
     }
 
     private void ObserveReceivers(bool discover = false, bool recheck = false, bool shippingOpened = false)
