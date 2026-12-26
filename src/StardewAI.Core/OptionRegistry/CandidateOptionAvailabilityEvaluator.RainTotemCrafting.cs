@@ -95,6 +95,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 snapshot,
                 recipeRows[0],
                 "rain_totem",
+                commitmentLedger,
                 authorization)
             .Select(binding => BuildRainTotemCraftingCandidate(
                 snapshot,
@@ -321,47 +322,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         StrategyCommitmentLedger? commitmentLedger,
         MaterialReservationConsumptionAuthorization authorization)
     {
-        var reservation = new MachineCraftingMaterialReservationGuard()
-            .Evaluate(
-                snapshot,
-                binding.Source.TryGetProperty(
-                    "ingredient_rows",
-                    out var ingredientRows)
-                        ? ingredientRows
-                        : default,
-                binding.UsesWorkbench,
-                commitmentLedger,
-                authorization);
-        var parameters = binding.Parameters
-            .Where(parameter =>
-                parameter.Name is not "commitment_ledger_id" and
-                not "commitment_ledger_revision" and
-                not "material_reservation_guard_status" and
-                not "material_reservation_ledger_id" and
-                not "material_reservation_ledger_revision" and
-                not "material_reservation_ids_json" and
-                not "material_reservation_consumptions_json")
+        // Preserve the established wire order while reusing the shared reservation check.
+        static bool IsStamp(SmallModelActionParameter parameter) => parameter.Name is
+            "commitment_ledger_id" or "commitment_ledger_revision" or "material_reservation_guard_status" or
+            "material_reservation_ledger_id" or "material_reservation_ledger_revision" or "material_reservation_ids_json";
+        var parameters = binding.Parameters.Where(p => !IsStamp(p))
             .Concat(CanonicalRainTotemSupplyParameters(intent))
+            .Concat(binding.Parameters.Where(IsStamp))
             .Concat(new[]
             {
-                Parameter("commitment_ledger_id", reservation.LedgerId),
-                Parameter(
-                    "commitment_ledger_revision",
-                    reservation.LedgerRevision.ToString(
-                        CultureInfo.InvariantCulture)),
-                Parameter(
-                    "material_reservation_guard_status",
-                    reservation.Status),
-                Parameter(
-                    "material_reservation_ledger_id",
-                    reservation.LedgerId),
-                Parameter(
-                    "material_reservation_ledger_revision",
-                    reservation.LedgerRevision.ToString(
-                        CultureInfo.InvariantCulture)),
-                Parameter(
-                    "material_reservation_ids_json",
-                    JsonSerializer.Serialize(reservation.ReservationIds)),
                 Parameter(
                     "material_reservation_consumptions_json",
                     RainTotemSettlementConsumptionsJson(
@@ -394,7 +363,6 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             })
             .ToArray();
         var reasons = new List<string>(binding.BlockingReasons);
-        reasons.AddRange(reservation.BlockingReasons);
         reasons.AddRange(CompilerProbeBlockingReasons(
             snapshot,
             new OptionAvailabilityCandidate

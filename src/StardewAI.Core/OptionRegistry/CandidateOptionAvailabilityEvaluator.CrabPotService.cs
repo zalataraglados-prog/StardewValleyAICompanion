@@ -39,7 +39,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         yield return CrabPotRemoteServiceCandidates(snapshot, hasBait);
         yield return CrabPotPlacementCandidates(snapshot, ledger);
         yield return CrabPotRemotePlacementRouteCandidates(snapshot);
-        yield return CrabPotCraftingCandidates(snapshot);
+        yield return CrabPotCraftingCandidates(snapshot, ledger);
         yield return CrabPotInfrastructureSupplyCandidates(snapshot);
         yield return CrabPotSettlementCandidates(snapshot);
     }

@@ -16,7 +16,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     // Never infer a permission from a missing time on a route or transaction.
     private static bool IsUntimedPotWork(string directionId, PolicyEventCandidatePrediction candidate) =>
         directionId == "complete_master_angler" && candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
-        candidate.Kind is "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" &&
+        candidate.Kind is "place_crab_pot" or "craft_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" &&
         candidate.Available && candidate.TimelineStatus == "ready_now" && candidate.GateReasons is { Length: 0 } &&
         candidate.AllowedNow is null && candidate.AllowedToday is null;
 
@@ -89,6 +89,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     private static bool MatchesPreparationParameter(
         PolicyEventCandidatePrediction candidate, string name, string expected)
     {
+        // Crafting retains empty optional workbench fields in the personal menu.
+        if (candidate.Kind == "craft_crab_pot")
+            return candidate.Parameters.Where(p => p.Name == name).Select(p => p.Value).SequenceEqual([expected]);
         // The native ingress keeps explicit empty optional limits. Missing,
         // duplicated and substituted limits must still fail the fresh rebind.
         if (candidate.OptionId == "mining.reach_depth" && expected == string.Empty &&

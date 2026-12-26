@@ -138,7 +138,7 @@ namespace StardewAI.Core.Training
                 "fishing",
                 "grandpa.direct.complete_master_angler",
                 new[] { "fishing.catch_fish", "fishing.collect_crab_pots" },
-                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot", "interact_endpoint", "buy_shop_item" },
+                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot", "craft_crab_pot", "interact_endpoint", "buy_shop_item" },
                 "Cannot bind a fishing acquisition or crab-pot lifecycle candidate because no exact catch or complete production domain advances the native missing-fish denominator.",
                 new[] { "world_progress.fish_collection_progress", "fishing.rod_contexts", "fishing.fishable_tiles", "player.crab_pot_placement", "player.crab_pot_network", "current_location.objects" }),
             CreateDirect(

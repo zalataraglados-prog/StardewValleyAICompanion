@@ -4,10 +4,12 @@ using StardewAI.Contracts.Capabilities;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
@@ -648,6 +650,158 @@ public sealed class CrabPotPlacementMainlineTests
             Completeness = "complete",
             State = state
         };
+    }
+
+    [Theory]
+    [InlineData(false, 0, 0, false)]
+    [InlineData(false, 1, 0, false)]
+    [InlineData(true, 0, 0, false)]
+    [InlineData(true, 1, 0, false)]
+    [InlineData(false, 0, 1, true)]
+    [InlineData(true, 1, 1, true)]
+    [InlineData(false, 2, 0, true)]
+    [InlineData(true, 2, 0, true)]
+    public void CraftCrabPotUsesCurrentRecipeLedgerAtEveryBoundary(bool workbench, int heldSlot, int surplus, bool free)
+    {
+        var snapshot = PotMaterials(workbench, surplus);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var compiler = new ActionQueueCompiler();
+        var empty = new StrategyCommitmentLedger
+        {
+            LedgerId = "strategy-ledger:pot:1234", SaveId = "pot", PlayerId = "1234", SourceStateHash = snapshot.StateHash
+        };
+        PolicyEventCandidatePrediction[] Rank(StrategyCommitmentLedger? ledger) =>
+            new EventCandidateRanker().Rank(new(),
+                evaluator.Evaluate(snapshot, ["fishing.collect_crab_pots"], commitmentLedger: ledger))
+                .Where(c => c.Kind == "craft_crab_pot").ToArray();
+        var plan = new DailyPlanCompiler().Compile(Rank(empty), snapshot.StateHash);
+        var queue = compiler.Compile(plan, snapshot, empty);
+        var item = Assert.Single(queue.Items);
+        Assert.True(item.Status == "pending", string.Join(";", item.BlockingReasons));
+        Assert.Equal("executor.craft_crab_pot", item.OptionId);
+        var guard = new ActionQueueDispatchReadinessService();
+        Assert.True(guard.Evaluate(queue, item, empty, snapshot.StateHash, snapshot).Ready);
+        var reservations = new MaterialReservationLedgerService();
+        var hold = reservations.Upsert(empty, snapshot, new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = 0, ReservationId = "held", Quantity = 1,
+            SourceDecisionId = "other", GoalId = "other", Purpose = "keep",
+            NodeId = workbench && heldSlot == 0 ? "chest:test" : "player:1234", SlotIndex = heldSlot,
+            QualifiedItemId = heldSlot switch { 0 => "(O)388", 1 => "(O)335", _ => "(O)390" }
+        }, "2026-12-25T00:00:00Z");
+        Assert.True(hold.Accepted, string.Join(";", hold.Errors));
+        var current = hold.Ledger!;
+        Assert.False(guard.Evaluate(queue, item, current, snapshot.StateHash, snapshot).Ready);
+        Assert.Equal("blocked", compiler.Compile(plan, snapshot, current).Status);
+        var ranked = Rank(current);
+        Assert.Equal(free ? 1 : 0, ranked.Length);
+        if (free)
+            Assert.Equal("pending", compiler.Compile(new DailyPlanCompiler().Compile(ranked, snapshot.StateHash), snapshot, current).Status);
+        var cancel = reservations.Cancel(current, snapshot, "held", new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = current.Revision, Reason = "released"
+        }, "2026-12-25T00:01:00Z");
+        Assert.True(cancel.Accepted);
+        var again = new DailyPlanCompiler().Compile(Rank(cancel.Ledger), snapshot.StateHash);
+        Assert.Equal("pending", compiler.Compile(again, snapshot, cancel.Ledger).Status);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MasterAnglerCraftBindsOnlyAsCurrentCapacityPreparation(bool workbench)
+    {
+        var snapshot = PotMaterials(workbench, 0);
+        var ledger = new StrategyCommitmentLedger
+        {
+            LedgerId = "strategy-ledger:pot:1234", SaveId = "pot", PlayerId = "1234", SourceStateHash = snapshot.StateHash
+        };
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["fishing.catch_fish", "fishing.collect_crab_pots"], commitmentLedger: ledger);
+        var ranked = new EventCandidateRanker().Rank(new(), options, "goal.fishing.complete_master_angler");
+        var craft = Assert.Single(ranked.Where(c => c.Kind == "craft_crab_pot"));
+        var request = new GrandpaDirectionBindingRequest
+        {
+            StateHash = snapshot.StateHash, DirectionId = "complete_master_angler", RankedCandidates = [craft]
+        };
+        var binder = new GrandpaDirectionDailyCandidateBinding();
+        var result = binder.Bind(request, snapshot, ledger);
+        Assert.True(result.BindingStatus == "ready", string.Join(";", result.BlockReasons));
+        var bound = Assert.Single(result.BoundCandidates);
+        Assert.Contains(bound.Parameters, p => p.Name == "grandpa_binding_stage" && p.Value == "preparation_not_realized_goal_progress");
+        Assert.Equal("[\"(O)372\"]", bound.Parameters.Single(p => p.Name == "master_angler_target_qualified_item_ids_json").Value);
+        var plan = new DailyPlanCompiler().Compile([bound], snapshot.StateHash, "goal.fishing.complete_master_angler");
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot, ledger).Status);
+        var updated = new MaterialReservationLedgerService().Upsert(ledger, snapshot, new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = 0, ReservationId = "new-order", Quantity = 1,
+            SourceDecisionId = "other", GoalId = "other", Purpose = "keep", NodeId = "player:1234",
+            SlotIndex = 1, QualifiedItemId = "(O)335"
+        }, "2026-12-25T00:00:00Z");
+        Assert.True(updated.Accepted, string.Join(";", updated.Errors));
+        Assert.Equal("blocked", binder.Bind(request, snapshot, updated.Ledger).BindingStatus);
+        craft.AllowedNow = false;
+        Assert.Equal("blocked", binder.Bind(request, snapshot, ledger).BindingStatus);
+        craft.AllowedNow = true;
+        craft.AllowedToday = true;
+        Assert.Equal("blocked", binder.Bind(request, snapshot, ledger).BindingStatus);
+        craft.AllowedNow = craft.AllowedToday = null;
+        craft.Parameters.Single(p => p.Name == "ingredient_rows_json").Value = "[]";
+        Assert.Equal("blocked", binder.Bind(request, snapshot, ledger).BindingStatus);
+    }
+
+    private static SnapshotEnvelope PotMaterials(bool workbench, int surplus)
+    {
+        var snapshot = GrandpaDirectionDailyCandidateBindingTests.GrandpaSnapshot();
+        snapshot.SaveId = new() { Status = "available", Value = "pot" };
+        snapshot.PlayerId = new() { Status = "available", Value = "1234" };
+        var source = CraftingSnapshot();
+        var root = JsonNode.Parse(JsonSerializer.Serialize(source.State))!;
+        var ingredients = new[] { (slot: 0, id: "(O)388", amount: 40), (slot: 1, id: "(O)335", amount: 3) };
+        var slots = ingredients.Select(i => new { slot_index = i.slot, qualified_item_id = i.id, stack = i.amount + surplus })
+            .Append(new { slot_index = 2, qualified_item_id = "(O)390", stack = 1 }).ToArray();
+        var bag = slots.Skip(workbench ? 1 : 0).ToArray();
+        root["player"]!["inventory"]!["value"] = JsonSerializer.SerializeToNode(bag);
+        var nodes = new JsonArray(JsonSerializer.SerializeToNode(new { node_id = "player:1234",
+            inventory_kind = "player_inventory", supply_state = "available", actor_use_authorized = true, slots = bag }));
+        if (workbench)
+            nodes.Add(JsonSerializer.SerializeToNode(new { node_id = "chest:test", inventory_kind = "chest",
+                supply_state = "available", actor_use_authorized = true, slots = slots.Take(1) }));
+        root["farm"] = new JsonObject { ["material_inventory_graph"] = Field(new JsonObject
+        {
+            ["schema_version"] = "material_inventory_graph.v1", ["status"] = "available",
+            ["player_id"] = 1234, ["inventory_nodes"] = nodes
+        }) };
+        var recipe = root["player"]!["crab_pot_crafting"]!["value"]!["rows"]![0]!;
+        var rows = new JsonArray();
+        foreach (var i in ingredients)
+            rows.Add(new JsonObject
+            {
+                [workbench ? "native_consumption_plan" : "reverse_slot_consumption_plan"] = new JsonArray(
+                    JsonSerializer.SerializeToNode(new { slot_index = i.slot, qualified_item_id = i.id, amount = i.amount,
+                        source_node_id = workbench && i.slot == 0 ? "chest:test" : "player:1234" }))
+            });
+        if (workbench)
+        {
+            recipe["craft_candidate_status"] = "missing_materials";
+            recipe["workbench_crafting_sources"] = new JsonArray(new JsonObject
+            {
+                ["workbench_access_point_id"] = "bench", ["location_id"] = "Beach", ["tile_x"] = 10, ["tile_y"] = 10,
+                ["craft_candidate_status"] = "ready_for_native_workbench_crafting_menu",
+                ["output_inventory_acceptance_after_material_consumption"] = true,
+                ["native_container_node_ids"] = new JsonArray("chest:test"), ["ingredient_rows"] = rows
+            });
+        }
+        else recipe["ingredient_rows"] = rows;
+        foreach (var section in root.AsObject())
+        {
+            var merged = snapshot.State.TryGetValue(section.Key, out var original)
+                ? JsonNode.Parse(original.GetRawText())!.AsObject() : new JsonObject();
+            foreach (var field in section.Value!.AsObject()) merged[field.Key] = field.Value!.DeepClone();
+            snapshot.State[section.Key] = JsonSerializer.SerializeToElement(merged);
+        }
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
     }
 
     private static SnapshotEnvelope CraftingSnapshot()
