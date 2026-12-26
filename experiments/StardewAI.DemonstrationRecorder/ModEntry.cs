@@ -5,7 +5,7 @@ using StardewValley;
 
 namespace StardewAI.DemonstrationRecorder;
 
-public sealed class ModEntry : Mod
+public sealed partial class ModEntry : Mod
 {
     private readonly HttpClient snapshotClient = new()
     {
@@ -35,6 +35,7 @@ public sealed class ModEntry : Mod
         helper.Events.Input.ButtonsChanged += OnButtonsChanged;
         helper.Events.Player.Warped += OnWarped;
         helper.Events.Player.InventoryChanged += OnInventoryChanged;
+        SubscribeWorldChanges(helper);
         helper.Events.Display.MenuChanged += OnMenuChanged;
         helper.Events.GameLoop.DayStarted += OnDayStarted;
         helper.Events.GameLoop.TimeChanged += OnTimeChanged;

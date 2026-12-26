@@ -20,6 +20,9 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\WorldChangeFacts.cs" Link="Recorder\WorldChangeFacts.cs" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\RecordingSession.cs" Link="Recorder\RecordingSession.cs" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\AsyncJsonlSink.cs" Link="Recorder\AsyncJsonlSink.cs" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MaterialTransferTestFixture.cs" Link="MaterialTransferTestFixture.cs" />
