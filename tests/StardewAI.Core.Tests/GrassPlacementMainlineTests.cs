@@ -95,7 +95,7 @@ public sealed class GrassPlacementMainlineTests
         Assert.Contains("plant_grass_native_contract_mismatch", item.BlockingReasons);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string itemId, string qualifiedItemId, int grassType) => new()
     {
         ModelOutputId = "grass-placement-test",
@@ -136,7 +136,7 @@ public sealed class GrassPlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(string itemId, string qualifiedItemId, int grassType)
+    internal static SnapshotEnvelope Snapshot(string itemId, string qualifiedItemId, int grassType)
     {
         var json = $$$"""
         {

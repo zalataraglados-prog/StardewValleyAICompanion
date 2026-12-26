@@ -1,0 +1,88 @@
+{
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "training": false,
+  "baseline_product": "49352684282d6c9274dd8b810ec9af7de014767e",
+  "merged_base": "21730fa6704f0d16de5704459bf3950a75bfc147",
+  "exit_fix": "2415081223d2649b3231763b4e0a01252622e1cf",
+  "placement_count_fix": "b9578b3da0d00e5fb769eb5d4ccb3848985ac259",
+  "placement_verified": "235600820f911b9ed3ca300fba6ea79820246417",
+  "location": "Farm",
+  "stand": [
+    62,
+    19
+  ],
+  "initial_blockers": [
+    [
+      61,
+      19
+    ],
+    [
+      63,
+      19
+    ]
+  ],
+  "north": [
+    62,
+    18
+  ],
+  "south": [
+    62,
+    20
+  ],
+  "late_obstacle": "south for storage, north for signs, fences and furniture",
+  "placement_counts": [
+    {"action": "executor.plant_grass", "bound": 2, "before": null, "after": 2},
+    {"action": "executor.place_flooring", "bound": 2, "before": null, "after": 2},
+    {"action": "executor.place_sign", "bound": 2, "before": null, "after": 2},
+    {"action": "executor.place_fence", "bound": 2, "before": null, "after": 2},
+    {"action": "executor.place_furniture", "bound": 1, "before": null, "after": 1}
+  ],
+  "before": [
+    {"action": "executor.place_cookout_kit", "item": "(O)926", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 4, "trapped": true},
+    {"action": "executor.place_cookout_kit", "item": "(O)926", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 2, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 2, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 4, "trapped": true},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 4, "trapped": true},
+    {"action": "executor.plant_grass", "item": "(O)297", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 2, "trapped": false},
+    {"action": "executor.place_flooring", "item": "(O)328", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.plant_grass", "item": "(O)297", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_flooring", "item": "(O)328", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 4, "trapped": true},
+    {"action": "executor.place_storage", "item": "(BC)130", "target": [62, 18], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 4, "trapped": true},
+    {"action": "executor.place_storage", "item": "(BC)130", "target": [62, 18], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false}
+  ],
+  "after": [
+    {"action": "executor.place_cookout_kit", "item": "(O)926", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "not_sent", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_cookout_kit", "item": "(O)926", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_fence", "item": "(O)322", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_sign", "item": "(BC)37", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.plant_grass", "item": "(O)297", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_flooring", "item": "(O)328", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.plant_grass", "item": "(O)297", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_flooring", "item": "(O)328", "target": [62, 20], "north_closed_at_start": true, "late_exit_obstruction": false, "same_count_alias": true, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_furniture", "item": "(F)0", "target": [62, 20], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_storage", "item": "(BC)130", "target": [62, 18], "north_closed_at_start": false, "late_exit_obstruction": true, "same_count_alias": false, "status": "blocked", "consumed": false, "blocked_neighbors": 3, "trapped": false},
+    {"action": "executor.place_storage", "item": "(BC)130", "target": [62, 18], "north_closed_at_start": false, "late_exit_obstruction": false, "same_count_alias": false, "status": "applied", "consumed": true, "blocked_neighbors": 3, "trapped": false}
+  ],
+  "machine_regression": [
+    {"build": "after", "north": "open", "stand": [62, 19], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 2, 3], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": false},
+    {"build": "after", "north": "blocked", "stand": [61, 20], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 2, 3], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": false},
+    {"build": "after", "north": "after_move_before_check", "stand": [62, 19], "order": ["before", "approach", "middle", "end"], "nonpassable_neighbors": [0, 2, 3, 3], "dispatch": "blocked", "placement": "not_sent", "furnaces_left_in_slot": 1, "trapped": false},
+    {"build": "after", "north": "after_dispatch_check", "stand": [62, 19], "order": ["before", "middle", "changed", "end"], "nonpassable_neighbors": [0, 2, 3, 3], "dispatch": "ready", "placement": "blocked", "furnaces_left_in_slot": 1, "trapped": false}
+  ],
+  "recorded_at": "2026-12-27T02:41:29+08:00"
+}

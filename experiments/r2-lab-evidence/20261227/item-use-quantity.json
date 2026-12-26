@@ -1,0 +1,22 @@
+{
+  "baseline": "235600820f911b9ed3ca300fba6ea79820246417",
+  "training": false,
+  "use_counts": [
+    {"action": "executor.use_firework", "item": "(O)893", "before_fix": [null, null], "after_fix": [1, 0]},
+    {"action": "executor.use_horse_flute", "item": "(O)911", "before_fix": [null, null], "after_fix": [1, 1]},
+    {"action": "executor.use_monster_musk", "item": "(O)879", "before_fix": [null, null], "after_fix": [2, 1]},
+    {"action": "executor.use_rain_totem", "item": "(O)681", "before_fix": [null, null], "after_fix": [2, 1]},
+    {"action": "executor.use_return_scepter", "item": "(T)ReturnScepter", "before_fix": [null, null], "after_fix": [1, 1]},
+    {"action": "executor.use_treasure_totem", "item": "(O)TreasureTotem", "before_fix": [null, null], "after_fix": [2, 1]},
+    {"action": "executor.use_warp_totem", "item": "(O)688", "before_fix": [null, null], "after_fix": [2, 1]}
+  ],
+  "use_check": "Compiled repository fixtures through BuildExecutionRequest, no game interaction",
+  "use_fix": "7054cd0091c6e5d2402458201889af4d0a6e9702",
+  "verified": "6c2731ae231b10f1560e7f08abde7f87dab1b109",
+  "placement_requests_rebuilt": 22,
+  "request_only_differences": [
+    "created_at",
+    "request_nonce"
+  ],
+  "recorded_at": "2026-12-27T02:43:36+08:00"
+}

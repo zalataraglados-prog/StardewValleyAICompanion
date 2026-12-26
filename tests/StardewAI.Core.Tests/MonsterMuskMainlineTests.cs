@@ -98,7 +98,7 @@ public sealed class MonsterMuskMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot, bool activeBefore, int remainingBefore) => new()
+    internal static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot, bool activeBefore, int remainingBefore) => new()
     {
         ModelOutputId = "monster-musk-test",
         SourceModel = "compiler-owned-mechanical-test",
@@ -146,7 +146,7 @@ public sealed class MonsterMuskMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(bool activeBefore, int remainingBefore)
+    internal static SnapshotEnvelope Snapshot(bool activeBefore, int remainingBefore)
     {
         var active = activeBefore
             ? $$$"""{"active":true,"remaining_ms":{{{remainingBefore}}},"total_ms":600000}"""

@@ -60,6 +60,12 @@ public sealed partial class ModEntry
                 "native_placement_recheck=false", "place_cookout_kit_native_placement_recheck_failed");
         }
 
+        if (PlacementWouldSealStand(location, target))
+        {
+            return BlockedWithPrimitive(request, "place_cookout_kit", requested,
+                "player_tile=" + Game1.player.TilePoint, "place_cookout_kit_would_seal_stand");
+        }
+
         var started = DateTimeOffset.UtcNow.ToString("O");
         var attempt = PlaceInventoryObjectNative(location, kit, slot, target);
         var placedKit = attempt.PlacedObject as Torch;

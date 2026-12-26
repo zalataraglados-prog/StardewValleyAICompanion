@@ -113,6 +113,14 @@ public sealed partial class ModEntry
                 "place_furniture_player_not_adjacent");
         }
 
+        if (endpointBefore.Kind == "location_furniture" && !probe.isPassable() &&
+            PlacementWouldSealStand(location, new Point((int)anchor.X, (int)anchor.Y),
+                probe.getTilesWide(), probe.getTilesHigh()))
+        {
+            return BlockedWithPrimitive(request, "place_furniture", requested,
+                "player_tile=" + Game1.player.TilePoint, "place_furniture_would_seal_stand");
+        }
+
         var beforeFurniture = location.furniture.ToHashSet();
         var payloadBefore = FurniturePayloadFingerprint(inventory);
         for (var i = 0; i < request.FurnitureRotationSteps.Value; i++)

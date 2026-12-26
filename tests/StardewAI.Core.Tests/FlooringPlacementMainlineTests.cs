@@ -93,7 +93,7 @@ public sealed class FlooringPlacementMainlineTests
         Assert.Contains("place_flooring_typed_target_fields_required", item.BlockingReasons);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string itemId, string floorDataKey, string connectType,
         int neighborMask, int viewMin, int viewMax) => new()
     {
@@ -135,7 +135,7 @@ public sealed class FlooringPlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId, string floorDataKey, string connectType, int neighborMask, int viewMin, int viewMax)
     {
         var json = $$$"""

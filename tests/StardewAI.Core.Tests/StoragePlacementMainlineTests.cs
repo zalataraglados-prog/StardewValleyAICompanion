@@ -99,6 +99,8 @@ public sealed partial class StoragePlacementMainlineTests
             "place_storage",
             Assert.Single(
                 item.NormalizedCommand.Steps).StepType);
+        PlacementExitTests.CheckDispatch(queue,
+            PlacementExitTests.AtStand(snapshot, 1, 1, (1, 0), (1, 2), (0, 1)), true, ledger);
     }
 
     [Fact]
