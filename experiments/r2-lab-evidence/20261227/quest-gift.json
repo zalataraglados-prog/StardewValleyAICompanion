@@ -1,0 +1,49 @@
+{
+  "kind": "controlled_reservation_matrix",
+  "baseline": "e40da204d9d06886451ed71cbfdabc5073fd9664",
+  "verified": "9ba20102677d806283379cd1f144dcfc7b79b6ea",
+  "recorded_at": "2026-12-27T07:44:15+08:00",
+  "dimensions": {
+    "slot_stock": [
+      1,
+      2
+    ],
+    "reserved_units": [
+      0,
+      1
+    ],
+    "claim": [
+      "none",
+      "sale",
+      "craft"
+    ],
+    "entry": [
+      "social_gift",
+      "quest_gift"
+    ],
+    "location": [
+      "same",
+      "bound_remote"
+    ],
+    "queue": [
+      "fresh",
+      "before_claim"
+    ]
+  },
+  "cases": 48,
+  "conflicts": 16,
+  "ready_conflicts_before": 12,
+  "ready_conflicts_after": 0,
+  "uncontested_ready_after": 32,
+  "preflight_requested_before": 12,
+  "preflight_requested_after": 48,
+  "transport": "HTTP test double, actual readiness decision calculated by production service",
+  "executed": 0,
+  "training_rows": 0,
+  "tests": {
+    "Core": 7175,
+    "Backend": 643
+  },
+  "previous_evidence_sha256": "011f763196f09dd8d90d5448b246f799125edc1ea82b3c27c2d955ad204f5b8e",
+  "private_index_sha256": "879e3aea81310b33b46440d56a31ff4a55fdb22179d8b63d20730d0bb25d7262"
+}

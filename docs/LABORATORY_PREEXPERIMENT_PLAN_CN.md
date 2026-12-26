@@ -1689,9 +1689,27 @@
 - 0 金时直接选中捐赠，通过派发复核。除运行、队列与请求标识、时间和隔离目录外，全部请求字段均与上节实机成功的捐赠请求一致。
 - 5,000 金时可用种子报价触发[原有种植转交规则](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)。普通动作队列为空，正式转交读取器确认请求有效。只在判定函数里移除购买候选，转交条件就不成立。本次未派发种植，也未把这组计成已捐赠。
 
+<!-- audit_invalidation: scope=第4.72节特别订单赠礼未查显式预留的待修状态; invalidated_at=2026-12-27T07:44:20+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quest-gift-20261227; reason=任务绑定和派发已核对当前可用份数，原反例保留; historical_only=true -->
+> **2026-12-27T07:44:20+08:00 局部修订（合入后生效）。** 下面的待修状态已由[第 4.73 节](#quest-gift-20261227)更新，修前观察继续保留。
+
 **待处理的独立问题。** 设收集包已完成，把最后一颗紫水晶预留作制作或售货。普通送礼拦截，特别订单赠礼在同地新编和旧队列两类对照中仍能生成送给阿比盖尔的请求。两种预留合计 4 个冲突请求，2 留 1 和无预留时均可赠送。测试替身记录了同地 12 次普通赠礼都发起派发复核，12 次任务赠礼都未发起。跨图只核到首段移动，未实际赠送。后续应按一次送礼实际消耗 1 件校验，保留交谈和交付各自的规则。
 
 [重放摘要](../experiments/r2-lab-evidence/20261227/choice-availability.json) · Git LF 字节 SHA-256 `011f763196f09dd8d90d5448b246f799125edc1ea82b3c27c2d955ad204f5b8e`。
+
+<a id="quest-gift-20261227"></a>
+
+### 4.73 2026-12-27T07:44:20+08:00 特别订单与普通赠礼的显式预留（合入后生效）
+
+接续[第 4.72 节](#choice-availability-20261227)。基线 `e40da204`，修订 `9ba20102677d806283379cd1f144dcfc7b79b6ea`。本节核验已明确预留的实物，预测的需求仍按各自的计划规则处理。
+
+[任务赠礼候选](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.QuestBinding.cs)和普通赠礼现在共用[物品预留检查](../src/StardewAI.Core/Strategy/CropSaleStockConsumptionPreflight.cs)。特别订单即使还需送两次，每次只用 1 件。带赠礼绑定的跨图首步要先核对当前槽位，走路本身不扣库存。到达后重新选礼，[实际派发前再查](../src/StardewAI.Core/Execution/ActionQueueDispatchReadinessService.cs)。交谈和需要按数量交付的任务保留原规则。
+
+**受控对照。** 使用同一份测试程序，交叉检查普通或任务赠礼、同地或跨图、新编或旧队列、1 或 2 件库存、无预留或制作或售货预留 1 件。设置收集包已完成，排除献祭留料对结果的影响。
+
+- 16 组预留占满。修前 12 组能通过派发就绪检查，其中 4 组能生成同地任务赠礼请求，另 8 组仅为跨图移动。修后新编的 8 组直接拦截，已编的 8 组在派发前拒绝。其他 32 组仍可通过。
+- 以 HTTP 测试替身记录派发入口是否发起复核，响应来自实际就绪判定服务。对每条命令单独探测，修前 12 组发起，修后 48 组发起。已在编译阶段拦截的命令也作了独立探测。没有执行游戏赠礼或生成训练数据。
+
+[核验摘要](../experiments/r2-lab-evidence/20261227/quest-gift.json) · Git LF 字节 SHA-256 `7b49eeac5ca79f241ba4fe0e6bfcaf47d3efbe5acadd4d9fcfa516cdd9e173bc`。
 
 ## 5. 当前技术接续
 
