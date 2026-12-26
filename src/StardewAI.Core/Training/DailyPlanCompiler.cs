@@ -192,6 +192,14 @@ namespace StardewAI.Core.Training
                 }
 
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                var sharedDonation = candidate.Kind == "donate_community_center_item" &&
+                    !string.IsNullOrEmpty(CandidateParameter(candidate, TeacherBundleChoices.DonationMarker));
+                if (sharedDonation && steps.Count > 0)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", ["shared_bundle_donation_fresh_snapshot_required"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 var localPlant = candidate.Kind == "plant_seed_tile" &&
                     !string.IsNullOrEmpty(CandidateParameter(candidate, LocalPlantingSupply.Marker));
                 if (localPlant && steps.Count > 0)
@@ -314,6 +322,7 @@ namespace StardewAI.Core.Training
                 candidateMinutes = quote.Minutes;
                 var primary = primaryCandidates?.Contains(candidate.CandidateId) == true;
                 var refresh = quote.Refresh || comparison?.Reasons.ContainsKey(candidate) == true ||
+                    sharedDonation ||
                     (localWork is not null && primary) || localPlant || storageSupport ||
                     candidate == sharedDeparture || departAt.HasValue || RequiresFreshContext(candidate, primary);
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
