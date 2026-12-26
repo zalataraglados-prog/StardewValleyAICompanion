@@ -24,6 +24,7 @@
     <Compile Include="..\SharedNative\NativeToolUpgradeProjection.cs" Link="Native\NativeToolUpgradeProjection.cs" />
     <Compile Include="..\SharedNative\NativeNpcQuestionReader.cs" Link="Native\NativeNpcQuestionReader.cs" />
     <Compile Include="..\SharedNative\NativeSocialGreeting.cs" Link="Native\NativeSocialGreeting.cs" />
+    <Compile Include="..\SharedNative\NativeObjectTrap.cs" Link="Native\NativeObjectTrap.cs" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
