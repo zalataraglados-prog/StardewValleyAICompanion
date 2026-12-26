@@ -398,6 +398,68 @@ public sealed class FishingMainlineTests
         Assert.All(candidates, c => Assert.Equal(7, c.EnergyCost));
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(null, true)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void DeclaredRodSurvivesRebindingButNotReplacementInTheSameSlot(bool? efficient, bool approach)
+    {
+        var selected = RodState(20, efficient);
+        var state = JsonSerializer.SerializeToNode(selected.State)!;
+        if (approach)
+        {
+            state["player"]!["tile_y"]!["value"] = 0;
+            selected = Snapshot(state.ToJsonString());
+        }
+        var compiler = new ActionQueueCompiler();
+        var plan = RodPlan(selected, 20);
+        var queue = compiler.Compile(plan, selected);
+        Assert.Equal("pending", queue.Status);
+        var cast = Assert.Single(queue.Items, i => i.OptionId == "executor.catch_fish");
+        var command = cast.NormalizedCommand;
+        AssertParameter(command.Parameters, "rod_qualified_item_id", "(T)IridiumRod");
+        AssertParameter(command.Parameters, "budget.candidate_energy_cost", efficient == true ? "0" : "7");
+        var service = new ActionQueueDispatchReadinessService();
+        if (approach)
+        {
+            Assert.Contains(queue.Items, i => i.OptionId == "executor.move_to_tile");
+            state["player"]!["tile_x"]!["value"] = int.Parse(ParameterValue(command.Parameters, "stand_tile_x"));
+            state["player"]!["tile_y"]!["value"] = int.Parse(ParameterValue(command.Parameters, "stand_tile_y"));
+        }
+        var arrived = Snapshot(state.ToJsonString());
+        command.StateHash = arrived.StateHash;
+        var original = service.Evaluate(queue, cast, new(), arrived.StateHash, arrived);
+        Assert.True(original.Ready, string.Join(",", original.BlockingReasons));
+
+        var held = state["player"]!["inventory"]!["value"]![0]!;
+        var rod = state["fishing"]!["rod_inventory"]!["value"]![0]!;
+        var context = state["fishing"]!["rod_contexts"]!["value"]![0]!;
+        held["qualified_item_id"] = "(T)BambooPole";
+        held["upgrade_level"] = 0;
+        rod["qualified_item_id"] = "(T)BambooPole";
+        rod["upgrade_level"] = 0;
+        context["rod_qualified_item_id"] = "(T)BambooPole";
+        context["rod_upgrade_level"] = 0;
+        if (efficient.HasValue)
+        {
+            rod["rod_is_efficient"] = false;
+            context["rod_is_efficient"] = false;
+        }
+        var changed = Snapshot(state.ToJsonString());
+        plan.StateHash = changed.StateHash;
+        var recompiled = compiler.Compile(plan, changed);
+        Assert.Contains("fishing_rod_identity_drifted", Assert.Single(recompiled.Items,
+            i => i.OptionId == cast.OptionId).BlockingReasons);
+        Assert.False(service.Evaluate(queue, cast, new(), changed.StateHash, changed).Ready);
+        command.StateHash = changed.StateHash;
+        var result = service.Evaluate(queue, cast, new(), changed.StateHash, changed);
+        Assert.False(result.Ready);
+        Assert.Contains("fishing_rod_identity_drifted", result.BlockingReasons);
+    }
+
     [Fact]
     public void EfficientCastMustStillMatchWhenRecompiledOrDispatched()
     {
