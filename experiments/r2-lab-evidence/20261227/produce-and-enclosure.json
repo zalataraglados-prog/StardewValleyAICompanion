@@ -1,0 +1,189 @@
+{
+  "tested_revision": "ffb5adaa6850c06824f83520b933c6e1e4371852",
+  "environment": "Windows, Stardew Valley 1.6.15, SMAPI 4.5.2, isolated Farm, no save writes",
+  "training": false,
+  "scope": "Only specified options and order. Rank available events, compile a joint plan and queue, send the matching first action through BuildExecutionRequest, then repeat from a new bridge read. Not an autonomous day or a test of product mod availability.",
+  "inventory": "12 slots, wood filler. one/two denote empty slots. iron/product start with one empty and 998 iron bars or 995 matched products in one slot. Native furnace, ore and coal, one iron bar. In-memory targets are a ready crab pot with clam (not a placement test), a pond with plain roe and a White Cow producing gold milk with a milk pail in inventory. No crabbing bonus or cracker.",
+  "direct_game_menu_checks": [
+    {"target": "(BC)MiniForge", "blocked_sides": 3, "method_owner": "Object", "menu": "ForgeMenu", "returned": true, "target_still_placed": true},
+    {"target": "(BC)247", "blocked_sides": 3, "method_owner": "Object", "menu": "TailoringMenu", "returned": true, "target_still_placed": true},
+    {"target": "(BC)278", "blocked_sides": 3, "method_owner": "Torch", "menu": "CraftingPage", "returned": true, "target_still_placed": true},
+    {"target": "(BC)MiniForge", "blocked_sides": 4, "method_owner": "Object", "menu": "ForgeMenu", "returned": true, "target_still_placed": false},
+    {"target": "(BC)247", "blocked_sides": 4, "method_owner": "Object", "menu": "TailoringMenu", "returned": true, "target_still_placed": false},
+    {"target": "(BC)278", "blocked_sides": 4, "method_owner": "Torch", "menu": "CraftingPage", "returned": true, "target_still_placed": true}
+  ],
+  "mixed": [
+    {"source": "Pot", "first": "product", "space": "one", "initial_steps": 1, "second_decision": "inventory_recheck_after_pickup", "after_refresh": "machine_output_inventory_cannot_accept_item", "iron": 0, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "product", "space": "two", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "product", "space": "iron", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "product", "space": "product", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "furnace", "space": "one", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "crab_pot_inventory_cannot_accept_output", "iron": 1, "product": 0, "furnace_still_placed": true},
+    {"source": "Pot", "first": "furnace", "space": "two", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "furnace", "space": "iron", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pot", "first": "furnace", "space": "product", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "product", "space": "one", "initial_steps": 1, "second_decision": "inventory_recheck_after_pickup", "after_refresh": "machine_output_inventory_cannot_accept_item", "iron": 0, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "product", "space": "two", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "product", "space": "iron", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "product", "space": "product", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "furnace", "space": "one", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "animal_product_inventory_cannot_accept_output", "iron": 1, "product": 0, "furnace_still_placed": true},
+    {"source": "Cow", "first": "furnace", "space": "two", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "furnace", "space": "iron", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Cow", "first": "furnace", "space": "product", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "product", "space": "one", "initial_steps": 1, "second_decision": "inventory_recheck_after_pickup", "after_refresh": "machine_output_inventory_cannot_accept_item", "iron": 0, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "product", "space": "two", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "product", "space": "iron", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "product", "space": "product", "initial_steps": 2, "second_decision": "fits_aggregate_budget", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "furnace", "space": "one", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "fish_pond_inventory_cannot_accept_output", "iron": 1, "product": 0, "furnace_still_placed": true},
+    {"source": "Pond", "first": "furnace", "space": "two", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "furnace", "space": "iron", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "received", "iron": 1, "product": 1, "furnace_still_placed": true},
+    {"source": "Pond", "first": "furnace", "space": "product", "initial_steps": 1, "second_decision": "route_origin_recheck_required", "after_refresh": "fish_pond_safe_toolbar_slot_unavailable", "iron": 1, "product": 0, "furnace_still_placed": true}
+  ],
+  "pond_tool_control": {
+    "source": "Pond",
+    "first": "furnace",
+    "space": "product",
+    "initial_steps": 1,
+    "second_decision": "route_origin_recheck_required",
+    "after_refresh": "received",
+    "iron": 1,
+    "product": 1,
+    "furnace_still_placed": true
+  },
+  "late_change_before_fix": [
+    {"layout": "open", "status": "applied_verified", "reason": "", "received": 1, "furnace_still_placed": true, "iron_left": 0},
+    {"layout": "stale", "status": "applied_verified", "reason": "", "received": 1, "furnace_still_placed": false, "iron_left": 0},
+    {"layout": "closed", "status": "applied_verified", "reason": "", "received": 1, "furnace_still_placed": false, "iron_left": 0}
+  ],
+  "same_tick": {
+    "scope": "Inventory deltas by interval. The opposite machine output in onlyA and onlyB was cleared by the test driver, with no reward. These are corrected negative controls. Attribution remained unconfirmed.",
+    "receipts": {
+      "bothAB": [
+        {
+          "(O)335": 2
+        }
+      ],
+      "bothBA": [
+        {
+          "(O)335": 2
+        }
+      ],
+      "separate": [
+        {
+          "(O)335": 1
+        },
+        {
+          "(O)335": 1
+        }
+      ],
+      "different": [
+        {
+          "(O)334": 1,
+          "(O)335": 1
+        }
+      ],
+      "onlyA": [
+        {
+          "(O)335": 1
+        }
+      ],
+      "onlyB": [
+        {
+          "(O)335": 1
+        }
+      ]
+    }
+  },
+  "enclosure": {
+    "scope": "Ordinary furnaces placed using the native placement API around a stationary farmer with an empty hand and one free slot. Only the southern furnace has output. Four sides trigger Object.checkForAction -> performToolAction(null). The final observation showed no dropped item or furnace in inventory.",
+    "baseline": [
+      {
+        "action": "executor.collect_machine_output",
+        "blocked_sides": 3,
+        "bridge_trapped": false,
+        "planner": "accepted",
+        "result": "applied_verified",
+        "iron_bars_received": 1,
+        "target_still_placed": true,
+        "furnace_returned_to_bag": false
+      },
+      {
+        "action": "executor.collect_machine_output",
+        "blocked_sides": 4,
+        "bridge_trapped": true,
+        "planner": "accepted",
+        "result": "applied_verified",
+        "iron_bars_received": 1,
+        "target_still_placed": false,
+        "furnace_returned_to_bag": false
+      },
+      {
+        "action": "direct_game_interaction",
+        "blocked_sides": 4,
+        "bridge_trapped": true,
+        "planner": null,
+        "result": "native_true",
+        "iron_bars_received": 1,
+        "target_still_placed": false,
+        "furnace_returned_to_bag": false
+      }
+    ]
+  },
+  "verified_fix": "1ee42e7044b8df67e0a82fb739b28ca7f21692fc",
+  "comparison": {
+    "baseline_replay": {
+      "snapshots": 55,
+      "matches": 55,
+      "stopped": []
+    },
+    "fix_replay": {
+      "snapshots": 55,
+      "matches": 53,
+      "stopped": [
+        "BeforeGuard/plan-Rclosed-before.json",
+        "TrapB/plan-Rclosed-before.json"
+      ]
+    },
+    "scope": "55 previous reads. Compare candidate decisions and reasons, queue status and contents apart from generated step and queue item IDs. Two enclosed reads, same scenario from two runs."
+  },
+  "late_change_after_fix": [
+    {"layout": "open", "status": "applied_verified", "reason": "", "received": 1, "furnace_still_placed": true, "iron_left": 0},
+    {"layout": "stale", "status": "blocked_at_execution", "reason": "destructive_object_trap_preamble_blocked", "received": 0, "furnace_still_placed": true, "iron_left": 1},
+    {"layout": "closed", "status": "not_dispatched", "reason": "machine_output_not_ready,machine_output_item_unavailable,machine_output_inventory_cannot_accept_item,destructive_object_trap_preamble_blocked,no_available_machine_output_candidates", "received": 0, "furnace_still_placed": true, "iron_left": 1}
+  ],
+  "chipper": {
+    "scope": "Native hardwood input, use machine timer. Harvest through compiled request. Interact once more on idle via a direct game call, outside the executor. Output depends on the game.",
+    "baseline": [
+      {
+        "blocked_sides": 3,
+        "output": "(O)388",
+        "received": 7,
+        "retained_by_collection": true,
+        "retained_by_direct_idle_interaction": true
+      },
+      {
+        "blocked_sides": 4,
+        "output": "(O)388",
+        "received": 6,
+        "retained_by_collection": true,
+        "retained_by_direct_idle_interaction": false
+      }
+    ],
+    "fix": [
+      {
+        "blocked_sides": 3,
+        "output": "(O)388",
+        "received": 18,
+        "retained_by_collection": true,
+        "retained_by_direct_idle_interaction": true
+      },
+      {
+        "blocked_sides": 4,
+        "output": "(O)388",
+        "received": 9,
+        "retained_by_collection": true,
+        "retained_by_direct_idle_interaction": false
+      }
+    ]
+  },
+  "recorded_at": "2026-12-27T01:27:37+08:00"
+}

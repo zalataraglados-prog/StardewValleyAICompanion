@@ -220,6 +220,11 @@ public sealed partial class ModEntry
 
         StopAllMovement();
         Game1.player.faceDirection(DirectionTo(playerTile, active.Target));
+        if (WouldTriggerObjectTrap(active.Location, active.Target))
+        {
+            CompleteDwarfKingStatueChoice(active, false, ObjectTrapBlocked);
+            return;
+        }
         active.NativeHandled = active.Location.checkAction(
             new TileLocation(active.Target.X, active.Target.Y),
             new TileRectangle(Game1.viewport.X, Game1.viewport.Y, Game1.viewport.Width, Game1.viewport.Height),

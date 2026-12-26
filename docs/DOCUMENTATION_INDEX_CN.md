@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-27T01:27:37+08:00 混合收货与受困交互（合入后生效）。** [第 4.63 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#object-interaction-trap-20261227) 补齐第 4.62 节的隔离实跑范围，记录同刻来源、设备保留和旧队列在执行前的复核。
+
 - **2026-12-26T23:49:51+08:00 整批取货与背包余量（合入后生效）。** [第 4.62 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-20261226) 接续第 4.61 节，补机器取货的原生分堆、部分转移及执行前复查。
 
 - **2026-12-26T23:14:08+08:00 连续采集与背包余量（合入后生效）。** [第 4.61 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#forage-pair-capacity-20261226) 接续第 4.60 节，区分单次拾取收益和连续拾取可用的容量。

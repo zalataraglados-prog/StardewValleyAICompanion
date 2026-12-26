@@ -27,6 +27,8 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == "executor.load_machine_input" &&
             (!string.IsNullOrWhiteSpace(machineSupportId) || !string.IsNullOrWhiteSpace(materialGuard));
 
+    public static bool RequiresObjectInteractionCheck(string optionId) => ObjectInteractionTrap.Applies(optionId);
+
     public static bool RequiresMineElevatorCheck(string optionId, Func<string, string?> read) => optionId switch
     {
         "executor.interact" => read("expected_action_type") == "MineElevator",
@@ -61,6 +63,13 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        if (snapshot is not null && ObjectInteractionTrap.Blocks(snapshot, item.OptionId, item.NormalizedCommand.Parameters))
+        {
+            result.Ready = false;
+            result.Status = "blocked";
+            result.BlockingReasons = [ObjectInteractionTrap.Reason];
+            return result;
+        }
         if (item.OptionId is "executor.complete_fish_pond_request" or "executor.read_book")
         {
             var command = item.NormalizedCommand;
@@ -240,7 +249,7 @@ public sealed partial class ActionQueueDispatchReadinessService
             !IsStrategicMachineRemoval(item))
         {
             result.Ready = true;
-            result.Status = "not_applicable";
+            result.Status = snapshot is not null && RequiresObjectInteractionCheck(item.OptionId) ? "ready" : "not_applicable";
             return result;
         }
 

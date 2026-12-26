@@ -179,6 +179,11 @@ public sealed partial class ModEntry
         StopAllMovement();
         Game1.player.faceDirection(DirectionTo(Game1.player.TilePoint, active.Target));
         var request = active.Pending.Request;
+        if (WouldTriggerObjectTrap(active.Location, active.Target, direct: request.TailoringSourceKind != "tailoring_action"))
+        {
+            CompleteTailoringBlocked(active, ObjectTrapBlocked);
+            return;
+        }
         bool handled;
         if (request.TailoringSourceKind == "tailoring_action")
         {

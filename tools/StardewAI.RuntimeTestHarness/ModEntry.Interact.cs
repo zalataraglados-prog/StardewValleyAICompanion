@@ -114,6 +114,9 @@ public sealed partial class ModEntry : Mod
         var beforeLocation = Game1.currentLocation.NameOrUniqueName;
         var beforeTile = Game1.player.TilePoint;
         var started = DateTimeOffset.UtcNow.ToString("O");
+        if (WouldTriggerObjectTrap(Game1.currentLocation, target))
+            return BlockedWithPrimitive(request, "interact", InteractRequestedEffect(request), InteractObservedEffect(), ObjectTrapBlocked);
+
         var handled = Game1.currentLocation.checkAction(
             new TileLocation(target.X, target.Y),
             new TileRectangle(Game1.viewport.X, Game1.viewport.Y, Game1.viewport.Width, Game1.viewport.Height),

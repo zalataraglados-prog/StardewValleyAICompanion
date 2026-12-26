@@ -256,6 +256,12 @@ namespace StardewAI.Core.OptionRegistry
             var eventCandidates = scopedEvents is not null
                 ? safety.MissingStateFactors.Length == 0 ? scopedEvents : Array.Empty<EventCandidate>()
                 : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            foreach (var row in eventCandidates.Where(c => c.Available && ObjectInteractionTrap.Blocks(snapshot, c)))
+            {
+                row.Available = false;
+                row.AllowedNow = row.AllowedToday = false;
+                row.BlockReasons = row.BlockReasons.Append(ObjectInteractionTrap.Reason).ToArray();
+            }
             // Includes the walnut prerequisite producer as well as direct geode processing.
             if (commitmentLedger?.MaterialReservations.Length > 0)
                 foreach (var row in eventCandidates.Where(c => c.Available && c.Kind == "crack_geode"))

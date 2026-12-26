@@ -1092,7 +1092,11 @@ public sealed partial class ModEntry : Mod
         var beforeItemCount = CountInventoryItem(outputId);
         var experienceBefore = Enumerable.Range(0, 6).Select(index => Game1.player.experiencePoints[index]).ToArray();
         var masteryBefore = (int)Game1.stats.Get("MasteryExp");
+        if (WouldTriggerObjectTrap(location, target, direct: true))
+            return BlockedWithPrimitive(request, "collect_machine_output", requested, beforeObserved, ObjectTrapBlocked);
+
         var acted = machine.checkForAction(Game1.player);
+        var machineRetained = ReferenceEquals(machine, MachineAt(location, target));
         var afterInventory = InventoryStackSignature();
         var afterItemCount = CountInventoryItem(outputId);
         var afterObserved = MachineObservedEffect(location, target);
@@ -1131,6 +1135,7 @@ public sealed partial class ModEntry : Mod
                 : "held_item_cleared";
         var inventoryVerified = afterItemCount > beforeItemCount;
         var verified = acted &&
+            machineRetained &&
             outputLifecycleVerified &&
             !machine.readyForHarvest.Value &&
             inventoryVerified &&
@@ -1151,12 +1156,23 @@ public sealed partial class ModEntry : Mod
             PrimitiveVerificationStatus = verified ? "verified" : "observed_mismatch",
             PrimitiveVerificationReasons = verified
                 ? new[] { "machine_output_collected", outputLifecycleReason, "inventory_target_item_count_increased", "machine_harvest_skill_and_mastery_experience_verified", "qualified_item_id=" + outputId }
-                : new[] { acted ? "checkForAction_returned_true" : "checkForAction_returned_false", outputLifecycleVerified ? "machine_output_lifecycle_verified" : "held_item_still_present", inventoryVerified ? "inventory_target_item_count_increased" : "inventory_target_item_count_not_increased", experienceVerified ? "machine_harvest_experience_verified" : "machine_harvest_experience_mismatch" },
+                : new[]
+                {
+                    acted ? "checkForAction_returned_true" : "checkForAction_returned_false",
+                    !machineRetained ? "machine_missing_or_replaced" :
+                        outputLifecycleVerified ? "machine_output_lifecycle_verified" : "held_item_still_present",
+                    inventoryVerified ? "inventory_target_item_count_increased" : "inventory_target_item_count_not_increased",
+                    experienceVerified ? "machine_harvest_experience_verified" : "machine_harvest_experience_mismatch"
+                },
             RequestedEffect = requested,
             ObservedEffect = afterObserved +
                 ";skill_experience_deltas_json=" + JsonSerializer.Serialize(actualExperience) +
                 ";mastery_experience_delta=" + actualMasteryDelta,
-            BlockReasons = verified ? Array.Empty<string>() : new[] { acted ? "collect_machine_output_post_state_mismatch" : "collect_machine_output_action_failed" },
+            BlockReasons = verified ? Array.Empty<string>() : new[]
+            {
+                !machineRetained ? "machine_missing_or_replaced" :
+                    acted ? "collect_machine_output_post_state_mismatch" : "collect_machine_output_action_failed"
+            },
             ChangedFacts = verified
                 ? new[]
                 {

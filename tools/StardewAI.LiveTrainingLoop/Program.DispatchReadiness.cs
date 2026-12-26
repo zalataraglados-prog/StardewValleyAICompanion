@@ -63,6 +63,7 @@ static partial class Program
                 ReadQueueParameterString(item, "machine_support_intent_id"),
                 ReadQueueParameterString(item, "material_reservation_guard_status"),
                 name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresObjectInteractionCheck(optionId) &&
             !ActionQueueDispatchReadinessService.RequiresHarvestCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresFishingCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresMineElevatorCheck(optionId, name => ReadQueueParameterString(item, name)) &&
