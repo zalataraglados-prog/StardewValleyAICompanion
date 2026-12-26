@@ -419,9 +419,6 @@ namespace StardewAI.Core.OptionRegistry
                     var outputItemId = heldItem.ValueKind == JsonValueKind.Object
                         ? ReadString(heldItem, "item_id")
                         : string.Empty;
-                    var outputQuality = heldItem.ValueKind == JsonValueKind.Object
-                        ? ReadInt(heldItem, "quality")
-                        : 0;
                     var outputStack = heldItem.ValueKind == JsonValueKind.Object
                         ? Math.Max(1, ReadInt(heldItem, "stack"))
                         : 1;
@@ -482,7 +479,7 @@ namespace StardewAI.Core.OptionRegistry
                         blockReasons.AddRange(standTile.BlockReasons);
                     }
 
-                    if (!PickupInventoryCapacity.MayAcceptItem(snapshot, outputQualifiedId, outputItemId, outputQuality))
+                    if (!MachineOutputCapacity.MayAccept(snapshot, machine, heldItem))
                     {
                         blockReasons.Add("machine_output_inventory_cannot_accept_item");
                     }

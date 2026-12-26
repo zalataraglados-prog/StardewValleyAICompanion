@@ -1,0 +1,71 @@
+{
+  "recorded_at": "2026-12-26T23:49:51+08:00",
+  "baseline": "f3a48de5920a63df78477425f00f9286c455df17",
+  "fix": "44b7147f2d7c53a5cdf51874171838c299e681da",
+  "verified_tree_commit": "7b2b82cb577fcab1bcfc8b45fd53b83c220d76a4",
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "platform": "Windows",
+  "scope": {
+    "training": false,
+    "admit": false,
+    "native": "Isolated Farm. Interact directly with a ready Heavy Furnace, without the executor. Ordinary iron bars, max stack 999. Count actual receipts and held items independently of the return value.",
+    "executor": "For each build, submit the collection request directly to the isolated runtime test executor. Compare individual slots, furnace state and recording deltas. Planning and queue compilation replayed separately. Initial planner eligibility can change before dispatch.",
+    "mixed": "Native furnace and ground horseradish. First action specified in the two-option joint schedule. Machine-first preserves route recheck. One/two are free slots, mergeIron or mergeRoot have one free slot and an existing compatible stack of 998.",
+    "boundaries": "The boundary is the amount relative to available room. Batches can contain 5 or 6 bars. Each group holds the same relative condition. No automatic full-day dispatch tested."
+  },
+  "setup": {
+    "split": "Two compatible stacks with room N-1 and 1. Other slots filled with wood.",
+    "whole": "Room N in first stack, 1 in second.",
+    "extra": "Like split with one additional empty slot.",
+    "short": "Room N-1 and 0.",
+    "quality": "Like split, but second stack has a different quality.",
+    "stale": "Like split, then fill second stack after the read.",
+    "staleGrade": "Like split, then change second stack quality after the read."
+  },
+  "raw_native": [
+    {"test": "split", "can_receive": false, "candidate": true, "queue": "blocked", "actual": true, "product": 5, "received": 5, "remaining": 0, "tick": 501},
+    {"test": "whole", "can_receive": true, "candidate": true, "queue": "pending", "actual": true, "product": 6, "received": 6, "remaining": 0, "tick": 838},
+    {"test": "extra", "can_receive": true, "candidate": true, "queue": "pending", "actual": true, "product": 5, "received": 5, "remaining": 0, "tick": 1178},
+    {"test": "short", "can_receive": false, "candidate": true, "queue": "blocked", "actual": false, "product": 5, "received": 4, "remaining": 1, "tick": 1523}
+  ],
+  "executor_controls": [
+    {"version": "Baseline", "condition": "split", "produced": 5, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 5, "new_planner_on_this_snapshot": false},
+    {"version": "Baseline", "condition": "whole", "produced": 6, "native_precheck": true, "executor_status": "applied", "received": 6, "left": 0, "new_planner_on_this_snapshot": true},
+    {"version": "Baseline", "condition": "extra", "produced": 6, "native_precheck": true, "executor_status": "applied", "received": 6, "left": 0, "new_planner_on_this_snapshot": true},
+    {"version": "Baseline", "condition": "short", "produced": 5, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 5, "new_planner_on_this_snapshot": false},
+    {"version": "Baseline", "condition": "quality", "produced": 6, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 6, "new_planner_on_this_snapshot": false},
+    {"version": "Baseline", "condition": "stale", "produced": 5, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 5, "new_planner_on_this_snapshot": false},
+    {"version": "Baseline", "condition": "staleGrade", "produced": 6, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 6, "new_planner_on_this_snapshot": false},
+    {"version": "Candidate", "condition": "split", "produced": 6, "native_precheck": false, "executor_status": "applied", "received": 6, "left": 0, "new_planner_on_this_snapshot": true},
+    {"version": "Candidate", "condition": "whole", "produced": 5, "native_precheck": true, "executor_status": "applied", "received": 5, "left": 0, "new_planner_on_this_snapshot": true},
+    {"version": "Candidate", "condition": "extra", "produced": 6, "native_precheck": true, "executor_status": "applied", "received": 6, "left": 0, "new_planner_on_this_snapshot": true},
+    {"version": "Candidate", "condition": "short", "produced": 6, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 6, "new_planner_on_this_snapshot": false},
+    {"version": "Candidate", "condition": "quality", "produced": 5, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 5, "new_planner_on_this_snapshot": false},
+    {"version": "Candidate", "condition": "stale", "produced": 6, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 6, "new_planner_on_this_snapshot": true},
+    {"version": "Candidate", "condition": "staleGrade", "produced": 5, "native_precheck": false, "executor_status": "blocked", "received": 0, "left": 5, "new_planner_on_this_snapshot": true}
+  ],
+  "mixed_order": [
+    {"first": "iron", "space": "one", "both_received": false, "old_plan_steps": 1, "new_plan_steps": 1, "reason": "route_origin_recheck_required"},
+    {"first": "iron", "space": "two", "both_received": true, "old_plan_steps": 1, "new_plan_steps": 1, "reason": "route_origin_recheck_required"},
+    {"first": "iron", "space": "mergeIron", "both_received": true, "old_plan_steps": 1, "new_plan_steps": 1, "reason": "route_origin_recheck_required"},
+    {"first": "iron", "space": "mergeRoot", "both_received": true, "old_plan_steps": 1, "new_plan_steps": 1, "reason": "route_origin_recheck_required"},
+    {"first": "forage", "space": "one", "both_received": false, "old_plan_steps": 2, "new_plan_steps": 1, "reason": "inventory_recheck_after_pickup"},
+    {"first": "forage", "space": "two", "both_received": true, "old_plan_steps": 2, "new_plan_steps": 2, "reason": "fits_aggregate_budget"},
+    {"first": "forage", "space": "mergeIron", "both_received": true, "old_plan_steps": 2, "new_plan_steps": 2, "reason": "fits_aggregate_budget"},
+    {"first": "forage", "space": "mergeRoot", "both_received": true, "old_plan_steps": 2, "new_plan_steps": 2, "reason": "fits_aggregate_budget"}
+  ],
+  "regression": {
+    "core": 7081,
+    "forage_frames": 56,
+    "mixed_frames": 16,
+    "machine_direct_frames": 8,
+    "executor_frames": 28,
+    "mixed_compilations": {
+      "snapshots": 16,
+      "unchanged": 119,
+      "deferred": 7
+    },
+    "observed_inputs": "4 native furnace cases, 8 native mixed orders, 7 executor conditions per build. Historical bridge snapshots lack compatible slot evidence and do not authorize new splits."
+  }
+}
