@@ -464,8 +464,13 @@ public sealed partial class ModEntry : Mod
         {
             reasons.Add("catch_fish_rod_slot_not_fishing_rod");
         }
+        else if (!string.IsNullOrWhiteSpace(request.ExpectedRodQualifiedItemId) &&
+            request.ExpectedRodQualifiedItemId != rod.QualifiedItemId)
+        {
+            reasons.Add("catch_fish_rod_identity_drifted");
+        }
         else if (request.ExpectedRodEfficient is bool efficient &&
-            (request.ExpectedRodQualifiedItemId != rod.QualifiedItemId ||
+            (string.IsNullOrWhiteSpace(request.ExpectedRodQualifiedItemId) ||
              rod.hasEnchantmentOfType<StardewValley.Enchantments.EfficientToolEnchantment>() != efficient))
         {
             reasons.Add("catch_fish_rod_energy_quote_drifted");

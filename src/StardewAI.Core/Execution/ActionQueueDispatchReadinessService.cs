@@ -38,7 +38,8 @@ public sealed partial class ActionQueueDispatchReadinessService
     };
 
     public static bool RequiresFishingCheck(string optionId, Func<string, string?> read) =>
-        optionId == "executor.catch_fish" && !string.IsNullOrWhiteSpace(read("rod_is_efficient"));
+        optionId == "executor.catch_fish" &&
+        (!string.IsNullOrWhiteSpace(read("rod_qualified_item_id")) || !string.IsNullOrWhiteSpace(read("rod_is_efficient")));
 
     public static bool RequiresHarvestCheck(string optionId, Func<string, string?> read) =>
         optionId == "executor.harvest_crop" &&
