@@ -1,5 +1,9 @@
 # StardewAI 当前工作
 
+## 2026-12-21T21:01:48+08:00 · #614 任务范围澄清（合入后生效）
+
+已核对 `54b4d39c`。按[任务范围](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)先区分任务用途和所需材料。思考引擎及权重相关工作不得外送给受限服务。独立外围任务须逐项授权、隔离和脱敏，不开放仓库。继续跟踪 [#614](https://github.com/zalataraglados-prog/StardewValleyAICompanion/issues/614) 的隔离验收。
+
 ## 2026-12-21T17:41:04+08:00 研发 AI 访问限制（#614）
 
 负责人已发布 README 禁令（`e4d58908`）；现行裁决见[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)。下一步：接续相关研发工作前先核实模型及配额来源，停止不合规或无法确认的工作流，按 [#614](https://github.com/zalataraglados-prog/StardewValleyAICompanion/issues/614) 完成隔离、历史风险审计和负责人确认。当前仅完成声明与文档同步，不宣称技术隔离或历史审计通过；原业务恢复点、实验结果及训练准入保持。

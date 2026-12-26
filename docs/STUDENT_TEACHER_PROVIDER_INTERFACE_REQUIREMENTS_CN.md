@@ -1,5 +1,7 @@
 # Student / Teacher Provider 接口要求（Canonical Requirements）
 
+> **2026-12-21T21:01:48+08:00 · #614 适用范围（合入后生效）。** Teacher、Student 及影响权重取舍的评测工作均受保护，适用[核心与外围任务边界](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)。此条只管研发访问，运行时接口合同保持不变。
+
 > **2026-12-21T17:41:04+08:00 研发访问范围补充。** Provider 可替换性不授予任何模型访问仓库或核心研发资产的权限；涉及实际模型及配额、研发调用和交接，先遵守[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)及 #614。既有运行时权限、正式训练准入及验收要求不变。
 
 > **2026-11-25T20:04:00+08:00 执行进度。** 下方单人作用域修补已随#599合入`c15d3e7e`，不再待合入。实验室已通过受限两类动作的Product／独立Teacher产数闭环，2行只覆盖一个train存档日；模型定型、实际Provider与整机8GiB等要求各自保留，不由该局部验证替代。[304接续与证据范围](CURRENT_WORK_CN.md#2026-11-25t2004000800-实验室产品产数与副屏显示304)。
