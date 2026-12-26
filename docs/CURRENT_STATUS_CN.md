@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 实验引擎保持显式启用。紧急恢复与剧情优先，普通排序沿用现行承诺账本。实验室受控录制不计入训练。
+
 > **2026-12-26T19:25:56+08:00 开箱与物品去向。** [第 4.56 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#item-observation-20261226) 隔离录制增加箱内与地面变化。首次取货、同箱刷新和换箱已分开核对，地面消失不计作拾取。
 
 > **2026-12-26T18:38:34+08:00 历史实录与物品去向。** [第 4.55 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#material-replay-20261226) 历史制笼扣料与真人放箱过程已核对。低延迟录制的 7 段背包测试变化均检出，去向无直接证据时不定性。

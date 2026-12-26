@@ -1393,6 +1393,20 @@
 
 [复验记录与条件](../experiments/r2-lab-evidence/20261226/item-observation.json) · SHA-256 `4d40ce25f414498232ce22e02132f2ac5f5461c6dbf782ce5a74d0ef551e6264`。实现见[录制事件](../experiments/StardewAI.DemonstrationRecorder/ModEntry.WorldChanges.cs)、[库存核对](../experiments/StardewAI.DemonstrationRecorder/WorldChangeFacts.cs)和[离线回归](../tests/StardewAI.Backend.Tests/RecorderWorldChangeTests.cs)。
 
+<a id="branch-integration-20261226"></a>
+
+### 4.57 2026-12-26T19:33:40+08:00 分支整合与接续（合入主线后生效）
+
+<!-- audit_invalidation: scope=本次整合所含旧条目中关于分支尚待合入的状态及实验引擎分支原第9和10节编号; invalidated_at=2026-12-26T19:33:40+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226; reason=分支汇合并解决两处章节编号重复，保留各次原始验收和未完成事项; historical_only=true -->
+
+原条目的“待合入”仅描述当时的分支状态。合入后按本节接续。实测缺口、训练准入和[研发访问范围](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)仍按各自规定执行。
+
+- `4cbbdca8` 包含 Teacher 修复和[第 4.56 节](#item-observation-20261226)的隔离录制核对。`d2f75074` 已在下矿补给选项进入编译前排除无法满足预留绑定的转移，仍保留执行前检查。
+- `aa0f88a5` 的[实验评分入口](#student-switch-20261219)和现行计划读取在 `fde0d60a` 汇合。默认选择保持不变。实验请求检查快照，强制恢复和剧情优先，计划承诺继续按同次读取结果核对。编译两个监督策略命令行入口后，后端定向回归 34 项通过。
+- [整条计划的效率复盘](#efficiency-20261220)仍在第 9 节。实验引擎分支原第 9、10 节分别改为[第 10 节鱼店补给](#lab-supply-20261219)和[第 11 节自然选择](#lab-natural-choice-20261219)。历史结论按各节版本和证据解释。
+
+接下来按[物品变化核对方法](#item-observation-20261226)，先查机器投料、产物与出货结算，再看采集收益。把执行结果、可归因的收益和模型选择分别核对。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
