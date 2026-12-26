@@ -356,6 +356,12 @@ public sealed partial class ModEntry
                 "place_storage_native_placement_recheck_failed");
         }
 
+        if (PlacementWouldSealStand(location, target))
+        {
+            return BlockedWithPrimitive(request, "place_storage", requested,
+                "player_tile=" + Game1.player.TilePoint, "place_storage_would_seal_stand");
+        }
+
         var started = DateTimeOffset.UtcNow.ToString("O");
         var attempt = PlaceInventoryObjectNative(location, storageItem, slotIndex, target);
         var inventoryConsumed =

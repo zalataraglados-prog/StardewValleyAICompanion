@@ -152,6 +152,8 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateWaterCropPlan(action, snapshot));
             blocking.AddRange(ValidateApplyFertilizerPlan(action, snapshot));
             blocking.AddRange(ValidateApplyTreeTreatmentPlan(action, snapshot));
+            if (PlacementExitBlockReason(action.OptionId, action.Parameters, snapshot, atDispatch: false) is { } exitReason)
+                blocking.Add(exitReason);
             blocking.AddRange(ValidatePlaceCookoutKitPlan(action, snapshot));
             blocking.AddRange(ValidatePlaceTentPlan(action, snapshot));
             blocking.AddRange(ValidatePlaceCrabPotPlan(action, snapshot));

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
@@ -23,8 +24,6 @@ internal static class MachinePlacementEscape
                 ReadInt(tree, "tile_x", -1) == targetX && ReadInt(tree, "tile_y", -1) == targetY))
             return false;
 
-        bool Closed(int x, int y) => x == targetX && y == targetY || blocked(x, y);
-        return Closed(standX, standY - 1) && Closed(standX, standY + 1) &&
-            Closed(standX - 1, standY) && Closed(standX + 1, standY);
+        return PlacementExitPolicy.WouldSeal(standX, standY, targetX, targetY, 1, 1, blocked);
     }
 }

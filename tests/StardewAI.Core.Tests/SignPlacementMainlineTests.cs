@@ -30,6 +30,8 @@ public sealed class SignPlacementMainlineTests
         Assert.Equal("place_sign", step.StepType);
         Assert.Equal("Farm(12,10):slot2:" + qid, step.Target);
         Assert.Contains("sign_state.placement_kind=" + kind, step.ExpectedEffect, StringComparison.Ordinal);
+        PlacementExitTests.CheckDispatch(queue,
+            PlacementExitTests.AtStand(snapshot, 11, 10, (11, 9), (11, 11), (10, 10)), true);
         WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, itemId, qid, kind, targetType, showNext));
     }
 

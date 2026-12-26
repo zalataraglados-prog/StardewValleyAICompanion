@@ -32,6 +32,11 @@ public sealed class FurniturePlacementMainlineTests
         Assert.Equal("place_furniture", step.StepType);
         Assert.Equal("FarmHouse(12,10):slot2:rotation" + desiredRotation, step.Target);
         Assert.Contains("current_location.furniture.add", step.ExpectedEffect, StringComparison.Ordinal);
+        var right = 12 + width;
+        PlacementExitTests.CheckDispatch(queue,
+            PlacementExitTests.AtStand(snapshot, right, 10, (right, 9), (right, 11), (right + 1, 10)), !passable);
+        PlacementExitTests.CheckDispatch(queue,
+            PlacementExitTests.AtStand(snapshot, 10, 10, (10, 9), (10, 11), (9, 10), (11, 10)), false);
         WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, inventoryType, placedType, desiredRotation, rotationSteps, width, height, passable, reachableAfter));
     }
 

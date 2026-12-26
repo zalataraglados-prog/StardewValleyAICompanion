@@ -75,6 +75,12 @@ public sealed partial class ModEntry
                 "native_placement_recheck=false", "place_fence_native_placement_recheck_failed");
         }
 
+        if (!isGate && PlacementWouldSealStand(location, target))
+        {
+            return BlockedWithPrimitive(request, "place_fence", requested,
+                "player_tile=" + Game1.player.TilePoint, "place_fence_would_seal_stand");
+        }
+
         var started = DateTimeOffset.UtcNow.ToString("O");
         var attempt = PlaceInventoryObjectNative(location, inventoryFence, slot, target);
         var placedFence = attempt.PlacedObject as Fence;

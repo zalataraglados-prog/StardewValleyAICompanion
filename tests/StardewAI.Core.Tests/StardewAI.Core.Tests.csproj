@@ -58,6 +58,7 @@
     <Compile Include="MixedSeedTests.cs" />
     <Compile Include="FarmInputReservationTests.cs" />
     <Compile Include="CookoutKitPlacementMainlineTests.cs" />
+    <Compile Include="PlacementExitTests.cs" />
     <Compile Include="ForgeMainlineTests.cs" />
     <Compile Include="TailoringMainlineTests.cs" />
     <Compile Include="WorkshopReservationTests.cs" />
