@@ -254,6 +254,16 @@ public sealed partial class ActionQueueDispatchReadinessService
         }
 
         var reasons = new List<string>();
+        if (item.OptionId == "executor.place_machine" && snapshot is not null)
+        {
+            var command = item.NormalizedCommand;
+            if (snapshot.StateHash != currentStateHash || command.OptionId != item.OptionId)
+                reasons.Add("dispatch_machine_placement_drifted");
+            else
+                reasons.AddRange(ActionQueueCompiler.ValidatePlaceMachinePlan(
+                    new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters },
+                    snapshot, currentLedger, atDispatch: true));
+        }
         if (item.OptionId == "executor.donate_museum_item")
         {
             if (item.NormalizedCommand.Parameters.Where(row =>

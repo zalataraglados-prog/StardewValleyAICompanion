@@ -44,10 +44,11 @@ namespace StardewAI.Core.Execution
             };
         }
 
-        private static string[] ValidatePlaceMachinePlan(
+        internal static string[] ValidatePlaceMachinePlan(
             SmallModelAction action,
             SnapshotEnvelope snapshot,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            bool atDispatch = false)
         {
             if (action.OptionId != "executor.place_machine")
             {
@@ -91,12 +92,11 @@ namespace StardewAI.Core.Execution
             {
                 reasons.Add("place_machine_requires_loaded_target_location");
             }
-            if (Math.Abs(standX.Value - targetX.Value) +
-                    Math.Abs(standY.Value - targetY.Value) != 1 ||
-                PlacementCollisionGridBlocks(
-                    snapshot,
-                    standX.Value,
-                    standY.Value))
+            // A move may start on the target. At dispatch only the actual stand matters.
+            var x = atDispatch ? ReadStateFieldInt(snapshot, "player", "tile_x", -1) : standX.Value;
+            var y = atDispatch ? ReadStateFieldInt(snapshot, "player", "tile_y", -1) : standY.Value;
+            if (Math.Abs(x - targetX.Value) + Math.Abs(y - targetY.Value) != 1 ||
+                PlacementCollisionGridBlocks(snapshot, x, y))
             {
                 reasons.Add("place_machine_adjacent_stand_geometry_invalid");
             }
@@ -111,7 +111,9 @@ namespace StardewAI.Core.Execution
                 reasons.Add("place_machine_projection_unavailable");
                 return reasons.Distinct(StringComparer.Ordinal).ToArray();
             }
-            if (!string.Equals(
+            // The compilation fingerprint includes unrelated maps. After walking,
+            // revalidate the actual slot, exact site, exit and bindings below.
+            if (!atDispatch && !string.Equals(
                     ReadParameter(
                         action,
                         "machine_placement_projection_fingerprint"),
@@ -158,6 +160,11 @@ namespace StardewAI.Core.Execution
                         targetY.Value))
                 {
                     reasons.Add("place_machine_exact_tile_not_native_legal");
+                }
+                else if (MachinePlacementEscape.WouldSeal(location.Value, targetX.Value, targetY.Value,
+                    x, y, (tx, ty) => PlacementCollisionGridBlocks(snapshot, tx, ty)))
+                {
+                    reasons.Add(MachinePlacementEscape.BlockReason);
                 }
             }
 

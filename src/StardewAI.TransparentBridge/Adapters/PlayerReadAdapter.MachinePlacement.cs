@@ -186,6 +186,7 @@ public sealed partial class PlayerReadAdapter
         var staticCount = 0;
         object[] nativeTapperTargets = Array.Empty<object>();
         var operationalContext = true;
+        var blocksMovement = true;
         string status;
 
         try
@@ -193,6 +194,7 @@ public sealed partial class PlayerReadAdapter
             var probe = (StardewValley.Object)inventoryMachine.getOne();
             probe.Location = location;
             probe.TileLocation = Vector2.Zero;
+            blocksMovement = !probe.IsTapper() && !probe.isPassable();
             operationalContext = probe is not Cask cask || cask.IsValidCaskLocation();
             if (forbidden || !probe.isPlaceable() || width <= 0 || height <= 0)
             {
@@ -248,6 +250,7 @@ public sealed partial class PlayerReadAdapter
             native_location_placement_forbidden = forbidden,
             machine_operational_context_valid = operationalContext,
             placement_probe_status = status,
+            placement_blocks_movement = blocksMovement,
             static_legal_tile_count = staticCount,
             static_legal_tile_ranges = staticRanges.ToArray(),
             native_tapper_target_count = nativeTapperTargets.Length,

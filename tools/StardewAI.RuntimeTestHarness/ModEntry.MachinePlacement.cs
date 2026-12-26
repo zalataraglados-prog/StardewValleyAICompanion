@@ -250,6 +250,17 @@ public sealed partial class ModEntry
                 "place_machine_native_placement_recheck_failed");
         }
 
+        // A legal placement can still close the last way out of the live stand.
+        // Tappers attach to an existing tree rather than taking a walkable tile.
+        if (!machine.IsTapper() && !machine.isPassable() &&
+            !Neighbors(playerTile).Any(tile => tile != target && IsTileOnMap(location, tile) &&
+                IsTileWalkable(location, tile) &&
+                StardewAI.SharedNative.NativeObjectTrap.At(location, tile.X, tile.Y)?.isPassable() != false))
+        {
+            return BlockedWithPrimitive(request, "place_machine", requested,
+                "player_tile=" + playerTile.X + "," + playerTile.Y, "place_machine_would_seal_stand");
+        }
+
         var started = DateTimeOffset.UtcNow.ToString("O");
         var attempt = PlaceInventoryObjectNative(location, machine, slotIndex, target);
         var inventoryConsumed = attempt.StackAfter == attempt.StackBefore - 1;
