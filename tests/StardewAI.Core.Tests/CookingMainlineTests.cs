@@ -158,67 +158,6 @@ public sealed partial class CookingMainlineTests
         Assert.Equal("QI_COOKING", roundTrip.ExpectedOutputOrderData);
     }
 
-    private static OptionAvailabilityCandidate Intent() => new()
-    {
-        OptionId = "crafting.cook_recipe",
-        ExplicitConfirmationGranted = true,
-        Parameters = new[]
-        {
-            P("recipe_name", "Fried Egg"),
-            P("craft_count", "1"),
-            P("cooking_reason", "explicit_test_meal")
-        }
-    };
-
-    private static SmallModelActionParameter P(string name, string value) => new() { Name = name, Value = value };
-
-    private static SnapshotEnvelope Snapshot()
-    {
-        var ingredientRows = "[{\"requirement_id_or_category\":\"176\",\"required_count\":1,\"available_count_before_this_ingredient\":1,\"satisfied\":true,\"native_consumption_plan\":[{\"source_id\":\"kitchen-fridge:FarmHouse\",\"slot_index\":0,\"qualified_item_id\":\"(O)176\",\"amount\":1,\"unit_sale_price\":50,\"total_sale_value\":50}]}]";
-        var seasoningRows = "[{\"requirement_id_or_category\":\"917\",\"required_count\":1,\"available_count_before_seasoning\":1,\"satisfied\":true,\"native_consumption_plan\":[{\"source_id\":\"player:1\",\"slot_index\":1,\"qualified_item_id\":\"(O)917\",\"amount\":1,\"unit_sale_price\":100,\"total_sale_value\":100}]}]";
-        var json = $$$"""
-        {
-          "player":{
-            "location_id":{"value":"FarmHouse","status":"available"},
-            "tile_x":{"value":4,"status":"available"},
-            "tile_y":{"value":5,"status":"available"},
-            "inventory":{"value":[{"slot_index":1,"item_id":"917","qualified_item_id":"(O)917","stack":1,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available"},
-            "inventory_capacity":{"value":{"occupied_stacks":1,"empty_slots":11,"has_empty_slot":true},"status":"available"},
-            "cooking":{"value":{
-              "projection_status":"complete_learned_cooking_recipe_and_native_source_projection",
-              "rows":[{
-                "recipe_name":"Fried Egg","known_recipe":true,
-                "cooking_source_id":"kitchen:FarmHouse:5,5","cooking_source_kind":"kitchen",
-                "location_id":"FarmHouse","interaction_tile_x":5,"interaction_tile_y":5,
-                "material_container_ids":["kitchen-fridge:FarmHouse"],
-                "material_container_topology_json":"[\"kitchen-fridge:FarmHouse\"]",
-                "output_item_id":"194","output_qualified_item_id":"(O)194","output_display_name":"Fried Egg",
-                "output_count_per_craft":1,"output_quality":2,"output_order_data":"","recipes_cooked_before":2,
-                "ingredient_rows":{{{ingredientRows}}},"ingredient_rows_json":{{{JsonSerializer.Serialize(ingredientRows)}}},
-                "seasoning_rows":{{{seasoningRows}}},"seasoning_rows_json":{{{JsonSerializer.Serialize(seasoningRows)}}},
-                "output_inventory_acceptance_after_material_consumption":true,
-                "craft_candidate_status":"ready_for_native_cooking_page"
-              }]
-            },"status":"available"}
-          },
-          "locations":{
-            "route_graph":{"value":{"edges":[]},"status":"available"},
-            "collision_grid":{"value":{"location_id":"FarmHouse","width":40,"height":40,"notable_tiles":[]},"status":"available"}
-          },
-          "menus":{"active_menu":{"value":{"is_open":false,"type":"none"},"status":"available"}}
-        }
-        """;
-        var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-        return new SnapshotEnvelope
-        {
-            StateHash = SnapshotHash.ComputeStateHash(state),
-            GameTick = 1,
-            RealTimestamp = "2026-08-17T00:00:00Z",
-            Completeness = "complete",
-            State = state
-        };
-    }
-
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

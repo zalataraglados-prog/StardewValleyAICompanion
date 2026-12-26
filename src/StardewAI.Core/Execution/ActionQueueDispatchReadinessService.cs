@@ -16,7 +16,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     // The runtime must request the same ledger checks the backend enforces.
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
-        WorkshopMaterialSupply.Applies(optionId) ||
+        optionId == PreparedInventoryConsumptionContract.Consumer || WorkshopMaterialSupply.Applies(optionId) ||
         ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
         FarmInputSupply.Applies(optionId) || optionId == "executor.purchase_farmhouse_upgrade" ||
         optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
@@ -170,13 +170,29 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.BlockingReasons = result.Ready ? [] : ["dispatch_bundle_trade_changed"];
             return result;
         }
-        if (item.OptionId == PreparedInventoryConsumptionContract.Consumer && currentLedger.PreparedInventoryConsumption is not null ||
+        // Only prepared cooking stamps the command goal. A stripped binding must not
+        // fall through to ordinary cooking, even after the preparation is gone.
+        var cooking = item.OptionId == PreparedInventoryConsumptionContract.Consumer;
+        if (cooking && (currentLedger.PreparedInventoryConsumption is not null ||
+                !string.IsNullOrWhiteSpace(item.NormalizedCommand.GoalId)) ||
             PreparedCookingConsumptionBinding.IsPresent(item.NormalizedCommand.Parameters))
         {
             result.Ready = item.Status == "pending" && item.NormalizedCommand.StateHash == currentStateHash &&
                 PreparedCookingConsumptionBinding.IsBound(item, currentLedger);
             result.Status = result.Ready ? "ready" : "blocked";
             result.BlockingReasons = result.Ready ? Array.Empty<string>() : new[] { "dispatch_inventory_consumption_binding_drifted" };
+            return result;
+        }
+        if (cooking)
+        {
+            var command = item.NormalizedCommand;
+            result.BlockingReasons = item.Status != "pending" || command.OptionId != item.OptionId ||
+                command.StateHash != currentStateHash || snapshot is null || snapshot.StateHash != currentStateHash
+                ? ["dispatch_cooking_source_drifted"]
+                : ActionQueueCompiler.ValidateCookRecipeWithSaleStock(
+                    new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters }, snapshot, currentLedger);
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
             return result;
         }
         if (item.OptionId is "executor.transfer_material" or "inventory.transfer_item")

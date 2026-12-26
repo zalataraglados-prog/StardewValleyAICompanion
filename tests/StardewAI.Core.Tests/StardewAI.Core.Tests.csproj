@@ -360,6 +360,7 @@
     <Compile Include="MachineTaskCapacityMainlineTests.cs" />
     <Compile Include="MachineDemandIdentityTests.cs" />
     <Compile Include="CookingMainlineTests.cs" />
+    <Compile Include="CookingMainlineTests.Fixture.cs" />
     <Compile Include="CookingMainlineTests.SaleStock.cs" />
     <Compile Include="CookingMainlineTests.InventoryConsumption.cs" />
     <Compile Include="MiningReachDepthAcquisitionIntentTests.cs" />

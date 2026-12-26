@@ -50,11 +50,9 @@ static partial class Program
                 ReadStringOrEmpty(p, "name") == StardewAI.Core.Training.TeacherBundleTrade.Marker) == true;
         var localPlant = optionId == "executor.plant_seed" && parameters?.OfType<JsonObject>().Any(p =>
             ReadStringOrEmpty(p, "name") == StardewAI.Core.Strategy.LocalPlantingSupply.Marker) == true;
-        // Prepared cooking retains GoalId as well as its hash, so losing only the hash must still reach the guard.
+        // All cooking commands require revalidation. Also reject misplaced preparation controls.
         var preparedCooking = parameters?.OfType<JsonObject>().Any(parameter =>
-            StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true ||
-            optionId == StardewAI.Core.Strategy.PreparedInventoryConsumptionContract.Consumer &&
-            !string.IsNullOrWhiteSpace(ReadStringOrEmpty(command, "goal_id"));
+            StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true;
         // Pre-ledger queues can still name a real input stack. Only the backend knows
         // whether another decision reserved it after this item was compiled.
         var concreteMachineLoad = optionId == "executor.load_machine_input" &&
