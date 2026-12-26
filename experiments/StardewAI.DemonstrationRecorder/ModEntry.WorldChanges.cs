@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Objects;
 
 namespace StardewAI.DemonstrationRecorder;
@@ -12,6 +13,7 @@ public sealed partial class ModEntry
 
     private void SubscribeWorldChanges(IModHelper helper)
     {
+        helper.Events.Display.MenuChanged += RecordChestOpening;
         helper.Events.World.ChestInventoryChanged += RecordChestChange;
         helper.Events.World.DebrisListChanged += RecordDebrisChange;
     }
@@ -20,15 +22,39 @@ public sealed partial class ModEntry
         Context.IsWorldReady && Context.IsMainPlayer && !Context.IsMultiplayer &&
         !Game1.IsMultiplayer && Game1.server is null && ReferenceEquals(location, Game1.currentLocation);
 
-    private void RecordChestChange(object? sender, ChestInventoryChangedEventArgs e)
+    private void RecordChestOpening(object? sender, MenuChangedEventArgs e)
     {
         var session = active;
-        if (session is null || !ObserveHere(e.Location)) return;
+        if (session is null || e.NewMenu is not ItemGrabMenu menu || menu.shippingBin ||
+            menu.source != ItemGrabMenu.source_chest || Game1.currentLocation is not { } location ||
+            !ObserveHere(location) || (menu.sourceItem ?? menu.context) is not Chest chest ||
+            !chest.playerChest.Value || chest.fridge.Value || chest.giftbox.Value ||
+            chest.SpecialChestType is not (Chest.SpecialChestTypes.None or Chest.SpecialChestTypes.BigChest) ||
+            !string.IsNullOrWhiteSpace(chest.GlobalInventoryId) || string.IsNullOrWhiteSpace(location.NameOrUniqueName) ||
+            !location.objects.TryGetValue(chest.TileLocation, out var placed) || !ReferenceEquals(placed, chest))
+            return;
 
-        var chest = e.Chest;
+        static WorldChangeFacts.ChestMenu Source(ItemGrabMenu? m) =>
+            new(m?.sourceItem, m?.context, m?.ItemsToGrabMenu?.actualInventory);
+
+        var slots = WorldChangeFacts.OpeningSlots<Item>(Source(menu), Source(e.OldMenu as ItemGrabMenu),
+            chest, chest.Items, i => new(i.QualifiedItemId, i.Quality, i.Stack));
+        if (slots is null) return;
+        session.Enqueue("chest_inventory_opened", new
+        {
+            game_tick = (long)Game1.ticks,
+            location_id = location.NameOrUniqueName,
+            time = Game1.timeOfDay,
+            container = DescribeChest(session, location, chest),
+            slots
+        });
+    }
+
+    private object DescribeChest(object session, GameLocation location, Chest chest)
+    {
         var tile = chest.TileLocation;
-        var locationId = e.Location.NameOrUniqueName;
-        var verified = e.Location.objects.TryGetValue(tile, out var atTile) && ReferenceEquals(atTile, chest);
+        var locationId = location.NameOrUniqueName;
+        var verified = location.objects.TryGetValue(tile, out var atTile) && ReferenceEquals(atTile, chest);
         var sharedId = !string.IsNullOrWhiteSpace(chest.GlobalInventoryId) ? chest.GlobalInventoryId :
             chest.SpecialChestType == Chest.SpecialChestTypes.JunimoChest ? FarmerTeam.GlobalInventoryId_JunimoChest : null;
         var identity = WorldChangeFacts.Storage(locationId, (int)tile.X, (int)tile.Y,
@@ -40,24 +66,32 @@ public sealed partial class ModEntry
         var matchesNode = identity.Kind == "shared"
             ? Game1.player.team.globalInventories.TryGetValue(sharedId!, out var shared) && ReferenceEquals(items, shared)
             : identity.Kind == "placed" && chest.SpecialChestType != Chest.SpecialChestTypes.MiniShippingBin;
+        return new
+        {
+            kind = identity.Kind, node_id = identity.Node,
+            reference_id = worldReferences.GetOrCreateValue(session).Id(chest),
+            object_at_tile_verified = verified,
+            tile_x = verified ? (int?)tile.X : null, tile_y = verified ? (int?)tile.Y : null,
+            qualified_item_id = chest.QualifiedItemId, special_type = chest.SpecialChestType.ToString(),
+            player_chest = chest.playerChest.Value, fridge = chest.fridge.Value,
+            observed_inventory = "chest_items", inventory_matches_node = matchesNode
+        };
+    }
+
+    private void RecordChestChange(object? sender, ChestInventoryChangedEventArgs e)
+    {
+        var session = active;
+        if (session is null || !ObserveHere(e.Location)) return;
+
         var observed = WorldChangeFacts.Chest<Item>(e.Added, e.Removed,
-            e.QuantityChanged.Select(c => (c.Item, c.OldSize, c.NewSize)), items,
+            e.QuantityChanged.Select(c => (c.Item, c.OldSize, c.NewSize)), e.Chest.Items,
             i => new(i.QualifiedItemId, i.Quality, i.Stack));
         session.Enqueue("chest_inventory_changed", new
         {
             game_tick = (long)Game1.ticks,
-            location_id = locationId,
+            location_id = e.Location.NameOrUniqueName,
             time = Game1.timeOfDay,
-            container = new
-            {
-                kind = identity.Kind, node_id = identity.Node,
-                reference_id = worldReferences.GetOrCreateValue(session).Id(chest),
-                object_at_tile_verified = verified,
-                tile_x = verified ? (int?)tile.X : null, tile_y = verified ? (int?)tile.Y : null,
-                qualified_item_id = chest.QualifiedItemId, special_type = chest.SpecialChestType.ToString(),
-                player_chest = chest.playerChest.Value, fridge = chest.fridge.Value,
-                observed_inventory = "chest_items", inventory_matches_node = matchesNode
-            },
+            container = DescribeChest(session, e.Location, e.Chest),
             changes = observed.Changes,
             related_after = observed.After
         });

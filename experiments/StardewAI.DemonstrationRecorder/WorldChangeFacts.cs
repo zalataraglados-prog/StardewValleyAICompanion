@@ -9,6 +9,33 @@ internal static class WorldChangeFacts
     internal sealed record Slot(int slot_index, int stack);
     internal sealed record Balance(string qualified_item_id, int quality, long quantity, Slot[] slots);
 
+    internal readonly record struct ChestMenu(object? Source, object? Context, object? Inventory);
+    internal sealed record OpeningSlot(int slot_index, string qualified_item_id, int quality, int stack);
+
+    internal static OpeningSlot[]? OpeningSlots<T>(ChestMenu current, ChestMenu previous,
+        object chest, IEnumerable<T?> items, Func<T, Stack> read) where T : class
+    {
+        // ShowMenu replaces the menu after a transfer. The replacement already
+        // contains the new balance, even when the inventory event is still pending.
+        if (!ReferenceEquals(current.Source ?? current.Context, chest) ||
+            current.Context is not null && !ReferenceEquals(current.Context, chest) ||
+            !ReferenceEquals(current.Inventory, items) ||
+            ReferenceEquals(previous.Source, chest) || ReferenceEquals(previous.Context, chest) ||
+            ReferenceEquals(previous.Inventory, items))
+            return null;
+
+        var slots = new List<OpeningSlot>();
+        int index = -1;
+        foreach (var item in items)
+        {
+            index++;
+            if (item is null) continue;
+            var value = read(item);
+            if (value.stack > 0) slots.Add(new(index, value.qualified_item_id, value.quality, value.stack));
+        }
+        return slots.ToArray();
+    }
+
     internal static (Change[] Changes, Balance[] After) Chest<T>(
         IEnumerable<T> added, IEnumerable<T> removed, IEnumerable<(T Item, int Before, int After)> quantities,
         IEnumerable<T?> contents, Func<T, Stack> read) where T : class
