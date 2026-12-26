@@ -997,6 +997,24 @@ public sealed partial class ModEntry : Mod
         };
     }
 
+    // Unlike couldInventoryAcceptThisItem, a machine can fill several stacks.
+    // An unsuccessful checkForAction can still transfer part of the output.
+    private static bool CanReceiveFullMachineOutput(Farmer player, Item output)
+    {
+        long remaining = output.Stack;
+        if (remaining <= 0) return false;
+        for (var slot = 0; slot < player.MaxItems; slot++)
+        {
+            var item = slot < player.Items.Count ? player.Items[slot] : null;
+            if (item is null)
+                remaining -= Math.Max(0, output.maximumStackSize());
+            else if (item.canStackWith(output))
+                remaining -= Math.Max(0, item.maximumStackSize() - item.Stack);
+            if (remaining <= 0) return true;
+        }
+        return false;
+    }
+
     private TrainingExecutionResult ExecuteCollectMachineOutput(TrainingExecutionRequest request)
     {
         var reasons = ValidateExecutionRequest(request);
@@ -1052,7 +1070,7 @@ public sealed partial class ModEntry : Mod
             return BlockedWithPrimitive(request, "collect_machine_output", requested, beforeObserved, specialOrderCollectReason);
         }
 
-        if (!Game1.player.couldInventoryAcceptThisItem(output))
+        if (!CanReceiveFullMachineOutput(Game1.player, output))
         {
             return BlockedWithPrimitive(request, "collect_machine_output", requested, beforeObserved, "collect_machine_output_inventory_cannot_accept_item");
         }

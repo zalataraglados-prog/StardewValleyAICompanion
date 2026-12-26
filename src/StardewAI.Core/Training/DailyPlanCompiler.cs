@@ -293,9 +293,8 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
-                var pickup = emptyInventorySlots.HasValue && routeSnapshot is not null &&
-                    quote.Work is [{ Kind: "collect_spawned_object" } collected]
-                    ? pickups.Project(routeSnapshot, collected) : null;
+                var pickup = emptyInventorySlots.HasValue && routeSnapshot is not null
+                    ? pickups.Project(routeSnapshot, quote.Work) : null;
                 // A required harvest must also fit its full projected quantity. Never
                 // mark a smaller harvest (and its different XP) as the accepted action.
                 var pickupOverflow = pickup?.SlotsAfter > emptyInventorySlots;

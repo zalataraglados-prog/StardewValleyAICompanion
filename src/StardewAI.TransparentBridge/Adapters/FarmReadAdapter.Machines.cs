@@ -214,11 +214,43 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                     last_input_item =
                         SummarizeItem(row.Pair.Value.lastInputItem.Value),
                     held_item = SummarizeItem(row.Pair.Value.heldObject.Value),
+                    held_item_stack_capacity = row.Pair.Value.readyForHarvest.Value &&
+                        row.Pair.Value.heldObject.Value is { } product
+                        ? MachineOutputStackCapacity(player, product) : null,
                     held_item_sell_to_store_price = row.Pair.Value.heldObject.Value?.sellToStorePrice(-1L),
                     loadable_inputs = loadableInputs
                 };
             })
             .ToArray();
+    }
+
+    private static object MachineOutputStackCapacity(Farmer player, StardewValley.Object product)
+    {
+        // Existing piles use the native predicate. The group distinguishes newly
+        // opened piles of the same ID and quality (e.g. different preserves).
+        var compatible = new List<int>();
+        for (var slot = 0; slot < Math.Min(player.Items.Count, player.MaxItems); slot++)
+        {
+            var item = player.Items[slot];
+            if (item is not null && item.canStackWith(product)) compatible.Add(slot);
+        }
+        return new
+        {
+            maximum_stack_size = product.maximumStackSize(),
+            compatible_slots = compatible.ToArray(),
+            stack_group = ObjectStackGroup(product)
+        };
+    }
+
+    internal static string ObjectStackGroup(StardewValley.Object product)
+    {
+        var standard = product.GetType() == typeof(StardewValley.Object) &&
+            product.orderData.Value is null && product.Name == ItemRegistry.GetData(product.QualifiedItemId)?.InternalName;
+        return standard ? string.Empty : JsonSerializer.Serialize(new
+        {
+            type = product.GetType().FullName, product.Name, order = product.orderData.Value,
+            color = product is ColoredObject colored ? colored.color.Value.PackedValue : (uint?)null
+        });
     }
 
     private static MachineRemovalProjection ReadMachineRemovalProjection(

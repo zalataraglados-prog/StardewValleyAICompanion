@@ -15,7 +15,6 @@ ActionQueueCompilerTests.Routing.cs
 ActionQueueDispatchReadinessTests.cs
 AdventureGuildRewardMainlineTests.cs
 AnimalManagementMainlineTests.cs
-AnimalProductMainlineTests.cs
 AnimalProductRuntimeSourceGuardTests.cs
 AnvilDistributionMachineMainlineTests.cs
 ArtifactSpotExcavationMainlineTests.cs
