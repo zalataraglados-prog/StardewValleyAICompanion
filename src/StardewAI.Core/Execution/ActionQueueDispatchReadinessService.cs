@@ -188,10 +188,16 @@ public sealed partial class ActionQueueDispatchReadinessService
         {
             var command = item.NormalizedCommand;
             var supply = snapshot is null ? null : FarmInputSupply.Create(snapshot, currentLedger);
-            result.Ready = item.Status == "pending" && item.OptionId == command.OptionId &&
-                (snapshot is null
-                    ? !currentLedger.MaterialReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active)
-                    : snapshot.StateHash == currentStateHash && supply?.TrySpend(item.OptionId, command.Parameters) != false);
+            if (item.OptionId == "executor.plant_seed" && FarmInputSupply.IsAcquisitionSeed(command.Parameters))
+                result.Ready = item.Status == "pending" && command.OptionId == item.OptionId &&
+                    command.StateHash == currentStateHash && snapshot?.StateHash == currentStateHash &&
+                    queue.Items is [var only] && only.QueueItemId == item.QueueItemId &&
+                    supply?.MatchesAcquisitionSeed(command.Parameters, queue.GoalId) == true;
+            else
+                result.Ready = item.Status == "pending" && item.OptionId == command.OptionId &&
+                    (snapshot is null
+                        ? !currentLedger.MaterialReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active)
+                        : snapshot.StateHash == currentStateHash && supply?.TrySpend(item.OptionId, command.Parameters) != false);
             result.Status = result.Ready ? "ready" : "blocked";
             result.BlockingReasons = result.Ready ? [] : [ReservedSlotConsumption.Conflict];
             return result;

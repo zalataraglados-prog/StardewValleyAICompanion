@@ -5,6 +5,7 @@ using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 
@@ -1056,7 +1057,9 @@ internal static partial class BootstrapSelfTest
                     new string('a', 64) &&
                 compilation.ActionQueue is not null &&
                 compilation.ActionQueue.Items.Length == 1,
-            "Crop planting support did not compile to one fresh-replan transition.");
+            "Crop planting support did not compile to one fresh-replan transition: " +
+            string.Join(",", compilation.BlockingReasons) + "/" +
+            string.Join(",", compilation.ActionQueue?.Items.SelectMany(i => i.BlockingReasons) ?? []));
         var unverifiedCommit = JsonSerializer.Deserialize<
             AcquisitionRouteSupportingTransitionCommitReceipt>(
             JsonSerializer.Serialize(
@@ -1083,6 +1086,21 @@ internal static partial class BootstrapSelfTest
                     StringComparer.Ordinal),
             "An unverified support reservation commit reached compilation.");
         var queue = compilation.ActionQueue!;
+        var seedLedger = supportCommit.CommittedLedger;
+        var readiness = new ActionQueueDispatchReadinessService();
+        bool CanDispatchSeed(StrategyCommitmentLedger current) =>
+            readiness.Evaluate(queue, queue.Items.Single(), current, snapshot.StateHash, snapshot).Ready;
+        Require(CanDispatchSeed(seedLedger), "Verified seed reservation failed dispatch.");
+        var replay = new ActionQueueCompiler().Compile(compilation.CompiledPlan!, snapshot, seedLedger);
+        Require(replay.Status == "blocked" && replay.Items.Single().BlockingReasons.Contains("acquisition_seed_claim_invalid"),
+            "Ordinary compilation reused a seed claim from copied support parameters.");
+        var changed = JsonSerializer.Deserialize<StrategyCommitmentLedger>(
+            JsonSerializer.Serialize(seedLedger, JsonDefaults.Options), JsonDefaults.Options)!;
+        changed.Revision++;
+        Require(!CanDispatchSeed(changed), "Stale seed support ledger passed dispatch.");
+        changed.Revision--;
+        changed.MaterialReservations.Single().SourceDecisionId += ":other";
+        Require(!CanDispatchSeed(changed), "Another route's seed reservation passed dispatch.");
         var supportRole = queue.Items.Single().NormalizedCommand.Parameters
             .Single(value =>
                 value.Name == "acquisition_route_option_role");

@@ -84,7 +84,7 @@ public static partial class AcquisitionRouteSupportingTransitionCompilationBuild
             .ToArray();
         // The recorded ranking precedes the atomic claim. The queue itself must use
         // the committed ledger and the exact single-attempt consumption below.
-        var rankingLedger = request.SupportTransitionKind == "machine_input_load"
+        var rankingLedger = request.SupportTransitionKind is "machine_input_load" or "crop_planting"
             ? AcquisitionStrategyLedgerReader.Read(Path.GetFullPath(inputs.StrategyLedgerPath), snapshot).Ledger
             : ledger;
         var candidates = AcquisitionRouteDispatchCompilationBuilder

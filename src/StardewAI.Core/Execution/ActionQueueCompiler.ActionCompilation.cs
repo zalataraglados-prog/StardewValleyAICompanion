@@ -348,7 +348,15 @@ namespace StardewAI.Core.Execution
                 !ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, parameters))
                 blocking.Add(ReservedSlotConsumption.Conflict);
 
-            if (farmInputs is not null && FarmInputSupply.Applies(action.OptionId) &&
+            if (action.OptionId == "executor.plant_seed" &&
+                (AcquisitionSeedInput is not null || FarmInputSupply.IsAcquisitionSeed(parameters)))
+            {
+                // Only the portfolio compiler can supply the verified claim.
+                if (AcquisitionSeedInput is not { Quantity: 1 } claim || farmInputs is null ||
+                    !farmInputs.MatchesAcquisitionSeed(parameters, goalId, claim.Reservation))
+                    blocking.Add("acquisition_seed_claim_invalid");
+            }
+            else if (farmInputs is not null && FarmInputSupply.Applies(action.OptionId) &&
                 !CropSeedPlantingBinding.IsPresent(parameters) && !farmInputs.TrySpend(action.OptionId, parameters))
                 blocking.Add(ReservedSlotConsumption.Conflict);
 
