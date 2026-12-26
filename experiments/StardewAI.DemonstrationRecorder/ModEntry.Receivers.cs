@@ -46,7 +46,7 @@ public sealed partial class ModEntry
             !Context.IsMainPlayer || Context.IsMultiplayer || Game1.IsMultiplayer || Game1.server is not null)
             return;
 
-        var settlement = shippingSettlements.ReadOnce<ShippingMenu, Item>(menu, ShippingMenu.total_category,
+        var settlement = shippingSettlements.ReadOnce<ShippingMenu, Item>(session, menu, ShippingMenu.total_category,
             static i => new(i.QualifiedItemId, i.Quality, i.Stack));
         if (settlement is null) return;
         session.Enqueue("shipping_settlement_observed", new

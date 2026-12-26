@@ -35,9 +35,39 @@ public sealed class RecorderShippingSettlementTests
         }
     }
 
+    [Fact]
+    public async Task StillOpenMenuIsObservedOnceInEachRecordingAndNeverOnAnEmptyDay()
+    {
+        var root = Directory.CreateTempSubdirectory("recorder-reopen-");
+        try
+        {
+            var menu = new Menu().Add(3, Bar, 120, 120);
+            var counts = new List<int>();
+            foreach (var page in new Menu?[] { menu, menu, null })
+            {
+                var recording = new RecordingSession(root.FullName, "fixture", "synthetic");
+                for (int tick = 0; tick < 3; tick++)
+                {
+                    var settlement = facts.ReadOnce<Menu, Stack>(recording, page, Total, static item => item);
+                    if (settlement is not null)
+                        recording.Enqueue("shipping_settlement_observed", new { game_tick = tick, settlement });
+                }
+                await recording.FinalizeAsync("operator_stop");
+                counts.Add(File.ReadLines(recording.EventPath).Count(line =>
+                    JsonSerializer.Deserialize<JsonElement>(line).GetProperty("event_type").GetString() == "shipping_settlement_observed"));
+            }
+            Assert.Equal(new[] { 1, 1, 0 }, counts);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
     private readonly ShippingSettlementFacts facts = new();
+    private readonly object sessionKey = new();
     private ShippingSettlementFacts.Summary? Read(Menu? menu) =>
-        facts.ReadOnce<Menu, Stack>(menu, Total, static item => item);
+        facts.ReadOnce<Menu, Stack>(sessionKey, menu, Total, static item => item);
 
     [Fact]
     public void EqualTotalsAndItemCountsKeepDifferentNativeQualityRowsWithoutCountingTheSummaryTwice()
@@ -60,7 +90,7 @@ public sealed class RecorderShippingSettlementTests
         var menu = new Menu().Add(3, Bar, 120, 120);
         var first = Read(menu)!;
         menu.Add(0, Crop, 40, 40);
-        Assert.Null(facts.ReadOnce<Menu, Stack>(menu, Total, _ => throw new InvalidOperationException()));
+        Assert.Null(facts.ReadOnce<Menu, Stack>(sessionKey, menu, Total, _ => throw new InvalidOperationException()));
         Assert.Single(first.rows!);
         Assert.NotNull(Read(new Menu().Add(3, Bar, 120, 120)));
         Assert.Null(Read(menu));
@@ -88,11 +118,11 @@ public sealed class RecorderShippingSettlementTests
         menu.itemValues.Add(Crop, 40);
         menu.singleItemValues.Add(Crop, 40);
         menu.singleItemValues.Add(Crop with { }, 40);
-        var result = facts.ReadOnce<PricesOnly, Stack>(menu, Total, s => s)!;
+        var result = facts.ReadOnce<PricesOnly, Stack>(sessionKey, menu, Total, s => s)!;
         Assert.False(result.summary_items_readable);
         Assert.Null(result.total_price);
         Assert.Equal(new Row[] { new(Crop, 40, 40), new(Crop, null, 40) }, result.rows);
-        var unreadable = facts.ReadOnce<object, Stack>(new(), Total, s => s)!;
+        var unreadable = facts.ReadOnce<object, Stack>(sessionKey, new(), Total, s => s)!;
         Assert.Null(unreadable.rows);
         Assert.Null(unreadable.total_price);
         Assert.Empty(Read(new Menu())!.rows!);
