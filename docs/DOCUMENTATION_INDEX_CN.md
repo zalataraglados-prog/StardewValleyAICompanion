@@ -8,13 +8,14 @@
 | --- | --- |
 | 今天的状态、当前在制项和接手位置 | [当前状态](CURRENT_STATUS_CN.md) · [当前工作](CURRENT_WORK_CN.md)，以有时间戳且有效的接续条目为准 |
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
-| 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) |
+| 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) · [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
 | 当前预实验计划、真人数据接续与已完成范围 | [研究流程与最近审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) · [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
 | 教师监督、数据和模型 | [Teacher／Student 合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md) · [独立成对监督](independent-teacher-pairwise-admission.md) · [Provider 要求](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md) |
 | 动作能力的当前机器口径 | [版本目录说明](../catalogs/vanilla-1.6.15/README.md) · [动作实现对账](../catalogs/vanilla-1.6.15/action-implementation-reconciliation.json) · [能力注册表](../src/StardewAI.Contracts/Capabilities/OptionCapabilityRegistrySource.cs) |
 | 原浇水owner、顺手拾取、观察来源及恢复 | [原维护入口](money-crop-watering-maintenance.md) · [按需原生观察与接线合同](native-watering-tool-metadata-observation.md) · [当前现场交接](current-production-snapshot-handoff.md) |
+| 研发 AI 访问授权及 Claude / Anthropic 限制 | [核心与外围任务边界](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614) · [研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221) · [P0 #614](https://github.com/zalataraglados-prog/StardewValleyAICompanion/issues/614) |
 | 怎么修改文档或移交工作 | [文档编辑与交接规范](DOCUMENTATION_MAINTENANCE_CN.md) |
 
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
@@ -52,6 +53,8 @@
 - **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 更新第 4.27 节在单人全局基线自主联合日程下的收工依据，保留历史回放范围。
 - **2026-12-21T21:28:38+08:00 跨图出发预算（待合入）。** [第 4.27 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-retest-20261221) 给出第 4.26 节的修后对照与适用范围。
 - **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 区分跨日返家与跨图预算，保留同箱验收结论。
+- **2026-12-21T21:01:48+08:00 · #614 范围澄清（合入后生效）。** [任务范围](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)补充下条研发访问裁决。思考引擎和权重相关工作受保护，独立外围任务可在仓库外按授权处理。仓库访问限制继续有效。
+- **2026-12-21T17:41:04+08:00 研发访问裁决。** README 禁令（`e4d58908`）已发布，[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)完整维护规则；[当前工作](CURRENT_WORK_CN.md)与[当前状态](CURRENT_STATUS_CN.md)同步执行入口，Provider 替换不改变访问授权。技术隔离及历史风险检查仍按 #614 跟踪；无新增文档或训练准入变更。
 - **2026-12-21T14:23:54+08:00 同箱存取入口（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 接续显式转移验收，更新日计划合批范围和下一步。
 - **2026-12-21T14:06:31+08:00 收集包与同箱存取（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 接续第 4.23 节，区分原生显式队列与日计划。
 - **2026-12-21T05:15:06+08:00 首日续种与收集包（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 更新第 4.22 节留料后改选的结果，另查真实存档中的必交缺口。
@@ -78,7 +81,9 @@
 - **2026-12-20T12:09:25+08:00 跨用途补测（待合入）。** [普通预留复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-consumers-20261220)记录四类动作的候选和重编结果，按下方联合分工接续。
 - **2026-12-20T05:03:33+08:00 联合接续（待合入）。** [首日示范与执行分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220) 更新 12 月 5 日首批收件待办和本轮职责。先看本节的共享资源判据，再读原预实验计划。见[技术核验摘要](../experiments/r2-lab-evidence/20261220/storage-and-plan.json)。
 
-- **2026-12-12，Teacher 工程整合（#600、#601、#603）。** [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+- **2026-12-12，Teacher 工程整合（#600、#601、#603）。**（整合记录 `619b0ce2`，提交于 2026-12-12T20:39:42+08:00。） [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+
+- **2026-12-13T05:50:24+08:00 附属 Mod 范围修正（合入后生效）。** [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。#605 的语言入口、语音规格和用途清单不再视为定案。本体轮盘和权限不变。[近期交接复核](CURRENT_WORK_CN.md#doc-review-20261213)。
 
 - **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
 

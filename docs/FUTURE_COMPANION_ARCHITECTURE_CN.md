@@ -1,5 +1,8 @@
 # StardewAI 未来陪玩架构约束
 
+<!-- audit_invalidation: scope=把 voice 和 LLM interaction 的具体接法归为不可返工边界; invalidated_at=2026-12-13T05:50:24+08:00; superseded_by=COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213; reason=接入形式尚未试验; historical_only=true -->
+> **2026-12-13T05:50:24+08:00 局部修正（合入后生效）。** 本页保留模块依赖、数据与权限边界。下文口语和对话相关描述只约束将来可能采用的方案。见[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。
+
 > **产品阶段顺序：** 以 [COMPANION_PRODUCT_ROADMAP_CN.md](COMPANION_PRODUCT_ROADMAP_CN.md) 为唯一权威。
 > 本文件只维护 body / memory / persona / voice / LLM interaction / multiplayer 等不可返工架构边界，不再独立定义它们的施工先后。
 
