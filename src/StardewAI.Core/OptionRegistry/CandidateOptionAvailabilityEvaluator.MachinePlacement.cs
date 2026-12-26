@@ -347,7 +347,8 @@ namespace StardewAI.Core.OptionRegistry
                     snapshot,
                     locationId,
                     target.X,
-                    target.Y);
+                    target.Y,
+                    placementLocation: location);
                 if (stand.Tile is not null)
                 {
                     return new MachinePlacementTileSelection(

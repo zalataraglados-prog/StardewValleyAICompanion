@@ -326,7 +326,9 @@ namespace StardewAI.Core.OptionRegistry
                 .FirstOrDefault();
         }
 
-        private MachineStandTileSelection FindBestMachineStandTile(SnapshotEnvelope snapshot, string locationId, int targetX, int targetY)
+        private MachineStandTileSelection FindBestMachineStandTile(
+            SnapshotEnvelope snapshot, string locationId, int targetX, int targetY,
+            JsonElement? placementLocation = null, CandidateTile? vacatedSource = null)
         {
             var routeIndex = currentRouteDistanceBySnapshot.GetValue(
                 snapshot,
@@ -363,6 +365,14 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 if (CollisionGridBlocksTile(snapshot, tile.X, tile.Y))
+                {
+                    sawCollisionBlocked = true;
+                    continue;
+                }
+
+                if (placementLocation is { } placement &&
+                    MachinePlacementEscape.WouldSeal(placement, targetX, targetY, tile.X, tile.Y,
+                        (x, y) => !(vacatedSource?.X == x && vacatedSource.Y == y) && routeIndex.Blocks(x, y)))
                 {
                     sawCollisionBlocked = true;
                     continue;
