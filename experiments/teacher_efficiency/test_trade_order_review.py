@@ -36,6 +36,38 @@ class TradeOrderTests(unittest.TestCase):
         self.assertEqual(compare_series(self.roots),
                          dict(inputs=2, requests=6, changed_inputs_by_field={}))
 
+    def set_replay_options(self, **options):
+        for root in self.roots:
+            for frame in root.iterdir():
+                state = json.loads((frame / 'before.json').read_bytes())['state_hash']
+                request = dict(state_hash=state, dataset_path=str(frame / 'unused'))
+                request.update(options)
+                self.save(frame, '02-rank-options.request', request)
+
+    def test_explicit_default_and_null_are_baseline(self):
+        for student in (None, 'default'):
+            with self.subTest(student=student):
+                self.set_replay_options(experimental_student_id=student)
+                self.assertEqual(compare_series(self.roots)['changed_inputs_by_field'], {})
+
+    def test_identical_nonbaseline_options_in_every_series_are_rejected(self):
+        for options in (
+            dict(experimental_student_id='example'),
+            dict(experimental_student_id=''),
+            dict(EXPERIMENTAL_STUDENT_ID='example'),
+            dict(experimental_student_id='default', EXPERIMENTAL_STUDENT_ID='example'),
+            dict(training_report={}),
+            dict(training_report={'schema_version': 'baseline_training_report.v1'}),
+            dict(dataset_path=None),
+            dict(dataset_path='  '),
+            dict(require_structured_policy=True),
+            dict(policy_checkpoint_path='example'),
+        ):
+            with self.subTest(options=options):
+                self.set_replay_options(**options)
+                with self.assertRaisesRegex(ValueError, 'only empty baseline'):
+                    compare_series(self.roots)
+
     def test_only_middle_request_loses_surplus(self):
         self.frame(self.roots[0] / '1', 'b', held=True)
         self.assertEqual(compare_series(self.roots)['changed_inputs_by_field'],

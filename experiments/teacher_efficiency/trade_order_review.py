@@ -30,11 +30,23 @@ def observe(folder):
         raise ValueError('rank request or result belongs to a different state')
     # Compare the same inputs only. In particular, do not mix a direction
     # reselection request with the original request for the same frame.
-    # The baseline harness requires an absent per-frame dataset and checks
-    # it before replay. Reject learned-policy runs or any materialized rows.
-    dataset = request.pop('dataset_path', None)
-    if request.get('require_structured_policy') or request.get('policy_checkpoint_path') or (dataset and Path(dataset).exists()):
+    # The endpoint binds JSON fields case-insensitively. Reject ambiguous
+    # aliases even when every frame carries the same model selection.
+    options = {}
+    for field, value in request.items():
+        name = field.lower()
+        if name in options:
+            raise ValueError('only empty baseline replays can be compared (duplicate field)')
+        options[name] = value
+    # An omitted/blank path resolves to the backend's default dataset. An
+    # inline report or experimental student bypasses dataset loading entirely.
+    dataset = options.get('dataset_path')
+    if (options.get('experimental_student_id') not in (None, 'default')
+            or options.get('training_report') is not None
+            or options.get('require_structured_policy') or options.get('policy_checkpoint_path')
+            or not isinstance(dataset, str) or not dataset.strip() or Path(dataset).exists()):
         raise ValueError('only empty baseline replays can be compared')
+    request = {k: v for k, v in request.items() if k.lower() != 'dataset_path'}
     key = (hashlib.sha256(source).digest(), json.dumps(request, sort_keys=True))
     trades, bindings, notes = [], [], []
     bound = set(goal.get('bound_candidate_ids', []))
