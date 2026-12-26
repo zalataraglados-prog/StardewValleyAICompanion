@@ -1176,7 +1176,7 @@ namespace StardewAI.Core.Execution
                         (quoted != NullableReadInt(machine.Value, "held_item_sell_to_store_price") ||
                          ReadIntParameter(action, "output_stack") != NullableReadInt(heldItem, "stack")))
                         reasons.Add("collect_machine_output_store_quote_drifted");
-                    if (!InventoryMayAcceptMachineOutput(snapshot, heldItem))
+                    if (!MachineOutputCapacity.MayAccept(snapshot, machine.Value, heldItem))
                     {
                         reasons.Add("collect_machine_output_inventory_cannot_accept_item");
                     }
@@ -1226,55 +1226,6 @@ namespace StardewAI.Core.Execution
             }
 
             return null;
-        }
-
-        private static bool InventoryMayAcceptMachineOutput(SnapshotEnvelope snapshot, JsonElement heldItem)
-        {
-            var qualifiedItemId = ReadString(heldItem, "qualified_item_id");
-            if (string.IsNullOrWhiteSpace(qualifiedItemId))
-            {
-                return false;
-            }
-
-            var capacity = ReadStateFieldValue(snapshot, "player", "inventory_capacity");
-            if (capacity.HasValue && capacity.Value.ValueKind == JsonValueKind.Object)
-            {
-                if (ReadBool(capacity.Value, "has_empty_slot") == true ||
-                    ReadInt(capacity.Value, "empty_slots") > 0)
-                {
-                    return true;
-                }
-            }
-
-            var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
-            if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-
-            var quality = ReadInt(heldItem, "quality");
-            var stack = Math.Max(1, ReadInt(heldItem, "stack"));
-            foreach (var item in inventory.Value.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                if (ReadBool(item, "is_empty") == true || string.IsNullOrWhiteSpace(ReadString(item, "qualified_item_id")))
-                {
-                    return true;
-                }
-
-                if (string.Equals(ReadString(item, "qualified_item_id"), qualifiedItemId, StringComparison.OrdinalIgnoreCase) &&
-                    ReadInt(item, "quality") == quality &&
-                    ReadInt(item, "maximum_stack_size") - ReadInt(item, "stack") >= stack)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         internal string[] ValidateLoadMachineInputPlan(

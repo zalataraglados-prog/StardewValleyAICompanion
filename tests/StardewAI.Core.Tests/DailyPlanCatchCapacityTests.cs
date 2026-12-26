@@ -10,7 +10,7 @@ using static StardewAI.Core.Tests.DailyPlanJointCalendarTests;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class DailyPlanCatchCapacityTests
+public sealed partial class DailyPlanCatchCapacityTests
 {
     [Theory]
     [InlineData(false)]

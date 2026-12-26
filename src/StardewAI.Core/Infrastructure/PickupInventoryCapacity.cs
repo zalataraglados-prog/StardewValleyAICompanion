@@ -1,9 +1,50 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
+
+internal readonly record struct PickupStack(
+    int Quality, int? Limit = null, string Group = "", HashSet<int>? CompatibleSlots = null)
+{
+    public (long Room, int? Limit)? ExistingRoom(SnapshotEnvelope snapshot, string id)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory_capacity")) ||
+            ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) ||
+            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
+            return null;
+        var limit = Limit;
+        long room = 0;
+        var size = ReadNullableInt(capacity, "max_items");
+        var seen = new HashSet<int>();
+        foreach (var item in inventory.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) return null;
+            if (ReadBool(item, "is_empty")) continue;
+            if (ReadNullableInt(item, "slot_index") is not int slot || slot < 0) return null;
+            if (slot >= size) continue;
+            var itemId = ReadString(item, "qualified_item_id");
+            if (!seen.Add(slot) || string.IsNullOrWhiteSpace(itemId)) return null;
+            if (itemId != id || CompatibleSlots is not null && !CompatibleSlots.Contains(slot)) continue;
+            // The machine row may be cached. A different variant in the same slot
+            // must not inherit an earlier native canStackWith result.
+            if (CompatibleSlots is not null && ReadString(item, "stack_group") != Group) continue;
+            if (ReadNullableInt(item, "quality") is not int grade) return null;
+            if (grade != Quality) continue;
+            if (ReadNullableInt(item, "stack") is not int stack || stack <= 0 ||
+                ReadNullableInt(item, "maximum_stack_size") is not int max || max < stack ||
+                limit.HasValue && limit != max) return null;
+            room += max - stack;
+            limit = max;
+        }
+        if (ReadNullableInt(capacity, "occupied_item_stacks") is int occupied && seen.Count != occupied)
+            return null;
+        return (room, limit);
+    }
+}
 
 internal static class PickupInventoryCapacity
 {

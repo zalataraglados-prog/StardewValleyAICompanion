@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
@@ -14,67 +15,115 @@ public sealed partial class DailyPlanCompiler
     // Never credit an intervening sale or deposit until a fresh inventory confirms it.
     private sealed class PickupCapacity
     {
-        private readonly Dictionary<(string Id, int Quality), long> accepted = new();
+        private readonly Dictionary<(string Id, int Quality, string Group), long> accepted = new();
         public long NewSlots { get; private set; }
 
-        internal readonly record struct Projection((string Id, int Quality) Key, long Quantity, long SlotsAfter);
+        internal readonly record struct Projection((string Id, int Quality, string Group) Key, long Quantity, long SlotsAfter);
 
-        public Projection? Project(SnapshotEnvelope snapshot, SmallModelPlanStep step)
+        public Projection? Project(SnapshotEnvelope snapshot, SmallModelPlanStep[] work)
         {
+            // A machine approach and its collection are one quote. Refuse or accept both.
+            if (work is not [.., { Kind: "collect_spawned_object" or "collect_machine_output" or "collect_crab_pot"
+                or "collect_fish_pond_output" or "collect_animal_product" } step])
+                return null;
             var id = ReadParameter(step.Parameters, "qualified_item_id");
             if (string.IsNullOrWhiteSpace(id) ||
                 ReadIntParameter(step.Parameters, "quantity") is not int quantity || quantity <= 0 ||
-                ReadIntParameter(step.Parameters, "projected_harvest_quality") is not int quality || quality < 0 ||
                 step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
-                ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
-                !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "objects")) ||
-                ReadStateFieldValue(snapshot, "current_location", "objects") is not { ValueKind: JsonValueKind.Array } objects ||
-                !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory")) ||
-                ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
+                BoundOutput(snapshot, step, id, quantity) is not { } output || output.Quality < 0 ||
+                output.ExistingRoom(snapshot, id) is not { } available)
                 return null;
-
-            // Legacy lowering can default missing projections to one ordinary item.
-            // Only charge the actual, bound source projection, never those defaults.
-            var source = objects.EnumerateArray().FirstOrDefault(row =>
-                row.ValueKind == JsonValueKind.Object && ReadNullableInt(row, "tile_x") == step.TargetTileX &&
-                ReadNullableInt(row, "tile_y") == step.TargetTileY && ReadString(row, "qualified_item_id") == id);
-            if (source.ValueKind != JsonValueKind.Object || !ReadBool(source, "is_spawned_object") ||
-                ReadString(source, "spawned_object_pickup_status") != "ready" ||
-                ReadNullableInt(source, "projected_harvest_quality") != quality ||
-                ReadNullableInt(source, "projected_total_quantity") != quantity)
-                return null;
-
-            long room = 0;
-            int? limit = ReadNullableInt(source, "maximum_stack_size");
-            var size = ReadNullableInt(capacity, "max_items");
-            var seen = new HashSet<int>();
-            foreach (var item in inventory.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.Object) return null;
-                if (ReadBool(item, "is_empty")) continue;
-                if (ReadNullableInt(item, "slot_index") is not int slot || slot < 0) return null;
-                if (slot >= size) continue;
-                var itemId = ReadString(item, "qualified_item_id");
-                if (!seen.Add(slot) || string.IsNullOrWhiteSpace(itemId)) return null;
-                if (itemId != id) continue;
-                if (ReadNullableInt(item, "quality") is not int grade) return null;
-                if (grade != quality) continue;
-                if (ReadNullableInt(item, "stack") is not int stack || stack <= 0 ||
-                    ReadNullableInt(item, "maximum_stack_size") is not int max || max < stack ||
-                    limit.HasValue && limit != max) return null;
-                room += max - stack;
-                limit = max;
-            }
-            if (ReadNullableInt(capacity, "occupied_item_stacks") is int occupied && seen.Count != occupied)
-                return null;
+            var (room, limit) = available;
 
             // A newly seen kind/quality needs at least one slot. Without a known
             // stack limit, don't assume a fixed maximum or one slot per pickup.
             long Slots(long count) => count <= room ? 0 :
                 limit is > 0 ? 1 + (count - room - 1) / limit.Value : 1;
-            var key = (id, quality);
+            var key = (id, output.Quality, output.Group);
             var prior = accepted.GetValueOrDefault(key);
             return new(key, prior + quantity, NewSlots + Slots(prior + quantity) - Slots(prior));
+        }
+
+        // Lowering can default missing projections to one ordinary item. Only
+        // charge a ready source with its own quantity and quality evidence.
+        private static PickupStack? BoundOutput(SnapshotEnvelope snapshot, SmallModelPlanStep step, string id, int quantity)
+        {
+            var (section, field) = step.Kind switch
+            {
+                "collect_machine_output" => ("farm", "machines"),
+                "collect_animal_product" => ("farm", "animals"),
+                "collect_fish_pond_output" => ("farm", "buildings"),
+                _ => ("current_location", "objects")
+            };
+            if (!ReadableStatus(ReadStateFieldStatus(snapshot, section, field)) ||
+                ReadStateFieldValue(snapshot, section, field) is not { ValueKind: JsonValueKind.Array } rows)
+                return null;
+            var pond = step.Kind == "collect_fish_pond_output";
+            var x = pond ? ReadIntParameter(step.Parameters, "building_tile_x") : step.TargetTileX;
+            var y = pond ? ReadIntParameter(step.Parameters, "building_tile_y") : step.TargetTileY;
+            if (x is null || y is null) return null;
+            var source = rows.EnumerateArray().FirstOrDefault(row =>
+                row.ValueKind == JsonValueKind.Object && ReadNullableInt(row, "tile_x") == x &&
+                ReadNullableInt(row, "tile_y") == y &&
+                (field is not ("machines" or "animals") || ReadString(row, "location_id") == step.TargetLocation));
+            if (source.ValueKind != JsonValueKind.Object) return null;
+
+            switch (step.Kind)
+            {
+                case "collect_machine_output":
+                    if (ReadParameter(step.Parameters, "machine_location_id") != step.TargetLocation ||
+                        ReadIntParameter(step.Parameters, "output_stack") != quantity ||
+                        !ReadBool(source, "ready_for_harvest") ||
+                        !source.TryGetProperty("held_item", out var held) || held.ValueKind != JsonValueKind.Object ||
+                        ReadString(held, "qualified_item_id") != id || ReadNullableInt(held, "stack") != quantity)
+                        return null;
+                    return MachineOutputCapacity.Read(source, held);
+
+                case "collect_spawned_object":
+                    if (!ReadBool(source, "is_spawned_object") || ReadString(source, "qualified_item_id") != id ||
+                        ReadString(source, "spawned_object_pickup_status") != "ready" ||
+                        ReadNullableInt(source, "projected_harvest_quality") is not int grade ||
+                        ReadIntParameter(step.Parameters, "projected_harvest_quality") != grade ||
+                        ReadNullableInt(source, "projected_total_quantity") != quantity)
+                        return null;
+                    return new(grade, ReadNullableInt(source, "maximum_stack_size"));
+            }
+
+            var expected = ReadParameter(step.Parameters, "expected_output_items_json");
+            if (string.IsNullOrWhiteSpace(expected)) return null;
+            if (step.Kind == "collect_crab_pot")
+            {
+                if (ReadString(source, "crab_pot_collect_status") != "ready" ||
+                    !ReadBool(source, "crab_pot_ready_for_harvest") ||
+                    ReadString(source, "crab_pot_output_qualified_item_id") != id ||
+                    ReadNullableInt(source, "crab_pot_output_stack_on_collect") != quantity ||
+                    ReadNullableInt(source, "crab_pot_output_quality") is not int grade ||
+                    ReadString(source, "crab_pot_output_state_context") != "post_inventory_receive" ||
+                    ReadString(source, "crab_pot_expected_output_items_json") != expected)
+                    return null;
+                return new(grade);
+            }
+
+            if (ReadIntParameter(step.Parameters, "expected_output_quality") is not int projected) return null;
+            if (pond)
+            {
+                if (ReadStateFieldValue(snapshot, "farm", "farm_identity") is not { } farm ||
+                    ReadString(farm, "location_id") != step.TargetLocation ||
+                    !source.TryGetProperty("fish_pond", out var fish) || fish.ValueKind != JsonValueKind.Object ||
+                    ReadNullableInt(fish, "preferred_target_tile_x") != step.TargetTileX ||
+                    ReadNullableInt(fish, "preferred_target_tile_y") != step.TargetTileY ||
+                    ReadString(fish, "output_status") != "ready" || ReadString(fish, "output_qualified_item_id") != id ||
+                    ReadNullableInt(fish, "output_stack") != quantity || ReadNullableInt(fish, "output_quality") != projected ||
+                    ReadString(fish, "output_items_json") != expected)
+                    return null;
+            }
+            else if (step.Kind != "collect_animal_product" ||
+                !source.TryGetProperty("animal_id", out var animal) || animal.ToString() != ReadParameter(step.Parameters, "target_runtime_identity") ||
+                ReadString(source, "harvest_status") != "ready" || ReadString(source, "harvest_output_qualified_item_id") != id ||
+                ReadNullableInt(source, "harvest_output_quantity") != quantity || ReadNullableInt(source, "harvest_output_quality") != projected ||
+                ReadString(source, "harvest_expected_output_items_json") != expected)
+                return null;
+            return new(projected);
         }
 
         public void Accept(Projection projection)

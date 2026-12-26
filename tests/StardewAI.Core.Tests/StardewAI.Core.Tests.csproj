@@ -280,6 +280,7 @@
     <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.cs" />
+    <Compile Include="DailyPlanCatchCapacityTests.Machine.cs" />
     <Compile Include="DailyPlanRouteOriginTests.cs" />
     <Compile Include="DailyPlanRouteOriginTests.Collection.cs" />
     <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />
@@ -343,6 +344,7 @@
     <Compile Include="StarterGiftMainlineTests.cs" />
     <Compile Include="FarmReadAdapterSources.cs" />
     <Compile Include="FishPondMainlineTests.cs" />
+    <Compile Include="AnimalProductMainlineTests.cs" />
     <Compile Include="DeferredNativeDropPickupTests.cs" />
     <Compile Include="ExecutorSinglePathGovernanceTests.cs" />
     <Compile Include="SkullKeySnapshotContractSourceGuardTests.cs" />

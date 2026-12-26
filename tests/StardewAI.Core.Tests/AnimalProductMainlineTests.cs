@@ -186,6 +186,8 @@ public sealed class AnimalProductMainlineTests
         .Replace("STAT_INCREMENTS", JsonSerializer.Serialize(statIncrements));
     }
 
+    internal static SnapshotEnvelope ReadyOutput() => Snapshot(StateJson(quality: 2));
+
     private static SnapshotEnvelope Snapshot(string json)
     {
         var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, JsonOptions)!;

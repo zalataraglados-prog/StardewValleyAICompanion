@@ -31,6 +31,7 @@ public sealed partial class PlayerReadAdapter : ReadAdapterBase
                     quality = item?.Quality,
                     category = item?.Category,
                     maximum_stack_size = item?.maximumStackSize(),
+                    stack_group = item is StardewValley.Object objStack ? FarmReadAdapter.ObjectStackGroup(objStack) : null,
                     can_be_shipped = item?.canBeShipped(),
                     can_be_trashed = item?.canBeTrashed(),
                     sell_to_store_price = item?.sellToStorePrice(-1L),
