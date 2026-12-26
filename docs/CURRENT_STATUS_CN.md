@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T18:38:34+08:00 历史实录与物品去向。** [第 4.55 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#material-replay-20261226) 历史制笼扣料与真人放箱过程已核对。低延迟录制的 7 段背包测试变化均检出，去向无直接证据时不定性。
+
 > **2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼复验。** [第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226) 三组修复经独立重放和完整 CI 后合入实验室分支。尚无本批游戏实扣结论，正式训练准入不变。
 
 > **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 烹饪修订独立复验通过，完整 CI 运行中。机器投料、蟹笼制作已复现并移交，尚未复验修复。
