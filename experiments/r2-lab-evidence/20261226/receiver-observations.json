@@ -1,0 +1,162 @@
+{
+  "commit": "467e860e39914a6ce7d060bc0f8692677d65b68b",
+  "parent": "8235dc79340056749717d679a325af0b6f349ccc",
+  "previous": "item-observation.json",
+  "previous_sha256": "4d40ce25f414498232ce22e02132f2ac5f5461c6dbf782ce5a74d0ef551e6264",
+  "scope": {
+    "admit": false,
+    "training": false,
+    "source": "controlled isolated SMAPI runs, one session per case, one initial full snapshot; no day transition or save",
+    "build": "low-latency demo with the three changed recorder sources",
+    "recorder_sha256": "7597fb244209981813dc2fa58331bfbf8cc1909ab9bddd913a8c28645fea9206"
+  },
+  "targeted_tests": 26,
+  "conditions": {
+    "ExactA": "Two furnaces, A at 63,15 and B at 64,16. Compare to previous build using identical control driver per case. Step indices are zero based. Charge A at 3, advance only the machine by 120 minutes at 5, collect at 6. Exclude full snapshots and added receiver observations from old event comparison.",
+    "ExactB": "As ExactA but operate on B. In both cases ore 10 to 5, coal 2 to 1. Last input stack 10 is not consumption. Held item before ready is not collected.",
+    "Boundary1": "Direct native shipment, then open shared inventory through a second bin in memory, undo, ship again. Leave radius 2 and return, replace furnace A in the same tile, then charge. Re-entry and replacement have no prior observation.",
+    "Quality": "Three ordinary parsnips and two gold parsnips in one update. Remove the gold stack and ship one iron bar. Reopen. Pending values recomputed from occupied slots and unit prices. No settlement observed.",
+    "NoPickup": "Remove forage without pickup. Compare inventory and XP deltas against ExactA and ExactB. No origin assigned.",
+    "Both": "Mixed ground and inventory controls. Do not resolve ambiguous events.",
+    "Switch": "Four chest openings including switching targets. Check original inventory comparisons.",
+    "timing": "Gaps between consecutive update callbacks in the controlled window, nearest rank. Not a whole-day performance measurement."
+  },
+  "cases": {
+    "Both": {
+      "raw_events": 29,
+      "snapshots": 1,
+      "p95_update_ms": 16.86,
+      "max_update_ms": 65.72,
+      "prior_controls": {
+        "same_tick_balance": 7,
+        "unresolved": 2,
+        "joint_balance": 1
+      }
+    },
+    "Switch": {
+      "raw_events": 40,
+      "snapshots": 1,
+      "p95_update_ms": 16.84,
+      "max_update_ms": 28.43,
+      "prior_controls": {
+        "same_tick_balance": 7
+      }
+    },
+    "ExactA": {
+      "raw_events": 25,
+      "snapshots": 1,
+      "p95_update_ms": 16.84,
+      "max_update_ms": 42.61,
+      "changed_furnace": "a",
+      "initial_observations": 2,
+      "machine_update_steps": [
+        3,
+        5,
+        6
+      ],
+      "forage_bag_delta": 1,
+      "foraging_xp_delta": 7,
+      "unchanged_prior_events_excluding_snapshot": 14,
+      "pending": [
+        0,
+        0,
+        120,
+        0,
+        120
+      ],
+      "cash_delta": 0
+    },
+    "ExactB": {
+      "raw_events": 25,
+      "snapshots": 1,
+      "p95_update_ms": 16.85,
+      "max_update_ms": 44.33,
+      "changed_furnace": "b",
+      "initial_observations": 2,
+      "machine_update_steps": [
+        3,
+        5,
+        6
+      ],
+      "forage_bag_delta": 1,
+      "foraging_xp_delta": 7,
+      "unchanged_prior_events_excluding_snapshot": 14,
+      "pending": [
+        0,
+        0,
+        120,
+        0,
+        120
+      ],
+      "cash_delta": 0
+    },
+    "Quality": {
+      "raw_events": 26,
+      "snapshots": 1,
+      "p95_update_ms": 16.88,
+      "max_update_ms": 103.27,
+      "changed_furnace": "a",
+      "initial_observations": 2,
+      "machine_update_steps": [
+        3,
+        5,
+        6
+      ],
+      "pending": [
+        0,
+        0,
+        209,
+        105,
+        225,
+        225
+      ],
+      "cash_delta": 0
+    },
+    "Boundary1": {
+      "raw_events": 29,
+      "snapshots": 1,
+      "p95_update_ms": 16.92,
+      "max_update_ms": 44.26,
+      "changed_furnace": "a",
+      "initial_observations": 5,
+      "machine_update_steps": [
+        3,
+        5,
+        6,
+        16
+      ],
+      "pending": [
+        0,
+        120,
+        120,
+        0,
+        120
+      ],
+      "cash_delta": 0
+    },
+    "NoPickup": {
+      "raw_events": 24,
+      "snapshots": 1,
+      "p95_update_ms": 16.83,
+      "max_update_ms": 44.41,
+      "changed_furnace": "a",
+      "initial_observations": 2,
+      "machine_update_steps": [
+        3,
+        5,
+        6
+      ],
+      "forage_bag_delta": 0,
+      "foraging_xp_delta": 0,
+      "unchanged_prior_events_excluding_snapshot": 13,
+      "pending": [
+        0,
+        0,
+        120,
+        0,
+        120
+      ],
+      "cash_delta": 0
+    }
+  }
+}

@@ -1409,6 +1409,20 @@
 
 接下来按[物品变化核对方法](#item-observation-20261226)，先查机器投料、产物与出货结算，再看采集收益。把执行结果、可归因的收益和模型选择分别核对。
 
+<a id="receiver-observations-20261226"></a>
+
+### 4.58 2026-12-26T20:49:52+08:00 熔炉和出货箱的接收记录（合入后生效）
+
+<!-- audit_invalidation: scope=第4.57节末句中待核对的机器状态和出货入箱部分; invalidated_at=2026-12-26T20:49:52+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#receiver-observations-20261226; reason=相邻熔炉和同账本出货已做隔离复验，隔夜付款仍待核对; historical_only=true -->
+
+接续[第 4.57 节](#branch-integration-20261226)。在低延迟录制版中替换三份录制源码，运行 7 组隔离游戏用例，每组只保留开头的一份完整快照。后端定向测试 26 项通过。短窗口内相邻更新间隔的第 95 百分位为 16.83–16.92 毫秒，最大间隔 103.27 毫秒，仍需观察长时间游玩。
+
+- **熔炉。** 两炉并排，分别只操作其中一炉。沿用上次相同的驱动，两次各保留原有 14 条事件及内容（不比较完整快照）。新记录能按位置和实例分出装料、就绪、取走三个变化。背包铁矿石从 10 减到 5，煤炭从 2 减到 1，机器记录的末次输入堆叠仍为 10，不能拿它当耗用量。装料后已能看到产物，此时还需 120 分钟。测试只推进熔炉计时。走出两格观察范围再回来，或同格换炉，都重新记录起点。
+- **出货。** 无菜单投放铁锭，再打开共用库存的另一座出货箱，待结算依次为 0、120、120、0（撤回）、120（重投）。同次更新放入 3 个普通和 2 个金星防风草共 209，撤回金星后剩 105，再放铁锭为 225，重开仍为 225。逐格按品质、数量和单价核算，钱包始终未变。同期变化只说明净结果。
+- **旧样本和后续。** 换箱、混合收支和仅移除采集物的对照均符合原判。旧录制缺失的机器或出货状态无法补推。下一步用跨夜样本核对同一账本的最终出货清单、结算明细和次日钱包，分开其他收支，再查采集收益。隔离数据不进入训练，玩家意图仍需独立核实。
+
+[复验记录与条件](../experiments/r2-lab-evidence/20261226/receiver-observations.json) · SHA-256 `e28b7776626dac46dc3fa3a1a480e0a52a664251768043cdf603ff5240b0f935`。实现见[观察入口](../experiments/StardewAI.DemonstrationRecorder/ModEntry.Receivers.cs)、[状态比较](../experiments/StardewAI.DemonstrationRecorder/ReceiverFacts.cs)和[回归测试](../tests/StardewAI.Backend.Tests/RecorderReceiverTests.cs)。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
