@@ -8,13 +8,16 @@ internal sealed class ShippingSettlementFacts
     internal sealed record Row(WorldChangeFacts.Stack? item, int? total_price, int? unit_price);
     internal sealed record Summary(int? total_price, bool summary_items_readable, Row[]? rows);
 
-    // Refreshes and page changes keep the same menu. Never retain a menu or an item.
-    private readonly ConditionalWeakTable<object, object> observed = new();
+    // A page can outlive a recording. Neither the session nor the menu should
+    // be retained by the recorder once its owner releases it.
+    private readonly ConditionalWeakTable<object, ConditionalWeakTable<object, object>> bySession = new();
 
-    internal Summary? ReadOnce<TMenu, TItem>(TMenu? menu, int totalCategory, Func<TItem, WorldChangeFacts.Stack> read)
-        where TMenu : class where TItem : class
+    internal Summary? ReadOnce<TMenu, TItem>(object session, TMenu? menu, int totalCategory,
+        Func<TItem, WorldChangeFacts.Stack> read) where TMenu : class where TItem : class
     {
-        if (menu is null || observed.TryGetValue(menu, out _)) return null;
+        if (menu is null) return null;
+        var observed = bySession.GetOrCreateValue(session);
+        if (observed.TryGetValue(menu, out _)) return null;
         observed.Add(menu, new object());
 
         T? Field<T>(string name) where T : class
