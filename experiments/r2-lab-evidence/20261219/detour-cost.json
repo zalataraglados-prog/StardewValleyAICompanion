@@ -1,0 +1,519 @@
+{
+  "audit_sha256": "2d93b0e33fef3dec5c666420782f5bf5c589a29095118d7d3e35c1a6a53e6ec5",
+  "baseline": "eec043cc",
+  "ledger_sha256": [
+    "9220d3e0675ada85b1f59346a54aea62c586df9e1dd433f23d006064601478c1",
+    "b6a7e62acc9d53af7918e1f030a7c5d598114babb0c90f2b7d1414d828e42544"
+  ],
+  "new_training_pairs": 0,
+  "overall_preference": null,
+  "route_checks": {
+    "ProofFarm:1:spring:15": {
+      "direct": 1,
+      "exit_stand": [
+        0,
+        53
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        21,
+        39
+      ],
+      "return_length_cross_checked": true,
+      "via_pickup": [
+        {
+          "back": 34,
+          "extra": 68,
+          "into": 35,
+          "tile": [
+            21,
+            39
+          ]
+        },
+        {
+          "back": 102,
+          "extra": 204,
+          "into": 103,
+          "tile": [
+            74,
+            24
+          ]
+        },
+        {
+          "back": 129,
+          "extra": 256,
+          "into": 128,
+          "tile": [
+            87,
+            96
+          ]
+        },
+        {
+          "back": 131,
+          "extra": 260,
+          "into": 130,
+          "tile": [
+            87,
+            98
+          ]
+        },
+        {
+          "back": 149,
+          "extra": 296,
+          "into": 148,
+          "tile": [
+            110,
+            87
+          ]
+        }
+      ]
+    },
+    "ProofFarm:1:spring:26": {
+      "direct": 1,
+      "exit_stand": [
+        0,
+        53
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        24,
+        34
+      ],
+      "return_length_cross_checked": true,
+      "via_pickup": [
+        {
+          "back": 42,
+          "extra": 84,
+          "into": 43,
+          "tile": [
+            24,
+            34
+          ]
+        },
+        {
+          "back": 92,
+          "extra": 182,
+          "into": 91,
+          "tile": [
+            82,
+            50
+          ]
+        },
+        {
+          "back": 128,
+          "extra": 254,
+          "into": 127,
+          "tile": [
+            87,
+            93
+          ]
+        }
+      ]
+    },
+    "ProofFarm:1:summer:11": {
+      "direct": 1,
+      "exit_stand": [
+        0,
+        53
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        23,
+        49
+      ],
+      "return_length_cross_checked": true,
+      "via_pickup": [
+        {
+          "back": 26,
+          "extra": 52,
+          "into": 27,
+          "tile": [
+            23,
+            49
+          ]
+        },
+        {
+          "back": 47,
+          "extra": 94,
+          "into": 48,
+          "tile": [
+            18,
+            27
+          ]
+        },
+        {
+          "back": 68,
+          "extra": 136,
+          "into": 69,
+          "tile": [
+            12,
+            12
+          ]
+        },
+        {
+          "back": 113,
+          "extra": 224,
+          "into": 112,
+          "tile": [
+            100,
+            61
+          ]
+        },
+        {
+          "back": 131,
+          "extra": 260,
+          "into": 130,
+          "tile": [
+            95,
+            84
+          ]
+        },
+        {
+          "back": 141,
+          "extra": 280,
+          "into": 140,
+          "tile": [
+            108,
+            81
+          ]
+        }
+      ]
+    },
+    "ProofFarm:1:summer:12": {
+      "direct": 1,
+      "exit_stand": [
+        0,
+        53
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        23,
+        49
+      ],
+      "return_length_cross_checked": true,
+      "via_pickup": [
+        {
+          "back": 26,
+          "extra": 52,
+          "into": 27,
+          "tile": [
+            23,
+            49
+          ]
+        },
+        {
+          "back": 47,
+          "extra": 94,
+          "into": 48,
+          "tile": [
+            18,
+            27
+          ]
+        },
+        {
+          "back": 68,
+          "extra": 136,
+          "into": 69,
+          "tile": [
+            12,
+            12
+          ]
+        },
+        {
+          "back": 113,
+          "extra": 224,
+          "into": 112,
+          "tile": [
+            100,
+            61
+          ]
+        },
+        {
+          "back": 131,
+          "extra": 260,
+          "into": 130,
+          "tile": [
+            95,
+            84
+          ]
+        },
+        {
+          "back": 141,
+          "extra": 280,
+          "into": 140,
+          "tile": [
+            108,
+            81
+          ]
+        }
+      ]
+    },
+    "forest-resnet": {
+      "direct": 1,
+      "exit_stand": [
+        67,
+        0
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        76,
+        42
+      ],
+      "return_length_cross_checked": false,
+      "via_pickup": [
+        {
+          "back": 52,
+          "extra": 102,
+          "into": 51,
+          "tile": [
+            76,
+            42
+          ]
+        },
+        {
+          "back": 81,
+          "extra": 160,
+          "into": 80,
+          "tile": [
+            112,
+            33
+          ]
+        },
+        {
+          "back": 99,
+          "extra": 198,
+          "into": 100,
+          "tile": [
+            18,
+            51
+          ]
+        },
+        {
+          "back": 116,
+          "extra": 230,
+          "into": 115,
+          "tile": [
+            96,
+            86
+          ]
+        },
+        {
+          "back": 125,
+          "extra": 248,
+          "into": 124,
+          "tile": [
+            110,
+            81
+          ]
+        }
+      ]
+    },
+    "town-resnet": {
+      "direct": 1,
+      "exit_stand": [
+        0,
+        53
+      ],
+      "nearest_set_changed": false,
+      "observed_pickup": [
+        24,
+        34
+      ],
+      "return_length_cross_checked": true,
+      "via_pickup": [
+        {
+          "back": 42,
+          "extra": 84,
+          "into": 43,
+          "tile": [
+            24,
+            34
+          ]
+        },
+        {
+          "back": 92,
+          "extra": 182,
+          "into": 91,
+          "tile": [
+            82,
+            50
+          ]
+        },
+        {
+          "back": 128,
+          "extra": 254,
+          "into": 127,
+          "tile": [
+            87,
+            93
+          ]
+        }
+      ]
+    }
+  },
+  "runs": {
+    "forest-resnet": {
+      "action_ticks": {
+        "between_actions": 0,
+        "collect_spawned_object": 675
+      },
+      "cash_change": 0,
+      "clock": [
+        630,
+        640
+      ],
+      "connectors": [],
+      "date": [
+        1,
+        "spring",
+        23
+      ],
+      "elapsed_ticks": 675,
+      "empty_slots": 0,
+      "end": [
+        "Forest",
+        76,
+        41
+      ],
+      "foraging_xp": [
+        28,
+        35
+      ],
+      "grandpa_score_change": 0,
+      "pending_by_item": {},
+      "perfection_change": 0.0
+    },
+    "forest-tabm": {
+      "action_ticks": {
+        "between_actions": 0,
+        "traverse_connector": 51
+      },
+      "cash_change": 0,
+      "clock": [
+        630,
+        630
+      ],
+      "connectors": [
+        [
+          "Forest@68,0",
+          "Farm@40,64",
+          51
+        ]
+      ],
+      "date": [
+        1,
+        "spring",
+        23
+      ],
+      "elapsed_ticks": 51,
+      "empty_slots": 1,
+      "end": [
+        "Farm",
+        40,
+        64
+      ],
+      "foraging_xp": [
+        28,
+        28
+      ],
+      "grandpa_score_change": 0,
+      "pending_by_item": {},
+      "perfection_change": 0.0
+    },
+    "town-resnet": {
+      "action_ticks": {
+        "between_actions": 105,
+        "collect_spawned_object": 522,
+        "move_to_tile": 100,
+        "ship_inventory_item_to_bin": 16,
+        "traverse_connector": 1004
+      },
+      "cash_change": 0,
+      "clock": [
+        600,
+        620
+      ],
+      "connectors": [
+        [
+          "Town@23,34",
+          "BusStop@42,23",
+          561
+        ],
+        [
+          "BusStop@42,23",
+          "Farm@78,17",
+          443
+        ]
+      ],
+      "date": [
+        1,
+        "spring",
+        26
+      ],
+      "elapsed_ticks": 1747,
+      "empty_slots": 2,
+      "end": [
+        "Farm",
+        73,
+        14
+      ],
+      "foraging_xp": [
+        28,
+        35
+      ],
+      "grandpa_score_change": 0,
+      "pending_by_item": {
+        "18": 30,
+        "708": 160
+      },
+      "perfection_change": 0.0
+    },
+    "town-tabm": {
+      "action_ticks": {
+        "between_actions": 82,
+        "move_to_tile": 100,
+        "ship_inventory_item_to_bin": 8,
+        "traverse_connector": 493
+      },
+      "cash_change": 0,
+      "clock": [
+        600,
+        600
+      ],
+      "connectors": [
+        [
+          "Town@0,54",
+          "BusStop@42,23",
+          50
+        ],
+        [
+          "BusStop@42,23",
+          "Farm@78,17",
+          443
+        ]
+      ],
+      "date": [
+        1,
+        "spring",
+        26
+      ],
+      "elapsed_ticks": 683,
+      "empty_slots": 2,
+      "end": [
+        "Farm",
+        73,
+        14
+      ],
+      "foraging_xp": [
+        28,
+        28
+      ],
+      "grandpa_score_change": 0,
+      "pending_by_item": {
+        "708": 160
+      },
+      "perfection_change": 0.0
+    }
+  },
+  "scope": "Archived Product windows only. No overnight settlement or full-day comparison."
+}

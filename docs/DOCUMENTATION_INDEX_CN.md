@@ -83,6 +83,9 @@
 
 - **2026-12-12，Teacher 工程整合（#600、#601、#603）。**（整合记录 `619b0ce2`，提交于 2026-12-12T20:39:42+08:00。） [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
 
+- **2026-12-19T21:06:18+08:00 实验室自然选择复核（待合入）。** [完整首位和实际代价](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-natural-choice-20261219)补充旧评价盘的解释范围，保留原有比较和训练准入。
+- **2026-12-19T20:33:35+08:00 实验室补给复核（待合入）。** [鱼店交易与首次投饵](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)更新 12 月 12 日的待验范围。保留旧回执，未新增偏好或变更训练准入。
+- **2026-12-19T19:19:28+08:00 实验决策引擎（待合入）。** [用途边界](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)细化 12 月 12 日的 LLM 归属，配套[接入说明](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)和[切换证据](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。
 - **2026-12-13T05:50:24+08:00 附属 Mod 范围修正（合入后生效）。** [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。#605 的语言入口、语音规格和用途清单不再视为定案。本体轮盘和权限不变。[近期交接复核](CURRENT_WORK_CN.md#doc-review-20261213)。
 
 - **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。

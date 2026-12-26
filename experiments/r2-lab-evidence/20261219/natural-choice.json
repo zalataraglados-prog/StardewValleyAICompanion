@@ -1,0 +1,1057 @@
+{
+  "audit_sha256": "15aee8e3c7a11c04728745d49228b60b2faa5efb6d50ff54f3d7cd1e86e3a00d",
+  "baseline": "51fec616",
+  "counts": {
+    "blocked_exact_requirement_transition_missing": 41,
+    "cross_option_pairs": 3,
+    "existing_pairs": 32,
+    "existing_rows": 10,
+    "no_admission_file": 3,
+    "raw_pairs": 87,
+    "reports": 62,
+    "rows_with_receipts": 14,
+    "same_split_candidates_pairs": 11
+  },
+  "december02": {
+    "comparison_sha256": "9220d3e0675ada85b1f59346a54aea62c586df9e1dd433f23d006064601478c1",
+    "labels_added": 0,
+    "revenue_verified": false,
+    "windows": {
+      "resnet-s17": {
+        "elapsed_ticks": 1747,
+        "end_tick": 2826,
+        "items_deposited": [
+          "(O)18",
+          "(O)708"
+        ],
+        "observed_foraging_xp_delta": 7,
+        "receipt_hashes": [
+          "0adeb9f70799da8840b496710ba8fe686f6dbc194d34713fff9679d880405327",
+          "0b000d02ed42ff2559f13bb7cff1bb968ddd1924576ed387aca6b7d7b63c4229",
+          "101afcb6f9fe681f8cb4d588e5a408bfd3eb93054e68b59e233066a451d8529a",
+          "27b085988e535e320f9018e4fc99e1562edcb94d810de04267ae9984984c32ac",
+          "c3de026d53805a3018052a1d4dca2915e5582b95a60f028b0ee5cf30e4268e4d",
+          "ee64c5ad36e810c2eb00836cd1c553bc40a2aa20ee296b10451280def1e0e689"
+        ],
+        "start_tick": 1079,
+        "steps": 6
+      },
+      "tabm-s17": {
+        "elapsed_ticks": 683,
+        "end_tick": 1762,
+        "items_deposited": [
+          "(O)708"
+        ],
+        "observed_foraging_xp_delta": 0,
+        "receipt_hashes": [
+          "01ca66a250fa6c99350303269646e3fcb143cd479d02a5c57d4dcdeed0a91bd1",
+          "5e23c6c29576fa9ed52fa66577a60038c17187313d74791a19d94a338189e18c",
+          "c627b8f469f77cad494bc01b5f1082fa59a62c324627a3e99123c9bb14a3bdcf",
+          "ca7a1ab957fe2b1e20c7b0eb1c6abeb1e7cd6e8f11bf7b96fa545dc3f2c453ad"
+        ],
+        "start_tick": 1079,
+        "steps": 4
+      }
+    }
+  },
+  "fit": false,
+  "new_training_pairs": 0,
+  "observed_detours": [
+    {
+      "criterion": "distinct_requirement_set_credit_count",
+      "decision": "teacher.lab-product-spring18-routed-20261125-01.episode-0001",
+      "ticks": [
+        2250,
+        2130
+      ]
+    },
+    {
+      "criterion": "distinct_requirement_set_credit_count",
+      "decision": "teacher.lab-product-spring18-routed-20261125-01.episode-0001",
+      "ticks": [
+        2250,
+        2010
+      ]
+    },
+    {
+      "criterion": "terminal_transition_credit_count",
+      "decision": "teacher.lab-product-teacher-presented-20261125-04.episode-0002",
+      "ticks": [
+        2430,
+        330
+      ]
+    },
+    {
+      "criterion": "terminal_transition_credit_count",
+      "decision": "teacher.lab-product-teacher-presented-20261125-04.episode-0002",
+      "ticks": [
+        2430,
+        270
+      ]
+    },
+    {
+      "criterion": "terminal_transition_credit_count",
+      "decision": "teacher.lab-product-teacher-presented-20261125-04.episode-0002",
+      "ticks": [
+        2430,
+        210
+      ]
+    }
+  ],
+  "qwen_same_action_different_state": [
+    {
+      "action": "collect-spawned-object:BusStop:15,5:(O)18",
+      "fields": {
+        "action/foraging.collect_spawned_objects": 1.0,
+        "goal/grandpa.maximum_21": 1.0,
+        "ticks": 2130.0
+      },
+      "split": "ProofFarm:1:spring:18",
+      "text": "foraging.collect_spawned_objects ticks=2130",
+      "view": {
+        "bag_before": 0,
+        "bundle_slot_open": false,
+        "item": "(O)18",
+        "shipping_unrecorded": true,
+        "units_on_ground": 1
+      }
+    },
+    {
+      "action": "collect-spawned-object:Town:21,39:(O)18",
+      "fields": {
+        "action/foraging.collect_spawned_objects": 1.0,
+        "goal/grandpa.maximum_21": 1.0,
+        "ticks": 2130.0
+      },
+      "split": "ProofFarm:1:spring:15",
+      "text": "foraging.collect_spawned_objects ticks=2130",
+      "view": {
+        "bag_before": 0,
+        "bundle_slot_open": true,
+        "item": "(O)18",
+        "shipping_unrecorded": true,
+        "units_on_ground": 1
+      }
+    }
+  ],
+  "recorded_at": "2026-12-19T21:06:18+08:00",
+  "scope": "Existing Product comparisons only. Archived scores, not blind or runtime rankings. Partial labels do not establish global optimality.",
+  "spring18": {
+    "acquisition_bindings": 2,
+    "inventory_changes": 1,
+    "overnight_settlement_observed": false,
+    "placed_in_bin": 1,
+    "queue_endpoint_digests": [
+      "d6d1a1029e00301ecd742bddf4a2f946f9640a36107bfa2bf8f5dfd427144d7c",
+      "7c700093436471eb8d8d90147602b4503781704e7337a44c02f6b8e8f57171ff",
+      "823f502a52228af45cbef2e36b49bdb4c086739694203a69757ebdaff8063500"
+    ],
+    "states": [
+      {
+        "donated": false,
+        "empty": 1,
+        "in_bag": 0,
+        "registered": false
+      },
+      {
+        "donated": false,
+        "empty": 0,
+        "in_bag": 1,
+        "registered": false
+      },
+      {
+        "donated": false,
+        "empty": 0,
+        "in_bag": 1,
+        "registered": false
+      },
+      {
+        "donated": false,
+        "empty": 1,
+        "in_bag": 0,
+        "registered": false
+      }
+    ]
+  },
+  "test_content_read": false,
+  "validation": {
+    "teacher.lab-natural-spring26": {
+      "available": 4,
+      "compared": 3,
+      "first": {
+        "fixed/ft_transformer-s17": "route_to_ship",
+        "fixed/resnet-s17": "collect",
+        "fixed/tabm-s17": "route_to_ship",
+        "qwen/30b-hybrid": "route_to_ship",
+        "qwen/30b-hybrid-gpu": "route_to_ship",
+        "qwen/8b-hybrid": "route_to_ship",
+        "qwen/8b-hybrid-gpu": "route_to_ship"
+      },
+      "teacher": "collect"
+    },
+    "teacher.lab-natural-summer12": {
+      "available": 13,
+      "compared": 6,
+      "first": {
+        "fixed/ft_transformer-s17": "route_to_ship",
+        "fixed/resnet-s17": "collect",
+        "fixed/tabm-s17": "route_to_ship",
+        "qwen/30b-hybrid": "route_to_ship",
+        "qwen/30b-hybrid-gpu": "route_to_ship",
+        "qwen/8b-hybrid": "route_to_ship",
+        "qwen/8b-hybrid-gpu": "route_to_ship"
+      },
+      "teacher": "collect"
+    },
+    "teacher.lab-product-spring15-town": {
+      "available": 7,
+      "compared": 5,
+      "first": {
+        "fixed/ft_transformer-s17": "route_to_ship",
+        "fixed/resnet-s17": "collect",
+        "fixed/tabm-s17": "route_to_ship",
+        "qwen/30b-hybrid": "route_to_ship",
+        "qwen/30b-hybrid-gpu": "route_to_ship",
+        "qwen/8b-hybrid": "route_to_ship",
+        "qwen/8b-hybrid-gpu": "route_to_ship"
+      },
+      "teacher": "collect"
+    },
+    "teacher.lab-product-summer11-routed": {
+      "available": 12,
+      "compared": 6,
+      "first": {
+        "fixed/ft_transformer-s17": "route_to_ship",
+        "fixed/resnet-s17": "collect",
+        "fixed/tabm-s17": "route_to_ship",
+        "qwen/30b-hybrid": "route_to_ship",
+        "qwen/30b-hybrid-gpu": "route_to_ship",
+        "qwen/8b-hybrid": "route_to_ship",
+        "qwen/8b-hybrid-gpu": "route_to_ship"
+      },
+      "teacher": "collect"
+    }
+  },
+  "validation_metrics": {
+    "fixed/catboost-s17@validation": {
+      "all_outside": 0,
+      "all_pairs": 0,
+      "correct_pairs": 6,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 0,
+      "tied": 1
+    },
+    "fixed/deep_sets-s17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/ft_transformer-s17@validation": {
+      "all_outside": 4,
+      "all_pairs": 3,
+      "correct_pairs": 15,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/lightgbm-s17@validation": {
+      "all_outside": 0,
+      "all_pairs": 0,
+      "correct_pairs": 0,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/mlp-s17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/original_linear-s17@validation": {
+      "all_outside": 3,
+      "all_pairs": 1,
+      "correct_pairs": 11,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 3,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/rank_svm-s17@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 11,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "fixed/resnet-s17@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "fixed/tabm-s17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "fixed/xgboost-s17@validation": {
+      "all_outside": 0,
+      "all_pairs": 0,
+      "correct_pairs": 0,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 0,
+      "tied": 1
+    },
+    "full/catboost-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/catboost-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/catboost-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 2
+    },
+    "full/deep_sets-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/deep_sets-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/deep_sets-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/ft_transformer-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/ft_transformer-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/ft_transformer-31@validation": {
+      "all_outside": 2,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/hrm-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/hrm-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/hrm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/lightgbm-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/lightgbm-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/lightgbm-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/mlp-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/mlp-23@validation": {
+      "all_outside": 2,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/mlp-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/once-17@validation": {
+      "all_outside": 3,
+      "all_pairs": 2,
+      "correct_pairs": 14,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 3,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "full/once-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 14,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "full/once-31@validation": {
+      "all_outside": 3,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 3,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "full/original_linear-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 14,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/rank_svm-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/rank_svm-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/rank_svm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/resnet-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "full/resnet-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "full/resnet-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "full/tabm-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/tabm-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/tabm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 2,
+      "correct_pairs": 12,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "full/xgboost-17@validation": {
+      "all_outside": 2,
+      "all_pairs": 2,
+      "correct_pairs": 6,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 2,
+      "tied": 2
+    },
+    "full/xgboost-23@validation": {
+      "all_outside": 2,
+      "all_pairs": 2,
+      "correct_pairs": 6,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 2,
+      "tied": 2
+    },
+    "full/xgboost-31@validation": {
+      "all_outside": 2,
+      "all_pairs": 2,
+      "correct_pairs": 6,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 2,
+      "tied": 2
+    },
+    "no_six/catboost-17@validation": {
+      "all_outside": 1,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 1,
+      "teacher_unique": 3,
+      "tied": 1
+    },
+    "no_six/catboost-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 1,
+      "correct_pairs": 13,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 2
+    },
+    "no_six/catboost-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 2,
+      "correct_pairs": 14,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "no_six/deep_sets-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/deep_sets-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/deep_sets-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/ft_transformer-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/ft_transformer-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 3,
+      "correct_pairs": 13,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 3,
+      "tied": 0
+    },
+    "no_six/ft_transformer-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 5,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "no_six/hrm-17@validation": {
+      "all_outside": 1,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 1,
+      "teacher_unique": 3,
+      "tied": 0
+    },
+    "no_six/hrm-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "no_six/hrm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/lightgbm-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 13,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "no_six/lightgbm-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 13,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "no_six/lightgbm-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 13,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 0
+    },
+    "no_six/mlp-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 3,
+      "correct_pairs": 15,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/mlp-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/mlp-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 3,
+      "correct_pairs": 15,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/once-17@validation": {
+      "all_outside": 1,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 1,
+      "teacher_unique": 3,
+      "tied": 0
+    },
+    "no_six/once-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "no_six/once-31@validation": {
+      "all_outside": 2,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 2,
+      "teacher_unique": 2,
+      "tied": 0
+    },
+    "no_six/original_linear-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/rank_svm-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/rank_svm-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/rank_svm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/resnet-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "no_six/resnet-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "no_six/resnet-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 4,
+      "tied": 0
+    },
+    "no_six/tabm-17@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/tabm-23@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/tabm-31@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 0
+    },
+    "no_six/xgboost-17@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 5,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 2
+    },
+    "no_six/xgboost-23@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 5,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 2
+    },
+    "no_six/xgboost-31@validation": {
+      "all_outside": 0,
+      "all_pairs": 1,
+      "correct_pairs": 5,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 0,
+      "teacher_unique": 1,
+      "tied": 2
+    },
+    "qwen/30b-hybrid-gpu@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 3
+    },
+    "qwen/30b-hybrid@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 3
+    },
+    "qwen/8b-hybrid-gpu@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 3
+    },
+    "qwen/8b-hybrid@validation": {
+      "all_outside": 4,
+      "all_pairs": 4,
+      "correct_pairs": 16,
+      "decisions": 4,
+      "pairs": 16,
+      "some_outside": 4,
+      "teacher_unique": 0,
+      "tied": 3
+    }
+  }
+}
