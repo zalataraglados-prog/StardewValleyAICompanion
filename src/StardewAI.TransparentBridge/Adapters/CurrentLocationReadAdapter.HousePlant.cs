@@ -71,7 +71,15 @@ public sealed partial class CurrentLocationReadAdapter
         }).ToArray();
 
     private static bool IsDestructiveObjectTrapPreamble(GameLocation location, Point stand) =>
-        StardewAI.SharedNative.NativeObjectTrap.IsSealed(location, stand);
+        new[]
+        {
+            new Point(stand.X, stand.Y - 1),
+            new Point(stand.X, stand.Y + 1),
+            new Point(stand.X - 1, stand.Y),
+            new Point(stand.X + 1, stand.Y)
+        }.All(tile =>
+            location.objects.TryGetValue(tile.ToVector2(), out var item) &&
+            !item.isPassable());
 
     private sealed record ObjectInteractionStandProjection(
         int tile_x,
