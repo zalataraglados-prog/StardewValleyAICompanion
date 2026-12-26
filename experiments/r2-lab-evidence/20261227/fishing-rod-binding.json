@@ -1,0 +1,82 @@
+{
+  "baseline": "fb0cd6e02b0a57551f7904d4002ff0090be8f42b",
+  "fix": "417aaa9cda91734062c53b259d642ff0252698bb",
+  "verified": "cbf18d6fbba81a9a8a121b359dd7a81e66c56855",
+  "recorded_at": "2026-12-27T03:40:44+08:00",
+  "training": false,
+  "replay": {
+    "queues": 5696,
+    "items": 6646,
+    "unique_by_option_and_ordered_parameters": 1706,
+    "request_options": 173,
+    "construction_exceptions": 0,
+    "ignored": [
+      "RequestNonce",
+      "CreatedAt"
+    ],
+    "fishing": 25,
+    "changed_field": "ExpectedRodQualifiedItemId",
+    "restored_by_rod": {
+      "(T)BambooPole": 12,
+      "(T)IridiumRod": 3
+    },
+    "unchanged": 1691,
+    "static_checks": {
+      "methods": 20,
+      "requests": 51,
+      "passed_before": 51,
+      "passed_after": 51
+    }
+  },
+  "fixture": {
+    "source": "FishingMainlineTests.RodState + RodPlan",
+    "slot": 0,
+    "planned": "(T)IridiumRod",
+    "replacement": "(T)BambooPole",
+    "energy": 20
+  },
+  "dispatch": [
+    {"stage": "before", "efficient": null, "fixture_energy_cost": 7, "requested_rod": null, "original_ready": true, "swap_ready": true, "swap_after_hash_refresh_ready": true, "recompile_reasons": ["fishing_rod_identity_drifted"]},
+    {"stage": "before", "efficient": false, "fixture_energy_cost": 7, "requested_rod": "(T)IridiumRod", "original_ready": true, "swap_ready": false, "swap_after_hash_refresh_ready": false, "recompile_reasons": ["fishing_rod_identity_drifted"]},
+    {"stage": "before", "efficient": true, "fixture_energy_cost": 0, "requested_rod": "(T)IridiumRod", "original_ready": true, "swap_ready": false, "swap_after_hash_refresh_ready": false, "recompile_reasons": ["fishing_rod_identity_drifted", "fishing_rod_energy_quote_drifted"]},
+    {"stage": "after", "efficient": null, "fixture_energy_cost": 7, "requested_rod": "(T)IridiumRod", "original_ready": true, "swap_ready": false, "swap_after_hash_refresh_ready": false, "recompile_reasons": ["fishing_rod_identity_drifted"]},
+    {"stage": "after", "efficient": false, "fixture_energy_cost": 7, "requested_rod": "(T)IridiumRod", "original_ready": true, "swap_ready": false, "swap_after_hash_refresh_ready": false, "recompile_reasons": ["fishing_rod_identity_drifted"]},
+    {"stage": "after", "efficient": true, "fixture_energy_cost": 0, "requested_rod": "(T)IridiumRod", "original_ready": true, "swap_ready": false, "swap_after_hash_refresh_ready": false, "recompile_reasons": ["fishing_rod_identity_drifted", "fishing_rod_energy_quote_drifted"]}
+  ],
+  "start_guard": {
+    "method": "ValidateCatchFishStart",
+    "location": "Beach",
+    "stand": [
+      30,
+      35
+    ],
+    "bobber": [
+      30,
+      38
+    ],
+    "adjusted": [
+      "run_id",
+      "save_isolation_path",
+      "target_tile",
+      "stand_tile",
+      "bobber_tile",
+      "rule_key"
+    ],
+    "cast_started": false
+  },
+  "in_game": [
+    {"stage": "before", "eff": null, "expected": null, "actual": "(T)IridiumRod", "reasons": []},
+    {"stage": "before", "eff": null, "expected": null, "actual": "(T)BambooPole", "reasons": []},
+    {"stage": "before", "eff": false, "expected": "(T)IridiumRod", "actual": "(T)IridiumRod", "reasons": []},
+    {"stage": "before", "eff": false, "expected": "(T)IridiumRod", "actual": "(T)BambooPole", "reasons": ["catch_fish_rod_energy_quote_drifted"]},
+    {"stage": "after", "eff": null, "expected": "(T)IridiumRod", "actual": "(T)IridiumRod", "reasons": []},
+    {"stage": "after", "eff": null, "expected": "(T)IridiumRod", "actual": "(T)BambooPole", "reasons": ["catch_fish_rod_identity_drifted"]},
+    {"stage": "after", "eff": false, "expected": "(T)IridiumRod", "actual": "(T)IridiumRod", "reasons": []},
+    {"stage": "after", "eff": false, "expected": "(T)IridiumRod", "actual": "(T)BambooPole", "reasons": ["catch_fish_rod_identity_drifted"]}
+  ],
+  "scope": [
+    "Isolated snapshot and request fixtures. No human demonstration or catch outcome.",
+    "Request reconstruction uses the same ordered command parameters on both revisions. It does not certify all actions in the game.",
+    "Rod type is not a unique physical instance identifier."
+  ]
+}
