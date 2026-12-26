@@ -202,11 +202,23 @@ static partial class Program
             inventorySlotIndex ??= ReadQueueParameterInt(item, "slot_index");
         var donationTileX = ReadQueueParameterInt(item, "donation_tile_x");
         var donationTileY = ReadQueueParameterInt(item, "donation_tile_y");
-        var expectedStackBefore = optionId is "executor.plant_grass" or "executor.place_flooring" or
-            "executor.place_sign" or "executor.place_fence" or "executor.place_furniture"
-            ? ReadPlacementStackBefore(item)
+        int? itemUseDebit = optionId switch
+        {
+            "executor.use_horse_flute" or "executor.use_return_scepter" => 0,
+            "executor.use_firework" or "executor.use_monster_musk" or "executor.use_rain_totem" or
+                "executor.use_treasure_totem" or "executor.use_warp_totem" => 1,
+            _ => null
+        };
+        var expectedStackBefore = itemUseDebit.HasValue || optionId is "executor.plant_grass" or
+            "executor.place_flooring" or "executor.place_sign" or "executor.place_fence" or "executor.place_furniture"
+            ? ReadBoundInventoryStack(item, after: false)
             : ReadQueueParameterInt(item, "expected_stack_before");
-        var expectedStackAfter = ReadQueueParameterInt(item, "expected_stack_after");
+        var expectedStackAfter = itemUseDebit.HasValue
+            ? ReadBoundInventoryStack(item, after: true)
+            : ReadQueueParameterInt(item, "expected_stack_after");
+        if (itemUseDebit is int debit && expectedStackBefore is int before && expectedStackAfter is int after &&
+            after != before - debit)
+            throw new InvalidOperationException("Item use queue has an inconsistent inventory stack transition.");
         var expectedDonatedCountBefore = ReadQueueParameterInt(item, "expected_donated_count_before");
         var expectedDonatedCountAfter = ReadQueueParameterInt(item, "expected_donated_count_after");
         var museumTotalDonatableItems = ReadQueueParameterInt(item, "museum_total_donatable_items");
@@ -1629,20 +1641,22 @@ static partial class Program
         return executionRequest;
     }
 
-    private static int? ReadPlacementStackBefore(JsonObject? item)
+    private static int? ReadBoundInventoryStack(JsonObject? item, bool after)
     {
-        // The compiler binds the inventory stack; the native request names it expected_stack_before.
-        // Reject conflicting aliases or duplicates instead of choosing one by parameter order.
+        // Read the compiler's binding and the native alias without inventing missing values.
+        var inventoryName = after ? "inventory_stack_after" : "inventory_stack_before";
+        var expectedName = after ? "expected_stack_after" : "expected_stack_before";
         int? stack = null;
         if (item?["normalized_command"]?["parameters"] is not JsonArray parameters)
             return null;
         foreach (var row in parameters.OfType<JsonObject>())
         {
-            if (ReadString(row, "name") is not ("inventory_stack_before" or "expected_stack_before"))
+            var name = ReadString(row, "name");
+            if (name != inventoryName && name != expectedName)
                 continue;
-            if (!int.TryParse(ReadString(row, "value"), out var value) || value < 1 ||
+            if (!int.TryParse(ReadString(row, "value"), out var value) || value < (after ? 0 : 1) ||
                 (stack.HasValue && stack.Value != value))
-                throw new InvalidOperationException("Placement queue has an invalid or conflicting inventory stack.");
+                throw new InvalidOperationException("Invalid or conflicting queue parameter: " + inventoryName);
             stack = value;
         }
         return stack;

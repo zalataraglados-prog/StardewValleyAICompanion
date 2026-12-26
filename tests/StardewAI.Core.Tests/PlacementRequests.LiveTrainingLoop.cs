@@ -9,12 +9,16 @@ using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class PlacementRequestTests
+internal static class LiveRequestFactory
 {
-    private static readonly Func<LiveTrainingOptions, JsonObject, string, string, string, TrainingExecutionRequest> Build =
+    internal static readonly Func<LiveTrainingOptions, JsonObject, string, string, string, TrainingExecutionRequest> Build =
         typeof(LiveTrainingOptions).Assembly.GetType("Program")!
             .GetMethod("BuildExecutionRequest", BindingFlags.NonPublic | BindingFlags.Static)!
             .CreateDelegate<Func<LiveTrainingOptions, JsonObject, string, string, string, TrainingExecutionRequest>>();
+}
+
+public sealed class PlacementRequestTests
+{
 
     [Fact]
     public void PlantGrassCarriesInventoryStack()
@@ -60,7 +64,7 @@ public sealed class PlacementRequestTests
         var queue = new ActionQueueCompiler().Compile(CookoutKitPlacementMainlineTests.Request(s), s);
         var item = Assert.Single(queue.Items);
         Assert.Equal("pending", item.Status);
-        Assert.Null(Build(new(), JsonSerializer.SerializeToNode(item)!.AsObject(), s.StateHash,
+        Assert.Null(LiveRequestFactory.Build(new(), JsonSerializer.SerializeToNode(item)!.AsObject(), s.StateHash,
             queue.QueueId, item.OptionId).ExpectedStackBefore);
     }
 
@@ -72,7 +76,7 @@ public sealed class PlacementRequestTests
         var wire = JsonSerializer.SerializeToNode(item)!.AsObject();
         var parameters = wire["normalized_command"]!["parameters"]!.AsArray();
         Assert.DoesNotContain(parameters, p => p!["name"]!.ToString() == "expected_stack_before");
-        TrainingExecutionRequest Send() => Build(new(), wire, s.StateHash, queue.QueueId, item.OptionId);
+        TrainingExecutionRequest Send() => LiveRequestFactory.Build(new(), wire, s.StateHash, queue.QueueId, item.OptionId);
         var result = Send();
         Assert.Equal(stack, result.ExpectedStackBefore);
         Assert.Equal(2, result.InventorySlotIndex);

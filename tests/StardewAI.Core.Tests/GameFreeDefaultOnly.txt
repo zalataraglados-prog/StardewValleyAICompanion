@@ -289,3 +289,4 @@ NativeMaterialTransferBatchTests.LiveTrainingLoop.cs
 
 # Actual BuildExecutionRequest from LiveTrainingLoop is not in the game-free target.
 PlacementRequests.LiveTrainingLoop.cs
+ItemUseRequests.LiveTrainingLoop.cs

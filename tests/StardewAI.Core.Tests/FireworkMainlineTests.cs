@@ -108,7 +108,7 @@ public sealed class FireworkMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string itemId, string qualifiedItemId, int fireworkType, int sourceRectX) => new()
     {
         ModelOutputId = "firework-test",
@@ -141,7 +141,7 @@ public sealed class FireworkMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId, string qualifiedItemId, int fireworkType, int sourceRectX, bool transientBlocked = false)
     {
         var blocked = transientBlocked ? "[{\"tile_x\":11,\"tile_y\":10}]" : "[]";
