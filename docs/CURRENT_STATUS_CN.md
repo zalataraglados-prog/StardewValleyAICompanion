@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 烹饪修订独立复验通过，完整 CI 运行中。机器投料、蟹笼制作已复现并移交，尚未复验修复。
+
 > **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 农田、缝纫、锻造和同类放置修复已通过离线复验与完整 CI，合入实验室分支。
 
 > **2026-12-26T07:47:36+08:00 矿洞复验和农田物资检查。** [第 4.51 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-materials-20261226) 两版跨任务库存修复均已整合。普通施肥与播种仍可占用预留材料，已移交修复。

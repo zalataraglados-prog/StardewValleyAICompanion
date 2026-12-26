@@ -1311,6 +1311,20 @@
 
 [复验记录、条件与结果](../experiments/r2-lab-evidence/20261226/workshop.json) · SHA-256 `a8247cea1f637ffdd7c616215d1e2e07fcf3c02ce8d82935732ca228b2e6ddf1`。主线与正式训练准入未变。
 
+<a id="recipes-20261226"></a>
+
+### 4.53 2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查（实验室分支）
+
+**范围。** 接续[第 4.52 节](#workshop-20261226)，在 `959f4f18` 上对比无预留、另一目标预留、解除预留三个阶段。分别看新候选、重新编译原计划、已有队列在派发前的检查。固定原料和配方，改变来源、预留数量或第二台机器能用的余量。干净副本重放七组共 552 条阶段记录，逐组摘要一致。同输入的版本对照不重复计数。以下按三组问题追踪。
+
+1. **烹饪。** 煎蛋用的鸡蛋或调味料已被另一目标留用时，新计划会避开这批材料。问题出在已经排好队的普通烹饪命令。修复前的程序只给带专项准备信息的烹饪发起复核，24 个冲突样例均跳过了检查。对比[烹饪修订](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/cb32b4a412865dc20c3f24fe2fcc071893e99b72)后，144 个普通样例都在[派发前](../tools/StardewAI.LiveTrainingLoop/Program.DispatchReadiness.cs)发起检查。[后端](../src/StardewAI.Core/Execution/ActionQueueDispatchReadinessService.cs)拒绝了全部 24 个冲突，放行了其余 120 个，包括同格有余量、其他容器、无关材料和解除预留。背包、自带冰箱和迷你冰箱均有覆盖。另 6 条专项烹饪授权与模拟结算对照没有变化，全部非普通烹饪记录共 408 条也与修复前一致。[完整 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51923694042) 在记录时仍在运行，实验室分支暂未合入该修订。
+2. **机器投料。** [熔炉实跑记录](stardewai-full-handoff/SHORT_HANDOFF_20260726_WORKBENCH_MACHINE_LIFECYCLE_CN.md)给出的单次用量是 5 铁矿石和 1 煤。投料请求包含这块煤，修复前的[材料检查](../src/StardewAI.Core/Infrastructure/MachineInputMaterialReservationGuard.cs)却允许把仅剩且预留的煤用于这次投料。又如 10 铁矿石、2 煤分给两台炉子，预留 1 铁矿石或 1 煤后只够一次，仍能编出两次。模拟第一炉扣料并重新对齐预留账后，新计划能拦住缺铁矿石的第二炉，仍放过缺煤的第二炉。账本版本已变化的旧队列会被拒绝。投料专项与整个 `farm.process_machines` 入口均有对照。修复时一起核对主料、辅料、连续加工的总量和第二条命令。
+3. **蟹笼制作。** 非捕猎者配方使用 40 木材和 3 铁锭。同一计划在兼容路径不带预留账时编译通过，传入空的预留账反而报 `craft_crab_pot_material_reservation_projection_drifted`。[蟹笼候选](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.CrabPotService.cs)传递了投饵所需的账本，制作分支漏传。材料已预留时制作仍可入选，解除后又无法编译。单入口和垂钓大师目录的两个入口联合排名都能复现。另测目录的独立绑定，当前样例在 `candidate_not_allowed_now` 被拒绝。这一结果单独保留，不能由漏传账本推断修复后一定能由该目标选中。
+
+**通过的对照与界限。** 制作熔炉本身用 20 铜矿石和 25 石头，个人、工作台和分开供料共 138 条记录，24 个冲突均被挡住。工作小食、木箱和雨水图腾共 84 条，14 个冲突均被挡住。蟹笼单入口与双入口联合排名各 24 条、普通及专项烹饪 150 条、投料与扣料后复查 132 条。只做离线检查，派发查询由内存记录器接收，未证明游戏已消耗任何材料。35/35 仍是评分目录去重后的入口专项检查数，不能据此估计全仓完成率。
+
+[复验记录、条件与结果](../experiments/r2-lab-evidence/20261226/recipes.json) · SHA-256 `75205fedcba73229d7d3eca3d9f8de009b8ad8ad5f7958f9fe25c93dd286da68`。主线与正式训练准入未变。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
