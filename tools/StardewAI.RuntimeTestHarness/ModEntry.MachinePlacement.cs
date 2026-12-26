@@ -252,10 +252,7 @@ public sealed partial class ModEntry
 
         // A legal placement can still close the last way out of the live stand.
         // Tappers attach to an existing tree rather than taking a walkable tile.
-        if (!machine.IsTapper() && !machine.isPassable() &&
-            !Neighbors(playerTile).Any(tile => tile != target && IsTileOnMap(location, tile) &&
-                IsTileWalkable(location, tile) &&
-                StardewAI.SharedNative.NativeObjectTrap.At(location, tile.X, tile.Y)?.isPassable() != false))
+        if (!machine.IsTapper() && !machine.isPassable() && PlacementWouldSealStand(location, target))
         {
             return BlockedWithPrimitive(request, "place_machine", requested,
                 "player_tile=" + playerTile.X + "," + playerTile.Y, "place_machine_would_seal_stand");

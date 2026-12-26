@@ -41,6 +41,8 @@ public sealed class FencePlacementMainlineTests
         Assert.Equal("place_fence", step.StepType);
         Assert.Equal("Farm(12,10):slot2:(O)" + itemId, step.Target);
         Assert.Contains("runtime_type=StardewValley.Fence", step.ExpectedEffect, StringComparison.Ordinal);
+        PlacementExitTests.CheckDispatch(queue,
+            PlacementExitTests.AtStand(snapshot, 11, 10, (11, 9), (11, 11), (10, 10)), !isGate);
         WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, itemId, isGate, drawSum, gateFunctional, healthMin, healthMax, maxHealthMin, maxHealthMax));
     }
 
@@ -114,7 +116,7 @@ public sealed class FencePlacementMainlineTests
         Assert.DoesNotContain("isGate.Value = false", runtime, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot,
         string itemId,
         bool isGate,
@@ -164,7 +166,7 @@ public sealed class FencePlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId,
         bool isGate,
         int drawSum,

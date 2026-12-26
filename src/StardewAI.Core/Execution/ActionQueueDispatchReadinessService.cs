@@ -63,6 +63,14 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        if (snapshot is not null && ActionQueueCompiler.PlacementExitBlockReason(
+            item.OptionId, item.NormalizedCommand.Parameters, snapshot, atDispatch: true) is { } exitReason)
+        {
+            result.Ready = false;
+            result.Status = "blocked";
+            result.BlockingReasons = [exitReason];
+            return result;
+        }
         if (snapshot is not null && ObjectInteractionTrap.Blocks(snapshot, item.OptionId, item.NormalizedCommand.Parameters))
         {
             result.Ready = false;
