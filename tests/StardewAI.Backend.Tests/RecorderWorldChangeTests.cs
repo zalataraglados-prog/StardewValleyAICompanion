@@ -2,11 +2,72 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using StardewAI.DemonstrationRecorder;
 using Stack = StardewAI.DemonstrationRecorder.WorldChangeFacts.Stack;
+using ChestMenu = StardewAI.DemonstrationRecorder.WorldChangeFacts.ChestMenu;
 
 namespace StardewAI.Backend.Tests;
 
 public sealed class RecorderWorldChangeTests
 {
+    [Fact]
+    public void FirstOpenAndReopenCaptureIndependentValuesAtPhysicalSlots()
+    {
+        var chest = new object();
+        Stack?[] items = [new("(O)388", 0, 17), null, new("(O)330", 0, 4), new("(O)330", 2, 1)];
+        var menu = new ChestMenu(chest, chest, items);
+        var first = WorldChangeFacts.OpeningSlots<Stack>(menu, default, chest, items, s => s);
+        Array.Clear(items);
+        var reopened = WorldChangeFacts.OpeningSlots<Stack>(menu, default, chest, items, s => s);
+
+        Assert.NotNull(first);
+        Assert.Equal(new WorldChangeFacts.OpeningSlot[] {
+            new(0, "(O)388", 0, 17), new(2, "(O)330", 0, 4), new(3, "(O)330", 2, 1)
+        }, first);
+        Assert.NotNull(reopened);
+        Assert.Empty(reopened);
+    }
+
+    [Fact]
+    public void ReplacingTheMenuOnTransferDoesNotEvenEnumerateTheChest()
+    {
+        var chest = new object();
+        var items = Enumerable.Repeat(1, 1).Select<int, Stack>(_ => throw new InvalidOperationException("Unexpected scan"));
+        var menu = new ChestMenu(chest, chest, items);
+        foreach (var previous in new ChestMenu[] {
+            menu, new(chest, null, null), new(null, chest, null), new(null, null, items)
+        })
+            Assert.Null(WorldChangeFacts.OpeningSlots<Stack>(menu, previous, chest, items, s => s));
+    }
+
+    [Fact]
+    public void DirectSwitchToAnotherChestUsesReferenceIdentityNotEqualContents()
+    {
+        var first = new Stack("(BC)130", 0, 1);
+        var next = first with { };
+        Stack[] items = [new("(O)388", 0, 17)];
+        var previous = new ChestMenu(first, first, items.ToArray());
+        foreach (var current in new ChestMenu[] {
+            new(next, next, items), new(next, null, items), new(null, next, items)
+        })
+        {
+            var opened = WorldChangeFacts.OpeningSlots<Stack>(current, previous, next, items, s => s);
+            Assert.NotNull(opened);
+            Assert.Equal(17, Assert.Single(opened).stack);
+        }
+    }
+
+    [Fact]
+    public void MissingOrConflictingMenuAndInventoryReferencesAreNotOpeningEvidence()
+    {
+        var chest = new object();
+        var other = new object();
+        Stack[] items = [new("(O)330", 0, 4)];
+        foreach (var current in new ChestMenu[] {
+            new(null, null, items), new(other, chest, items), new(chest, other, items),
+            new(chest, chest, null), new(chest, chest, items.ToArray())
+        })
+            Assert.Null(WorldChangeFacts.OpeningSlots<Stack>(current, default, chest, items, s => s));
+    }
+
     [Fact]
     public void RemovalAndZeroSizeAreOneObservationButEqualItemsStaySeparate()
     {
