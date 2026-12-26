@@ -110,7 +110,7 @@ public sealed class HorseFluteMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, bool horseNearby, string expectedResult, int expectedDelayMs) => new()
     {
         ModelOutputId = "horse-flute-test",
@@ -153,7 +153,7 @@ public sealed class HorseFluteMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(bool horseNearby, bool includeOwnedHorse = true)
+    internal static SnapshotEnvelope Snapshot(bool horseNearby, bool includeOwnedHorse = true)
     {
         var json = $$$"""
         {

@@ -112,7 +112,7 @@ public sealed class ReturnScepterMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string homeLocationId, string homeRuntimeType, int doorX, int doorY, bool isCabin) => new()
     {
         ModelOutputId = "return-scepter-test",
@@ -154,7 +154,7 @@ public sealed class ReturnScepterMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string homeLocationId, string homeRuntimeType, int doorX, int doorY, bool isCabin,
         string gateStatus = "ready")
     {
