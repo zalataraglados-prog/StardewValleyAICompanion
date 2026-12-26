@@ -15,11 +15,15 @@ internal static class ReservedSlotConsumption
     private static bool IsMiningInput(string? option) => option is
         "executor.consume_food" or "executor.place_bomb" or "executor.place_staircase";
 
+    internal static bool IsPlacement(string option) => option is
+        "executor.place_cookout_kit" or "executor.place_tent" or "executor.place_fence" or
+        "executor.place_flooring" or "executor.place_furniture" or "executor.place_sign" or "executor.plant_grass";
+
     private static bool IsTotem(string? option) => option is
         "executor.use_rain_totem" or "executor.use_treasure_totem" or "executor.use_warp_totem";
 
     internal static bool Applies(string option, string? execution = null) =>
-        IsTotem(option) || IsTotem(execution) ||
+        IsPlacement(option) || IsTotem(option) || IsTotem(execution) ||
         IsMiningInput(option) || IsMiningInput(execution) || option is "executor.place_crab_pot" or
         "executor.load_crab_pot_bait" or "executor.crack_geode" or "processing.crack_geode";
 
@@ -58,7 +62,7 @@ internal static class ReservedSlotConsumption
     {
         var execution = ReadParameter(parameters, "execution_option_id");
         if (!Applies(option, execution)) return true;
-        if (IsTotem(option) || IsTotem(execution))
+        if (IsPlacement(option) || IsTotem(option) || IsTotem(execution))
             return AllowsUnit(s, ledger, ReadIntParameter(parameters, "inventory_slot_index"),
                 ReadParameter(parameters, "qualified_item_id"), ReadIntParameter(parameters, "inventory_stack_before"));
         if (IsMiningInput(option) || IsMiningInput(execution))

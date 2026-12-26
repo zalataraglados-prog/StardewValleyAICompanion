@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
@@ -27,7 +29,8 @@ public sealed partial class ActionQueueCompiler
             };
     }
 
-    private static string[] ValidateTailorItemPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+    internal static string[] ValidateTailorItemPlan(SmallModelAction action, SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger)
     {
         if (action.OptionId != "executor.tailor_item")
             return Array.Empty<string>();
@@ -75,6 +78,7 @@ public sealed partial class ActionQueueCompiler
             TailoringInt(action, "tailoring_spend_right_count") != ReadInt(row.Value, "spend_right_count") ||
             TailoringBool(action, "tailoring_marks_tailored_item") != ReadBool(row.Value, "marks_tailored_item"))
             reasons.Add("tailoring_projection_drifted");
+        if (!WorkshopMaterialSupply.Allows(snapshot, ledger, row.Value)) reasons.Add(ReservedSlotConsumption.Conflict);
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 

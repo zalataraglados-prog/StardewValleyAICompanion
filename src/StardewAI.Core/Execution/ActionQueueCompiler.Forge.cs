@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
@@ -19,7 +21,8 @@ public sealed partial class ActionQueueCompiler
             new[] { Step("forge_item", source + ":" + operation, "native_forge_input_shard_stat_output_and_random_domain_receipt_verified", 240) };
     }
 
-    private static string[] ValidateForgeItemPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+    internal static string[] ValidateForgeItemPlan(SmallModelAction action, SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger)
     {
         if (action.OptionId != "executor.forge_item") return Array.Empty<string>();
         var reasons = new List<string>();
@@ -54,6 +57,7 @@ public sealed partial class ActionQueueCompiler
             ForgeLong(action, "times_enchanted_before") != ReadInt(row.Value, "times_enchanted_before") ||
             ForgeLong(action, "times_enchanted_after") != ReadInt(row.Value, "times_enchanted_after"))
             reasons.Add("forge_item_projection_drifted");
+        if (!WorkshopMaterialSupply.Allows(snapshot, ledger, row.Value)) reasons.Add(ReservedSlotConsumption.Conflict);
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 

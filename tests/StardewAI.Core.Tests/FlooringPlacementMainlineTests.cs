@@ -33,6 +33,7 @@ public sealed class FlooringPlacementMainlineTests
         Assert.Equal("Farm(12,10):slot2:(O)" + itemId, step.Target);
         Assert.Contains("runtime_type=StardewValley.TerrainFeatures.Flooring", step.ExpectedEffect, StringComparison.Ordinal);
         Assert.Contains("derived_neighbor_mask=2", step.ExpectedEffect, StringComparison.Ordinal);
+        WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, itemId, floorDataKey, connectType, neighborMask, viewMin, viewMax));
     }
 
     [Theory]

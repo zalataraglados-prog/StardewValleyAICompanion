@@ -498,6 +498,10 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "crafting.forge_item")
+                return ForgeCandidates(snapshot, parameters, commitmentLedger);
+            if (optionId == "tailoring.sew_item")
+                return TailoringCandidates(snapshot, parameters, commitmentLedger);
             if (optionId == "farm.maintain_crops")
                 return FarmMaintenanceCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
             if (optionId == "executor.plant_seed")

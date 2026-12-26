@@ -16,8 +16,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["animals.purchase"] = AnimalPurchaseStageCandidates,
                 ["animals.manage_animal"] = AnimalManagementCandidates,
                 ["crafting.cook_recipe"] = CookingCandidates,
-                ["crafting.forge_item"] = ForgeCandidates,
-                ["tailoring.sew_item"] = TailoringCandidates,
                 ["farm.care_for_pets"] = (snapshot, _) => PetCareCandidates(snapshot),
                 ["island.field_office_survey"] = (snapshot, _) => FieldOfficeSurveyCandidates(snapshot),
                 ["island.complete_gourmand_request"] = (snapshot, _) => IslandGourmandCandidates(snapshot),

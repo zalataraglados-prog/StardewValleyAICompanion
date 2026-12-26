@@ -48,6 +48,13 @@ public sealed partial class BackendEndpointTests
     }
 
     [Theory]
+    [InlineData("executor.place_cookout_kit", "(O)926", true)]
+    [InlineData("executor.place_tent", "(O)TentKit", true)]
+    [InlineData("executor.place_fence", "(O)322", true)]
+    [InlineData("executor.place_flooring", "(O)328", true)]
+    [InlineData("executor.place_furniture", "(F)1440", true)]
+    [InlineData("executor.place_sign", "(BC)37", true)]
+    [InlineData("executor.plant_grass", "(O)297", true)]
     [InlineData("executor.place_crab_pot", "(O)710", true)]
     [InlineData("executor.load_crab_pot_bait", "(O)685", true)]
     [InlineData("executor.collect_crab_pot", "(O)710", false)]
@@ -64,7 +71,9 @@ public sealed partial class BackendEndpointTests
         {
             "processing.crack_geode" or "executor.crack_geode" =>
                 [P("geode_slot_index", "2"), P("geode_qualified_item_id", id), P("geode_stack_before", "1"), P("geode_input_quality", "0")],
-            "executor.place_crab_pot" => [P("inventory_slot_index", "2"), P("qualified_item_id", id), P("inventory_stack_before", "1")],
+            "executor.place_crab_pot" or "executor.place_cookout_kit" or "executor.place_tent" or
+                "executor.place_fence" or "executor.place_flooring" or "executor.place_furniture" or
+                "executor.place_sign" or "executor.plant_grass" => [P("inventory_slot_index", "2"), P("qualified_item_id", id), P("inventory_stack_before", "1")],
             "executor.load_crab_pot_bait" => [P("inventory_slot_index", "2"), P("qualified_item_id", id), P("expected_stack_before", "1"), P("bait_quality", "0")],
             "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin" =>
                 [P("slot_index", "2"), P("qualified_item_id", id), P("quantity", "1")],
@@ -144,6 +153,50 @@ public sealed partial class BackendEndpointTests
             if (after) s = TeacherLocalPlantingFixture.FarmInput(id, 1, afterFirst: true);
             await CheckMaterialDispatch(s, "farm.maintain_crops", executor, 2, "(O)" + id, compiled: command);
         }
+    }
+
+    [Theory]
+    [InlineData(false, 0, "(O)428")]
+    [InlineData(false, 1, "(O)388")]
+    [InlineData(true, 1, "(O)64")]
+    [InlineData(true, 2, "(O)848")]
+    public async Task WorkshopDispatchRechecksBothInputsAndNativeFee(bool forge, int slot, string id)
+    {
+        var s = forge ? ForgeMainlineTests.Snapshot() : TailoringMainlineTests.Snapshot();
+        var root = JsonSerializer.SerializeToNode(s.State)!;
+        var bag = root["player"]!["inventory"]!["value"]!.AsArray();
+        void Add(int index, string item, int stack) => bag.Add(new JsonObject
+        {
+            ["qualified_item_id"] = item, ["quality"] = 0, ["slot_index"] = index, ["stack"] = stack,
+            ["runtime_type"] = item.StartsWith("(W)") ? "StardewValley.Tools.MeleeWeapon" : "StardewValley.Object"
+        });
+        Add(0, forge ? "(W)4" : "(O)428", 1);
+        Add(1, forge ? "(O)64" : "(O)388", 1);
+        if (forge)
+        {
+            Add(2, "(O)848", 9);
+            Add(3, "(O)848", 1);
+            root["player"]!["forge"]!["value"]!["rows"]![0]!["shard_count_before"] = 10;
+        }
+        root["farm"] = JsonSerializer.SerializeToNode(new { material_inventory_graph = new { status = "available",
+            value = new { schema_version = "material_inventory_graph.v1", status = "available", player_id = 1234,
+                inventory_nodes = new[] { new { node_id = "player:1234", inventory_kind = "player_inventory",
+                    owner_player_id = 1234, supply_state = "available", actor_use_authorized = true, slots = bag } } } } });
+        s.State = root.Deserialize<Dictionary<string, JsonElement>>()!;
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        s.SaveId = new() { Status = "available", Value = "workshop" };
+        s.PlayerId = new() { Status = "available", Value = "1234" };
+        var intent = forge ? ForgeMainlineTests.Intent() :
+            new StardewAI.Contracts.Options.OptionAvailabilityCandidate { OptionId = "tailoring.sew_item", ExplicitConfirmationGranted = true };
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, [intent], true);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), s.StateHash);
+        var terminal = Assert.Single(new ActionQueueCompiler().Compile(plan, s).Items);
+        var typed = BuildSlotRequest(terminal);
+        Assert.Equal("inventory:0", typed.LeftSourceId);
+        Assert.Equal("inventory:1", typed.RightSourceId);
+        if (forge) Assert.Equal(10, typed.ForgeShardCost);
+        else Assert.Equal(1, typed.TailoringSpendRightCount);
+        await CheckMaterialDispatch(s, intent.OptionId, terminal.OptionId, slot, id, compiled: terminal);
     }
 
     private static TrainingExecutionRequest BuildSlotRequest(ActionQueueItem command)

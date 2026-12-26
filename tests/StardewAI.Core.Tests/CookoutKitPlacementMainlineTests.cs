@@ -85,7 +85,7 @@ public sealed class CookoutKitPlacementMainlineTests
         Assert.Contains("placedKit.Fragility == 1", cookout, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot) => new()
+    internal static SmallModelActionEnvelope Request(SnapshotEnvelope snapshot) => new()
     {
         ModelOutputId = "cookout-placement-test",
         SourceModel = "test",
@@ -120,7 +120,7 @@ public sealed class CookoutKitPlacementMainlineTests
 
     private static SmallModelActionParameter P(string name, string value) => new() { Name = name, Value = value };
 
-    private static SnapshotEnvelope Snapshot(int stack, bool legalTile)
+    internal static SnapshotEnvelope Snapshot(int stack, bool legalTile)
     {
         var ranges = legalTile ? "[{\"y\":10,\"start_x\":12,\"end_x\":12}]" : "[]";
         var rows = stack > 0

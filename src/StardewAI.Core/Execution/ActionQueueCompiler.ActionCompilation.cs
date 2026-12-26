@@ -329,8 +329,8 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateAnimalPurchasePlan(action, snapshot));
             blocking.AddRange(ValidateAnimalManagementPlan(action, snapshot));
             blocking.AddRange(ValidateCookRecipeWithSaleStock(action, snapshot, commitmentLedger));
-            blocking.AddRange(ValidateForgeItemPlan(action, snapshot));
-            blocking.AddRange(ValidateTailorItemPlan(action, snapshot));
+            blocking.AddRange(ValidateForgeItemPlan(action, snapshot, commitmentLedger));
+            blocking.AddRange(ValidateTailorItemPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateQuestAdvancePlan(action, snapshot));
             blocking.AddRange(ValidateActiveMenuBracket(action, snapshot, option));
 
