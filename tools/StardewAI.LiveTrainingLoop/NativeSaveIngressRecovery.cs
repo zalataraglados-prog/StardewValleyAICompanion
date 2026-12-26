@@ -6,11 +6,19 @@ namespace StardewAI.LiveTrainingLoop;
 public sealed class NativeSaveIngressRecovery
 {
     private string day = string.Empty;
+    private bool arrivalOffered;
+    private (string Home, string Save, string Player)? arrival;
+    public const string NoWorkReason = "no_feasible_goal_or_productive_work_before_return";
 
     public NativeSaveIngressDetour? Detour { get; private set; }
 
     public void Refresh(string currentDay, string location)
     {
+        if (day != currentDay)
+        {
+            arrival = null;
+            arrivalOffered = false;
+        }
         if (currentDay != day || string.Equals(location, Detour?.Waypoint, StringComparison.OrdinalIgnoreCase))
         {
             day = currentDay;
@@ -18,7 +26,7 @@ public sealed class NativeSaveIngressRecovery
         }
     }
 
-    public void Observe(string currentDay, JsonObject ranking, JsonObject queue)
+    public void Observe(string currentDay, JsonObject ranking, JsonObject queue, JsonObject? autonomousDeparture = null)
     {
         if (string.IsNullOrWhiteSpace(currentDay) || (string?)queue["status"] != "pending" ||
             queue["items"] is not JsonArray { Count: 1 } items ||
@@ -29,6 +37,21 @@ public sealed class NativeSaveIngressRecovery
             (string?)candidate["candidate_id"] != "recovery:native_save_boundary" ||
             candidate["parameters"] is not JsonArray parameters)
             return;
+
+        if (!arrivalOffered && autonomousDeparture is not null && currentDay == day &&
+            (string?)queue["state_hash"] is { Length: > 0 } hash && hash == (string?)autonomousDeparture["state_hash"] &&
+            (string?)ranking["global_primary_budget_recovery"]?["reason"] == NoWorkReason &&
+            QueueReplanFilter.SnapshotDayKey(autonomousDeparture) == day &&
+            Owner(autonomousDeparture) is { } owner &&
+            Field(autonomousDeparture["state"]?["current_location"], "home_context") is JsonObject home &&
+            (bool?)home["home_available"] == true && (bool?)home["current_location_is_home"] == false &&
+            (string?)home["home_location_id"] is { Length: > 0 } target &&
+            (string?)Field(autonomousDeparture["state"]?["player"], "location_id") is { Length: > 0 } departureMap &&
+            departureMap != target && (string?)home["current_location_id"] == departureMap)
+        {
+            arrival = (target, owner.Save, owner.Player);
+            arrivalOffered = true;
+        }
 
         string? Value(string name) => parameters.OfType<JsonObject>()
             .Where(row => (string?)row["name"] == name)
@@ -43,5 +66,29 @@ public sealed class NativeSaveIngressRecovery
 
         day = currentDay;
         Detour = new NativeSaveIngressDetour(origin, waypoint);
+    }
+
+    private static JsonNode? Field(JsonNode? source, string name) =>
+        (string?)source?[name]?["status"] == "available" ? source[name]!["value"] : null;
+
+    private static (string Save, string Player)? Owner(JsonObject snapshot) =>
+        (string?)Field(snapshot, "save_id") is { Length: > 0 } save &&
+        (string?)Field(snapshot, "player_id") is { Length: > 0 } player ? (save, player) : null;
+
+    // Spend the opportunity before compilation, even if the gift is absent,
+    // the command is refused, or the same frame is submitted again.
+    public bool TakeHomeArrival(JsonObject? snapshot)
+    {
+        if (arrival is not { } pending) return false;
+        arrival = null;
+        if (snapshot is null || day != QueueReplanFilter.SnapshotDayKey(snapshot) ||
+            Owner(snapshot) != (pending.Save, pending.Player) ||
+            (string?)Field(snapshot["state"]?["player"], "location_id") is not { Length: > 0 } location ||
+            Field(snapshot["state"]?["current_location"], "home_context") is not JsonObject home ||
+            (bool?)home["home_available"] != true || (string?)home["current_location_id"] != location ||
+            (string?)home["home_location_id"] != pending.Home) return false;
+        if (location == pending.Home) return (bool?)home["current_location_is_home"] == true;
+        if ((bool?)home["current_location_is_home"] == false) arrival = pending;
+        return false;
     }
 }

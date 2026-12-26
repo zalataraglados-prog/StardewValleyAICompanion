@@ -1179,7 +1179,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 http,
                 options,
                 lastStateHash,
-                nativeSaveIngress.Detour);
+                nativeSaveIngress, closingNativeSaveBoundary ? null : beforeSnapshot);
             nativeSaveIngress.Observe(QueueReplanFilter.SnapshotDayKey(beforeSnapshot),
                 saveBoundary.Ranking, saveBoundary.Queue);
             modelPlanPath = Path.Combine(
@@ -1486,7 +1486,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 if (dailyPlan.Ranking["global_primary_budget_recovery"] is JsonObject recovery)
                 {
                     useDailyPlanDecisionLease = false;
-                    nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue);
+                    nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue,
+                        boardPlan is null && !dailyMaintenancePreemption.ShouldPreempt && activeObjectiveContinuation is null
+                            ? beforeSnapshot : null);
                     if (ReadString(dailyPlan.Queue, "status") == "pending" && !string.IsNullOrWhiteSpace(currentDayKey))
                     {
                         globalNativeSaveRecoveryDayKey = currentDayKey;

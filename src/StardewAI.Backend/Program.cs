@@ -810,7 +810,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         request.StateHash == snapshot.StateHash && GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
     var planDayClose = plannedTeacher &&
-        (request.CandidateOptionIds.Length == 0 || request.CandidateOptionIds is ["farm.maintain_crops"]) &&
+        (request.CandidateOptionIds.Length == 0 ||
+            request.CandidateOptionIds is ["farm.maintain_crops"] or ["rewards.claim_starter_gift"]) &&
         request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0;
     var availability = request.PriorityStoryEventInterrupt
         ? availabilityEvaluator.Evaluate(snapshot, request.CandidateOptionIds, commitmentLedger: commitmentLedger)

@@ -1,0 +1,374 @@
+{
+  "recorded_at": "2026-12-27T07:07:02+08:00",
+  "kind": "isolated_controlled_mechanism_audit",
+  "scope": "not training data; staged native fixture and individual production call sites",
+  "baseline": "c01283dad855c410ccc47fa936db4ee4ae3ecbbc",
+  "verified": "81e398ea3d003c3de1cd45bc204bf04337037f0a",
+  "prior": {
+    "explicit_sleep": {
+      "day5_gold": 40,
+      "shipping_count": 1,
+      "distinct_settlement_pages": 1,
+      "same_save_player_fresh_reload": true,
+      "foraging_xp": 7
+    },
+    "home_replan_control": {
+      "parsnip_seeds": 15,
+      "quest": 6,
+      "timed_to_sleep_by_test": false
+    }
+  },
+  "home": {
+    "verified": "81e398ea3d003c3de1cd45bc204bf04337037f0a",
+    "tests": {
+      "Core": 7149,
+      "Backend": 108
+    },
+    "controlled_prefix": 6,
+    "observations": 19,
+    "verified_actions": 18,
+    "discretionary_return_reason": "no_feasible_goal_or_productive_work_before_return",
+    "same_day_gift_count": 1,
+    "request_minutes": 9,
+    "seed_gain": 15,
+    "quest_6": true,
+    "shipping_rows": 1,
+    "day5_gold": 40,
+    "next_day_save": true,
+    "table_columns": [
+      "day",
+      "clock",
+      "map",
+      "energy",
+      "money",
+      "free_slots",
+      "next_action"
+    ],
+    "steps": [
+      [
+        4,
+        1000,
+        "Beach",
+        270,
+        1505,
+        2,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1010,
+        "FishShop",
+        270,
+        1505,
+        2,
+        "move_to_tile"
+      ],
+      [
+        4,
+        1010,
+        "FishShop",
+        270,
+        1505,
+        2,
+        "interact"
+      ],
+      [
+        4,
+        1020,
+        "FishShop",
+        270,
+        1505,
+        2,
+        "buy_shop_item"
+      ],
+      [
+        4,
+        1020,
+        "FishShop",
+        270,
+        5,
+        1,
+        "buy_shop_item"
+      ],
+      [
+        4,
+        1020,
+        "FishShop",
+        270,
+        0,
+        0,
+        "close_menu"
+      ],
+      [
+        4,
+        1020,
+        "FishShop",
+        270,
+        0,
+        0,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1030,
+        "Beach",
+        270,
+        0,
+        0,
+        "place_crab_pot"
+      ],
+      [
+        4,
+        1030,
+        "Beach",
+        270,
+        0,
+        1,
+        "load_crab_pot_bait"
+      ],
+      [
+        4,
+        1040,
+        "Beach",
+        270,
+        0,
+        2,
+        "collect_spawned_object"
+      ],
+      [
+        4,
+        1050,
+        "Beach",
+        270,
+        0,
+        1,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1100,
+        "Town",
+        270,
+        0,
+        1,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1140,
+        "BusStop",
+        270,
+        0,
+        1,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1150,
+        "Farm",
+        270,
+        0,
+        1,
+        "move_to_tile"
+      ],
+      [
+        4,
+        1200,
+        "Farm",
+        270,
+        0,
+        1,
+        "ship_inventory_item_to_bin"
+      ],
+      [
+        4,
+        1200,
+        "Farm",
+        270,
+        0,
+        2,
+        "traverse_connector"
+      ],
+      [
+        4,
+        1210,
+        "FarmHouse",
+        270,
+        0,
+        2,
+        "claim_starter_gift"
+      ],
+      [
+        4,
+        1210,
+        "FarmHouse",
+        270,
+        0,
+        1,
+        "sleep"
+      ],
+      [
+        5,
+        600,
+        "FarmHouse",
+        270,
+        40,
+        1,
+        "stop"
+      ]
+    ],
+    "training_rows": 0
+  },
+  "choice_bundle": {
+    "base": "c01283dad855c410ccc47fa936db4ee4ae3ecbbc",
+    "game": "1.6.15",
+    "setup": "isolated controlled fixtures; bundle 11 has 10 choices, 5 required; 2 unrelated bundles completed to expose note; no model",
+    "farm_columns": [
+      "case",
+      "already_donated",
+      "distinct_done_plus_eligible_before_and_after_each_proposed_deposit",
+      "queued_items"
+    ],
+    "farm_cases": [
+      [
+        0,
+        0,
+        [
+          1,
+          0
+        ],
+        [
+          "(O)723"
+        ]
+      ],
+      [
+        1,
+        3,
+        [
+          4,
+          3
+        ],
+        [
+          "(O)723"
+        ]
+      ],
+      [
+        2,
+        4,
+        [
+          5,
+          4
+        ],
+        [
+          "(O)723"
+        ]
+      ],
+      [
+        3,
+        4,
+        [
+          5,
+          5
+        ],
+        [
+          "(O)723"
+        ]
+      ],
+      [
+        4,
+        4,
+        [
+          6,
+          5,
+          4
+        ],
+        [
+          "(O)372",
+          "(O)723"
+        ]
+      ],
+      [
+        5,
+        0,
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        [
+          "(O)715",
+          "(O)717",
+          "(O)716",
+          "(O)718"
+        ]
+      ],
+      [
+        6,
+        0,
+        [
+          6,
+          5,
+          4,
+          3,
+          2
+        ],
+        [
+          "(O)715",
+          "(O)717",
+          "(O)716",
+          "(O)718"
+        ]
+      ],
+      [
+        7,
+        4,
+        [
+          4,
+          4
+        ],
+        [
+          "(O)723"
+        ]
+      ]
+    ],
+    "requests_ready": 8,
+    "deposits_executed": 0,
+    "center_columns": [
+      "gold",
+      "autonomous_choice",
+      "directed_donation",
+      "sale_quote",
+      "bundle_complete",
+      "collected_3_pots"
+    ],
+    "center_controls": [
+      [
+        0,
+        "sale:FishShop:(O)723:route:CommunityCenter:32,24",
+        "community-center-donate:11:8:0",
+        40,
+        true,
+        false
+      ],
+      [
+        5000,
+        "sale:FishShop:(O)723:route:CommunityCenter:32,24",
+        "community-center-donate:11:8:0",
+        40,
+        true,
+        true
+      ]
+    ],
+    "sales_executed": 0,
+    "training_rows": 0
+  },
+  "private_indices": [
+    "fd3d570f3e657e009cf3c3b9161f4bcaab13f946d746d81ab6397138adffc0e1",
+    "7ad9e36ab03dc0cc63c1aca15873e757d6608b2dd29bf6d6117eae1921fab3bd",
+    "cb3daf57b9d405b55e9bc2e80302d906d2cf86b388ef1577ad9a157e88c6dad9",
+    "72b0e04c040fb07245e1706621a595cf9d849fc30dcaf25368be8b78b6a11d7d",
+    "25a0848ba633e4e216a14d50f4df22b5d04a6c195d57b20fcc95b0d467dd84ae"
+  ]
+}
