@@ -97,24 +97,28 @@ internal sealed partial class PurchaseBudget(SnapshotEnvelope snapshot, Strategy
         return Check(currency, (long?)price * quantity, debit, NullableReadInt(row, "currency_balance"), shop: true);
     }
 
+    internal string? Animal(string animal, string? location, string? identity)
+    {
+        if (ReadStateFieldValue(snapshot, "farm", "animal_purchase_catalog") is not
+            { ValueKind: JsonValueKind.Array } catalog) return "payment_animal_quote_unavailable";
+        var quote = catalog.EnumerateArray().Where(l => l.ValueKind == JsonValueKind.Object &&
+                ReadString(l, "target_location_id") == location)
+            .SelectMany(l => l.TryGetProperty("stock", out var rows) && rows.ValueKind == JsonValueKind.Array
+                ? rows.EnumerateArray().AsEnumerable() : [])
+            .FirstOrDefault(r => r.ValueKind == JsonValueKind.Object && ReadString(r, "animal_type_id") == animal &&
+                ReadString(r, "candidate_identity_sha256") == identity);
+        if (quote.ValueKind != JsonValueKind.Object) return "payment_animal_quote_unavailable";
+        return Check(NativeShopCurrencies.Money, NullableReadInt(quote, "price"),
+            quotedBalance: NullableReadInt(quote, "player_money"));
+    }
+
     // Bind a known destination to live data, not just the old plan's price ceiling.
     internal string? Approach(SmallModelActionParameter[] p)
     {
         if (!HasClaims && spent.Count == 0 && ReadParameter(p, "continuation.seed_purchase_marker") is null) return null;
         if (ReadParameter(p, "continuation.animal_type_id") is string animal)
-        {
-            if (ReadStateFieldValue(snapshot, "farm", "animal_purchase_catalog") is not
-                { ValueKind: JsonValueKind.Array } catalog) return "payment_animal_quote_unavailable";
-            var quote = catalog.EnumerateArray().Where(l => l.ValueKind == JsonValueKind.Object &&
-                    ReadString(l, "target_location_id") == ReadParameter(p, "continuation.target_location_id"))
-                .SelectMany(l => l.TryGetProperty("stock", out var rows) && rows.ValueKind == JsonValueKind.Array
-                    ? rows.EnumerateArray().AsEnumerable() : [])
-                .FirstOrDefault(r => r.ValueKind == JsonValueKind.Object && ReadString(r, "animal_type_id") == animal &&
-                    ReadString(r, "candidate_identity_sha256") == ReadParameter(p, "continuation.candidate_identity_sha256"));
-            if (quote.ValueKind != JsonValueKind.Object) return "payment_animal_quote_unavailable";
-            return Check(NativeShopCurrencies.Money, NullableReadInt(quote, "price"),
-                quotedBalance: NullableReadInt(quote, "player_money"));
-        }
+            return Animal(animal, ReadParameter(p, "continuation.target_location_id"),
+                ReadParameter(p, "continuation.candidate_identity_sha256"));
         if (ReadParameter(p, "continuation.building_type") is string type)
         {
             var quote = Rows("player", "building_construction_catalog", "rows").FirstOrDefault(r =>
@@ -129,6 +133,8 @@ internal sealed partial class PurchaseBudget(SnapshotEnvelope snapshot, Strategy
         if (ReadParameter(p, "continuation.max_unit_price") is null ||
             ReadParameter(p, "continuation.shop_id") is not string shop ||
             ReadParameter(p, "continuation.qualified_item_id") is not string item) return null;
+        var quantity = ReadParameter(p, "continuation.quantity") is null ? 1 : ReadIntParameter(p, "continuation.quantity");
+        if (quantity is not > 0) return "payment_shop_quantity_invalid";
         var stockId = ReadParameter(p, "continuation.stock_id");
         var previews = Rows("locations", "shops", "shops")
             .Where(r => ReadString(r, "shop_id") == shop)
@@ -141,7 +147,7 @@ internal sealed partial class PurchaseBudget(SnapshotEnvelope snapshot, Strategy
                 ReadString(e, "qualified_item_id") == item &&
                 (string.IsNullOrEmpty(stockId) || ReadString(e, "synced_key") == stockId)).Take(2).ToArray();
             if (matches is [var entry])
-                return Shop(preview, entry, ReadIntParameter(p, "continuation.quantity") ?? 1, p);
+                return Shop(preview, entry, quantity.Value, p);
         }
         return "payment_shop_quote_unavailable";
     }

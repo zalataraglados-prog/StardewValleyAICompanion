@@ -12,6 +12,47 @@ namespace StardewAI.Backend.Tests;
 
 public sealed partial class BackendEndpointTests
 {
+    [Fact]
+    public async Task LivePaymentDispatchChecksPurchasesAndBoundTripsButNotOtherTravel()
+    {
+        using var client = factory.CreateClient();
+        using var ingest = await client.PostAsync("/api/v1/snapshots", SampleSnapshotContent());
+        ingest.EnsureSuccessStatusCode();
+        var hash = (await ingest.Content.ReadFromJsonAsync<JsonObject>())!["state_hash"]!.GetValue<string>();
+        var options = new LiveTrainingOptions { BackendUrl = client.BaseAddress!.ToString().TrimEnd('/') };
+        var method = typeof(LiveTrainingOptions).Assembly.GetType("Program")!
+            .GetMethod("ReadDispatchReadinessAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        // Check routing only: the actual wallet and quote tests use compiled orders.
+        async Task<bool> Sent(string option, params SmallModelActionParameter[] parameters)
+        {
+            var item = new ActionQueueItem
+            {
+                QueueItemId = "payment", OptionId = option, Status = "pending",
+                NormalizedCommand = new() { OptionId = option, StateHash = hash, Parameters = parameters }
+            };
+            var result = await (Task<JsonObject?>)method.Invoke(null, new object[]
+            {
+                client, options, JsonSerializer.SerializeToNode(item)!.AsObject(), hash, "payment-queue"
+            })!;
+            return result is not null;
+        }
+
+        foreach (var option in new[] { "executor.buy_shop_item", "executor.purchase_animal", "executor.construct_building",
+            "executor.purchase_farmhouse_upgrade", "executor.submit_tool_upgrade" })
+            Assert.True(await Sent(option), option);
+        const string trip = "executor.traverse_connector";
+        Assert.True(await Sent(trip, Parameter("continuation.shop_id", "SeedShop"),
+            Parameter("continuation.qualified_item_id", "(O)472"), Parameter("continuation.max_unit_price", "20")));
+        Assert.True(await Sent(trip, Parameter("continuation.animal_type_id", "Chicken")));
+        Assert.True(await Sent(trip, Parameter("continuation.building_type", "Coop")));
+        Assert.True(await Sent(trip, Parameter("tool_upgrade_route_stage", "route_to_blacksmith_tool_upgrade")));
+        Assert.True(await Sent("executor.choose_animal_purchase_response", Parameter("continuation.expected_price", "800")));
+        Assert.False(await Sent(trip, Parameter("tool_upgrade_route_stage", "route_to_blacksmith_tool_claim")));
+        Assert.False(await Sent(trip, Parameter("continuation.shop_id", "SeedShop")));
+        Assert.False(await Sent("executor.move_to_tile"));
+    }
+
     [Theory]
     [InlineData("executor.donate_museum_item", false)]
     [InlineData("executor.donate_museum_item", true)]

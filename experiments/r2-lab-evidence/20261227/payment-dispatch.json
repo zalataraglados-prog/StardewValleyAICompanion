@@ -1,0 +1,124 @@
+{
+  "baseline": "5e3eb2b450e152912f1b430f539a47c3f1fae336",
+  "fix": "3870b0731373cdd7f15e011a2e2a7bdc10633098",
+  "verified": "bc9e73c209cb41ea45ffddacab17e00221925997",
+  "recorded_at": "2026-12-27T04:22:22+08:00",
+  "training": false,
+  "scope": "Offline comparison of compiled queue, current commitment ledger, dispatch request and service. The transport was captured in memory. No native purchase or balance mutation.",
+  "direct_examples": {
+    "wallet": 500,
+    "order": 75,
+    "allow_held": 425,
+    "reject_held": 426
+  },
+  "expectation": "For these fixtures a payment or linked departure must not proceed if recompilation under the current ledger rejects it. Menu close is independent.",
+  "counted": {
+    "decisions": 42,
+    "conflicts": 17,
+    "valid_controls": 25,
+    "additional_menu_controls": 7
+  },
+  "before": {
+    "incorrectly_allowed": 17,
+    "rejected_valid": 0
+  },
+  "after": {
+    "rejected_conflicts": 17,
+    "allowed_valid": 25,
+    "menu_controls": 7
+  },
+  "replay_of_saved_queues": {
+    "rejected_conflicts": 17,
+    "allowed_valid": 25,
+    "menu_controls": 7
+  },
+  "groups": {
+    "direct": {
+      "reject": 2,
+      "allow": 4
+    },
+    "daily_shop": {
+      "reject": 1,
+      "allow": 1
+    },
+    "close_menu": {
+      "reject": 0,
+      "allow": 7
+    },
+    "daily_seed": {
+      "reject": 1,
+      "allow": 1
+    },
+    "daily_route": {
+      "reject": 1,
+      "allow": 1
+    },
+    "daily_animal": {
+      "reject": 1,
+      "allow": 1
+    },
+    "daily_building": {
+      "reject": 1,
+      "allow": 1
+    },
+    "daily_upgrade": {
+      "reject": 1,
+      "allow": 1
+    },
+    "daily_house": {
+      "reject": 1,
+      "allow": 1
+    },
+    "earmarked_seed": {
+      "reject": 4,
+      "allow": 2
+    },
+    "tool_submit": {
+      "reject": 4,
+      "allow": 4
+    },
+    "tool_claim": {
+      "reject": 0,
+      "allow": 8
+    }
+  },
+  "rejections": [
+    {"group": "direct", "case": "direct-2", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "direct", "case": "direct-6", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_shop", "case": "shop", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_seed", "case": "seed", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_route", "case": "route", "option": "executor.traverse_connector", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_animal", "case": "animal", "option": "executor.purchase_animal", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_building", "case": "building", "option": "executor.construct_building", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_upgrade", "case": "upgrade", "option": "executor.construct_building", "old_calls": 0, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "daily_house", "case": "house", "option": "executor.purchase_farmhouse_upgrade", "old_calls": 1, "after_reasons": ["payment_currency_reserved"], "replayed_reasons": ["payment_currency_reserved"]},
+    {"group": "earmarked_seed", "case": "expired-False", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["seed_purchase_marker_invalid"], "replayed_reasons": ["seed_purchase_marker_invalid"]},
+    {"group": "earmarked_seed", "case": "wrong-shop-False", "option": "executor.buy_shop_item", "old_calls": 0, "after_reasons": ["seed_purchase_marker_invalid"], "replayed_reasons": ["seed_purchase_marker_invalid"]},
+    {"group": "earmarked_seed", "case": "expired-True", "option": "executor.traverse_connector", "old_calls": 0, "after_reasons": ["seed_purchase_marker_invalid"], "replayed_reasons": ["seed_purchase_marker_invalid"]},
+    {"group": "earmarked_seed", "case": "wrong-shop-True", "option": "executor.traverse_connector", "old_calls": 0, "after_reasons": ["seed_purchase_marker_invalid"], "replayed_reasons": ["seed_purchase_marker_invalid"]},
+    {"group": "tool_submit", "case": "axe-submit_next_axe_upgrade-21--1-False", "option": "executor.submit_tool_upgrade", "old_calls": 0, "after_reasons": ["tool_upgrade_money_reserved"], "replayed_reasons": ["tool_upgrade_money_reserved"]},
+    {"group": "tool_submit", "case": "axe-submit_next_axe_upgrade-0-2-False", "option": "executor.submit_tool_upgrade", "old_calls": 0, "after_reasons": ["tool_upgrade_material_reserved"], "replayed_reasons": ["tool_upgrade_material_reserved"]},
+    {"group": "tool_submit", "case": "axe-route_to_blacksmith_tool_upgrade-21--1-False", "option": "executor.traverse_connector", "old_calls": 0, "after_reasons": ["tool_upgrade_money_reserved"], "replayed_reasons": ["tool_upgrade_money_reserved"]},
+    {"group": "tool_submit", "case": "axe-route_to_blacksmith_tool_upgrade-0-2-False", "option": "executor.traverse_connector", "old_calls": 0, "after_reasons": ["tool_upgrade_material_reserved"], "replayed_reasons": ["tool_upgrade_material_reserved"]}
+  ],
+  "quantity_controls": {
+    "input": [
+      "missing",
+      "1",
+      "0",
+      "-1",
+      "oops",
+      "2"
+    ],
+    "available": [
+      75,
+      74
+    ],
+    "unit_price": 75,
+    "passed": 12,
+    "invalid": 6,
+    "over_available": 4,
+    "allowed": 2,
+    "overlaps_main_sample": true
+  }
+}

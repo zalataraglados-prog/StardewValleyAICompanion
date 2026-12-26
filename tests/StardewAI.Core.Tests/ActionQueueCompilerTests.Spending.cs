@@ -99,7 +99,14 @@ public sealed partial class ActionQueueCompilerTests
         var ledger = HoldCash(s, held, reservedCurrency, cancel: cancel);
         var request = CopperOrders(s, count);
         var compiler = new ActionQueueCompiler();
-        Assert.Equal("pending", compiler.Compile(request, s).Status);
+        var original = compiler.Compile(request, s);
+        Assert.Equal("pending", original.Status);
+        if (count == 1)
+        {
+            var purchase = Assert.Single(original.Items);
+            Assert.Equal(allowed, new ActionQueueDispatchReadinessService()
+                .Evaluate(original, purchase, ledger, s.StateHash, s).Ready);
+        }
         var result = compiler.Compile(request, s, ledger);
         Assert.Equal(allowed ? "pending" : "blocked", result.Status);
         if (!allowed) Assert.Contains("payment_currency_reserved", result.Items.Last().BlockingReasons);
@@ -263,6 +270,12 @@ public sealed partial class ActionQueueCompilerTests
         marker.SeedPurchase = marker.SeedPurchase with { ShopId = "Other" };
         var wrong = service.Commit(cash.Ledger, s, marker, "now").Ledger!;
         Assert.Equal("blocked", compiler.Compile(plan, s, wrong).Status);
+        var order = Assert.Single(good.Items, i => i.OptionId is "executor.buy_shop_item" or
+            "executor.traverse_connector" or "executor.interact");
+        var dispatch = new ActionQueueDispatchReadinessService();
+        Assert.True(dispatch.Evaluate(good, order, prepared, s.StateHash, s).Ready);
+        Assert.False(dispatch.Evaluate(good, order, wrong, s.StateHash, s).Ready);
+        Assert.False(dispatch.Evaluate(good, order, cash.Ledger!, s.StateHash, s).Ready);
         var ordinary = evaluator.Evaluate(s, new[] { "economy.buy_supplies" }, true, prepared);
         Assert.Empty(new EventCandidateRanker().Rank(new(), ordinary));
         if (!route)
@@ -336,5 +349,28 @@ public sealed partial class ActionQueueCompilerTests
         Assert.DoesNotContain(blocked.Options.Single().EconomicCandidates, c => c.Available);
         var retry = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), blocked), s.StateHash);
         Assert.NotEqual("pending", compiler.Compile(retry, s, shortByOne).Status);
+
+        var order = Assert.Single(good.Items, i => i.OptionId is "executor.buy_shop_item" or
+            "executor.purchase_farmhouse_upgrade" or "executor.purchase_animal" or "executor.construct_building" or
+            "executor.traverse_connector" or "executor.interact");
+        var service = new ActionQueueDispatchReadinessService();
+        var funded = service.Evaluate(good, order, exact, s.StateHash, s);
+        Assert.True(funded.Ready, string.Join(",", funded.BlockingReasons));
+        var released = HoldCash(s, 1, prior: exact, cancel: true);
+        var restored = service.Evaluate(good, order, released, s.StateHash, s);
+        Assert.True(restored.Ready, string.Join(",", restored.BlockingReasons));
+        var denied = service.Evaluate(good, order, shortByOne, s.StateHash, s);
+        Assert.False(denied.Ready, order.OptionId + ":" + denied.Status);
+        Assert.Contains("payment_currency_reserved", denied.BlockingReasons);
+
+        if (kind == "route")
+        {
+            var parameters = order.NormalizedCommand.Parameters;
+            Assert.Single(parameters, p => p.Name == "continuation.max_unit_price").Value = "1";
+            Assert.Contains("payment_currency_reserved",
+                service.Evaluate(good, order, shortByOne, s.StateHash, s).BlockingReasons);
+            Assert.Single(parameters, p => p.Name == "continuation.quantity").Value = "0";
+            Assert.False(service.Evaluate(good, order, shortByOne, s.StateHash, s).Ready);
+        }
     }
 }
