@@ -27,6 +27,22 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == "executor.load_machine_input" &&
             (!string.IsNullOrWhiteSpace(machineSupportId) || !string.IsNullOrWhiteSpace(materialGuard));
 
+    public static bool RequiresPaymentCheck(string optionId, Func<string, string?> read) => optionId switch
+    {
+        "executor.buy_shop_item" or "executor.purchase_animal" or "executor.construct_building" or
+            "executor.purchase_farmhouse_upgrade" or "executor.submit_tool_upgrade" => true,
+        "executor.choose_animal_purchase_response" => !string.IsNullOrEmpty(read("expected_price")) ||
+            !string.IsNullOrEmpty(read("continuation.expected_price")),
+        "executor.traverse_connector" or "executor.interact" =>
+            read(ToolUpgradeSupply.RouteStage) == "route_to_blacksmith_tool_upgrade" ||
+            !string.IsNullOrEmpty(read("continuation.animal_type_id")) ||
+            !string.IsNullOrEmpty(read("continuation.building_type")) ||
+            read("quest_next_action") == "construct_building" && !string.IsNullOrEmpty(read("quest_id")) ||
+            !string.IsNullOrEmpty(read("continuation.max_unit_price")) &&
+            !string.IsNullOrEmpty(read("continuation.shop_id")) && !string.IsNullOrEmpty(read("continuation.qualified_item_id")),
+        _ => false
+    };
+
     public static bool RequiresObjectInteractionCheck(string optionId) => ObjectInteractionTrap.Applies(optionId);
 
     public static bool RequiresMineElevatorCheck(string optionId, Func<string, string?> read) => optionId switch
@@ -64,6 +80,24 @@ public sealed partial class ActionQueueDispatchReadinessService
             CurrentLedgerId = currentLedger.LedgerId,
             CurrentLedgerRevision = currentLedger.Revision
         };
+        var payment = RequiresPaymentCheck(item.OptionId, name => Parameter(item, name));
+        if (payment)
+        {
+            var command = item.NormalizedCommand;
+            if (item.Status != "pending" || command.OptionId != item.OptionId ||
+                snapshot is null || snapshot.StateHash != currentStateHash)
+                result.BlockingReasons = ["dispatch_payment_state_drifted"];
+            else
+                result.BlockingReasons = ActionQueueCompiler.RecheckPayment(
+                    new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters }, snapshot, currentLedger);
+            if (result.BlockingReasons.Length != 0)
+            {
+                result.Status = "blocked";
+                result.Ready = false;
+                return result;
+            }
+            // Payment approval does not replace material or other action-specific guards.
+        }
         if (snapshot is not null && ActionQueueCompiler.PlacementExitBlockReason(
             item.OptionId, item.NormalizedCommand.Parameters, snapshot, atDispatch: true) is { } exitReason)
         {
@@ -258,7 +292,7 @@ public sealed partial class ActionQueueDispatchReadinessService
             !IsStrategicMachineRemoval(item))
         {
             result.Ready = true;
-            result.Status = snapshot is not null && RequiresObjectInteractionCheck(item.OptionId) ? "ready" : "not_applicable";
+            result.Status = payment || snapshot is not null && RequiresObjectInteractionCheck(item.OptionId) ? "ready" : "not_applicable";
             return result;
         }
 
