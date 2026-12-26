@@ -9,7 +9,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class MachinePlacementMainlineTests
+public sealed partial class MachinePlacementMainlineTests
 {
     [Fact]
     public void InventoryMachineFlowsThroughCandidatePlanAndNativeQueue()
@@ -223,10 +223,8 @@ public sealed class MachinePlacementMainlineTests
                 "machine_support_intent_id"));
     }
 
-    [Fact]
-    public void SupportedMachineCapacityContinuesPlacementAndRetriesBoundTarget()
+    private static StrategyCommitmentLedger BoundSupport(SnapshotEnvelope snapshot, int x)
     {
-        var snapshot = Snapshot();
         var ledger = Ledger(revision: 3);
         ledger.MachineSupportIntents =
         [
@@ -250,11 +248,18 @@ public sealed class MachinePlacementMainlineTests
                 SupportScore = 0.034,
                 RequiredAdditionalMachineCount = 1,
                 TargetLocationId = "FarmHouse",
-                TargetTileX = 7,
+                TargetTileX = x,
                 TargetTileY = 5
             }
         ];
+        return ledger;
+    }
 
+    [Fact]
+    public void SupportedMachineCapacityContinuesPlacementAndRetriesBoundTarget()
+    {
+        var snapshot = Snapshot();
+        var ledger = BoundSupport(snapshot, 7);
         var availability = new CandidateOptionAvailabilityEvaluator()
             .Evaluate(
                 snapshot,

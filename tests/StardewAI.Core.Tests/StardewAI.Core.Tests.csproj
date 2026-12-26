@@ -177,6 +177,7 @@
     <Compile Include="ActionQueueCompilerTests.SnapshotStateCache.cs" />
     <Compile Include="ActionQueueCompilerShopSafetyWaitTests.cs" />
     <Compile Include="MachinePlacementMainlineTests.cs" />
+    <Compile Include="MachinePlacementMainlineTests.Escape.cs" />
     <Compile Include="MultiConnectorMachineRelocationTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.cs" />
     <Compile Include="MaterialTransferTestFixture.cs" />

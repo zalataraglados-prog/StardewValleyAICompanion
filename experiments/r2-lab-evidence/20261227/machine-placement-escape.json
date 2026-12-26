@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-12-27T02:17:34+08:00",
+  "baseline": "00914544a0b53060e151514bd047ff83f5f5f711",
+  "base_main": "5536e50232e7ac853cd81be1f355fab3a7709bae",
+  "fix": "bc83ba7d7b48d3b88b811a89147e73ef3ac85414",
+  "verified_fix": "49352684282d6c9274dd8b810ec9af7de014767e",
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "location": "Farm",
+  "start": [
+    62,
+    20
+  ],
+  "target": [
+    62,
+    20
+  ],
+  "slot_0": "(BC)13",
+  "preplaced_furnaces": [
+    [
+      61,
+      19
+    ],
+    [
+      63,
+      19
+    ]
+  ],
+  "north_blocker": [
+    62,
+    18
+  ],
+  "selection": "farm.process_machines / place_machine_item, automatic target and stand",
+  "movement": "executor.move_to_tile",
+  "placement": "executor.place_machine",
+  "blocked_reason": "place_machine_would_seal_stand",
+  "cases": [
+    {"build": "before", "north": "open", "stand": [62, 19], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 2, 3], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": false},
+    {"build": "before", "north": "blocked", "stand": [62, 19], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 3, 4], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": true},
+    {"build": "after", "north": "open", "stand": [62, 19], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 2, 3], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": false},
+    {"build": "after", "north": "blocked", "stand": [61, 20], "order": ["before", "middle", "end"], "nonpassable_neighbors": [0, 2, 3], "dispatch": "ready", "placement": "applied", "furnaces_left_in_slot": 0, "trapped": false},
+    {"build": "after", "north": "after_move_before_check", "stand": [62, 19], "order": ["before", "approach", "middle", "end"], "nonpassable_neighbors": [0, 2, 3, 3], "dispatch": "blocked", "placement": "not_sent", "furnaces_left_in_slot": 1, "trapped": false},
+    {"build": "after", "north": "after_dispatch_check", "stand": [62, 19], "order": ["before", "middle", "changed", "end"], "nonpassable_neighbors": [0, 2, 3, 3], "dispatch": "ready", "placement": "blocked", "furnaces_left_in_slot": 1, "trapped": false}
+  ],
+  "training": false
+}

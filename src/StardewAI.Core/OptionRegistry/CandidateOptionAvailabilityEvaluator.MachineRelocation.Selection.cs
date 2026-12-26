@@ -38,7 +38,9 @@ namespace StardewAI.Core.OptionRegistry
                         snapshot,
                         locationId,
                         row.Tile.X,
-                        row.Tile.Y);
+                        row.Tile.Y,
+                        placementLocation: location,
+                        vacatedSource: new CandidateTile(sourceX, sourceY));
                     return stand.Tile is null
                         ? null
                         : new MachineRelocationTarget(
@@ -104,6 +106,7 @@ namespace StardewAI.Core.OptionRegistry
                         peers),
                     Stand = SelectReachableMachineStand(
                         reachability,
+                        location,
                         tile)
                 })
                 .Where(row => row.Stand is not null)
@@ -122,9 +125,12 @@ namespace StardewAI.Core.OptionRegistry
         private static MachineReachableStand?
             SelectReachableMachineStand(
                 MachineRelocationReachabilityProjection reachability,
+                JsonElement location,
                 CandidateTile target)
         {
             return CardinalNeighbors(target)
+                .Where(tile => !MachinePlacementEscape.WouldSeal(location, target.X, target.Y, tile.X, tile.Y,
+                    (x, y) => !reachability.Contains(x, y)))
                 .Select(tile =>
                 {
                     return reachability.TryGetProvenDistanceAvoiding(
