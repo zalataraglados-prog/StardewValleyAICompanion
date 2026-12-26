@@ -284,6 +284,7 @@
     <Compile Include="DailyPlanJointCalendarTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.cs" />
     <Compile Include="DailyPlanCatchCapacityTests.Machine.cs" />
+    <Compile Include="DailyPlanCatchCapacityTests.LocalWork.cs" />
     <Compile Include="DailyPlanRouteOriginTests.cs" />
     <Compile Include="DailyPlanRouteOriginTests.Collection.cs" />
     <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />

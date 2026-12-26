@@ -1,0 +1,217 @@
+{
+  "recorded_at": "2026-12-27T06:26:59+08:00",
+  "verified": "1eef4155f9a66c0c9dc9aff56f2db3d40cb77abf",
+  "baseline": "3fd28dacfbad50cb2196d7d62c7fbb242a074158",
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "issue": 602,
+  "tests": {
+    "core": 7149,
+    "backend_targeted": 90
+  },
+  "compared_observations": 13,
+  "old_decision": "optional_local_detour_deferred",
+  "new_decision": "optional_local_return_pickup",
+  "changed_columns": [
+    "source",
+    "clock",
+    "energy",
+    "free_slots"
+  ],
+  "changed": [
+    [
+      "Detour-read-09",
+      1030,
+      270,
+      2
+    ],
+    [
+      "HomeOnly-read-09",
+      1030,
+      270,
+      2
+    ],
+    [
+      "Regular-read-09",
+      1020,
+      270,
+      2
+    ],
+    [
+      "Single-read-14",
+      1030,
+      270,
+      1
+    ]
+  ],
+  "unchanged_first_choice": [
+    "Detour-read-10",
+    "Regular-read-06",
+    "Regular-read-07",
+    "Regular-read-08",
+    "Single-read-05",
+    "Single-read-06",
+    "Single-read-07",
+    "Single-read-12",
+    "Single-read-13"
+  ],
+  "original_controlled_comparison": {
+    "from_beach": [
+      29,
+      36
+    ],
+    "to_town": [
+      54,
+      108
+    ],
+    "item": "(O)723",
+    "target": [
+      41,
+      22
+    ],
+    "forecast": {
+      "available_minutes": 870,
+      "estimated_pickup_including_walk": 48,
+      "immediate_return_normalized": 212,
+      "after_pickup_return_normalized": 171,
+      "net_extra_minutes": 7,
+      "estimated_work_floor": 1
+    },
+    "direct": {
+      "actions": [
+        "executor.traverse_connector"
+      ],
+      "quoted_tiles": [
+        51
+      ],
+      "action_ticks": [
+        613
+      ],
+      "total_action_ticks": 613,
+      "observation_span_ticks": 851,
+      "from_clock": 1030,
+      "to_clock": 1050,
+      "change_foraging_xp": 0,
+      "change_energy": 0,
+      "change_money": 0,
+      "oysters_added": 0
+    },
+    "pickup": {
+      "actions": [
+        "executor.collect_spawned_object",
+        "executor.traverse_connector"
+      ],
+      "quoted_tiles": [
+        33,
+        24
+      ],
+      "action_ticks": [
+        420,
+        316
+      ],
+      "total_action_ticks": 736,
+      "observation_span_ticks": 1130,
+      "from_clock": 1030,
+      "to_clock": 1050,
+      "change_foraging_xp": 7,
+      "change_energy": 0,
+      "change_money": 0,
+      "oysters_added": 1
+    },
+    "shipped": false
+  },
+  "recheck": {
+    "controlled_fish_shop_prefix": 6,
+    "global_replans": 5,
+    "actual_verified_actions": 11,
+    "after_menu_columns": [
+      "time",
+      "location",
+      "chosen_option",
+      "executor_suffix",
+      "ranked_rows_after_resolution",
+      "observed_time",
+      "observed_location",
+      "reported_action_ticks"
+    ],
+    "after_menu": [
+      [
+        1020,
+        "FishShop",
+        "fishing.collect_crab_pots",
+        "traverse_connector",
+        17,
+        1020,
+        "Beach",
+        74
+      ],
+      [
+        1020,
+        "Beach",
+        "fishing.collect_crab_pots",
+        "place_crab_pot",
+        5,
+        1030,
+        "Beach",
+        null
+      ],
+      [
+        1030,
+        "Beach",
+        "fishing.collect_crab_pots",
+        "load_crab_pot_bait",
+        5,
+        1040,
+        "Beach",
+        null
+      ],
+      [
+        1040,
+        "Beach",
+        "foraging.collect_spawned_objects",
+        "collect_spawned_object",
+        2,
+        1050,
+        "Beach",
+        420
+      ],
+      [
+        1050,
+        "Beach",
+        "economy.ship_items",
+        "traverse_connector",
+        8,
+        1100,
+        "Town",
+        316
+      ]
+    ],
+    "foraging_xp_delta": 7,
+    "oyster_delta": 1,
+    "shipping_quote_only": 40,
+    "end_money": 0,
+    "shipped": false,
+    "saved": false,
+    "training_rows": 0,
+    "discarded_initial_run": "test_driver_receipt_key_mismatch_at_handoff"
+  },
+  "process_controls_baseline": [
+    {
+      "item": "(O)685",
+      "paid": 5,
+      "with_day": "bait-crab-pot",
+      "backend_restarted": "bait-crab-pot",
+      "fresh_planner_without_day": "sale",
+      "resale_quote": 1
+    },
+    {
+      "item": "(O)710",
+      "paid": 1500,
+      "with_day": "place-crab-pot",
+      "backend_restarted": "place-crab-pot",
+      "fresh_planner_without_day": "ship",
+      "resale_quote": 50
+    }
+  ],
+  "private_index_sha256": "cb9a0452d01b5018f707fb9652158d9333df62c693d5913d82f5f85a7481ce3b"
+}

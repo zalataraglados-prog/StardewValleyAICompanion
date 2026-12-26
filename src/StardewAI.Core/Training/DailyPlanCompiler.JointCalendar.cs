@@ -35,7 +35,7 @@ namespace StardewAI.Core.Training
                 request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
                 StardewAI.Contracts.Goals.GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId)
                 ? CompareLocalWork(rows, snapshot, close, plannedLedger, currentRead,
-                    availableMinutes.Value, energyBudget.Value) : null;
+                    availableMinutes.Value, energyBudget.Value, empty) : null;
             var refreshExtras = request.CompareOptionalLocalWork && close is not null && primary is { Count: > 0 } &&
                 request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer;
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,

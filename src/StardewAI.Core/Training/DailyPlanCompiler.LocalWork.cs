@@ -17,7 +17,7 @@ public sealed partial class DailyPlanCompiler
 {
     private readonly record struct Product(string Item, int Quality);
     private sealed record LocalQuote(PolicyEventCandidatePrediction Row, (int X, int Y) Stand,
-        int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed);
+        int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed, bool ReturnPickup);
 
     private sealed class LocalComparison
     {
@@ -38,7 +38,7 @@ public sealed partial class DailyPlanCompiler
     }
 
     private static LocalComparison? CompareLocalWork(PolicyEventCandidatePrediction[] rows, SnapshotEnvelope snapshot,
-        PlannedDayClose close, StrategyCommitmentLedger? ledger, StrategyCommitmentRead? read, int minutes, int energy)
+        PlannedDayClose close, StrategyCommitmentLedger? ledger, StrategyCommitmentRead? read, int minutes, int energy, int? emptySlots)
     {
         var ordered = OrderedCandidates(rows).Where(Discretionary).ToArray();
         if (ordered.Length == 0) return null;
@@ -46,6 +46,7 @@ public sealed partial class DailyPlanCompiler
         var map = ReadStateFieldString(snapshot, "player", "location_id");
         var gaps = TeacherProductionTradeBudget.AcquisitionGaps(snapshot, ledger, read);
         var quotes = new List<LocalQuote>();
+        var capacity = new PickupCapacity();
         var direct = PlanTileProjection.RouteOrigin(snapshot, [], map) is { } start
             ? close.HomeMinutes(map, start, compareWork: true) : null;
         foreach (var row in ordered)
@@ -69,13 +70,22 @@ public sealed partial class DailyPlanCompiler
             }
             var drops = MinimumDrops(row);
             var work = Math.Max(1, total - ConnectorRouteExecutionBudgetPolicy.WalkMinutes(tiles));
+            // A quick pickup may round to the same time as walking. Bound its
+            // marginal trip by one clock step, not a price per item or XP point.
+            // Leave another step free after the full trip and any dated reserve.
+            const int clockStepMinutes = 10;
+            var detour = total + home - direct.Value;
+            var returnPickup = row.Kind == "collect_spawned_object" && row.EnergyCost == 0 && row.Quantity > 0 &&
+                detour > 2 * work && detour <= clockStepMinutes &&
+                minutes - total - reserve.Value >= clockStepMinutes &&
+                Math.Min(minutes, close.MinutesUntilSleepDebt) - total - home >= clockStepMinutes &&
+                emptySlots.HasValue && capacity.Project(snapshot, steps) is { } pickup && pickup.SlotsAfter <= emptySlots.Value;
             quotes.Add(new(row, (x, y), total, work, home, reserve.Value, drops,
-                drops.Keys.Any(p => gaps.Needs(p.Item, p.Quality))));
+                drops.Keys.Any(p => gaps.Needs(p.Item, p.Quality)), returnPickup));
         }
         if (direct is not int baseline) return result;
 
-        // A side trip without a demonstrated use must not spend more time on
-        // its extra travel than on the work. Compare against returning now.
+        // Keep the original work/travel test for other incidental work.
         // A pair is a lookahead, never two authorizations against one snapshot.
         var routes = new CandidateOptionAvailabilityEvaluator.ProjectedStandRoutes();
         foreach (var group in quotes.GroupBy(q => (q.Row.OptionId, q.Row.Kind, q.Row.ExpectedReward,
@@ -86,7 +96,7 @@ public sealed partial class DailyPlanCompiler
             foreach (var first in group)
             {
                 var cost = first.Minutes + first.Home - baseline;
-                var count = first.Needed || cost - first.Work <= first.Work ? 1 : 0;
+                var count = first.Needed || first.ReturnPickup || cost - first.Work <= first.Work ? 1 : 0;
                 foreach (var second in group)
                 {
                     if (first == second || first.Row.TileX == second.Row.TileX && first.Row.TileY == second.Row.TileY ||
@@ -109,7 +119,8 @@ public sealed partial class DailyPlanCompiler
                     options.Add((first, cost, count));
                     if (first.Needed) result.Useful.Add(first.Row);
                     result.Reasons[first.Row] = count == 2 ? "optional_local_pair_replan_after_first" :
-                        first.Needed ? "optional_local_production_gap" : "optional_local_short_detour";
+                        first.Needed ? "optional_local_production_gap" :
+                        first.ReturnPickup ? "optional_local_return_pickup" : "optional_local_short_detour";
                 }
             }
             // Never price one product in units of another. Promote a cheaper
