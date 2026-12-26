@@ -1,0 +1,128 @@
+{
+  "recorded_at": "2026-12-26T23:07:23+08:00",
+  "revision": "9e6719228b1a53241a3a0adf387d5c98b9d30af9",
+  "game_version": "1.6.15",
+  "scope": {
+    "admit": false,
+    "training": false,
+    "native_actions": "Farm.checkAction on two adjacent targets with a 12-slot fixture. Inventory, XP, world changes and callbacks checked against the isolated recording and observations. No game save.",
+    "replay": "CompileJointRequest with goal.skills.raise_skill_levels, UseJointCalendar, 500 min, 200 energy. Only available targets ordered AB or BA. Compile against the initial snapshot. Independent native interactions exercised even if unavailable. No automatic queue dispatch.",
+    "single_action_controls_sha256": "a593d1f4b22a40fcec68e96a2dc90400629275f9b95fdde455b09fc8e3f64dc8",
+    "recorder_sha256": "bb598ad5fd1cf0eb54a7d9ccf5354a5793fa2117f721f084d48d98619e60d957",
+    "bridge_sha256": "b58fa77a5e6523828a110dd6e4fa4ca0d26dc06ba56382560a0a10b910ef2ab2"
+  },
+  "controls": [
+    {
+      "case": "Ordinary",
+      "allowed": true,
+      "quantity": 1,
+      "xp": 7,
+      "projected_quality": 0,
+      "projected_quantity": 1
+    },
+    {
+      "case": "Double",
+      "allowed": true,
+      "quantity": 2,
+      "xp": 14,
+      "projected_quality": 4,
+      "projected_quantity": 2
+    },
+    {
+      "case": "LastOne",
+      "allowed": true,
+      "quantity": 1,
+      "xp": 7,
+      "projected_quality": 4,
+      "projected_quantity": 1
+    },
+    {
+      "case": "AtCap",
+      "allowed": false,
+      "quantity": 0,
+      "xp": 0,
+      "projected_quality": 4,
+      "projected_quantity": null
+    },
+    {
+      "case": "OtherQuality",
+      "allowed": false,
+      "quantity": 0,
+      "xp": 0,
+      "projected_quality": 4,
+      "projected_quantity": null
+    }
+  ],
+  "legend": {
+    "normal": "A (63,15), B (64,16). No profession. Normal quality, one per pickup.",
+    "professions": "A (64,15) triggered Gatherer, B (63,16) single. Botanist quality 4. Profession flags 13 and 16 set for the test.",
+    "slots": "Initial horseradish stack shown as [count,quality], null if absent. Other occupied slots are wood. Empty joint list means neither candidate was available. Actual 0 means the native pickup was rejected and the object remained.",
+    "order": "Targets AB are fixed. Quantities and XP follow the attempted order.",
+    "observations": "Fresh reads match native availability, quantity if available and experience for all 56 attempts. An unavailable preview quantity is never credited."
+  },
+  "mode_limits": {
+    "ordinary": "For the 14 no-profession runs, global optional and global single primary with day close replan after the first step. Global with both required accepts both at baseline.",
+    "profession": "The day-close probes with available targets stopped at planned_return_unverified. They are excluded from capacity conclusions.",
+    "sampling": "Selected boundary conditions. These counts do not measure normal gameplay failure rates."
+  },
+  "baseline_counts": {
+    "second_rejected": 7,
+    "fits": 18,
+    "capacity_blocked": 2,
+    "second_quantity_changed": 1
+  },
+  "accepted_replay": {
+    "at": "2026-12-26T23:14:08+08:00",
+    "revision": "86f6cd367bd8f4be42b3f8c12397e824426e5042",
+    "same_snapshots": 56,
+    "controlled_joint_sequences": {
+      "deferred_second": 8,
+      "both_fit": 18,
+      "no_initial_candidate": 2
+    },
+    "reverse_ir997_refreshed": {
+      "quantity": 1,
+      "quality": 4,
+      "foraging_xp": 7
+    },
+    "initial_and_midpoint_compilations_by_mode": {
+      "frames": 56,
+      "shortened": 40,
+      "replanned": 8,
+      "unchanged": 365,
+      "compatible": 18,
+      "reduced_yield_after_refresh": 1
+    },
+    "core_tests": 7046
+  },
+  "cases": [
+    {"case": "oneDifferent", "order": "AB", "professions": [], "free": 1, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "oneSame", "order": "AB", "professions": [], "free": 1, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "twoDifferent", "order": "AB", "professions": [], "free": 2, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "ends998", "order": "AB", "professions": [], "free": 0, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "ends997", "order": "AB", "professions": [], "free": 0, "initial_horseradish_stack": [997, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "spill", "order": "AB", "professions": [], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "mergeDifferent", "order": "AB", "professions": [], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "oneDifferent", "order": "BA", "professions": [], "free": 1, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "oneSame", "order": "BA", "professions": [], "free": 1, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "twoDifferent", "order": "BA", "professions": [], "free": 2, "initial_horseradish_stack": null, "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "ends998", "order": "BA", "professions": [], "free": 0, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "ends997", "order": "BA", "professions": [], "free": 0, "initial_horseradish_stack": [997, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "spill", "order": "BA", "professions": [], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "mergeDifferent", "order": "BA", "professions": [], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 1], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "fits"},
+    {"case": "ir998", "order": "AB", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [998, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "ir997", "order": "AB", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [2, 1], "actual_quantities": [2, 0], "actual_xp": [14, 0], "result": "second_rejected"},
+    {"case": "ir996", "order": "AB", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [996, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [2, 1], "actual_quantities": [2, 1], "actual_xp": [14, 7], "result": "fits"},
+    {"case": "normal998", "order": "AB", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [], "actual_quantities": [0, 0], "actual_xp": [0, 0], "result": "capacity_blocked"},
+    {"case": "normalFree", "order": "AB", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [2, 1], "actual_quantities": [2, 1], "actual_xp": [14, 7], "result": "fits"},
+    {"case": "ir997Free", "order": "AB", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [2, 1], "actual_quantities": [2, 1], "actual_xp": [14, 7], "result": "fits"},
+    {"case": "ir997Different", "order": "AB", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [2, 1], "actual_quantities": [2, 1], "actual_xp": [14, 7], "result": "fits"},
+    {"case": "ir998", "order": "BA", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [998, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 1], "actual_quantities": [1, 0], "actual_xp": [7, 0], "result": "second_rejected"},
+    {"case": "ir997", "order": "BA", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 2], "actual_quantities": [1, 1], "actual_xp": [7, 7], "result": "second_quantity_changed"},
+    {"case": "ir996", "order": "BA", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [996, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 2], "actual_quantities": [1, 2], "actual_xp": [7, 14], "result": "fits"},
+    {"case": "normal998", "order": "BA", "professions": [13, 16], "free": 0, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [], "actual_quantities": [0, 0], "actual_xp": [0, 0], "result": "capacity_blocked"},
+    {"case": "normalFree", "order": "BA", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [998, 0], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 2], "actual_quantities": [1, 2], "actual_xp": [7, 14], "result": "fits"},
+    {"case": "ir997Free", "order": "BA", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)16"], "joint_quantities": [1, 2], "actual_quantities": [1, 2], "actual_xp": [7, 14], "result": "fits"},
+    {"case": "ir997Different", "order": "BA", "professions": [13, 16], "free": 1, "initial_horseradish_stack": [997, 4], "targets_AB": ["(O)16", "(O)18"], "joint_quantities": [1, 2], "actual_quantities": [1, 2], "actual_xp": [7, 14], "result": "fits"}
+  ]
+}

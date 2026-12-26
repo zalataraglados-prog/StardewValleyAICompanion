@@ -1458,6 +1458,18 @@
 
 [复验记录与条件](../experiments/r2-lab-evidence/20261226/settlement-restart.json) · SHA-256 `f5eac8653abc4189bfabf8f26db02bd1c866867d4d490edae9208d405e9c61f0`。见[按菜单和会话记录](../experiments/StardewAI.DemonstrationRecorder/ShippingSettlementFacts.cs)及[回归测试](../tests/StardewAI.Backend.Tests/RecorderShippingSettlementTests.cs)。
 
+<a id="forage-pair-capacity-20261226"></a>
+
+### 4.61 2026-12-26T23:14:08+08:00 连续采集与背包余量（合入后生效）
+
+[第 4.60 节](#settlement-restart-20261226)留下的采集收益核对已完成。基线 `9e671922`，Windows，游戏 1.6.15，SMAPI 4.5.2，隔离农场 ProofFarm 同一测试角色，四段独立记录。五组单株对照覆盖普通、双收、最后一件、满堆和不同品质。地面物件减少一株，实际入包可以是两件。每步用物件位置、背包同物品同品质增量和采集经验分别核对。多来源同时发生时不能只凭经验或净增量归因。
+
+**可复现的偏差。** 两株相邻，背包共 12 格。14 种条件正反各执行一次，原生交互前分别读取透明桥。按当步新快照核对，56 次可用性、实收和经验均相符。另把每组起始快照交给普通联合日程和队列编译器。旧版本在 7 组接受了游戏会拒绝的第二次拾取，另 1 组两步都能完成却多算一件。铱星野山葵已有 997 件、无空格时，先捡普通产量的一株，双收的第二株实际仅得 1 件和 7 点经验。先捡双收的那株，另一株就会留在地上。这些是特选边界，不能据此估算日常错误率。
+
+**复验。** `86f6cd36` 用同一批快照离线重编，8 组只排第一株，重读后再决定下一步，18 组能连续采集的保留两步，2 组最初就不可用。上述反向顺序重读后只计 1 件和 7 点经验。核心测试 7046 项通过。原生操作和编译回放独立进行，未把计划编译当作整日自动执行。普通组的满分目标在无绑定或单一主项并启用收工比较时，原先已会逐步刷新。职业组启用计划收工时回程未获确认，该路径不计入容量结论。
+
+[条件、顺序与逐步实收](../experiments/r2-lab-evidence/20261226/forage-pair-capacity.json) · SHA-256 `4bc541f8d64e22bdc3d58abefcfa350836dbb261384f4cc00f242d13a2440e7e`。原始录制和完整快照仅限本地隔离复核，按每次动作的游戏 tick 和状态散列匹配。未写存档，不进入训练。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
