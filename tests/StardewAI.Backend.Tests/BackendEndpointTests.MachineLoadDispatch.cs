@@ -51,6 +51,80 @@ public sealed partial class BackendEndpointTests
         s.InGameTime = new() { Status = "available", Value = 900 };
         return s;
     }
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task MachineLoadDispatchRechecksActualRemainingSupplyWithoutALedgerEdit(int slot)
+    {
+        var s = MachineFamilyMainlineTests.Furnaces(11, 3);
+        var dir = Directory.CreateTempSubdirectory("machine-consumables-");
+        try
+        {
+            var repo = new FileStrategyCommitmentRepository(dir.FullName);
+            var held = repo.UpsertMaterial(s, new()
+            {
+                StateHash = s.StateHash, ExpectedLedgerRevision = repo.Get(s).Revision,
+                ReservationId = "reserved", SourceDecisionId = "elsewhere", GoalId = "goal.other",
+                NodeId = "player:123", SlotIndex = slot, QualifiedItemId = slot == 0 ? "(O)380" : "(O)382",
+                Quantity = 1, Purpose = "other work"
+            });
+            Assert.True(held.Accepted, string.Join(",", held.Errors));
+            var ledger = repo.Get(s);
+            var evaluator = new CandidateOptionAvailabilityEvaluator();
+            var options = evaluator.Evaluate(s, ["farm.process_machines"], true, commitmentLedger: ledger);
+            var ranked = new EventCandidateRanker().Rank(new(), options);
+            var queue = new ActionQueueCompiler().Compile(new DailyPlanCompiler().Compile(ranked, s.StateHash), s, ledger);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal(2, queue.Items.Count(i => i.OptionId == "executor.load_machine_input"));
+            var load = Assert.Single(queue.Items.Where(i => i.OptionId == "executor.load_machine_input" &&
+                i.NormalizedCommand.Parameters.Any(p => p.Name == "target_tile_x" && p.Value == "65")));
+            using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IStrategyCommitmentRepository>();
+                services.AddSingleton<IStrategyCommitmentRepository>(repo);
+            }));
+            var live = new LiveTrainingOptions { BackendUrl = "http://test" };
+            using var transport = new LoadTransport(app.Server.CreateHandler(), live, s);
+            using var client = new HttpClient(transport);
+            var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+                .GetMethod("ReadDispatchReadinessAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+            async Task Check(int ore, int coal, bool allowed)
+            {
+                var fresh = MachineFamilyMainlineTests.Furnaces(ore, coal, loaded: true);
+                app.Services.GetRequiredService<StateStore>().Snapshots[fresh.StateHash] = fresh;
+                var unchanged = repo.Get(fresh);
+                Assert.Equal(ledger.Revision, unchanged.Revision);
+                var result = await (Task<JsonObject?>)method.Invoke(null,
+                    [client, live, JsonSerializer.SerializeToNode(load), fresh.StateHash, queue.QueueId])!;
+                Assert.Equal(allowed, result?["ready"]?.GetValue<bool>());
+                var next = evaluator.Evaluate(fresh, ["farm.process_machines"], true, commitmentLedger: unchanged);
+                Assert.Equal(allowed, next.Options[0].EventCandidates.Any(c => c.Available && c.Kind == "load_machine_input_tile"));
+            }
+            await Check(6, 2, true);
+            await Check(slot == 0 ? 5 : 6, slot == 1 ? 1 : 2, false);
+            var current = MachineFamilyMainlineTests.Furnaces(5, 1, loaded: true);
+            var unavailable = evaluator.Evaluate(current, ["farm.process_machines"], true, commitmentLedger: repo.Get(current));
+            Assert.DoesNotContain(unavailable.Options[0].EventCandidates, c => c.Available && c.Kind == "load_machine_input_tile");
+            Assert.True(repo.CancelMaterial(current, "reserved", new()
+            {
+                StateHash = current.StateHash, ExpectedLedgerRevision = ledger.Revision, Reason = "released"
+            }).Accepted);
+            var released = repo.Get(current);
+            Assert.False(new ActionQueueDispatchReadinessService().Evaluate(queue, load, released, current.StateHash, current).Ready);
+            var restored = evaluator.Evaluate(current, ["farm.process_machines"], true, commitmentLedger: released);
+            var replan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), restored), current.StateHash);
+            var rebuilt = new ActionQueueCompiler().Compile(replan, current, released);
+            var terminal = Assert.Single(rebuilt.Items);
+            Assert.Equal("executor.load_machine_input", terminal.OptionId);
+            Assert.True(new ActionQueueDispatchReadinessService().Evaluate(rebuilt, terminal, released, current.StateHash, current).Ready);
+            Assert.Equal(2, transport.Checks);
+            Assert.Equal(0, transport.Executions);
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
 
     [Theory]
     [InlineData(null)]
@@ -143,7 +217,7 @@ public sealed partial class BackendEndpointTests
             if (change == "drift") Bind(true);
             if (change == "completed") repo.Get(LoadSource(coffee, 30));
             var blocked = change is "late" or "legacy-late" or "drift" or "completed";
-            var check = new ActionQueueDispatchReadinessService().Evaluate(queue, load, repo.Get(s), s.StateHash);
+            var check = new ActionQueueDispatchReadinessService().Evaluate(queue, load, repo.Get(s), s.StateHash, s);
             Assert.Equal(!blocked, check.Ready);
 
             using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>

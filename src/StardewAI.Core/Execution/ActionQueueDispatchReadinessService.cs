@@ -422,6 +422,30 @@ public sealed partial class ActionQueueDispatchReadinessService
             }
         }
 
+        if (reservedLoad && reasons.Count == 0)
+        {
+            var command = item.NormalizedCommand;
+            if (snapshot is null || snapshot.StateHash != currentStateHash ||
+                item.Status != "pending" || command.OptionId != item.OptionId)
+                reasons.Add("dispatch_machine_input_state_unavailable");
+            else
+            {
+                MachineInputClaim? claim = null;
+                if (Parameter(item, "acquisition_support_transition_kind") == "machine_input_load")
+                {
+                    if (command.StateHash == currentStateHash &&
+                        queue.Items.Where(i => i.OptionId == item.OptionId).ToArray() is [var only] &&
+                        only.QueueItemId == item.QueueItemId)
+                        claim = MachineInputClaim.MatchSupportingInput(snapshot, currentLedger, command.Parameters, queue.GoalId, seed: false);
+                    if (claim is null) reasons.Add("dispatch_machine_input_claim_invalid");
+                }
+                var compiler = new ActionQueueCompiler { AcquisitionMachineInput = claim };
+                reasons.AddRange(compiler.ValidateLoadMachineInputPlan(
+                    new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters },
+                    snapshot, currentLedger, new ActionQueueCompiler.MachineLoadBudget()));
+            }
+        }
+
         result.BlockingReasons = reasons.Distinct(StringComparer.Ordinal).ToArray();
         result.Ready = result.BlockingReasons.Length == 0;
         result.Status = result.Ready ? "ready" : "blocked";

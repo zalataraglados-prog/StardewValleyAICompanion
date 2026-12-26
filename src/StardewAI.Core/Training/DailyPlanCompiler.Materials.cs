@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Training;
 
@@ -43,8 +44,8 @@ public sealed partial class DailyPlanCompiler
                 if (string.IsNullOrWhiteSpace(item)) item = ParseValue(candidate.ExpectedEffect, "qualified_item_id=");
                 var use = new List<MaterialDebit>
                 {
-                    new(Player, slot, item, required, candidate.Quantity > 0
-                        ? candidate.Quantity : EffectCount(candidate, "input_stack_available"))
+                    new(Player, slot, item, required, CandidateInt(candidate, CandidateOptionAvailabilityEvaluator.MachineFreeUnits)
+                        ?? (candidate.Quantity > 0 ? candidate.Quantity : EffectCount(candidate, "input_stack_available")))
                 };
                 foreach (var extra in MachineAdditionalConsumedItems(candidate))
                     use.Add(new(Player, null, extra.QualifiedItemId, extra.Amount, InventoryTotal: extra.Available));

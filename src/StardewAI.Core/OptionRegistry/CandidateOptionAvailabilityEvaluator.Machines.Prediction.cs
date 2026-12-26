@@ -547,19 +547,27 @@ namespace StardewAI.Core.OptionRegistry
             string matchedRuleId,
             IReadOnlyDictionary<string, int> inventoryStacks)
         {
+            var source = AdditionalInputSource(machineData, qualifiedItemId, itemId, matchedRuleId);
+            return source.ValueKind == JsonValueKind.Object ? ReadAdditionalConsumedSummary(source, inventoryStacks)
+                : new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+        }
+
+        private static JsonElement AdditionalInputSource(JsonElement machineData, string qualifiedItemId,
+            string itemId, string matchedRuleId)
+        {
             if (machineData.ValueKind != JsonValueKind.Object)
             {
-                return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+                return default;
             }
             if (ReadInt(machineData, "additional_consumed_item_count") > 0)
             {
-                return ReadAdditionalConsumedSummary(machineData, inventoryStacks);
+                return machineData;
             }
             if (
                 !machineData.TryGetProperty("output_rules", out var rules) ||
                 rules.ValueKind != JsonValueKind.Array)
             {
-                return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+                return default;
             }
 
             if (!string.IsNullOrWhiteSpace(matchedRuleId))
@@ -569,7 +577,7 @@ namespace StardewAI.Core.OptionRegistry
                     if (rule.ValueKind == JsonValueKind.Object &&
                         string.Equals(ReadString(rule, "id"), matchedRuleId, StringComparison.Ordinal))
                     {
-                        return ReadAdditionalConsumedSummary(rule, inventoryStacks);
+                        return rule;
                     }
                 }
             }
@@ -584,11 +592,11 @@ namespace StardewAI.Core.OptionRegistry
                 var requiredItemId = ReadString(rule, "required_item_id");
                 if (MachineItemIdentity.Matches(requiredItemId, qualifiedItemId, itemId))
                 {
-                    return ReadAdditionalConsumedSummary(rule, inventoryStacks);
+                    return rule;
                 }
             }
 
-            return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+            return default;
         }
 
         private static string SanitizeStatus(string value)
