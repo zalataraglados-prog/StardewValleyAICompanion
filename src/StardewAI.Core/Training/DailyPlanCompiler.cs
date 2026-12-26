@@ -74,6 +74,7 @@ namespace StardewAI.Core.Training
             var remainingMinutes = availableMinutes;
             var remainingEnergy = energyBudget;
             var reservedCatchSlots = 0;
+            var pickups = new PickupCapacity();
             var selected = 0;
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
@@ -206,11 +207,13 @@ namespace StardewAI.Core.Training
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
-                if (!RequiredOrPrerequisite(candidate) && primaryScheduled)
+                var optionalWork = !RequiredOrPrerequisite(candidate) && primaryScheduled;
+                if (optionalWork)
                 {
                     // A catch may fill a new stack. Recheck optional pickups and exits after the
                     // last known slot is at risk, without predicting the catch or crediting a sale.
-                    if (emptyInventorySlots is > 0 && reservedCatchSlots >= emptyInventorySlots &&
+                    if (emptyInventorySlots is > 0 && reservedCatchSlots > 0 &&
+                        reservedCatchSlots + pickups.NewSlots >= emptyInventorySlots &&
                         (candidateSteps.Any(IsInventoryCollection) || departure.HasValue))
                     {
                         audit.Add(CandidateAudit(candidate, "skipped", new[] { "inventory_recheck_after_catch" },
@@ -290,6 +293,24 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                var pickup = emptyInventorySlots.HasValue && routeSnapshot is not null &&
+                    quote.Work is [{ Kind: "collect_spawned_object" } collected]
+                    ? pickups.Project(routeSnapshot, collected) : null;
+                // A required harvest must also fit its full projected quantity. Never
+                // mark a smaller harvest (and its different XP) as the accepted action.
+                var pickupOverflow = pickup?.SlotsAfter > emptyInventorySlots;
+                var catchRisk = optionalWork && reservedCatchSlots > 0 &&
+                    pickup?.SlotsAfter + reservedCatchSlots > emptyInventorySlots;
+                var lastSlotUsed = optionalWork && pickups.NewSlots > 0 && pickups.NewSlots >= emptyInventorySlots &&
+                    quote.Work.Any(s => s.Kind == "catch_fish");
+                if (pickupOverflow || catchRisk || lastSlotUsed)
+                {
+                    var reason = catchRisk && !pickupOverflow ? "inventory_recheck_after_catch" : "inventory_recheck_after_pickup";
+                    audit.Add(CandidateAudit(candidate, "skipped", [reason],
+                        quote.Minutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
+
                 candidateMinutes = quote.Minutes;
                 var primary = primaryCandidates?.Contains(candidate.CandidateId) == true;
                 var refresh = quote.Refresh || comparison?.Reasons.ContainsKey(candidate) == true ||
@@ -353,6 +374,7 @@ namespace StardewAI.Core.Training
                 {
                     if (emptyInventorySlots is > 0)
                         reservedCatchSlots += acceptedSteps.Count(step => step.Kind == "catch_fish");
+                    if (pickup.HasValue) pickups.Accept(pickup.Value);
                     materials.Accept(use);
                     ReserveCandidate(candidate, reservedTargets, reservedDebrisTargets, reservedDecisionGroups);
                     pendingRequired.Remove(candidate.CandidateId);

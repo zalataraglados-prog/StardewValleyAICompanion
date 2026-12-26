@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -73,6 +76,225 @@ public sealed class DailyPlanCatchCapacityTests
         }
         request.StateHash = "other";
         Assert.Throws<ArgumentException>(() => Compile(request, Snapshot(1)));
+    }
+
+    [Theory]
+    [InlineData(1, 0, "18", 1)]
+    [InlineData(0, 998, "16", 1)]
+    [InlineData(1, 0, "16", 2)]
+    [InlineData(2, 0, "18", 2)]
+    [InlineData(0, 997, "16", 2)]
+    [InlineData(1, 998, "16", 2)]
+    [InlineData(1, 998, "18", 2)]
+    public void SpawnedPickupsShareSpaceInEitherOrder(int free, int existing, string other, int count)
+    {
+        foreach (var reverse in new[] { false, true })
+        {
+            var (snapshot, rows) = Forage(free, existing, other);
+            if (reverse) Array.Reverse(rows);
+            rows[0].Rank = 1;
+            rows[1].Rank = 2;
+            var request = Request(rows);
+            request.GoalId = "goal.skills.raise_skill_levels";
+            var plan = Compile(request, snapshot);
+            Assert.Equal(count, plan.Steps.Length);
+            Assert.Equal(rows[0].CandidateId, plan.CandidateAudit.First(a => a.Decision == "accepted").CandidateId);
+            var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal(count, queue.Items.Length);
+            Assert.All(queue.Items, item => Assert.Equal("executor.collect_spawned_object", item.OptionId));
+            if (count == 1)
+            {
+                var skipped = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "skipped"));
+                Assert.Contains("inventory_recheck_after_pickup", skipped.Reasons);
+                Assert.Equal(skipped.RemainingMinutesBefore, skipped.RemainingMinutesAfter);
+                Assert.Equal(skipped.RemainingEnergyBefore, skipped.RemainingEnergyAfter);
+            }
+        }
+    }
+
+    [Fact]
+    public void KnownPickupConflictDoesNotCompleteRequiredWorkOrLosePrimaryPriority()
+    {
+        var (snapshot, rows) = Forage(1, 0, "18");
+        var request = Request(rows[0], rows[1], Work("extra", 3, 2));
+        request.GoalId = "grandpa.maximum_21";
+        request.RequiredCandidateIds = rows.Select(c => c.CandidateId).ToArray();
+        var required = Compile(request, snapshot);
+        Assert.Single(required.Steps);
+        Assert.Contains(required.CandidateAudit, a => a.Reasons.Contains("inventory_recheck_after_pickup"));
+        Assert.Contains(required.CandidateAudit, a => a.Reasons.Contains("required_work_not_fully_scheduled"));
+
+        request.RequiredCandidateIds = [];
+        request.PrimaryCandidateIds = [rows[1].CandidateId];
+        var primary = Compile(request, snapshot);
+        Assert.Equal(rows[1].CandidateId, primary.CandidateAudit[0].CandidateId);
+        Assert.Equal("accepted", primary.CandidateAudit[0].Decision);
+        Assert.Single(primary.Steps.Where(s => s.Kind == "collect_spawned_object"));
+        Assert.Contains(primary.Steps, s => s.Kind == "water_crop");
+    }
+
+    [Theory]
+    [InlineData(0, 997, 1)]
+    [InlineData(0, 996, 2)]
+    [InlineData(1, 997, 2)]
+    public void GathererProjectionMustFitInFullIncludingItsExtraExperience(int free, int stack, int count)
+    {
+        foreach (var doubleFirst in new[] { true, false })
+        {
+            var (snapshot, rows) = Forage(free, stack, "16", 4, 4, 2);
+            rows[0].Rank = doubleFirst ? 1 : 2;
+            rows[1].Rank = doubleFirst ? 2 : 1;
+            var plan = Compile(Request(rows), snapshot);
+            Assert.Equal(count, plan.Steps.Length);
+            var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal(count, queue.Items.Length);
+            var firstQuantity = doubleFirst ? 2 : 1;
+            AssertPickup(plan.Steps[0], firstQuantity);
+            if (count == 2)
+                AssertPickup(plan.Steps[1], 3 - firstQuantity);
+            else
+                Assert.Contains(plan.CandidateAudit, a => a.Reasons.Contains("inventory_recheck_after_pickup"));
+        }
+    }
+
+    [Fact]
+    public void ReplanCanAcceptTheNewSingleYieldInsteadOfReusingTheOldDouble()
+    {
+        var (snapshot, rows) = Forage(0, 997, "16", 4, 4, 2);
+        rows[1].Rank = 1;
+        rows[0].Rank = 2;
+        var compiler = new DailyPlanCompiler();
+        var old = compiler.CompileJointRequest(Request(rows), snapshot, 940, 560, 100);
+        AssertPickup(Assert.Single(old.Steps), 1);
+
+        var (fresh, remaining) = Forage(0, 998, "16", 4, 4, 1);
+        var stale = Compile(Request(rows[0]), snapshot);
+        AssertPickup(Assert.Single(stale.Steps), 2);
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(stale, fresh).Status);
+        var next = compiler.CompileJointRequest(Request(remaining[0]), fresh, 950, 550, 100);
+        AssertPickup(Assert.Single(next.Steps), 1);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(next, fresh).Status);
+    }
+
+    private static void AssertPickup(SmallModelPlanStep step, int quantity)
+    {
+        Assert.Equal(quantity.ToString(), step.Parameters.Single(p => p.Name == "quantity").Value);
+        Assert.Equal((7 * quantity).ToString(),
+            step.Parameters.Single(p => p.Name == "expected_foraging_experience_delta").Value);
+    }
+
+    [Fact]
+    public void QualityUsesSeparateSlotsAndOnlyAcceptedWorkConsumesCapacity()
+    {
+        var (snapshot, rows) = Forage(1, 0, "16", 0, 4);
+        rows[0].Rank = 1;
+        rows[1].Rank = 2;
+        Assert.Single(Compile(Request(rows), snapshot).Steps);
+        rows[0].EnergyCost = 200;
+        var plan = Compile(Request(rows), snapshot);
+        Assert.Equal(rows[1].CandidateId, Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted")).CandidateId);
+    }
+
+    [Fact]
+    public void CatchRiskSharesActualNewSlotsButNotAnExistingStack()
+    {
+        var (snapshot, rows) = Forage(1, 0, "18");
+        rows[0].Rank = 1;
+        var pickupFirst = Compile(Request(rows[0], Cast(2)), snapshot);
+        Assert.Equal("collect_spawned_object", Assert.Single(pickupFirst.Steps).Kind);
+        Assert.Contains(pickupFirst.CandidateAudit, a => a.Reasons.Contains("inventory_recheck_after_pickup"));
+
+        var (larger, pair) = Forage(2, 0, "18");
+        pair[0].Rank = 1;
+        pair[1].Rank = 3;
+        var mixed = Compile(Request(pair[0], Cast(2), pair[1]), larger);
+        Assert.Contains(mixed.Steps, s => s.Kind == "catch_fish");
+        Assert.Contains(mixed.CandidateAudit, a => a.CandidateId == pair[1].CandidateId &&
+            a.Reasons.Contains("inventory_recheck_after_catch"));
+
+        var (canStack, compatible) = Forage(1, 998, "18");
+        compatible[0].Rank = 1;
+        var stacked = Compile(Request(compatible[0], Cast(2)), canStack);
+        Assert.Contains(stacked.Steps, s => s.Kind == "catch_fish");
+    }
+
+    [Theory]
+    [InlineData("inventory")]
+    [InlineData("inventory_capacity")]
+    public void UnreadableInventoryDoesNotCreateAProjectedCapacityClaim(string field)
+    {
+        var (snapshot, rows) = Forage(1, 0, "18");
+        var player = snapshot.State["player"].Deserialize<JsonObject>()!;
+        player[field]!["status"] = "unavailable";
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.Equal(2, Compile(Request(rows), snapshot).Steps.Length);
+    }
+
+    [Fact]
+    public void CombineSeparateOldStacksButDoNotCreditTheSameSlotTwice()
+    {
+        var (snapshot, rows) = Forage(0, 998, "16");
+        var player = snapshot.State["player"].Deserialize<JsonObject>()!;
+        var bag = player["inventory"]!["value"]!.AsArray();
+        bag[1]!["qualified_item_id"] = "(O)16";
+        bag[1]!["stack"] = 998;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.Equal(2, Compile(Request(rows), snapshot).Steps.Length);
+        bag[1]!["stack"] = 999;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.Single(Compile(Request(rows), snapshot).Steps);
+    }
+
+    [Fact]
+    public void IncompleteBagCannotProveThatTheMissingStackHasNoRoom()
+    {
+        var (snapshot, rows) = Forage(1, 998, "18");
+        var player = snapshot.State["player"].Deserialize<JsonObject>()!;
+        player["inventory"]!["value"]!.AsArray().RemoveAt(0);
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.Equal(2, Compile(Request(rows), snapshot).Steps.Length);
+    }
+
+    private static (SnapshotEnvelope, PolicyEventCandidatePrediction[]) Forage(int free, int existing, string other,
+        int quality = 0, int otherQuality = 0, int quantity = 1)
+    {
+        var snapshot = Snapshot(free);
+        var player = snapshot.State["player"].Deserialize<JsonObject>()!;
+        var bag = Enumerable.Range(0, 12).Select(slot => new
+        {
+            slot_index = slot, is_empty = slot >= 12 - free, quality = slot == 0 ? quality : 0, maximum_stack_size = 999,
+            qualified_item_id = slot >= 12 - free ? null : slot == 0 && existing > 0 ? "(O)16" : "(O)388",
+            stack = slot >= 12 - free ? 0 : slot == 0 && existing > 0 ? existing : 999
+        });
+        player["inventory"] = JsonSerializer.SerializeToNode(new { status = "available", value = bag });
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        object Item(int x, int y, string id, int grade, int amount) => new
+        {
+            tile_x = x, tile_y = y, item_id = id, qualified_item_id = "(O)" + id,
+            is_spawned_object = true, spawned_object_pickup_status = "ready", is_forage = true,
+            projected_total_quantity = amount, projected_harvest_quality = grade,
+            projected_gatherer_duplicate = amount == 2, foraging_experience_on_success_min = 7 * amount,
+            foraging_experience_on_success_max = 7 * amount, farming_experience_on_success_min = 0,
+            farming_experience_on_success_max = 0, harvest_experience_status = "exact",
+            harvest_experience_basis = "native_spawned_forage_pickup"
+        };
+        snapshot.State["current_location"] = JsonSerializer.SerializeToElement(new
+        {
+            objects = new { status = "available", value = new[] { Item(1, 1, "16", quality, quantity), Item(0, 2, other, otherQuality, 1) } }
+        });
+        snapshot.State["menus"] = JsonSerializer.SerializeToElement(new
+        {
+            active_menu = new { status = "available", value = new { is_open = false } }
+        });
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["foraging.collect_spawned_objects"],
+            includeExecutorCalibrationOptions: true);
+        var rows = new EventCandidateRanker().Rank(new(), options, "goal.skills.raise_skill_levels")
+            .Where(c => c.Kind == "collect_spawned_object").OrderByDescending(c => c.TileX).ToArray();
+        Assert.Equal(2, rows.Length);
+        Assert.All(rows, c => Assert.True(c.Available, string.Join(";", c.BlockReasons)));
+        return (snapshot, rows);
     }
 
     private static SmallModelPlanEnvelope Compile(DailyPlanCompileRequest request, SnapshotEnvelope snapshot) =>
