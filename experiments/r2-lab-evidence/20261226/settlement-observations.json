@@ -1,0 +1,146 @@
+{
+  "commit": "5ab5c003ed15d330b08b34428be64d33cadfa74d",
+  "base": "fa4e351988b58e9c5ff1020c22bd2a7b6737f0c1",
+  "previous": "receiver-observations.json",
+  "previous_sha256": "e28b7776626dac46dc3fa3a1a480e0a52a664251768043cdf603ff5240b0f935",
+  "scope": {
+    "admit": false,
+    "training": false,
+    "source": "Single player, native game overnight on a separate copy per case. Direct test setup, no routing or human input tested. Menu dates observed on spring 2. No inference of deposit origin or attribution from wallet deltas.",
+    "recorder_sha256": "6220a542c43e8409a600b534a94a7ececf89954b532ecf75f680d6f0041c2467"
+  },
+  "targeted_tests": 31,
+  "controls": "Same per-case driver in old and new runs. One iron bar placed via native shipping menu, withdrawn in Undo. Mini bin contents preloaded on farm using native placed mini bin. On each run compare the prior and next day save and SaveGameInfo, the saved and next session snapshots, plus the native ShippingMenu itemValues and singleItemValues when present. Separate initial/saving and next-day capture counts 2 + 1. Old sessions had no native line event.",
+  "summary_columns": [
+    "qualified_item_id",
+    "quality",
+    "stack",
+    "line_total"
+  ],
+  "cases": {
+    "NightSale5": {
+      "pending": [
+        0,
+        0,
+        120
+      ],
+      "cash": [
+        500,
+        620
+      ],
+      "total_earned_delta": 120,
+      "collection": {
+        "335": 1
+      },
+      "summary": [
+        [
+          "(O)335",
+          0,
+          1,
+          120
+        ]
+      ],
+      "recorder_menu": true,
+      "recorded_menus": 1,
+      "recorded_lines": 1,
+      "save_verified": true,
+      "admit": false
+    },
+    "NightUndo": {
+      "pending": [
+        0,
+        0,
+        120,
+        0
+      ],
+      "cash": [
+        500,
+        500
+      ],
+      "total_earned_delta": 0,
+      "collection": {},
+      "summary": [],
+      "recorder_menu": false,
+      "recorded_menus": 0,
+      "recorded_lines": 0,
+      "save_verified": true,
+      "admit": false
+    },
+    "NightMiniSilver": {
+      "pending": [
+        0,
+        0,
+        120
+      ],
+      "cash": [
+        500,
+        720
+      ],
+      "total_earned_delta": 220,
+      "collection": {
+        "188": 2,
+        "335": 1
+      },
+      "summary": [
+        [
+          "(O)188",
+          1,
+          2,
+          100
+        ],
+        [
+          "(O)335",
+          0,
+          1,
+          120
+        ]
+      ],
+      "recorder_menu": true,
+      "recorded_menus": 1,
+      "recorded_lines": 2,
+      "save_verified": true,
+      "admit": false
+    },
+    "NightMiniSplit": {
+      "pending": [
+        0,
+        0,
+        120
+      ],
+      "cash": [
+        500,
+        720
+      ],
+      "total_earned_delta": 220,
+      "collection": {
+        "188": 2,
+        "335": 1
+      },
+      "summary": [
+        [
+          "(O)188",
+          0,
+          1,
+          40
+        ],
+        [
+          "(O)188",
+          2,
+          1,
+          60
+        ],
+        [
+          "(O)335",
+          0,
+          1,
+          120
+        ]
+      ],
+      "recorder_menu": true,
+      "recorded_menus": 1,
+      "recorded_lines": 3,
+      "save_verified": true,
+      "admit": false
+    }
+  }
+}

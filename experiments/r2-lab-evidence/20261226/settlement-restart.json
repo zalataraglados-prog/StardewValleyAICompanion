@@ -1,0 +1,66 @@
+{
+  "commit": "565c52bc9913268c8ba664e7597bef4113eb2fd2",
+  "intermediate": "f4cb018a2ab44c02d7810bcf6ed828bca1174914",
+  "previous": "settlement-observations.json",
+  "previous_sha256": "0a8303de20d02133752868b5921c791856c4d3422f859ee8acdfaecbdf007981",
+  "scope": {
+    "admit": false,
+    "training": false,
+    "recorder_sha256": "bb598ad5fd1cf0eb54a7d9ccf5354a5793fa2117f721f084d48d98619e60d957"
+  },
+  "targeted_tests": 32,
+  "conditions": "Controlled single player, same driver and unchanged native menu for 120g. Operator stops and restarts the recording while the menu is open. The automatic next-day session also begins while that menu is visible. Saved cash remains 620g. A separate ordinary run with the same 120g receipt has a different page identity. Four earlier controls replayed on the final build.",
+  "reasons": [
+    "operator_stop",
+    "next_day",
+    "returned_to_title"
+  ],
+  "snapshots": [
+    1,
+    2,
+    1
+  ],
+  "before": [
+    1,
+    0,
+    0
+  ],
+  "session_only": [
+    1,
+    1,
+    1
+  ],
+  "final": [
+    1,
+    1,
+    1
+  ],
+  "observed_before": [
+    false,
+    true,
+    true
+  ],
+  "distinct_pages": 1,
+  "controls": [
+    {
+      "total": 120,
+      "observations": 2,
+      "distinct_pages": 1
+    },
+    {
+      "total": 220,
+      "observations": 2,
+      "distinct_pages": 1
+    },
+    {
+      "total": 220,
+      "observations": 2,
+      "distinct_pages": 1
+    },
+    {
+      "total": null,
+      "observations": 0,
+      "distinct_pages": 0
+    }
+  ]
+}
