@@ -1444,6 +1444,20 @@
 
 [复验记录与条件](../experiments/r2-lab-evidence/20261226/settlement-observations.json) · SHA-256 `0a8303de20d02133752868b5921c791856c4d3422f859ee8acdfaecbdf007981`。实现见[观察入口](../experiments/StardewAI.DemonstrationRecorder/ModEntry.Receivers.cs)、[结算读取](../experiments/StardewAI.DemonstrationRecorder/ShippingSettlementFacts.cs)和[回归测试](../tests/StardewAI.Backend.Tests/RecorderShippingSettlementTests.cs)。
 
+<a id="settlement-restart-20261226"></a>
+
+### 4.60 2026-12-26T21:31:01+08:00 核对跨录制段的同一张出货结算单（合入后生效）
+
+<!-- audit_invalidation: scope=第4.59节中按菜单实例只保留一次的范围; invalidated_at=2026-12-26T21:31:01+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-restart-20261226; reason=原生结算页可能跨过手动重开和次日自动分段，单段去重和跨段识别必须分开; historical_only=true -->
+
+接续[第 4.59 节](#settlement-observations-20261226)和[复核意见](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/619#discussion_r5060707606)。在一张 120g 的原生出货结算页上停录、重开，次日自动开始第三段录制时该页仍然可见。旧版只在第一段记录。修复后每段都能独立复盘，反复刷新仍只观察一次。三次的 `page_id` 相同，`previously_observed` 依次为假、真、真。存档现金从 500g 变为 620g。
+
+跨段核对按同页标识归组。不同菜单实例即使同日同价也要分开。若缺首次记录、多个首次或明细矛盾，保留待核对，不按日期、金额或段内编号猜测。此标识用于同一存活菜单，不能用来跨进程去重。旧录制不补写。
+
+最终构建复跑前节四组对照，并核对手动切段，后端定向测试 32 项通过。采集收益仍按前节接续。所有隔离证据均不进入训练。
+
+[复验记录与条件](../experiments/r2-lab-evidence/20261226/settlement-restart.json) · SHA-256 `f5eac8653abc4189bfabf8f26db02bd1c866867d4d490edae9208d405e9c61f0`。见[按菜单和会话记录](../experiments/StardewAI.DemonstrationRecorder/ShippingSettlementFacts.cs)及[回归测试](../tests/StardewAI.Backend.Tests/RecorderShippingSettlementTests.cs)。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

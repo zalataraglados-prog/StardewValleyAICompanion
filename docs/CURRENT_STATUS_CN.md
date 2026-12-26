@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T21:31:01+08:00 跨段结算复验。** [第 4.60 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-restart-20261226) 同一出货页跨手动重开和次日分段时，各段保留明细，合并复盘只计一张。
+
 > **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 四组单人跨夜出货已复验。同价、同数量也能分辨不同品质，撤回不生成结算。
 
 > **2026-12-26T20:49:52+08:00 机器与出货复核。** [第 4.58 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#receiver-observations-20261226) 相邻熔炉可区分，共用出货库存的重开和撤回已复验。待结算金额不能计作到账。
