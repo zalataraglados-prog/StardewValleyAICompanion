@@ -332,7 +332,8 @@ namespace StardewAI.Core.Training
                 }
 
                 var localPotWork = IsUntimedPotWork(request.DirectionId, candidate);
-                if (candidate.AllowedNow != true && !deferredPreparation && !localPotWork)
+                // A recipe has no independent timed authorization. Rebind the live pot stage or reject it.
+                if (!localPotWork && (candidate.Kind == "craft_crab_pot" || candidate.AllowedNow != true && !deferredPreparation))
                 {
                     rejectionDetails.Add("candidate_not_allowed_now:" + candidate.CandidateId);
                     continue;

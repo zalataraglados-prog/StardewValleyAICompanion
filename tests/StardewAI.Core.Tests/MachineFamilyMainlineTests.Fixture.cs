@@ -39,6 +39,52 @@ public sealed partial class MachineFamilyMainlineTests
             StringComparison.Ordinal);
     }
 
+    internal static SnapshotEnvelope Furnaces(int ore, int fuel, int spare = 0, bool? spareFirst = null, bool loaded = false)
+    {
+        var family = new MachineFamily("Furnace", "(BC)13", "380", "(O)380", "335", "(O)335", 10, 120, 120);
+        var state = System.Text.Json.Nodes.JsonNode.Parse(MaterialGraphSnapshot(family))!;
+        state["player"]!["tile_x"]!["value"] = 65;
+        var stacks = new[] { ore, fuel, spare }.Select((stack, slot) => new
+        {
+            slot_index = slot, item_id = slot == 0 ? "380" : "382",
+            qualified_item_id = slot == 0 ? "(O)380" : "(O)382", stack, quality = 0, is_empty = false
+        }).Where(s => s.stack > 0).ToArray();
+        var player = state["farm"]!["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!;
+        player["inventory_kind"] = "player_inventory";
+        player["slots"] = JsonSerializer.SerializeToNode(stacks);
+        state["player"]!["inventory"]!["value"] = player["slots"]!.DeepClone();
+        var rows = state["farm"]!["machines"]!["value"]!.AsArray();
+        rows.RemoveAt(0);
+        var machine = rows[0]!;
+        var input = machine["loadable_inputs"]![0]!;
+        input["stack"] = ore;
+        input["predicted_output"]!["required_count"] = 5;
+        input["predicted_output"]!["additional_consumed_item_count"] = 1;
+        var data = machine["machine_data"]!;
+        data["additional_consumed_item_count"] = 1;
+        data["additional_consumed_items"] = JsonSerializer.SerializeToNode(new[]
+        {
+            new { item_id = "382", qualified_item_id = "(O)382", amount = 1, sale_price = 15 }
+        });
+        if (spareFirst is bool reverse)
+            data["additional_consumed_items"]![0]!["native_stacks"] = JsonSerializer.SerializeToNode(
+                stacks.Skip(1).OrderBy(s => reverse ? -s.slot_index : s.slot_index));
+        var other = machine.DeepClone();
+        other["tile_x"] = 65;
+        other["tile_y"] = 16;
+        rows.Add(other);
+        if (loaded)
+        {
+            machine["minutes_until_ready"] = 120;
+            machine["loadable_inputs"] = new System.Text.Json.Nodes.JsonArray();
+        }
+        var snapshot = Snapshot(state.ToJsonString());
+        snapshot.PlayerId = new() { Status = "available", Value = "123" };
+        snapshot.SaveId = new() { Status = "available", Value = "smelting" };
+        snapshot.InGameTime = new() { Status = "available", Value = 900 };
+        return snapshot;
+    }
+
     private static string BlockedFamilySnapshot(MachineFamily family)
     {
         return BaseSnapshot(

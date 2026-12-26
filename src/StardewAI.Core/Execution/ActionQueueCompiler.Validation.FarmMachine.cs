@@ -1277,11 +1277,11 @@ namespace StardewAI.Core.Execution
             return false;
         }
 
-        private string[] ValidateLoadMachineInputPlan(
+        internal string[] ValidateLoadMachineInputPlan(
             SmallModelAction action,
             SnapshotEnvelope snapshot,
             StardewAI.Contracts.Strategy.StrategyCommitmentLedger?
-                commitmentLedger)
+                commitmentLedger, MachineLoadBudget machineLoads)
         {
             if (action.OptionId != "executor.load_machine_input")
             {
@@ -1512,10 +1512,10 @@ namespace StardewAI.Core.Execution
                 var stamped = !string.IsNullOrEmpty(ReadParameter(action, "material_reservation_guard_status"));
                 if (stamped && commitmentLedger is null)
                     reasons.Add("load_machine_input_material_reservation_projection_drifted");
+                var requiredCount = MachineSupportIntentProjection.RequiredInputCount(selectedInput.Value);
+                var available = ReadInt(selectedInput.Value, "stack");
                 if (commitmentLedger is not null && (supportIntent is not null || stamped || activeReservations))
                 {
-                    var requiredCount = MachineSupportIntentProjection
-                        .RequiredInputCount(selectedInput.Value);
                     var reservationGuard =
                         new MachineInputMaterialReservationGuard()
                             .Evaluate(
@@ -1526,6 +1526,7 @@ namespace StardewAI.Core.Execution
                                     selectedInput.Value,
                                     "qualified_item_id"),
                                 requiredCount, AcquisitionMachineInput);
+                    if (reservationGuard.AvailableQuantity is int free) available = Math.Min(available, free);
                     if (!reservationGuard.Ready)
                     {
                         reasons.AddRange(
@@ -1540,6 +1541,14 @@ namespace StardewAI.Core.Execution
                             "load_machine_input_material_reservation_projection_drifted");
                     }
                 }
+                var extraError = CandidateOptionAvailabilityEvaluator.MachineExtras(snapshot, commitmentLedger,
+                    machine.Value.TryGetProperty("machine_data", out var data) ? data : default,
+                    selectedInput.Value, out var supply, out var extras);
+                if (extraError is not null) reasons.Add(extraError);
+                if (reasons.Count == 0 && requiredCount > 0 &&
+                    !machineLoads.TrySpend(inputSlot!.Value, ReadString(selectedInput.Value, "qualified_item_id"),
+                        requiredCount, available, extras, supply))
+                    reasons.Add("load_machine_input_batch_supply_exhausted");
             }
 
             return reasons.Distinct(StringComparer.Ordinal).ToArray();

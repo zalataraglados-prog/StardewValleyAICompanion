@@ -56,49 +56,10 @@ internal sealed class FarmInputSupply
     internal bool MatchesAcquisitionSeed(SmallModelActionParameter[] parameters, string goal,
         MaterialReservation? verified = null)
     {
-        string? Read(string key) => ReadParameter(parameters, key);
-        if (!IsAcquisitionSeed(parameters) || parameters.Where(p =>
-                p.Name.StartsWith("acquisition_", StringComparison.Ordinal) ||
-                p.Name is "seed_id" or "qualified_item_id" or "slot_index" or "inventory_slot_index")
-                .GroupBy(p => p.Name).Any(g => g.Count() > 1) ||
-            Read("acquisition_route_option_role") != "supporting_transition" ||
-            Read("acquisition_support_input_required_quantity") != "1" ||
-            Read("acquisition_support_request_sha256") is not { Length: 64 } ||
-            Read("acquisition_support_commit_receipt_sha256") is not { Length: 64 } ||
-            ReadIntParameter(parameters, "acquisition_reservation_ledger_revision") != ledger.Revision ||
-            Read("acquisition_route_occurrence_id") is not { Length: > 0 } route ||
-            Read("acquisition_support_material_consumptions_json") is not { } json ||
-            ledger.PlayerId != StrategyCommitmentLedgerSupport.PlayerId(snapshot) ||
-            ledger.SaveId != StrategyCommitmentLedgerSupport.SaveId(snapshot))
-            return false;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Array ||
-                doc.RootElement.EnumerateArray().ToArray() is not [var input] ||
-                input.ValueKind != JsonValueKind.Object || ReadString(input, "input_role") != "primary_input" ||
-                ReadNullableInt(input, "consumed_quantity") != 1 ||
-                ledger.MaterialReservations.Where(r => r.ReservationId == ReadString(input, "reservation_id"))
-                    .ToArray() is not [var row] ||
-                verified is not null && row != verified ||
-                row.Status != StrategyCommitmentStatuses.Active || row.SourceStateHash != snapshot.StateHash ||
-                row.SourceDecisionId != "target-date-acquisition-route:" + route || row.GoalId != goal ||
-                row.NodeId != "player:" + ledger.PlayerId || row.Quantity < 1 ||
-                row.OwnerPlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId ||
-                ReadString(input, "node_id") != row.NodeId || ReadNullableInt(input, "slot_index") != row.SlotIndex ||
-                ReadString(input, "qualified_item_id") != row.QualifiedItemId ||
-                ReadIntParameter(parameters, "acquisition_support_input_slot_index") != row.SlotIndex ||
-                ReadIntParameter(parameters, "inventory_slot_index") != row.SlotIndex ||
-                ReadIntParameter(parameters, "slot_index") != row.SlotIndex ||
-                Read("acquisition_support_input_qualified_item_id") != row.QualifiedItemId ||
-                Read("qualified_item_id") != row.QualifiedItemId || "(O)" + Read("seed_id") != row.QualifiedItemId)
-                return false;
-
-            return new MachineInputMaterialReservationGuard().Evaluate(snapshot, ledger,
-                row.SlotIndex, row.QualifiedItemId, 1, new MachineInputClaim(row, 1)).Ready;
-        }
-        catch (JsonException) { return false; }
+        var claim = MachineInputClaim.MatchSupportingInput(snapshot, ledger, parameters, goal, seed: true);
+        return claim is not null && (verified is null || claim.Reservation == verified) &&
+            new MachineInputMaterialReservationGuard().Evaluate(snapshot, ledger, claim.Reservation.SlotIndex,
+                claim.Reservation.QualifiedItemId, 1, claim).Ready;
     }
 
     internal bool TrySpend(string option, SmallModelActionParameter[] parameters)

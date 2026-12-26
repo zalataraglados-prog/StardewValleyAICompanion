@@ -29,6 +29,17 @@ internal static class NativeIdReductionSupply
     internal static string? Check(SnapshotEnvelope snapshot, MaterialReservation[] held, long owner, JsonElement detail,
         string id, int remaining, int total, string orderField, string prefix)
     {
+        var error = ReadLimit(snapshot, held, owner, detail, id, total, orderField, prefix, out var available);
+        if (error is not null) return error;
+        if (remaining <= 0) return prefix + "_trade_inventory_drifted";
+        return remaining <= available ? null : prefix +
+            (detail.TryGetProperty(orderField, out _) ? "_material_reserved" : "_material_reserved_or_order_unknown");
+    }
+
+    internal static string? ReadLimit(SnapshotEnvelope snapshot, MaterialReservation[] held, long owner, JsonElement detail,
+        string id, int total, string orderField, string prefix, out int available)
+    {
+        available = 0;
         var playerNode = "player:" + snapshot.PlayerId.Value;
         if (!MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph!.PlayerId != owner ||
             graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
@@ -49,26 +60,29 @@ internal static class NativeIdReductionSupply
                 match.Stack <= 0 || match.Stack != NullableReadInt(row, "stack"))
                 return prefix + "_trade_inventory_drifted";
         }
-        if (remaining <= 0 || seen.Count != stacks.Count ||
+        if (seen.Count != stacks.Count ||
             stacks.Values.Sum(s => (long)s.Stack) != total)
             return prefix + "_trade_inventory_drifted";
 
         // ReduceId walks the live ID index, not sorted slots. Without that index
         // a legacy snapshot must be safe for every possible first stack.
         if (!detail.TryGetProperty(orderField, out var order))
-            return stacks.Values.Sum(s => (long)s.AvailableQuantity) >= remaining &&
-                stacks.Values.All(s => Math.Min(s.Stack, remaining) <= s.AvailableQuantity)
-                ? null : prefix + "_material_reserved_or_order_unknown";
+        {
+            available = stacks.Values.Where(s => s.AvailableQuantity < s.Stack)
+                .Select(s => s.AvailableQuantity).DefaultIfEmpty(total).Min();
+            return null;
+        }
         if (order.ValueKind != JsonValueKind.Array) return prefix + "_trade_order_invalid";
+        bool blocked = false;
         foreach (var row in order.EnumerateArray())
         {
             if (row.ValueKind != JsonValueKind.Object || NullableReadInt(row, "slot_index") is not int slot ||
                 !seen.Remove(slot) || stacks[slot].Stack != NullableReadInt(row, "stack"))
                 return prefix + "_trade_order_invalid";
-            int take = Math.Min(remaining, stacks[slot].Stack);
-            if (take > stacks[slot].AvailableQuantity) return prefix + "_material_reserved";
-            remaining -= take;
+            if (blocked) continue;
+            available += stacks[slot].AvailableQuantity;
+            blocked = stacks[slot].AvailableQuantity < stacks[slot].Stack;
         }
-        return seen.Count == 0 && remaining == 0 ? null : prefix + "_trade_order_invalid";
+        return seen.Count == 0 ? null : prefix + "_trade_order_invalid";
     }
 }

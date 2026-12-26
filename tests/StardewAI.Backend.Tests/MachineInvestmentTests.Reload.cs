@@ -56,7 +56,7 @@ public sealed partial class MachineInvestmentTests
         var item = Assert.Single(queue.Items);
         Assert.Equal("executor.load_machine_input", item.OptionId);
         Assert.Equal("(O)433", item.NormalizedCommand.Parameters.Single(p => p.Name == "qualified_item_id").Value);
-        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash).Ready);
+        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash, s).Ready);
     }
 
     [Theory, MemberData(nameof(InvestmentInputs))]
@@ -105,7 +105,7 @@ public sealed partial class MachineInvestmentTests
             var queue = new ActionQueueCompiler().Compile(plan, frame, ledger);
             Assert.Equal("pending", queue.Status);
             var action = Assert.Single(queue.Items.Where(i => i.OptionId == expected));
-            Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, action, ledger, frame.StateHash).Ready);
+            Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, action, ledger, frame.StateHash, frame).Ready);
         }
     }
 

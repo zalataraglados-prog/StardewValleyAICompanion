@@ -71,8 +71,10 @@ namespace StardewAI.Core.OptionRegistry
                     var itemId = ReadString(input, "item_id");
                     var inputStack = Math.Max(1, ReadInt(input, "stack"));
                     var inputSalePrice = Math.Max(0, ReadInt(input, "sale_price"));
-                    var prediction = PredictMachineOutputFromProbe(input, machineData, qualifiedItemId, itemId, inputSalePrice, inventoryStacks) ??
-                        PredictMachineOutputFromSummary(machineData, qualifiedItemId, itemId, inputSalePrice, inventoryStacks);
+                    var extraError = MachineExtras(snapshot, commitmentLedger, machineData, input,
+                        out var spendable, out _, inventoryStacks);
+                    var prediction = PredictMachineOutputFromProbe(input, machineData, qualifiedItemId, itemId, inputSalePrice, spendable) ??
+                        PredictMachineOutputFromSummary(machineData, qualifiedItemId, itemId, inputSalePrice, spendable);
                     var loadExecutorStatus = ReadString(input, "load_executor_status");
                     var predictionTrainingStatus = ReadMachinePredictionTrainingStatus(input);
                     var predictionTrainingContract =
@@ -164,6 +166,7 @@ namespace StardewAI.Core.OptionRegistry
                                     qualifiedItemId,
                                     MachineSupportIntentProjection
                                         .RequiredInputCount(input));
+                    if (extraError is not null) blockReasons.Add(extraError);
                     if (supportIntent is not null &&
                         !string.Equals(
                             supportContinuation.Status,
@@ -310,6 +313,8 @@ namespace StardewAI.Core.OptionRegistry
                                 anvilLoadout))
                         .Concat(supportIntent is null ? [] : MachineSupportIntentProjection.Parameters(supportContinuation))
                         .Concat(reservationGuard is null ? [] : MachineInputReservationParameters(reservationGuard))
+                        .Concat(reservationGuard?.AvailableQuantity is int free && free < inputStack
+                            ? [Parameter(MachineFreeUnits, free.ToString())] : Array.Empty<SmallModelActionParameter>())
                         .ToArray()
                     };
                 })

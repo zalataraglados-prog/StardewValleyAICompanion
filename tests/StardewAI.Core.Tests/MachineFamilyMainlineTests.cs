@@ -49,6 +49,46 @@ public sealed partial class MachineFamilyMainlineTests
         Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, snapshot).Status);
     }
 
+    [Theory]
+    [InlineData(5, 1, 1, 0)]
+    [InlineData(10, 2, 1, 1)]
+    [InlineData(10, 2, 0, 1)]
+    [InlineData(11, 2, 0, 2)]
+    [InlineData(10, 3, 1, 2)]
+    [InlineData(10, 1, 1, 2, 2, true)]
+    [InlineData(10, 1, 1, 0, 2, false)]
+    [InlineData(10, 1, 1, 0, 2)]
+    [InlineData(10, 2, 1, 1, 1, false)]
+    public void MachineBatchRespectsNativePrefixAndSpendableStacks(
+        int ore, int fuel, int slot, int count, int spare = 0, bool? spareFirst = null)
+    {
+        var s = Furnaces(ore, fuel, spare, spareFirst);
+        var ledger = new StrategyCommitmentLedger
+        {
+            PlayerId = "123", SaveId = "smelting", LedgerId = "ledger", Revision = 1,
+            MaterialReservations = [new MaterialReservation
+            {
+                Status = StrategyCommitmentStatuses.Active, ReservationId = "held", NodeId = "player:123",
+                SlotIndex = slot, QualifiedItemId = slot == 0 ? "(O)380" : "(O)382", Quantity = 1
+            }]
+        };
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["farm.process_machines"], true, commitmentLedger: ledger);
+        var loads = new EventCandidateRanker().Rank(new(), options).Where(c => c.Kind == "load_machine_input_tile").ToArray();
+        Assert.Equal(count > 0 ? 2 : 0, loads.Length);
+        if (count == 0) return;
+        var plan = new DailyPlanCompiler().Compile(loads, s.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal(count, queue.Items.Count(i => i.OptionId == "executor.load_machine_input"));
+        if (count == 1)
+        {
+            var first = new DailyPlanCompiler().Compile([loads[0]], s.StateHash);
+            var other = new DailyPlanCompiler().Compile([loads[1]], s.StateHash);
+            first.Steps = [.. first.Steps, .. other.Steps];
+            Assert.Equal("blocked", new ActionQueueCompiler().Compile(first, s, ledger).Status);
+        }
+    }
+
     public static IEnumerable<object[]> Families => new[]
     {
         new object[] { new MachineFamily("Preserves Jar", "(BC)15", "24", "(O)24", "342", "(O)342", 35, 210, 4000) },

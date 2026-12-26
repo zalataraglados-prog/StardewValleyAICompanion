@@ -41,11 +41,20 @@ public sealed partial class CookingMainlineTests
         Assert.Equal(free, candidate.Available);
         Assert.Equal(free ? "pending" : "blocked", item.Status);
         Assert.Equal(!free, item.BlockingReasons.Contains("cooking_material_reserved_for_other_goal"));
+        var old = new ActionQueueCompiler().Compile(plan, snapshot);
+        var command = Assert.Single(old.Items);
+        Assert.Equal("pending", command.Status);
+        var guard = new ActionQueueDispatchReadinessService();
+        var readiness = guard.Evaluate(old, command, ledger, snapshot.StateHash, snapshot);
+        Assert.Equal(free, readiness.Ready);
+        Assert.Equal(free ? "ready" : "blocked", readiness.Status);
+        Assert.Equal(item.BlockingReasons, readiness.BlockingReasons);
         var released = service.Cancel(ledger, snapshot, "other-goal", new()
         {
             StateHash = snapshot.StateHash, ExpectedLedgerRevision = ledger.Revision, Reason = "gift no longer planned"
         }, "2026-12-20T00:01:00Z");
         Assert.True(released.Accepted, string.Join(",", released.Errors));
+        Assert.True(guard.Evaluate(old, command, released.Ledger!, snapshot.StateHash, snapshot).Ready);
         Assert.True(Assert.Single(evaluator.Evaluate(snapshot, [Intent()], true, released.Ledger)
             .Options[0].EventCandidates).Available);
         Assert.Equal(StrategyCommitmentStatuses.Active, Assert.Single(ledger.MaterialReservations).Status);
@@ -229,6 +238,52 @@ public sealed partial class CookingMainlineTests
         Assert.Equal(!available, candidate.BlockReasons.Contains("crop_sale_stock_cooking_material_reserved"));
     }
 
+    [Fact]
+    public void OrdinaryCookingDispatchDistinguishesTheSameSlotInDifferentInventories()
+    {
+        // Both physical nodes hold an egg in slot 0; only the player's egg is consumed.
+        var (snapshot, fridge) = CookingInputs("player", 1, false);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, [Intent()], true);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), snapshot.StateHash, "meal");
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        var item = Assert.Single(queue.Items);
+        var held = new MaterialReservationLedgerService().Upsert(null, snapshot, new()
+        {
+            StateHash = snapshot.StateHash, ExpectedLedgerRevision = 0, ReservationId = "keep-fridge-egg",
+            NodeId = fridge, SlotIndex = 0, QualifiedItemId = "(O)176", Quantity = 1,
+            GoalId = "other", SourceDecisionId = "other", Purpose = "trade"
+        }, snapshot.RealTimestamp);
+        Assert.True(held.Accepted, string.Join(",", held.Errors));
+        var guard = new ActionQueueDispatchReadinessService();
+        var result = guard.Evaluate(queue, item, held.Ledger!, snapshot.StateHash, snapshot);
+        Assert.True(result.Ready);
+        Assert.Equal("ready", result.Status);
+        Assert.False(guard.Evaluate(queue, item, held.Ledger!, snapshot.StateHash).Ready);
+        var changed = CookingClone(snapshot);
+        changed.State["time"] = JsonSerializer.SerializeToElement(new { time_of_day = new { value = 830, status = "available" } });
+        changed.StateHash = SnapshotHash.ComputeStateHash(changed.State);
+        Assert.False(guard.Evaluate(queue, item, held.Ledger!, changed.StateHash, changed).Ready);
+    }
+
+    [Theory]
+    [InlineData("ingredient_rows_json")]
+    [InlineData("seasoning_rows_json")]
+    [InlineData("material_container_ids_json")]
+    [InlineData("cooking_source_id")]
+    public void OrdinaryCookingDispatchRejectsDriftEvenWithNoActiveClaims(string field)
+    {
+        var (snapshot, ledger) = CookingSaleStockSource("mini");
+        ledger.MaterialReservations = [];
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, [Intent()], true);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot, ledger);
+        var item = Assert.Single(queue.Items);
+        var guard = new ActionQueueDispatchReadinessService();
+        Assert.True(guard.Evaluate(queue, item, ledger, snapshot.StateHash, snapshot).Ready);
+        item.NormalizedCommand.Parameters.Single(p => p.Name == field).Value = "[]";
+        Assert.False(guard.Evaluate(queue, item, ledger, snapshot.StateHash, snapshot).Ready);
+    }
+
     private static JsonElement CookingRow(SnapshotEnvelope snapshot) => snapshot.State["player"].GetProperty("cooking").GetProperty("value").GetProperty("rows")[0];
     private static void ReanchorCooking(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger)
     { snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State); ledger.SourceStateHash = snapshot.StateHash; }
@@ -236,44 +291,7 @@ public sealed partial class CookingMainlineTests
     private static (SnapshotEnvelope Snapshot, StrategyCommitmentLedger Ledger) CookingSaleStockSource(string storage, int stack = 1,
         bool seasoningStock = false)
     {
-        var snapshot = Snapshot();
-        snapshot.SaveId.Value = "declared-cooking-stock"; snapshot.SaveId.Status = FieldStatus.Available;
-        snapshot.PlayerId.Value = "1"; snapshot.PlayerId.Status = FieldStatus.Available;
-        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
-        var row = player["cooking"]!["value"]!["rows"]![0]!;
-        var ingredient = row["ingredient_rows"]![0]!;
-        var alias = storage == "player" ? "player:1" : storage == "built" ? "kitchen-fridge:FarmHouse" : "mini-fridge:FarmHouse:8,7";
-        ingredient["native_consumption_plan"]![0]!["source_id"] = alias;
-        ingredient["available_count_before_this_ingredient"] = stack;
-        row["ingredient_rows_json"] = row["ingredient_rows"]!.ToJsonString();
-        if (storage == "player") player["inventory"]!["value"]!.AsArray().Add(JsonNode.Parse(
-            "{\"slot_index\":0,\"item_id\":\"176\",\"qualified_item_id\":\"(O)176\",\"stack\":" + stack + ",\"quality\":0,\"is_empty\":false}"));
-        if (seasoningStock)
-        {
-            player["inventory"]!["value"]![0]!["stack"] = stack;
-            row["seasoning_rows"]![0]!["available_count_before_seasoning"] = stack;
-            row["seasoning_rows_json"] = row["seasoning_rows"]!.ToJsonString();
-        }
-        var container = storage == "mini" ? alias : "kitchen-fridge:FarmHouse";
-        row["material_container_ids"] = new JsonArray(container);
-        row["material_container_topology_json"] = row["material_container_ids"]!.ToJsonString();
-        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
-        var playerSlots = snapshot.State["player"].GetProperty("inventory").GetProperty("value").EnumerateArray().Select(item => new MaterialInventorySlot
-        { SlotIndex = item.GetProperty("slot_index").GetInt32(), QualifiedItemId = item.GetProperty("qualified_item_id").GetString()!,
-            Stack = item.GetProperty("stack").GetInt32(), Quality = 0, RuntimeType = "StardewValley.Object", MaximumStackSize = 999 }).ToArray();
-        var fridgeId = storage == "mini" ? "chest:FarmHouse:8,7" : "chest:FarmHouse:9,8";
-        var graph = new MaterialInventoryGraph { PlayerId = 1, PhysicalInventoryCount = 2, InventoryNodes = [new()
-        { NodeId = "player:1", InventoryKind = "player_inventory", LocationId = "FarmHouse", OwnerPlayerId = 1,
-            ActorUseAuthorized = true, SupplyState = "available", Slots = playerSlots }, new()
-        { NodeId = fridgeId, InventoryKind = "fridge", LocationId = "FarmHouse", TileX = storage == "mini" ? 8 : 9,
-            TileY = storage == "mini" ? 7 : 8, OwnerPlayerId = 1, ActorUseAuthorized = true, SupplyState = "available",
-            Slots = [new() { SlotIndex = 0, QualifiedItemId = "(O)176", Stack = stack, Quality = 0,
-                RuntimeType = "StardewValley.Object", MaximumStackSize = 999 }] }], AccessPoints = [new()
-        { AccessPointId = "declared-native-fridge-access", NodeId = fridgeId, AccessKind = storage == "mini" ? "placed_chest" : "built_in_fridge",
-            LocationId = "FarmHouse", TileX = storage == "mini" ? 8 : 9, TileY = storage == "mini" ? 7 : 8,
-            IsFridge = true, IsPlayerChest = true, ActorUseAuthorized = true }] };
-        snapshot.State["farm"] = JsonSerializer.SerializeToElement(new { material_inventory_graph = new { status = "available", value = graph } });
-        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var (snapshot, fridgeId) = CookingInputs(storage, stack, seasoningStock);
         const string producer = "declared-cooking-stock-producer";
         var ledger = new StrategyCommitmentLedger { LedgerId = "declared-cooking-stock", SaveId = snapshot.SaveId.Value, PlayerId = "1",
             SourceStateHash = snapshot.StateHash, MaterialReservations = [new()

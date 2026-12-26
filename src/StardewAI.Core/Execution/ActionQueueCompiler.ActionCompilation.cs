@@ -97,6 +97,7 @@ namespace StardewAI.Core.Execution
             StrategyCommitmentLedger? commitmentLedger,
             PurchaseBudget payments,
             FarmInputSupply? farmInputs,
+            MachineLoadBudget machineLoads,
             (int X, int Y)? connectorOrigin)
         {
             var blocking = new List<string>();
@@ -248,10 +249,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateHomeRenovationPlan(action, snapshot));
             blocking.AddRange(ValidatePanOreSpotPlan(action, snapshot));
             blocking.AddRange(ValidateCollectMachineOutputPlan(action, snapshot));
-            blocking.AddRange(ValidateLoadMachineInputPlan(
-                action,
-                snapshot,
-                commitmentLedger));
+            blocking.AddRange(ValidateLoadMachineInputPlan(action, snapshot, commitmentLedger, machineLoads));
             blocking.AddRange(ValidateNameHatchedAnimalPlan(action, snapshot));
             blocking.AddRange(ValidateCraftMachineItemPlan(
                 action,

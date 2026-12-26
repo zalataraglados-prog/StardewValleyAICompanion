@@ -523,6 +523,8 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                     item_id = itemId,
                     qualified_item_id = NormalizeObjectQualifiedId(itemId),
                     amount,
+                    native_stacks = completeCatalog || Game1.player is null ? null :
+                        SharedNative.NativeToolUpgradeProjection.TradeStacks(Game1.player, NormalizeObjectQualifiedId(itemId)),
                     sale_price = salePrice,
                     total_value = salePrice.HasValue ? salePrice.Value * Math.Max(1, amount) : (int?)null
                 };

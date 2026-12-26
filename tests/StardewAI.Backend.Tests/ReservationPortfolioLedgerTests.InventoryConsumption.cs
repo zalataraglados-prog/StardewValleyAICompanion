@@ -80,7 +80,9 @@ public sealed partial class ReservationPortfolioLedgerTests
             var missing = await ReadActualLiveTransferDispatch(client, JsonSerializer.SerializeToNode(item)!.AsObject(), before.StateHash);
             Assert.False(missing?["ready"]?.GetValue<bool>());
             item.NormalizedCommand.GoalId = null;
-            Assert.Null(await ReadActualLiveTransferDispatch(client, JsonSerializer.SerializeToNode(item)!.AsObject(), before.StateHash));
+            var stripped = await ReadActualLiveTransferDispatch(client, JsonSerializer.SerializeToNode(item)!.AsObject(), before.StateHash);
+            Assert.False(stripped?["ready"]?.GetValue<bool>());
+            Assert.Equal("dispatch_inventory_consumption_binding_drifted", stripped?["blocking_reasons"]?[0]?.GetValue<string>());
             Assert.Equal(losePreparationReply ? 1 : 0, transport.MutationCalls);
         }
         var file = Assert.Single(Directory.GetFiles(root));

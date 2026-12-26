@@ -100,6 +100,7 @@ namespace StardewAI.Core.Execution
             var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
             var farmInputs = modelOutput.Actions.Any(a => FarmInputSupply.Applies(a.OptionId))
                 ? FarmInputSupply.Create(snapshot, commitmentLedger) : null;
+            var machineLoads = new MachineLoadBudget();
             var items = modelOutput.Actions
                 .Select((action, index) => CompileAction(
                     action,
@@ -111,6 +112,7 @@ namespace StardewAI.Core.Execution
                     commitmentLedger,
                     payments,
                     farmInputs,
+                    machineLoads,
                     index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
                         ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();
