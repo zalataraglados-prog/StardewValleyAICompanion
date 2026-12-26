@@ -41,6 +41,7 @@ public sealed class FencePlacementMainlineTests
         Assert.Equal("place_fence", step.StepType);
         Assert.Equal("Farm(12,10):slot2:(O)" + itemId, step.Target);
         Assert.Contains("runtime_type=StardewValley.Fence", step.ExpectedEffect, StringComparison.Ordinal);
+        WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, itemId, isGate, drawSum, gateFunctional, healthMin, healthMax, maxHealthMin, maxHealthMax));
     }
 
     [Fact]

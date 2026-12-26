@@ -135,6 +135,7 @@ public sealed partial class DailyPlanCompiler
 
     private static bool RequiresFreshContext(PolicyEventCandidatePrediction candidate, bool primary) =>
         candidate.OptionId == "social.watch_movie" ||
+        candidate.Kind is "tailor_item" or "forge_item" ||
         candidate.Kind is "special_order_board_open" or "special_order_board_dialogue_advance" ||
         (candidate.OptionId == "inventory.transfer_item" &&
             !string.IsNullOrWhiteSpace(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.MineSupply))) ||

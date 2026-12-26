@@ -76,6 +76,13 @@ namespace StardewAI.Core.Execution
             }
 
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
+            if (modelOutput.Actions.SkipLast(1).Any(a => WorkshopMaterialSupply.Applies(a.OptionId)))
+                diagnostics.Add("workshop_fresh_snapshot_required");
+            // Each placement binds the observed stack before a native one-unit change.
+            // Another placement from that slot needs a new projection, even if stock remains.
+            if (modelOutput.Actions.Where(a => ReservedSlotConsumption.IsPlacement(a.OptionId))
+                .GroupBy(a => ReadIntParameter(a, "inventory_slot_index")).Any(g => g.Count() > 1))
+                diagnostics.Add("placement_stack_recheck_required");
 
             if (planSteps is not null)
                 for (var i = 0; i < planSteps.Length; i++)

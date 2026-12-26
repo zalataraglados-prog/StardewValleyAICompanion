@@ -16,6 +16,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     // The runtime must request the same ledger checks the backend enforces.
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
+        WorkshopMaterialSupply.Applies(optionId) ||
         ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
         FarmInputSupply.Applies(optionId) || optionId == "executor.purchase_farmhouse_upgrade" ||
         optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
@@ -96,6 +97,20 @@ public sealed partial class ActionQueueDispatchReadinessService
                     : fishing ? ActionQueueCompiler.ValidateCatchFishPlan(action, snapshot)
                     : ActionQueueCompiler.ValidateHarvestCropPlan(action, snapshot);
             }
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
+            return result;
+        }
+        if (WorkshopMaterialSupply.Applies(item.OptionId))
+        {
+            var command = item.NormalizedCommand;
+            var action = new SmallModelAction { OptionId = command.OptionId, Parameters = command.Parameters };
+            result.BlockingReasons = item.Status != "pending" || item.OptionId != command.OptionId ||
+                command.StateHash != currentStateHash || snapshot is null || snapshot.StateHash != currentStateHash
+                ? ["dispatch_workshop_source_drifted"]
+                : item.OptionId == "executor.tailor_item"
+                    ? ActionQueueCompiler.ValidateTailorItemPlan(action, snapshot, currentLedger)
+                    : ActionQueueCompiler.ValidateForgeItemPlan(action, snapshot, currentLedger);
             result.Ready = result.BlockingReasons.Length == 0;
             result.Status = result.Ready ? "ready" : "blocked";
             return result;

@@ -39,7 +39,6 @@ CaskMachineMainlineTests.cs
 CollectionDenominatorTransparencyTests.cs
 CommunityCenterBundleRewardMainlineTests.cs
 ContentAddressedJsonArtifactStoreTests.cs
-CookoutKitPlacementMainlineTests.cs
 CoopCompanionRuntimeGuardTests.cs
 CraneGameMainlineTests.cs
 CropMaintenanceCompileChainTests.cs
@@ -77,7 +76,6 @@ FairWheelSpinMainlineTests.cs
 FarmComputerMainlineTests.cs
 FarmResourceClumpRuntimeCalibrationSourceGuardTests.cs
 FeedHopperMainlineTests.cs
-FencePlacementMainlineTests.cs
 FestivalRouteWaitRuntimeSourceGuardTests.cs
 FieldOfficeDonationMainlineTests.cs
 FieldOfficeSurveyMainlineTests.cs
@@ -85,9 +83,7 @@ FireworkMainlineTests.cs
 FishingSpawnRuleEvaluatorTests.cs
 FishingTileScannerTests.cs
 FishPondManagementMainlineTests.cs
-FlooringPlacementMainlineTests.cs
 FluteBlockMainlineTests.cs
-ForgeMainlineTests.cs
 FormalTrainingDataTransactionTests.cs
 FormalTrainingManifestStoreTests.cs
 FriendshipDayTransitionSimulatorTests.cs
@@ -102,7 +98,6 @@ FruitTreeHarvestRuntimeMatrixSourceGuardTests.cs
 FullShipmentContributionTests.AdapterCatalog.cs
 FullShipmentContributionTests.EndToEnd.cs
 FullShipmentContributionTests.Ranking.cs
-FurniturePlacementMainlineTests.cs
 FutureNpcContactEligibilityProducerTests.cs
 FutureRouteAccessWindowResolverTests.cs
 FutureRouteLocationArrivalTests.cs
@@ -122,7 +117,6 @@ GrandpaDirectionDailyCandidateBindingTests.Provenance.cs
 GrandpaEvaluationGoalEvaluatorTests.cs
 GrandpaTrainingSampleAdapterTests.cs
 GrangeDisplayMainlineTests.cs
-GrassPlacementMainlineTests.cs
 GreenRainResourceClumpMainlineTests.cs
 HomeRenovationMainlineTests.cs
 HorseFluteMainlineTests.cs
@@ -246,7 +240,6 @@ SelectedQueueDecisionLeaseTests.cs
 ShopAccessReadAdapterSources.cs
 ShopAccessRouteGraphSourceGuardTests.cs
 SignDisplayItemMainlineTests.cs
-SignPlacementMainlineTests.cs
 SingingStoneMainlineTests.cs
 SleepCapabilityContractTests.cs
 SlimeBallCollectionMainlineTests.cs
@@ -271,9 +264,7 @@ StoryEventMainlineTests.cs
 StoryEventMinigameMainlineTests.cs
 StrategicMachineRelocationRuntimeSmokeSourceGuardTests.cs
 StructuredPolicyTrainerTests.LiveOptions.cs
-TailoringMainlineTests.cs
 TaskAcquisitionRuntimeCalibrationSourceGuardTests.cs
-TentPlacementMainlineTests.cs
 TextSignEditingMainlineTests.cs
 TimeBudgetValidatorTests.cs
 ToolUpgradeMainlineSourceGuardTests.cs

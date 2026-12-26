@@ -27,6 +27,7 @@ public sealed class TentPlacementMainlineTests
         Assert.Equal("place_tent", step.StepType);
         Assert.Equal("Farm:probe(12,10):anchor(13,10):slot2", step.Target);
         Assert.Contains("StardewValley.TerrainFeatures.Tent", step.ExpectedEffect, StringComparison.Ordinal);
+        WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot));
     }
 
     [Theory]

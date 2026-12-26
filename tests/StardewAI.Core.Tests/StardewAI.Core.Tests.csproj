@@ -31,6 +31,7 @@
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
     <Compile Include="..\Shared\TeacherLocalPlantingFixture.cs" Link="TeacherLocalPlantingFixture.cs" />
+    <Compile Include="..\Shared\WorkshopFixtures.cs" Link="WorkshopFixtures.cs" />
     <Compile Include="..\Shared\NativeRandomStateFingerprint.cs" Link="NativeRandomStateFingerprint.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
@@ -56,6 +57,16 @@
     <Compile Include="MiningReachDepthPlanningTests.Reservations.cs" />
     <Compile Include="MixedSeedTests.cs" />
     <Compile Include="FarmInputReservationTests.cs" />
+    <Compile Include="CookoutKitPlacementMainlineTests.cs" />
+    <Compile Include="ForgeMainlineTests.cs" />
+    <Compile Include="TailoringMainlineTests.cs" />
+    <Compile Include="WorkshopReservationTests.cs" />
+    <Compile Include="FencePlacementMainlineTests.cs" />
+    <Compile Include="FlooringPlacementMainlineTests.cs" />
+    <Compile Include="FurniturePlacementMainlineTests.cs" />
+    <Compile Include="GrassPlacementMainlineTests.cs" />
+    <Compile Include="SignPlacementMainlineTests.cs" />
+    <Compile Include="TentPlacementMainlineTests.cs" />
     <Compile Include="ShippingMenuReadinessTests.cs" />
     <Compile Include="FarmWorkApproachTests.cs" />
     <Compile Include="CrabPotApproachTests.cs" />

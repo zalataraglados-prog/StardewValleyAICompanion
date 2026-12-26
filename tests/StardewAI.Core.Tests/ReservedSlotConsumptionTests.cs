@@ -109,7 +109,7 @@ public sealed class ReservedSlotConsumptionTests
         Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash, s).Ready);
     }
 
-    private static StrategyCommitmentLedger Reserve(MaterialReservationLedgerService service, SnapshotEnvelope s,
+    internal static StrategyCommitmentLedger Reserve(MaterialReservationLedgerService service, SnapshotEnvelope s,
         int slot, string id, int held)
     {
         StrategyCommitmentLedger? ledger = null;
@@ -153,6 +153,12 @@ public sealed class ReservedSlotConsumptionTests
         bag.Add(new JsonObject { ["slot_index"] = 7, ["qualified_item_id"] = "(O)390", ["stack"] = 1,
             ["quality"] = 0, ["runtime_type"] = "StardewValley.Object" });
         root["menus"]!["sleep_prompt_context"] = JsonSerializer.SerializeToNode(new { status = "available", value = new { prompt_open = false } });
+        BindInventory(s, root, bag);
+        return (s, id, slot, option);
+    }
+
+    internal static void BindInventory(SnapshotEnvelope s, JsonNode root, JsonArray bag)
+    {
         root["farm"] ??= new JsonObject();
         root["farm"]!["material_inventory_graph"] = JsonSerializer.SerializeToNode(new { status = "available",
             value = new { schema_version = "material_inventory_graph.v1", status = "available", player_id = 1234,
@@ -162,6 +168,5 @@ public sealed class ReservedSlotConsumptionTests
         s.StateHash = SnapshotHash.ComputeStateHash(s.State);
         s.SaveId = new() { Status = "available", Value = "test" };
         s.PlayerId = new() { Status = "available", Value = "1234" };
-        return (s, id, slot, option);
     }
 }

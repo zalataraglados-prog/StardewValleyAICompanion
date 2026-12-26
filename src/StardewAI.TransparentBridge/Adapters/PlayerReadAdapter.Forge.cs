@@ -67,6 +67,7 @@ public sealed partial class PlayerReadAdapter
             input_source_count = items.Length,
             row_count = rows.Count,
             shard_count = shards,
+            shard_native_stacks = SharedNative.NativeToolUpgradeProjection.TradeStacks(player, "(O)848"),
             times_enchanted = Game1.stats.Get("timesEnchanted"),
             random_contract = "diamond_and_dragon_tooth_consume_Game1.random_and_publish_complete_result_domain;prismatic_uses_seeded_timesEnchanted_uniqueGame_player_choice",
             rows = rows.ToArray()

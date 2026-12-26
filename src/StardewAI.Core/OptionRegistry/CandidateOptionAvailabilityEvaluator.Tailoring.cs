@@ -6,13 +6,16 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] TailoringCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] intent)
+    private EventCandidate[] TailoringCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] intent,
+        StrategyCommitmentLedger? ledger)
     {
         var context = ReadStateFieldValue(snapshot, "player", "tailoring");
         if (!context.HasValue || context.Value.ValueKind != JsonValueKind.Object ||
@@ -31,6 +34,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                      .Where(value => string.IsNullOrWhiteSpace(requestedPurpose) ||
                          ReadString(value, "tailoring_purpose") == requestedPurpose))
         {
+            if (!WorkshopMaterialSupply.Allows(snapshot, ledger, row)) continue;
             var locationId = ReadString(row, "location_id");
             if (!string.Equals(currentLocation, locationId, StringComparison.OrdinalIgnoreCase))
             {
