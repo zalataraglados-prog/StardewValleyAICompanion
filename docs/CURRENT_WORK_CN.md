@@ -1,6 +1,11 @@
 # StardewAI 当前工作
 
+> **2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼复验。** [第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226) 本批结束。下份连续录制先核对选料、实际库存和下一条命令。若出现新偏差，保留原始上下文并按同类机制复现。
+
 > **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 先核对烹饪完整 CI，再按修复提交顺序复验机器辅料、连续投料和蟹笼制作。保留扣料后复查及垂钓目标绑定对照。
+
+<!-- audit_invalidation: scope=第4.53节对应的待验进度; invalidated_at=2026-12-26T17:47:33+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226; reason=三组修订已通过独立复验与完整CI并合入实验室分支; historical_only=true -->
+> **2026-12-26T17:47:33+08:00 进度修订。** 原失败和当时的测试结果保留。三组修复的待验进度已由[第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226)取代。
 
 > **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 本批已完成。后续检查多种原料共用时，分别核对指定格、整包费用和使用后归还的物品，保留普通放置与专项授权的区别。
 

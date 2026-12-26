@@ -1,6 +1,11 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼复验。** [第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226) 三组修复经独立重放和完整 CI 后合入实验室分支。尚无本批游戏实扣结论，正式训练准入不变。
+
 > **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 烹饪修订独立复验通过，完整 CI 运行中。机器投料、蟹笼制作已复现并移交，尚未复验修复。
+
+<!-- audit_invalidation: scope=第4.53节对应的待验进度; invalidated_at=2026-12-26T17:47:33+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226; reason=三组修订已通过独立复验与完整CI并合入实验室分支; historical_only=true -->
+> **2026-12-26T17:47:33+08:00 进度修订。** 原失败和当时的测试结果保留。三组修复的待验进度已由[第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226)取代。
 
 > **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 农田、缝纫、锻造和同类放置修复已通过离线复验与完整 CI，合入实验室分支。
 

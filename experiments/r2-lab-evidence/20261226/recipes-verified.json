@@ -1,0 +1,528 @@
+{
+  "commit": "a6514c1f7523c6c16245ae631f5eccffd6e4044a",
+  "integration": "adc306f8c3e3e4e83e8617e07967b4ceaa01164c",
+  "previous": "recipes.json",
+  "previous_sha256": "75205fedcba73229d7d3eca3d9f8de009b8ad8ad5f7958f9fe25c93dd286da68",
+  "ci": {
+    "cb32b4a412865dc20c3f24fe2fcc071893e99b72": {
+      "run": 51923694042,
+      "result": "success",
+      "steps": 45
+    },
+    "79bd536784df8c354a3abcd8a304d8713224763b": {
+      "run": 51926196029,
+      "result": "failure",
+      "steps": 45
+    },
+    "a6514c1f7523c6c16245ae631f5eccffd6e4044a": {
+      "run": 51928233975,
+      "result": "success",
+      "steps": 45
+    }
+  },
+  "crab_revision": "2d3239c437e1abb71c2c524e8c38eda123c8c886",
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.54 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 35,
+    "without_specific_evidence": 0,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": ["complete_community_center"],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": ["donation-and-audit.json", "clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": ["earn_money"],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": ["../20261221/trade-decisions.json", "../20261221/trade-order.json", "ledger-review.json", "shared-inventory.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": ["earn_money", "complete_full_shipment"],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": ["../20261220/native-storage.json", "../20261221/trade-decisions.json", "../20261221/trade-order.json", "ledger-review.json", "shared-inventory.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": ["clearance-and-foraging.json", "farm-pond-fishing.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": ["earn_pet_love"],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": ["../20261225/quality-616-acceptance.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": ["farm-pond-fishing.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": ["../20261226/machine-receipt.json", "../20261226/machine-capacity-audit.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": ["earn_money"],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": ["../20261226/machine-window-check.json", "../20261226/machine-capacity-audit.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": ["../20261226/machine-reload.json", "../20261226/machine-receipt.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": ["../20261225/watering-handoff.json", "../20261225/farm-approach.json", "field-materials.json", "workshop.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": ["../20261226/machine-receipt.json", "workshop.json", "recipes.json", "recipes-verified.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": ["complete_master_angler", "raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": ["farm-pond-fishing.json", "mine-safety.json", "catalog-review.json", "recipes.json", "recipes-verified.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": ["complete_master_angler", "raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": ["../20261225/farm-approach.json", "ledger-review.json", "shared-inventory.json", "recipes.json", "recipes-verified.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": ["farm-pond-fishing.json", "mine-safety.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": ["../20261222/production-demand.json", "../20261221/trade-decisions.json", "clearance-and-foraging.json", "farm-pond-fishing.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": ["../20261220/visible-pickup.json", "../20261220/grouped-work.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": ["clearance-and-foraging.json", "farm-pond-fishing.json", "mine-safety.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": ["clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": ["../20261225/quality-616-acceptance.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": ["marriage_and_house_upgrade"],
+        "reviewed": true,
+        "aspect": "三级房屋报价、材料预留、在建与金额变化",
+        "evidence": ["catalog-review.json", "ledger-review.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": ["obtain_skull_key"],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": ["../20261221/chest-entry.json", "../20261225/quality-616-acceptance.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": ["obtain_skull_key"],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": ["mine-safety.json", "catalog-review.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": ["obtain_skull_key", "raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": ["mine-safety.json", "catalog-review.json", "shared-inventory.json", "field-materials.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": ["complete_museum_collection", "obtain_rusty_key"],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": ["donation-and-audit.json", "clearance-and-foraging.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": ["earn_money"],
+        "reviewed": true,
+        "aspect": "八类原版起点、领取条件和礼盒邻格寻路",
+        "evidence": ["catalog-review.json", "ledger-review.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": ["raise_skill_levels"],
+        "reviewed": true,
+        "aspect": "采矿月刊的槽位预留、合法余量、使用条件和旧命令",
+        "evidence": ["catalog-review.json", "ledger-review.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": ["marriage_and_house_upgrade"],
+        "reviewed": true,
+        "aspect": "花束、求婚、室友的前置、唯一道具预留和旧命令",
+        "evidence": ["catalog-review.json", "ledger-review.json"],
+        "literal_in_test_source": ["Core"]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": ["raise_friendships"],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": ["../20261220/cross-use.json", "../20261220/cross-use-recheck.json", "../20261221/bundle-chest-review.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": ["raise_friendships"],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": ["../20261220/trip-opportunities.json", "../20261221/trade-decisions.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": ["obtain_rusty_key"],
+        "reviewed": true,
+        "aspect": "剧情中断的自动推进、明确回答、选项顺序和旧问题拒绝",
+        "evidence": ["catalog-review.json"],
+        "literal_in_test_source": ["Core", "Backend"]
+      }
+    ]
+  },
+  "checks": 756,
+  "sizes": {
+    "cook": 144,
+    "cookAuth": 6,
+    "smelt": 108,
+    "smeltTail": 24,
+    "craft": 138,
+    "recipes": 108,
+    "pot": 24,
+    "fuelOrder": 45,
+    "fuelDual": 63,
+    "snapshotDrift": 24,
+    "potBound": 24,
+    "potBench": 48
+  },
+  "output_sha256": {
+    "cook": "0fef46f1d514b2eab10c1d0401c5b6e8a6c68c64170da93662c102ded0c8110f",
+    "cookAuth": "07c33fb2f48e4518e670381346c6f9647655bfdff50f3e77d3d432db81a28a17",
+    "smelt": "30c63770db3e6b38ca0224491da1cac220607c480aa44a766bb856738c3f835b",
+    "smeltTail": "03f6039b47192240058a0e22dbfa284393b94adc0558a2911fd9e5adf9318c7c",
+    "craft": "2d8d2f86e245d6d60c280b467774413349087b90d26ec4cfd7b90f382b150d80",
+    "recipes": "0cb1f4752301d8d5618256731bf7b66c9d2ea339645a559400acbd3d12f4c890",
+    "pot": "4e8bb5ddb462e550efd0f264f596a2dac12030e37465022b028905043958dc13",
+    "fuelOrder": "f59342a91cc07ec018590431635974e602d9a7a1b8c185c52e31e30b39049074",
+    "fuelDual": "fdc6d92af2388b2c46d28438aa5180665bce7b0928b07e30078b809254a314d2",
+    "snapshotDrift": "183e5e0515f68bb5123997faa1083149b4dc4cfb1769d8e4a2d18676890f4cd1",
+    "potBound": "4e8bb5ddb462e550efd0f264f596a2dac12030e37465022b028905043958dc13",
+    "potBench": "9e762cc6b0de5586cc5f0b0fa2d432dc65654ee0902addc180f041977b8f48fb"
+  },
+  "scope": ["Independent offline comparison on the indicated integrated source. Fresh archive produced identical SHA-256 for each of twelve outputs. No live play, native debit or training admission. Rows are checks of stages, some sharing one input; same rows replayed on another revision count only once.", "First seven sets repeat the earlier cases. Smelting and crab pot target paths are expected to change. All 150 cooking rows matched the cooking fix, and 138 furnace craft rows and 84 other recipes matched the previous observations. Existing recipes.json describes the fixtures and modes.", "ready means pending plus the readiness service accepting the inspected item. prior concerns the old queue. A missing second command cannot be counted as a rejected dispatch. runtimeCheck in raw data records an in-memory query only."],
+  "cooking": {
+    "conflicts_rejected": 24,
+    "ordinary_allowed": 120,
+    "prepared_unchanged": 6
+  },
+  "smelting": {
+    "note": "5 iron ore + 1 coal per load. Held rows use current reservations. Specific filters the rank to input candidates; all retains every farm.process_machines candidate. Tails debit 5 and 1 on the first load with an updated inventory graph; oldCount counts the original commands after reservation.",
+    "loads": {
+      "columns": ["kind", "path", "mode", "ore", "fuel", "active", "count", "ready"],
+      "rows": [
+        ["ore", "specific", "exact", 5, 1, 1, 0, false],
+        ["ore", "all", "exact", 5, 1, 1, 0, false],
+        ["ore", "specific", "full", 6, 1, 6, 0, false],
+        ["ore", "all", "full", 6, 1, 6, 0, false],
+        ["ore", "specific", "multi", 6, 1, 2, 0, false],
+        ["ore", "all", "multi", 6, 1, 2, 0, false],
+        ["ore", "specific", "spare", 6, 1, 1, 1, true],
+        ["ore", "all", "spare", 6, 1, 1, 1, true],
+        ["ore", "specific", "other", 5, 1, 1, 1, true],
+        ["ore", "all", "other", 5, 1, 1, 1, true],
+        ["ore", "specific", "pair", 10, 2, 1, 1, true],
+        ["ore", "all", "pair", 10, 2, 1, 1, true],
+        ["ore", "specific", "pairFree", 11, 2, 1, 2, true],
+        ["ore", "all", "pairFree", 11, 2, 1, 2, true],
+        ["ore", "specific", "pairFull", 10, 2, 10, 0, false],
+        ["ore", "all", "pairFull", 10, 2, 10, 0, false],
+        ["ore", "specific", "oneBudget", 5, 2, 1, 0, false],
+        ["ore", "all", "oneBudget", 5, 2, 1, 0, false],
+        ["coal", "specific", "exact", 5, 1, 1, 0, false],
+        ["coal", "all", "exact", 5, 1, 1, 0, false],
+        ["coal", "specific", "full", 5, 2, 2, 0, false],
+        ["coal", "all", "full", 5, 2, 2, 0, false],
+        ["coal", "specific", "multi", 5, 2, 2, 0, false],
+        ["coal", "all", "multi", 5, 2, 2, 0, false],
+        ["coal", "specific", "spare", 5, 2, 1, 1, true],
+        ["coal", "all", "spare", 5, 2, 1, 1, true],
+        ["coal", "specific", "other", 5, 1, 1, 1, true],
+        ["coal", "all", "other", 5, 1, 1, 1, true],
+        ["coal", "specific", "pair", 10, 2, 1, 1, true],
+        ["coal", "all", "pair", 10, 2, 1, 1, true],
+        ["coal", "specific", "pairFree", 10, 3, 1, 2, true],
+        ["coal", "all", "pairFree", 10, 3, 1, 2, true],
+        ["coal", "specific", "pairFull", 10, 2, 2, 0, false],
+        ["coal", "all", "pairFull", 10, 2, 2, 0, false],
+        ["coal", "specific", "oneBudget", 10, 1, 1, 0, false],
+        ["coal", "all", "oneBudget", 10, 1, 1, 0, false]
+      ]
+    },
+    "tails": {
+      "columns": ["kind", "mode", "stage", "actualOre", "actualFuel", "active", "oldCount", "count", "ready", "prior", "priorReasons"],
+      "rows": [
+        ["ore", "pair", "held", 10, 2, 1, 1, 1, true, false, null],
+        ["ore", "pair", "debit", 5, 1, 1, 1, 0, false, false, null],
+        ["ore", "pair", "recheck", 5, 1, 1, 1, 0, false, false, null],
+        ["ore", "pair", "release", 5, 1, 0, 1, 1, true, false, null],
+        ["ore", "pairFree", "held", 11, 2, 1, 2, 2, true, true, []],
+        ["ore", "pairFree", "debit", 6, 1, 1, 2, 1, true, true, []],
+        ["ore", "pairFree", "recheck", 6, 1, 1, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["ore", "pairFree", "release", 6, 1, 0, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted", "dispatch_material_reservation_not_active:reserve0"]],
+        ["ore", "other", "held", 10, 2, 1, 2, 2, true, true, []],
+        ["ore", "other", "debit", 5, 1, 1, 2, 1, true, true, []],
+        ["ore", "other", "recheck", 5, 1, 1, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["ore", "other", "release", 5, 1, 0, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["coal", "pair", "held", 10, 2, 1, 1, 1, true, false, null],
+        ["coal", "pair", "debit", 5, 1, 1, 1, 0, false, false, null],
+        ["coal", "pair", "recheck", 5, 1, 1, 1, 0, false, false, null],
+        ["coal", "pair", "release", 5, 1, 0, 1, 1, true, false, null],
+        ["coal", "pairFree", "held", 10, 3, 1, 2, 2, true, true, []],
+        ["coal", "pairFree", "debit", 5, 2, 1, 2, 1, true, true, []],
+        ["coal", "pairFree", "recheck", 5, 2, 1, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["coal", "pairFree", "release", 5, 2, 0, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["coal", "other", "held", 10, 2, 1, 2, 2, true, true, []],
+        ["coal", "other", "debit", 5, 1, 1, 2, 1, true, true, []],
+        ["coal", "other", "recheck", 5, 1, 1, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]],
+        ["coal", "other", "release", 5, 1, 0, 2, 1, true, false, ["dispatch_strategy_ledger_revision_drifted"]]
+      ]
+    }
+  },
+  "fuel": {
+    "note": "A denotes slot 1, B slot 5. Each stack holds the indicated total before the next action. In fuelOrder, reserve one unit in B. In fuelDual, reserve one in each. The order field names the first stack visited by the native ID reduction. Unknown order admits only a prefix safe under both orders. Limit is the independently checked maximum for the one or two furnaces available.",
+    "held": {
+      "columns": ["scenario", "mode", "first", "a", "b", "active", "limit", "count", "ready"],
+      "rows": [
+        ["fuelOrder", "single", "unknown", 1, 1, 1, 0, 0, false],
+        ["fuelOrder", "pair", "unknown", 1, 1, 1, 0, 0, false],
+        ["fuelOrder", "pairMargin", "unknown", 2, 1, 1, 0, 0, false],
+        ["fuelOrder", "pairShared", "unknown", 2, 3, 1, 2, 2, true],
+        ["fuelOrder", "pairTight", "unknown", 2, 2, 1, 1, 1, true],
+        ["fuelOrder", "single", "A", 1, 1, 1, 1, 1, true],
+        ["fuelOrder", "pair", "A", 1, 1, 1, 1, 1, true],
+        ["fuelOrder", "pairMargin", "A", 2, 1, 1, 2, 2, true],
+        ["fuelOrder", "pairShared", "A", 2, 3, 1, 2, 2, true],
+        ["fuelOrder", "pairTight", "A", 2, 2, 1, 2, 2, true],
+        ["fuelOrder", "single", "B", 1, 1, 1, 0, 0, false],
+        ["fuelOrder", "pair", "B", 1, 1, 1, 0, 0, false],
+        ["fuelOrder", "pairMargin", "B", 2, 1, 1, 0, 0, false],
+        ["fuelOrder", "pairShared", "B", 2, 3, 1, 2, 2, true],
+        ["fuelOrder", "pairTight", "B", 2, 2, 1, 1, 1, true],
+        ["fuelDual", "single", "unknown", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "pair", "unknown", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "ab", "unknown", 3, 2, 2, 1, 1, true],
+        ["fuelDual", "ba", "unknown", 2, 3, 2, 1, 1, true],
+        ["fuelDual", "enough", "unknown", 3, 3, 2, 2, 2, true],
+        ["fuelDual", "zeroA", "unknown", 1, 2, 2, 0, 0, false],
+        ["fuelDual", "zeroB", "unknown", 2, 1, 2, 0, 0, false],
+        ["fuelDual", "single", "A", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "pair", "A", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "ab", "A", 3, 2, 2, 2, 2, true],
+        ["fuelDual", "ba", "A", 2, 3, 2, 1, 1, true],
+        ["fuelDual", "enough", "A", 3, 3, 2, 2, 2, true],
+        ["fuelDual", "zeroA", "A", 1, 2, 2, 0, 0, false],
+        ["fuelDual", "zeroB", "A", 2, 1, 2, 1, 1, true],
+        ["fuelDual", "single", "B", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "pair", "B", 2, 2, 2, 1, 1, true],
+        ["fuelDual", "ab", "B", 3, 2, 2, 1, 1, true],
+        ["fuelDual", "ba", "B", 2, 3, 2, 2, 2, true],
+        ["fuelDual", "enough", "B", 3, 3, 2, 2, 2, true],
+        ["fuelDual", "zeroA", "B", 1, 2, 2, 1, 1, true],
+        ["fuelDual", "zeroB", "B", 2, 1, 2, 0, 0, false]
+      ]
+    }
+  },
+  "dispatch": {
+    "note": "Originally two valid commands, same ledger revision immediately after first debit. Normal is the expected debit; extra removes one additional unit of the indicated material; busy occupies the other target. prior checks the second command against the current frame. A deliberately old matched pair can still describe the old state. A new hash with the old snapshot is rejected. The live caller passes the refreshed hash. No claim of game execution.",
+    "debit": {
+      "columns": ["kind", "drift", "actualOre", "actualFuel", "count", "prior", "withoutSnapshot", "cachedReady", "mixedReady", "priorReasons"],
+      "rows": [
+        ["ore", "normal", 6, 1, 1, true, false, true, false, []],
+        ["ore", "extra", 5, 1, 0, false, false, true, false, ["machine_input_reserved_for_other_goal", "load_machine_input_material_reservation_projection_drifted"]],
+        ["ore", "busy", 6, 1, 0, false, false, true, false, ["load_machine_input_target_busy", "load_machine_input_not_verified_by_transparent_probe"]],
+        ["coal", "normal", 5, 2, 1, true, false, true, false, []],
+        ["coal", "extra", 5, 1, 0, false, false, true, false, ["machine_additional_input_not_available"]],
+        ["coal", "busy", 5, 2, 0, false, false, true, false, ["load_machine_input_target_busy", "load_machine_input_not_verified_by_transparent_probe"]]
+      ]
+    }
+  },
+  "crab": {
+    "note": "recipes: single option. pot: catalog rank, with a separate binding check. potBound: compile the bound candidate. potBench: bound candidate with one ingredient in a workbench chest. source 0 means wood in chest and 1 means bars in chest. index 0 probes wood, 1 probes iron bars. Other reserves stone. free and release stages allow all 40 inputs each. Four paths share fixtures.",
+    "held": {
+      "columns": ["tag", "source", "index", "mode", "qty", "active", "binding", "ready", "prior"],
+      "rows": [
+        ["recipes", "bag", 0, "exact", 40, 1, "not tested", false, false],
+        ["recipes", "bag", 0, "spare", 41, 1, "not tested", true, false],
+        ["recipes", "bag", 0, "multi", 41, 2, "not tested", false, false],
+        ["recipes", "bag", 0, "other", 40, 1, "not tested", true, false],
+        ["recipes", "bag", 1, "exact", 3, 1, "not tested", false, false],
+        ["recipes", "bag", 1, "spare", 4, 1, "not tested", true, false],
+        ["recipes", "bag", 1, "multi", 4, 2, "not tested", false, false],
+        ["recipes", "bag", 1, "other", 3, 1, "not tested", true, false],
+        ["pot", "bag", 0, "exact", 40, 1, "blocked", false, false],
+        ["pot", "bag", 0, "spare", 41, 1, "ready", true, false],
+        ["pot", "bag", 0, "multi", 41, 2, "blocked", false, false],
+        ["pot", "bag", 0, "other", 40, 1, "ready", true, false],
+        ["pot", "bag", 1, "exact", 3, 1, "blocked", false, false],
+        ["pot", "bag", 1, "spare", 4, 1, "ready", true, false],
+        ["pot", "bag", 1, "multi", 4, 2, "blocked", false, false],
+        ["pot", "bag", 1, "other", 3, 1, "ready", true, false],
+        ["potBound", "bag", 0, "exact", 40, 1, "blocked", false, false],
+        ["potBound", "bag", 0, "spare", 41, 1, "ready", true, false],
+        ["potBound", "bag", 0, "multi", 41, 2, "blocked", false, false],
+        ["potBound", "bag", 0, "other", 40, 1, "ready", true, false],
+        ["potBound", "bag", 1, "exact", 3, 1, "blocked", false, false],
+        ["potBound", "bag", 1, "spare", 4, 1, "ready", true, false],
+        ["potBound", "bag", 1, "multi", 4, 2, "blocked", false, false],
+        ["potBound", "bag", 1, "other", 3, 1, "ready", true, false],
+        ["potBench", 0, 0, "exact", 40, 1, "blocked", false, false],
+        ["potBench", 0, 0, "spare", 41, 1, "ready", true, false],
+        ["potBench", 0, 0, "multi", 41, 2, "blocked", false, false],
+        ["potBench", 0, 0, "other", 40, 1, "ready", true, false],
+        ["potBench", 0, 1, "exact", 3, 1, "blocked", false, false],
+        ["potBench", 0, 1, "spare", 4, 1, "ready", true, false],
+        ["potBench", 0, 1, "multi", 4, 2, "blocked", false, false],
+        ["potBench", 0, 1, "other", 3, 1, "ready", true, false],
+        ["potBench", 1, 0, "exact", 40, 1, "blocked", false, false],
+        ["potBench", 1, 0, "spare", 41, 1, "ready", true, false],
+        ["potBench", 1, 0, "multi", 41, 2, "blocked", false, false],
+        ["potBench", 1, 0, "other", 40, 1, "ready", true, false],
+        ["potBench", 1, 1, "exact", 3, 1, "blocked", false, false],
+        ["potBench", 1, 1, "spare", 4, 1, "ready", true, false],
+        ["potBench", 1, 1, "multi", 4, 2, "blocked", false, false],
+        ["potBench", 1, 1, "other", 3, 1, "ready", true, false]
+      ]
+    }
+  }
+}

@@ -1315,6 +1315,9 @@
 
 ### 4.53 2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查（实验室分支）
 
+<!-- audit_invalidation: scope=第4.53节三项待验进度; invalidated_at=2026-12-26T17:47:33+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226; reason=三组修订已通过独立复验与完整CI并合入实验室分支; historical_only=true -->
+> **2026-12-26T17:47:33+08:00 进度修订。** 原失败和当时的测试结果保留。三组修复的待验进度已由[第 4.54 节](#recipes-verified-20261226)取代。
+
 **范围。** 接续[第 4.52 节](#workshop-20261226)，在 `959f4f18` 上对比无预留、另一目标预留、解除预留三个阶段。分别看新候选、重新编译原计划、已有队列在派发前的检查。固定原料和配方，改变来源、预留数量或第二台机器能用的余量。干净副本重放七组共 552 条阶段记录，逐组摘要一致。同输入的版本对照不重复计数。以下按三组问题追踪。
 
 1. **烹饪。** 煎蛋用的鸡蛋或调味料已被另一目标留用时，新计划会避开这批材料。问题出在已经排好队的普通烹饪命令。修复前的程序只给带专项准备信息的烹饪发起复核，24 个冲突样例均跳过了检查。对比[烹饪修订](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/cb32b4a412865dc20c3f24fe2fcc071893e99b72)后，144 个普通样例都在[派发前](../tools/StardewAI.LiveTrainingLoop/Program.DispatchReadiness.cs)发起检查。[后端](../src/StardewAI.Core/Execution/ActionQueueDispatchReadinessService.cs)拒绝了全部 24 个冲突，放行了其余 120 个，包括同格有余量、其他容器、无关材料和解除预留。背包、自带冰箱和迷你冰箱均有覆盖。另 6 条专项烹饪授权与模拟结算对照没有变化，全部非普通烹饪记录共 408 条也与修复前一致。[完整 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51923694042) 在记录时仍在运行，实验室分支暂未合入该修订。
@@ -1324,6 +1327,22 @@
 **通过的对照与界限。** 制作熔炉本身用 20 铜矿石和 25 石头，个人、工作台和分开供料共 138 条记录，24 个冲突均被挡住。工作小食、木箱和雨水图腾共 84 条，14 个冲突均被挡住。蟹笼单入口与双入口联合排名各 24 条、普通及专项烹饪 150 条、投料与扣料后复查 132 条。只做离线检查，派发查询由内存记录器接收，未证明游戏已消耗任何材料。35/35 仍是评分目录去重后的入口专项检查数，不能据此估计全仓完成率。
 
 [复验记录、条件与结果](../experiments/r2-lab-evidence/20261226/recipes.json) · SHA-256 `75205fedcba73229d7d3eca3d9f8de009b8ad8ad5f7958f9fe25c93dd286da68`。主线与正式训练准入未变。
+
+<a id="recipes-verified-20261226"></a>
+
+### 4.54 2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼制作复验（实验室分支）
+
+[第 4.53 节](#recipes-20261226)的三组修复均已通过离线复验，合入实验室分支 `adc306f8`。开发提交 `a6514c1f` 的生产代码、测试和工具与合入版本一致。未改主线或正式训练准入，未启动游戏。
+
+1. **烹饪。** [`cb32b4a4` 完整 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51923694042) 通过，最终版本再次拒绝全部 24 个动用预留的旧命令，放行 120 个非冲突样例。6 个专项授权与结算样例保持不变。
+2. **连续投料。** `79bd5367` 把主料和辅料一起算进计划。两台熔炉共用 10 铁矿石和 2 煤，预留 1 铁矿石或 1 煤，都只排一炉。补足后可排两炉。另从确实排了两炉的队列开始，模拟第一炉扣料后，正常余量允许第二炉继续。再少 1 铁矿石、少 1 煤或目标忙碌时，原第二条指令都被拦下。前一组没有生成第二条命令，只有后一组实际检验了第二条命令的派发条件。
+3. **蟹笼制作。** `2d3239c4` 修复制作预留传递和垂钓大师的准备动作绑定。按[垂钓目标](../src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.Preparation.cs)实际绑定的候选编译，分别测背包供料、木材在工作台箱子里、铁锭在箱子里。空账、预留后仍够用、只留无关石头及解除预留均能重新计划。缺木材或铁锭时不放行。四条检查路径共 120 条，含原有单入口和联合排名对照。
+
+**原生顺序与快照。** 两堆煤各 2 个且各留 1 个，缺少原生扣料顺序时最多安全连续投一炉。若一堆仅有 1 个且已全留，先扣它就应停止，先扣另一堆则按该堆余量决定。[派发端点](../src/StardewAI.Backend/ActionQueueDispatchReadinessEndpoints.cs)按传入的状态哈希读取快照。缺快照或新哈希搭配旧快照均拒绝。整套旧哈希和旧快照仍会得到当时的判断，[执行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)每次动作后更新哈希供下一条复查。离线结果不证明游戏实扣或所有调用方都使用了最新帧。
+
+**保留 CI 失败记录。** [机器初修 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51926196029) 的 11 个失败集中在三种机器投资测试。初修要求读取当前物品和目标，旧测试只传哈希。`a6514c1f` 相对 `2d3239c4` 只改两份后端测试，补传快照，保留原有可执行断言，并增加缺快照应拒绝的检查。[最终 CI](https://github.com/zalataraglados-prog/StardewValleyAICompanion/actions/runs/51928233975) 45 步通过。
+
+**复验范围与接续。** [结果、前后版本和重放条件](../experiments/r2-lab-evidence/20261226/recipes-verified.json) · SHA-256 `be3ca789682e53eb87a1a35d9c699a8f4be9fca7d6608b230e096716fdf471e7`。原有 552 条，新增双堆扣料 108 条、派发时状态变化 24 条、绑定后制作 72 条，共 756 条阶段记录。两次独立构建的 12 组输出逐组一致。35/35 仍指评分目录的入口专项检查。下一次收到完整连续录制后，先比较出发前选定的材料、第一步后的实际库存与下一步的命令。只在出现新的可复现偏差时重新打开对应问题。
 
 ## 5. 当前技术接续
 
