@@ -14,13 +14,13 @@ namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
-        private EventCandidate[] FarmMaintenanceCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] FarmMaintenanceCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply = null)
         {
             return WateringCandidates(snapshot)
                 .Concat(HarvestCropCandidates(snapshot))
                 .Concat(HarvestGiantCropCandidates(snapshot))
-                .Concat(ApplyFertilizerCandidates(snapshot))
-                .Concat(PlantSeedCandidates(snapshot).Select(MaintenancePlanting))
+                .Concat(ApplyFertilizerCandidates(snapshot, supply))
+                .Concat(PlantSeedCandidates(snapshot, supply).Select(MaintenancePlanting))
                 .ToArray();
         }
 
@@ -32,7 +32,7 @@ namespace StardewAI.Core.OptionRegistry
             return candidate;
         }
 
-        private EventCandidate[] ApplyFertilizerCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] ApplyFertilizerCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -51,6 +51,7 @@ namespace StardewAI.Core.OptionRegistry
                 .SelectMany(tile => tile.GetProperty("fertilizer_results").EnumerateArray()
                     .Where(result => result.ValueKind == JsonValueKind.Object)
                     .Select(result => FertilizerCandidate(snapshot, locationId, tile, result)))
+                .Select(candidate => supply?.Check(candidate) ?? candidate)
                 .OrderBy(candidate => candidate.TileY)
                 .ThenBy(candidate => candidate.TileX)
                 .ThenBy(candidate => candidate.QualifiedItemId, StringComparer.Ordinal)
@@ -117,7 +118,7 @@ namespace StardewAI.Core.OptionRegistry
             };
         }
 
-        private EventCandidate[] PlantSeedCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] PlantSeedCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -139,6 +140,7 @@ namespace StardewAI.Core.OptionRegistry
             return tiles.EnumerateArray()
                 .Where(tile => tile.ValueKind == JsonValueKind.Object && HasNumber(tile, "tile_x") && HasNumber(tile, "tile_y"))
                 .SelectMany(tile => PlantSeedCandidatesForTile(snapshot, tile, string.IsNullOrWhiteSpace(locationId) ? "current_location" : locationId, cropCatalog, seedCosts))
+                .Select(candidate => supply?.Check(candidate) ?? candidate)
                 .GroupBy(candidate => candidate.CandidateId, StringComparer.Ordinal)
                 .Select(group => group.FirstOrDefault(candidate => candidate.Available) ?? group.First())
                 .OrderBy(candidate => candidate.TileY)

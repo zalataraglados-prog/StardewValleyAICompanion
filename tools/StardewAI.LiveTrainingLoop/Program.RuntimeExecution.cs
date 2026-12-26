@@ -397,12 +397,17 @@ static partial class Program
                     break;
                 }
             }
-            dispatchReadiness ??= await ReadDispatchReadinessAsync(
-                http,
-                options,
-                item,
-                currentStateHash,
-                itemQueueId);
+            else
+            {
+                // The owned prefix above checks the locked source ledger and the current
+                // inventory offset. Later tiles no longer have the original snapshot hash.
+                dispatchReadiness ??= await ReadDispatchReadinessAsync(
+                    http,
+                    options,
+                    item,
+                    currentStateHash,
+                    itemQueueId);
+            }
             if (dispatchReadiness is not null &&
                 dispatchReadiness["ready"]?.GetValue<bool>() != true)
             {

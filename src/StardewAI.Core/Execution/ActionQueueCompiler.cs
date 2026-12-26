@@ -28,6 +28,7 @@ namespace StardewAI.Core.Execution
         private readonly Verifier.Verifier verifier;
         internal CurrencyReservation? AcquisitionPayment { get; init; }
         internal MachineInputClaim? AcquisitionMachineInput { get; init; }
+        internal MachineInputClaim? AcquisitionSeedInput { get; init; }
         private readonly SnapshotStateCache<
             ClearObstacleValidationIndex> clearObstacleValidationBySnapshot =
                 new();
@@ -90,6 +91,8 @@ namespace StardewAI.Core.Execution
                         });
 
             var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
+            var farmInputs = modelOutput.Actions.Any(a => FarmInputSupply.Applies(a.OptionId))
+                ? FarmInputSupply.Create(snapshot, commitmentLedger) : null;
             var items = modelOutput.Actions
                 .Select((action, index) => CompileAction(
                     action,
@@ -100,6 +103,7 @@ namespace StardewAI.Core.Execution
                     diagnostics.Count > 0,
                     commitmentLedger,
                     payments,
+                    farmInputs,
                     index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
                         ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();

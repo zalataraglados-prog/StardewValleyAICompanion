@@ -498,6 +498,11 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "farm.maintain_crops")
+                return FarmMaintenanceCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
+            if (optionId == "executor.plant_seed")
+                return PlantSeedCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
+
             if (optionId == "mining.reach_depth")
                 return MiningReachDepthCandidates(snapshot, parameters, commitmentLedger);
             if (optionId == "mining.acquire_golden_scythe")

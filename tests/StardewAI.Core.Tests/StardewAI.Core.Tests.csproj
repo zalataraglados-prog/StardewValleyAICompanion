@@ -55,6 +55,7 @@
     <Compile Include="MiningReachDepthPlanningTests.Fixture.cs" />
     <Compile Include="MiningReachDepthPlanningTests.Reservations.cs" />
     <Compile Include="MixedSeedTests.cs" />
+    <Compile Include="FarmInputReservationTests.cs" />
     <Compile Include="ShippingMenuReadinessTests.cs" />
     <Compile Include="FarmWorkApproachTests.cs" />
     <Compile Include="CrabPotApproachTests.cs" />

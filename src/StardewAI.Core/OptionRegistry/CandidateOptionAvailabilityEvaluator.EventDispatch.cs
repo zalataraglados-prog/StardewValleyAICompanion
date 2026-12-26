@@ -12,7 +12,6 @@ namespace StardewAI.Core.OptionRegistry
         {
             return new Dictionary<string, Func<SnapshotEnvelope, SmallModelActionParameter[], EventCandidate[]>>(StringComparer.Ordinal)
             {
-                ["farm.maintain_crops"] = (snapshot, _) => FarmMaintenanceCandidates(snapshot),
                 ["farm.collect_animal_products"] = (snapshot, _) => AnimalProductCandidates(snapshot),
                 ["animals.purchase"] = AnimalPurchaseStageCandidates,
                 ["animals.manage_animal"] = AnimalManagementCandidates,
@@ -50,7 +49,6 @@ namespace StardewAI.Core.OptionRegistry
                 ["executor.clear_obstacle"] = (snapshot, _) => ClearObstacleCandidates(snapshot),
                 ["executor.break_farm_resource_clump"] = (snapshot, _) => ClearFarmResourceClumpCandidates(snapshot),
                 ["executor.till_soil"] = (snapshot, _) => TillSoilCandidates(snapshot),
-                ["executor.plant_seed"] = (snapshot, _) => PlantSeedCandidates(snapshot),
                 ["exploration.visit_location"] = (snapshot, _) => RouteConnectorCandidates(snapshot),
                 ["executor.interact"] = (snapshot, _) => InteractEndpointCandidates(snapshot),
                 ["recovery.stabilize_day"] = RecoveryCandidates,

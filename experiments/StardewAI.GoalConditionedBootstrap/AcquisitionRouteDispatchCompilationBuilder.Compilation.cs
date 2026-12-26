@@ -102,7 +102,10 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
             lineage);
         plan.PlanId = "acquisition_route_plan." + compilationIdentity;
         var annotationReasons = AnnotatePlan(plan, lineage);
-        if (inputClaim is not null)
+        var seedClaim = inputClaim is not null && source.Kind == "plant_seed_tile";
+        if (seedClaim && plan.Steps is not [{ Kind: "plant_seed" }])
+            annotationReasons = [.. annotationReasons, "support_crop_single_planting_required"];
+        if (inputClaim is not null && !seedClaim)
         {
             var reserved = inputClaim.Reservation;
             var projection = new MachineInputMaterialReservationGuard().Evaluate(snapshot, ledger,
@@ -117,7 +120,8 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
         var queue = annotationReasons.Length == 0
             ? new ActionQueueCompiler
             {
-                AcquisitionMachineInput = inputClaim,
+                AcquisitionMachineInput = seedClaim ? null : inputClaim,
+                AcquisitionSeedInput = seedClaim ? inputClaim : null,
                 AcquisitionPayment = source.OptionId == "economy.buy_supplies" && ledger.Revision == committedLedgerRevision
                     ? RoutePayment(ledger, goalId, requirement) : null
             }.Compile(plan, snapshot, ledger)

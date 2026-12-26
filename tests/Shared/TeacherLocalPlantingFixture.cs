@@ -7,6 +7,41 @@ namespace StardewAI.Core.Tests;
 
 internal static class TeacherLocalPlantingFixture
 {
+    internal static SnapshotEnvelope FarmInput(string id, int stack, bool spare = false, bool afterFirst = false)
+    {
+        var (s, _) = Source("ordinary");
+        var fertilizer = id == "368";
+        var state = JsonSerializer.SerializeToNode(s.State)!;
+        var slots = new[] { 2, 8 }.Take(spare ? 2 : 1).Select(slot => new
+        {
+            slot_index = slot, item_id = id, qualified_item_id = "(O)" + id, quality = 0,
+            stack = slot == 2 ? stack : 1, runtime_type = "StardewValley.Object", maximum_stack_size = 999,
+            seed_id = fertilizer ? "" : "472"
+        }).ToArray();
+        state["player"]!["inventory"]!["value"] = JsonSerializer.SerializeToNode(slots);
+        state["player"]!["seed_inventory"]!["value"] = fertilizer ? new JsonArray() : JsonSerializer.SerializeToNode(slots);
+        var farm = state["farm"]!;
+        farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["slots"] = JsonSerializer.SerializeToNode(slots);
+        farm["crop_catalog"]!["value"] = JsonSerializer.SerializeToNode(new[] { "472", "474", "475", "427", "429" }
+            .Select(seed => new { seed_id = seed, grow_days = 5, harvest_item_id = "24", harvest_item_qualified_id = "(O)24" }));
+        var context = state["current_location"]!["planting_context"]!["value"]!;
+        context["season"] = "spring";
+        foreach (var tile in context["hoe_dirt_tiles"]!.AsArray())
+        {
+            var used = afterFirst && tile!["tile_x"]!.GetValue<int>() == 3;
+            tile!["has_crop"] = used && !fertilizer;
+            tile["seed_results"] = fertilizer ? new JsonArray() : JsonSerializer.SerializeToNode(slots.Select(row =>
+                new { row.slot_index, seed_id = "472", hard_rule_allows_planting = !used,
+                    can_mature_before_season_end_with_paddy_if_eligible = true, days_remaining_in_season = 27 }));
+            if (fertilizer)
+                tile["fertilizer_results"] = JsonSerializer.SerializeToNode(slots.Select(row =>
+                    new { row.slot_index, row.item_id, row.qualified_item_id, row.stack, hard_rule_allows_application = !used }));
+        }
+        s.State = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        return s;
+    }
+
     internal static (SnapshotEnvelope, StrategyCommitmentLedger) Source(string scenario, string seed = "472")
     {
         var frame = MaterialTransferTestFixture.Snapshot(false);

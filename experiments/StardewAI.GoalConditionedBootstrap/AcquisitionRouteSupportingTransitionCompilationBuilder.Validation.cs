@@ -45,10 +45,11 @@ public static partial class AcquisitionRouteSupportingTransitionCompilationBuild
         if (selected.Length != 1)
             reasons.Add("support_committed_candidate_not_rebuilt_exactly_once");
         MachineInputClaim? inputClaim = null;
-        if (request.SupportTransitionKind == "machine_input_load")
+        if (request.SupportTransitionKind is "machine_input_load" or "crop_planting")
         {
             inputClaim = VerifiedInputClaim(request, committedLedger);
-            if (inputClaim is null) reasons.Add("support_machine_input_consumption_not_bound");
+            if (inputClaim is null) reasons.Add(request.SupportTransitionKind == "crop_planting"
+                ? "support_crop_input_consumption_not_bound" : "support_machine_input_consumption_not_bound");
         }
         if (reasons.Count > 0)
         {

@@ -17,7 +17,7 @@ public sealed partial class ActionQueueDispatchReadinessService
     public static bool RequiresMaterialGuard(string optionId, string? machineSupportId, string? materialGuard = null,
         Func<string, string?>? read = null) =>
         ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
-        optionId == "executor.purchase_farmhouse_upgrade" ||
+        FarmInputSupply.Applies(optionId) || optionId == "executor.purchase_farmhouse_upgrade" ||
         optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
         optionId is "executor.read_book" or "executor.complete_fish_pond_request" or "executor.donate_museum_item" or "executor.craft_machine_item" or
@@ -182,6 +182,24 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.Ready = item.Status == "pending" && CropSeedPlantingBinding.IsBound(item, currentLedger, currentStateHash);
             result.Status = result.Ready ? "ready" : "blocked";
             result.BlockingReasons = result.Ready ? Array.Empty<string>() : new[] { "dispatch_crop_seed_planting_binding_drifted" };
+            return result;
+        }
+        if (FarmInputSupply.Applies(item.OptionId))
+        {
+            var command = item.NormalizedCommand;
+            var supply = snapshot is null ? null : FarmInputSupply.Create(snapshot, currentLedger);
+            if (item.OptionId == "executor.plant_seed" && FarmInputSupply.IsAcquisitionSeed(command.Parameters))
+                result.Ready = item.Status == "pending" && command.OptionId == item.OptionId &&
+                    command.StateHash == currentStateHash && snapshot?.StateHash == currentStateHash &&
+                    queue.Items is [var only] && only.QueueItemId == item.QueueItemId &&
+                    supply?.MatchesAcquisitionSeed(command.Parameters, queue.GoalId) == true;
+            else
+                result.Ready = item.Status == "pending" && item.OptionId == command.OptionId &&
+                    (snapshot is null
+                        ? !currentLedger.MaterialReservations.Any(r => r.Status == StrategyCommitmentStatuses.Active)
+                        : snapshot.StateHash == currentStateHash && supply?.TrySpend(item.OptionId, command.Parameters) != false);
+            result.Status = result.Ready ? "ready" : "blocked";
+            result.BlockingReasons = result.Ready ? [] : [ReservedSlotConsumption.Conflict];
             return result;
         }
         var reservedLoad = item.OptionId == "executor.load_machine_input" &&
