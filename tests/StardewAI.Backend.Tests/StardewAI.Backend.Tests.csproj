@@ -21,6 +21,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\WorldChangeFacts.cs" Link="Recorder\WorldChangeFacts.cs" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\ReceiverFacts.cs" Link="Recorder\ReceiverFacts.cs" />
     <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\RecordingSession.cs" Link="Recorder\RecordingSession.cs" />
     <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\AsyncJsonlSink.cs" Link="Recorder\AsyncJsonlSink.cs" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />

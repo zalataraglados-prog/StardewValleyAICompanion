@@ -13,6 +13,7 @@ public sealed partial class ModEntry
 
     private void SubscribeWorldChanges(IModHelper helper)
     {
+        SubscribeReceivers(helper);
         helper.Events.Display.MenuChanged += RecordChestOpening;
         helper.Events.World.ChestInventoryChanged += RecordChestChange;
         helper.Events.World.DebrisListChanged += RecordDebrisChange;
