@@ -16,6 +16,9 @@ namespace StardewAI.Core.Training;
 public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock, StrategyCommitmentLedger? ledger = null)
 {
     public const string ReserveParameter = "budget.planned_close_reserve";
+    private const int SleepDebtStart = 2400;
+    internal int MinutesUntilSleepDebt => GameClockBudgetPolicy.ClockMinutesBetween(clock, SleepDebtStart);
+
     public const string DispatchParameter = "budget.planned_close_latest_start";
     public const string EarliestDispatchParameter = "budget.route_gate_earliest_start";
     private readonly Dictionary<(string Map, int X, int Y), (int? Minutes, int Adjustment)> returns = new();
@@ -73,7 +76,7 @@ public sealed partial class PlannedDayClose(SnapshotEnvelope snapshot, int clock
             {
                 // Midnight is the start of sleep debt, not a universal quitting time.
                 // Keep full rest for a dated commitment, not a guessed crop/weather need.
-                var rest = tomorrowCommitted ? GameClockBudgetPolicy.ClockMinutesBetween(2400,
+                var rest = tomorrowCommitted ? GameClockBudgetPolicy.ClockMinutesBetween(SleepDebtStart,
                     GameClockBudgetPolicy.DayEndTime) - GameClockBudgetPolicy.RecoverySafetyBufferMinutes : 0;
                 return minutes + Math.Max(0, rest);
             }
