@@ -189,4 +189,81 @@ public sealed partial class TeacherProductionTradeTests
         budget.Apply(Ship, [unit], [], []);
         Assert.Equal(spare, unit.Available);
     }
+
+    [Theory]
+    [InlineData(5, 2, 0, "exact", false)]
+    [InlineData(6, 2, 0, "exact", true)]
+    [InlineData(6, 4, 1, "exact", false)]
+    [InlineData(5, 1, 0, "low_grade", true)]
+    [InlineData(5, 2, 0, "unknown", true)]
+    [InlineData(5, 2, 0, "inaccessible", true)]
+    [InlineData(5, 2, 0, "complete", true)]
+    [InlineData(5, 2, 0, "joja", true)]
+    [InlineData(5, 2, 0, "delivered_column", true)]
+    [InlineData(10, 2, 0, "two_bundles", false)]
+    [InlineData(11, 2, 0, "two_bundles", true)]
+    [InlineData(6, 2, 0, "mandatory", false)]
+    [InlineData(7, 2, 0, "mandatory", true)]
+    [InlineData(455, 2, 0, "production", false)]
+    [InlineData(456, 2, 0, "production", true)]
+    public void OnlyAnAchievableSetProtectsTheActualSpare(int count, int quality, int reserved, string mode, bool spare)
+    {
+        var stock = Stock(count, true, days: mode == "production" ? -1 : 2, reserved: reserved);
+        if (reserved > 0)
+        {
+            var claim = Assert.Single(stock.Ledger.MaterialReservations);
+            claim.NodeId = "player:1";
+            claim.SlotIndex = 2;
+        }
+        var row = Bundle(5, 2);
+        var other = row["ingredients"]![0]!.DeepClone();
+        other["ingredient_index"] = 1;
+        other["item_id_or_category"] = "390";
+        row["ingredients"]!.AsArray().Add(other);
+        row["note_appears"] = mode != "inaccessible";
+        row["complete"] = mode == "complete";
+        if (mode == "delivered_column")
+        {
+            row["ingredients"]![0]!["completed"] = true;
+            row["completed_ingredient_count"] = 1;
+            row["donation_candidates"] = new JsonArray();
+        }
+        else if (mode != "unknown")
+            row["donation_candidates"] = JsonSerializer.SerializeToNode(new[] { new
+            {
+                inventory_slot_index = 2, ingredient_index = 0, qualified_item_id = Wood, quality,
+                stack_before = count, stack_after = count - 5, required_stack = 5,
+                inventory_item_total_before = count, inventory_item_total_after = count - 5,
+                completed_ingredient_count_before = 0, completed_ingredient_count_after = 2, completes_bundle = true,
+                expected_bundle_reward_available_after = true, expected_complete_bundle_count_after = 1,
+                completes_area = false, expected_area_complete_after = false,
+                expected_area_completion_mail_pending_after = false, expected_bulletin_thank_you_pending_after = false,
+                action_status = "community_center_not_current_location"
+            } });
+        var rows = new List<JsonObject> { row };
+        if (mode == "mandatory") rows.Add(Bundle(id: 2));
+        if (mode == "two_bundles")
+        {
+            var copy = row.DeepClone().AsObject();
+            copy["bundle_id"] = 2;
+            rows.Add(copy);
+        }
+        WithBundles(stock, rows.ToArray(), mode == "joja" ? "joja_locked" : "undecided", firstQuality: quality);
+        var world = JsonSerializer.SerializeToNode(stock.Snapshot.State["world_progress"])!;
+        var center = world["community_center"]!["value"]!;
+        center["community_center_is_current_location"] = false;
+        center["can_read_junimo_text"] = true;
+        center["bundle_data_row_count"] = rows.Count;
+        center["projected_bundle_row_count"] = rows.Count;
+        center["unavailable_bundle_row_count"] = 0;
+        stock.Snapshot.State["world_progress"] = JsonSerializer.SerializeToElement(world);
+        stock.Ledger.SourceStateHash = stock.Snapshot.StateHash = SnapshotHash.ComputeStateHash(stock.Snapshot.State);
+        var gaps = new Dictionary<string, long>();
+        var budget = TeacherProductionTradeBudget.Create(stock.Snapshot, stock.Ledger, null, shortfalls: gaps);
+        var departure = Trade(2, 1);
+        departure.Kind = "route_connector_tile";
+        budget?.Apply(Ship, [departure], [], []);
+        Assert.Equal(spare, departure.Available);
+        Assert.Empty(gaps);
+    }
 }

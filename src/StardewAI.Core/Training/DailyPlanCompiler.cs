@@ -67,7 +67,8 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction? storagePreparation = null,
             SnapshotEnvelope? routeSnapshot = null,
             PolicyEventCandidatePrediction? localWork = null,
-            PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false)
+            PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false,
+            TeacherBundleChoices? bundleChoices = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -79,7 +80,7 @@ namespace StardewAI.Core.Training
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
-            var materials = new MaterialReservations();
+            var materials = new MaterialReservations(bundleChoices);
             var shopSpending = new Dictionary<int, long>();
             var pricing = new CandidatePricing(routeSnapshot, steps, calendar, close, shopSpending);
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -531,7 +532,7 @@ namespace StardewAI.Core.Training
                 reasons.Add("daily_plan_target_tile_already_reserved");
             }
 
-            materials.Check(candidate.Kind, use, reasons);
+            materials.Check(candidate, use, reasons);
 
             var debrisTarget = DebrisReservationKey(candidate);
             if (!string.IsNullOrWhiteSpace(debrisTarget) &&

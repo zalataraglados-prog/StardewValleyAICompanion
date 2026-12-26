@@ -540,7 +540,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return result.ToArray();
     }
 
-    private static bool CommunityCenterDonationProjectionIsValid(
+    internal static bool CommunityCenterDonationProjectionIsValid(
         JsonElement progress,
         JsonElement bundle,
         JsonElement candidate,

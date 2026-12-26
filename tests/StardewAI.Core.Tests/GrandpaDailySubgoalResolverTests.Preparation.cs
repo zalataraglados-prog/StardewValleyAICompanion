@@ -59,11 +59,13 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void CurrentNativeGoalSurfaceBindsButTamperedPreparationDoesNot(bool museum)
+    [InlineData(false, true)]
+    public void CurrentNativeGoalSurfaceBindsButTamperedPreparationDoesNot(bool museum, bool donation = false)
     {
         var original = GrandpaSnapshot();
         var payment = museum
             ? MuseumDonationMainlineTests.RemoteSnapshot(MuseumDonationMainlineTests.Snapshot(0, 95))
+            : donation ? CommunityCenterDonationMainlineTests.Snapshot(1)
             : CommunityCenterVaultPaymentMainlineTests.Snapshot();
         foreach (var section in payment.State)
         {
@@ -82,6 +84,16 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         }
         var world = JsonNode.Parse(original.State["world_progress"].GetRawText())!.AsObject();
         world["community_center"]!["value"]!["location_accessible"] = false;
+        if (donation)
+        {
+            var bundle = world["community_center"]!["value"]!["bundle_rows"]![0]!;
+            bundle["required_slot_count"] = 2;
+            var offer = bundle["donation_candidates"]![0]!;
+            offer["completes_bundle"] = true;
+            offer["expected_bundle_reward_available_after"] = true;
+            offer["completed_ingredient_count_after"] = bundle["ingredients"]!.AsArray().Count;
+            offer["expected_complete_bundle_count_after"] = 1;
+        }
         world["community_center"]!["value"]!["completed"] = false;
         original.State["world_progress"] = JsonSerializer.SerializeToElement(world);
         var snapshot = SnapshotFromState(original.State);
@@ -89,7 +101,8 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
             new[] { museum ? "museum.donate_items" : "community_center.donate_bundle_items" }, true);
         var ranked = new EventCandidateRanker().Rank(new(), availability);
         var candidate = Assert.Single(ranked);
-        Assert.Equal(museum ? "route_connector_tile" : "pay_community_center_vault_bundle", candidate.Kind);
+        Assert.Equal(museum ? "route_connector_tile" :
+            donation ? "donate_community_center_item" : "pay_community_center_vault_bundle", candidate.Kind);
         var request = new GrandpaDirectionBindingRequest
         {
             StateHash = snapshot.StateHash,
@@ -98,6 +111,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         var binding = new GrandpaDirectionDailyCandidateBinding();
         var result = binding.Bind(request, snapshot);
         Assert.True(result.BindingStatus == "ready", string.Join(";", result.BlockReasons));
+        if (donation)
+        {
+            var resultGoal = new GrandpaDailySubgoalResolver().Resolve(snapshot, "grandpa.maximum_21", ranked);
+            Assert.Equal("complete_community_center", resultGoal.DirectionId);
+            var plan = new DailyPlanCompiler().Compile(ranked, snapshot.StateHash, resultGoal.EffectiveGoalId);
+            var queue = new StardewAI.Core.Execution.ActionQueueCompiler().Compile(plan, snapshot);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal("executor.donate_community_center_item", Assert.Single(queue.Items).OptionId);
+        }
         candidate.Quantity++;
         Assert.Equal("blocked", binding.Bind(request, snapshot).BindingStatus);
     }

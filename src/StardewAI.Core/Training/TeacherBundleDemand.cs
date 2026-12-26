@@ -13,7 +13,7 @@ internal static class TeacherBundleDemand
     internal sealed record Need(string Item, int Quantity, int MinimumQuality);
     internal readonly record struct Limit(int Free, int Stack, int Quality);
 
-    internal static IEnumerable<Need> Read(SnapshotEnvelope snapshot)
+    internal static IEnumerable<Need> Read(SnapshotEnvelope snapshot, TeacherBundleChoices choices)
     {
         const string section = "world_progress", field = "community_center";
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, section, field)) ||
@@ -27,6 +27,7 @@ internal static class TeacherBundleDemand
             !center.TryGetProperty("bundle_rows", out var rows) || rows.ValueKind != JsonValueKind.Array)
             yield break;
 
+        var remoteNotes = TeacherBundleChoices.RemoteNotes(center, rows);
         // Completion areas, not note visibility, define the route. The post-restoration
         // bundle is outside this vector. Duplicate bundle identities are not additive.
         foreach (var group in rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object)
@@ -38,7 +39,7 @@ internal static class TeacherBundleDemand
                 areas[area].ValueKind != JsonValueKind.False || ReadBool(row, "area_complete", true) ||
                 ReadBool(row, "complete", true) ||
                 !row.TryGetProperty("ingredients", out var slots) || slots.ValueKind != JsonValueKind.Array ||
-                slots.GetArrayLength() == 0 || NullableReadInt(row, "required_slot_count") != slots.GetArrayLength())
+                NullableReadInt(row, "required_slot_count") is not int required || required <= 0 || required > slots.GetArrayLength())
                 continue;
 
             var entries = slots.EnumerateArray().ToArray();
@@ -48,23 +49,31 @@ internal static class TeacherBundleDemand
                     done.ValueKind is not (JsonValueKind.True or JsonValueKind.False)).Any() ||
                 NullableReadInt(row, "completed_ingredient_count") != entries.Count(s => ReadBool(s, "completed")))
                 continue;
-            foreach (var slot in entries)
+            if (required < entries.Length)
             {
-                var id = ReadString(slot, "item_id_or_category");
-                if (ReadBool(slot, "completed") || string.IsNullOrWhiteSpace(id) || id[0] == '-' ||
-                    id.StartsWith("(O)-", StringComparison.Ordinal) ||
-                    NullableReadInt(slot, "required_stack") is not int count || count <= 0 ||
-                    NullableReadInt(slot, "minimum_quality") is not int quality || quality < 0) continue;
-                yield return new Need(id[0] == '(' ? id : "(O)" + id, count, quality);
+                choices.ReadOffers(center, row, entries, required, remoteNotes?.GetValueOrDefault(area));
+                continue;
             }
+            foreach (var slot in entries)
+                if (Unfinished(slot) is { } need) yield return need;
         }
+    }
+
+    internal static Need? Unfinished(JsonElement slot)
+    {
+        var id = ReadString(slot, "item_id_or_category");
+        if (ReadBool(slot, "completed") || string.IsNullOrWhiteSpace(id) || id[0] == '-' ||
+            id.StartsWith("(O)-", StringComparison.Ordinal) ||
+            NullableReadInt(slot, "required_stack") is not int count || count <= 0 ||
+            NullableReadInt(slot, "minimum_quality") is not int quality || quality < 0) return null;
+        return new Need(id[0] == '(' ? id : "(O)" + id, count, quality);
     }
 
     // Debit the private supply projection, not the ledger. Downstream construction
     // and production then compete only for what is still free.
     internal static Dictionary<(string Item, int Slot), Limit> Reserve(SnapshotEnvelope snapshot,
         Need[] needs, MaterialInventoryGraph graph, MaterialSupplySlot[] supply, string player, HashSet<string> accessible,
-        TeacherMaterialGaps? gaps)
+        TeacherMaterialGaps? gaps, TeacherBundleChoices choices)
     {
         var limits = new Dictionary<(string Item, int Slot), Limit>();
         var bag = ReadStateFieldValue(snapshot, "player", "inventory") is { ValueKind: JsonValueKind.Array } inventory
@@ -91,6 +100,7 @@ internal static class TeacherBundleDemand
                 limits[(group.Key, slot.SlotIndex)] = new Limit(slot.AvailableQuantity, slot.Stack,
                     qualities[(player, slot.SlotIndex)]);
         }
+        choices.Bind(supply.Where(s => s.NodeId == player), qualities, bag, limits);
         return limits;
     }
 
