@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Training;
+using static StardewAI.Backend.Tests.BackendEndpointTests;
 
 namespace StardewAI.Backend.Tests;
 
@@ -82,7 +84,7 @@ public sealed partial class BackendEndpointTests
         Assert.Equal(100, blocked.ModelScore);
     }
 
-    private static async Task<SnapshotEnvelope> ForageSnapshot()
+    internal static async Task<SnapshotEnvelope> ForageSnapshot()
     {
         var snapshot = (await SampleSnapshotContent().ReadFromJsonAsync<SnapshotEnvelope>())!;
         var player = snapshot.State["player"].Deserialize<Dictionary<string, JsonElement>>()!;
@@ -113,7 +115,7 @@ public sealed partial class BackendEndpointTests
         return snapshot;
     }
 
-    private static Task<HttpResponseMessage> RankForage(HttpClient client, string hash, string id) =>
+    internal static Task<HttpResponseMessage> RankForage(HttpClient client, string hash, string id) =>
         client.PostAsJsonAsync(RankPath, new
         {
             state_hash = hash, experimental_student_id = id,
@@ -121,7 +123,18 @@ public sealed partial class BackendEndpointTests
             training_report = new BaselineTrainingReport(),
             candidate_option_ids = new[] { "foraging.collect_spawned_objects" }
         });
+}
 
+// Keep the real process and its deadline independent of unrelated test collections.
+// The switch, timeout recovery and concurrent requests still run together.
+[CollectionDefinition(nameof(ExperimentalStudentWorkerTests), DisableParallelization = true)]
+public sealed class ExperimentalStudentWorkerCollection { }
+
+[Collection(nameof(ExperimentalStudentWorkerTests))]
+public sealed class ExperimentalStudentWorkerTests(
+    WebApplicationFactory<Program> factory,
+    Xunit.Abstractions.ITestOutputHelper output) : IClassFixture<WebApplicationFactory<Program>>
+{
     [Fact]
     public async Task ExperimentalStudentSwitchRejectsBadRepliesAndRecoversAfterTimeout()
     {
@@ -174,7 +187,13 @@ public sealed partial class BackendEndpointTests
             Assert.False(File.Exists(Path.Combine(dir.FullName, "first")));
 
             foreach (var id in new[] { "wrong", "duplicate", "missing", "nan" })
-                Assert.Equal(HttpStatusCode.BadGateway, (await RankForage(client, hash, id)).StatusCode);
+            {
+                var started = System.Diagnostics.Stopwatch.StartNew();
+                using var response = await RankForage(client, hash, id);
+                output.WriteLine("{0} returned {1} after {2} ms. Worker received request = {3}",
+                    id, (int)response.StatusCode, started.ElapsedMilliseconds, File.Exists(Path.Combine(dir.FullName, id)));
+                Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+            }
             Assert.Equal(HttpStatusCode.UnprocessableEntity, (await RankForage(client, hash, "unsupported")).StatusCode);
             Assert.Equal(HttpStatusCode.GatewayTimeout, (await RankForage(client, hash, "hang")
                 .WaitAsync(TimeSpan.FromSeconds(12))).StatusCode);
