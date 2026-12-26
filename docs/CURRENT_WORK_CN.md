@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-26T23:14:08+08:00 连续采集与背包余量（合入后生效）。** [第 4.61 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#forage-pair-capacity-20261226) 采集物入包和经验已按操作核对。下一项沿用同一标准，查可确定产物与其他背包动作连续安排时的容量变化。随机产物只核对已有保证。
+
 > **2026-12-26T21:31:01+08:00 跨段结算复验。** [第 4.60 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-restart-20261226) 出货按同一页标识核对，旧记录不猜重。下一项仍为采集收益。
 
 > **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 接下来核对采集物移除、背包与经验变化，排除同刻其他来源。旧录制不回填。

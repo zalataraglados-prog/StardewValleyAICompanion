@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T23:14:08+08:00 连续采集与背包余量（合入后生效）。** [第 4.61 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#forage-pair-capacity-20261226) 普通联合日程在 8 组容量冲突中延后第二株，保留 18 组可连捡的安排。另 2 组初始不可用。隔离验证不准入训练。
+
 > **2026-12-26T21:31:01+08:00 跨段结算复验。** [第 4.60 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-restart-20261226) 同一出货页跨手动重开和次日分段时，各段保留明细，合并复盘只计一张。
 
 > **2026-12-26T21:17:11+08:00 出货结算明细。** [第 4.59 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settlement-observations-20261226) 四组单人跨夜出货已复验。同价、同数量也能分辨不同品质，撤回不生成结算。
