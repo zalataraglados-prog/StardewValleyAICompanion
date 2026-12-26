@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
 using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Backend.Tests;
@@ -22,9 +23,22 @@ public sealed partial class BackendEndpointTests
     [InlineData("executor.quest_npc_interact", true, true)]
     [InlineData("executor.quest_npc_interact", false, false)]
     [InlineData("executor.quest_npc_interact", true, false)]
-    public async Task DonationDispatchConsultsLatestLedgerOnlyForConsumptiveWork(string action, bool route, bool guarded)
+    [InlineData("executor.quest_npc_interact", false, true, true)]
+    [InlineData("executor.quest_npc_interact", true, true, true)]
+    public async Task DonationDispatchConsultsLatestLedgerOnlyForConsumptiveWork(
+        string action, bool route, bool guarded, bool gift = false)
     {
         var s = LoadSource(false);
+        if (gift)
+        {
+            // The machine fixture omits the player-inventory identity required for gifts.
+            var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+            var node = farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!;
+            node["inventory_kind"] = "player_inventory";
+            node["owner_player_id"] = 123;
+            s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+            s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        }
         var directory = Directory.CreateTempSubdirectory("donation-dispatch-");
         try
         {
@@ -51,9 +65,10 @@ public sealed partial class BackendEndpointTests
             });
             if (action == "executor.quest_npc_interact")
             {
-                Add("quest_interaction_kind", guarded ? "offer_item" : "report");
-                Add("quest_family", "ordinary_quest");
-                Add("quest_expected_target_count", "1");
+                Add("quest_interaction_kind", gift ? "gift" : guarded ? "offer_item" : "report");
+                Add("quest_family", gift ? "special_order" : "ordinary_quest");
+                Add("quest_expected_target_count", gift ? "2" : "1");
+                if (gift) Add("quest_expected_current_count", "0");
             }
             if (action == "executor.quest_drop_box_donate")
             {
@@ -64,7 +79,7 @@ public sealed partial class BackendEndpointTests
             {
                 Add(prefix + "slot_index", "0");
                 Add(prefix + "qualified_item_id", "(O)262");
-                Add(prefix + "item_stack_before", "2");
+                if (!route || !gift) Add(prefix + "item_stack_before", "2");
             }
             if (action is "executor.donate_community_center_item" or "executor.donate_field_office_piece")
             {
@@ -95,15 +110,26 @@ public sealed partial class BackendEndpointTests
                 return;
             }
             Assert.True((await Read())?["ready"]?.GetValue<bool>());
+            if (gift)
+            {
+                var partial = repo.UpsertMaterial(s, new()
+                {
+                    StateHash = s.StateHash, ExpectedLedgerRevision = repo.Get(s).Revision, ReservationId = "first",
+                    SourceDecisionId = "craft", GoalId = "craft", Purpose = "later",
+                    NodeId = "player:123", SlotIndex = 0, QualifiedItemId = "(O)262", Quantity = 1
+                });
+                Assert.True(partial.Accepted, string.Join(",", partial.Errors));
+                Assert.True((await Read())?["ready"]?.GetValue<bool>());
+            }
             var held = repo.UpsertMaterial(s, new()
             {
                 StateHash = s.StateHash, ExpectedLedgerRevision = repo.Get(s).Revision, ReservationId = "held",
                 SourceDecisionId = "other", GoalId = "other", Purpose = "later",
-                NodeId = "player:123", SlotIndex = 0, QualifiedItemId = "(O)262", Quantity = 2
+                NodeId = "player:123", SlotIndex = 0, QualifiedItemId = "(O)262", Quantity = gift ? 1 : 2
             });
             Assert.True(held.Accepted, string.Join(",", held.Errors));
             Assert.False((await Read())?["ready"]?.GetValue<bool>());
-            Assert.Equal(2, transport.Checks);
+            Assert.Equal(gift ? 3 : 2, transport.Checks);
             Assert.Equal(0, transport.Executions);
         }
         finally

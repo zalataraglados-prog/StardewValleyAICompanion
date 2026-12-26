@@ -8,6 +8,7 @@ using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Strategy;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
@@ -206,7 +207,7 @@ namespace StardewAI.Core.OptionRegistry
                 case "FishObjective":
                     return BindSpecialOrderFishingCandidates(snapshot, candidate, fields.AcceptableContextTagSets);
                 case "GiftObjective":
-                    return BindSpecialOrderGiftCandidates(snapshot, candidate, fields);
+                    return BindSpecialOrderGiftCandidates(snapshot, candidate, fields, commitmentLedger);
                 case "JKScoreObjective":
                     return new[] { BindJunimoKartScoreCandidate(snapshot, candidate) };
                 case "ShipObjective":
@@ -448,7 +449,8 @@ namespace StardewAI.Core.OptionRegistry
         private IEnumerable<EventCandidate> BindSpecialOrderGiftCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            PerTypeObjectiveFields fields)
+            PerTypeObjectiveFields fields,
+            StrategyCommitmentLedger? ledger)
         {
             if (fields.AcceptableContextTagSets.Length == 0)
             {
@@ -471,6 +473,7 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
             var matches = new List<EventCandidate>();
             var routeTo = SocialRouteLookup(snapshot, currentLocation, routeCandidates);
+            string[]? unavailable = null;
             foreach (var socialGift in SocialCandidateBuilder.Build(snapshot, "social.gift_npc", int.MaxValue))
             {
                 var slotText = ReadParameter(socialGift.Parameters, "slot_index");
@@ -493,6 +496,15 @@ namespace StardewAI.Core.OptionRegistry
                         ReadParameter(socialGift.Parameters, "gift_taste"),
                         fields.MinimumLikeLevel))
                 {
+                    continue;
+                }
+
+                // Each interaction offers one item, not the remaining objective count.
+                var reasons = CropSaleStockConsumptionPreflight.Evaluate(
+                    "social.gift_npc", socialGift.Parameters, snapshot, ledger);
+                if (reasons.Length != 0)
+                {
+                    unavailable ??= reasons;
                     continue;
                 }
 
@@ -536,7 +548,7 @@ namespace StardewAI.Core.OptionRegistry
 
             return matches.Count > 0
                 ? matches
-                : new[] { BlockedQuestCandidate(snapshot, quest, "special_order_matching_gift_not_available") };
+                : new[] { BlockedQuestCandidate(snapshot, quest, unavailable ?? ["special_order_matching_gift_not_available"]) };
         }
 
         private EventCandidate BindBasicQuestLocationEventRoute(

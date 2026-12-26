@@ -1,13 +1,151 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
 public sealed partial class SocialTransparentPlanningTests
 {
+    private static (SnapshotEnvelope Snapshot, StrategyCommitmentLedger Ledger) ReservedGiftFrame(
+        int stack, bool remote, bool sale)
+    {
+        var (snapshot, ledger) = BundleGiftFrame(stack, remote, completed: true, reserved: true);
+        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
+        player["inventory"]!["value"]![0]!["context_tags"] = new JsonArray("category_gem", "item_amethyst");
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.State["quests"] = QuestFields("Loved");
+        ledger.SourceStateHash = snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        if (!sale)
+        {
+            var claim = Assert.Single(ledger.MaterialReservations);
+            claim.ReservationId = "other-goal";
+            claim.GoalId = "craft";
+            claim.Purpose = "keep-for-other-root";
+        }
+        return (snapshot, ledger);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void OrderGiftChecksTheSameFreeUnitAtSelectionAndRefresh(bool remote, bool sale)
+    {
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        foreach (var stack in new[] { 2, 1 })
+        {
+            var (s, ledger) = ReservedGiftFrame(stack, remote, sale);
+            var normal = evaluator.Evaluate(s, ["social.gift_npc", "quest.advance"], commitmentLedger: ledger);
+            var global = evaluator.EvaluateForAutonomousRuntimePlanning(s, [], ledger, protectProductionStock: true);
+            var fresh = evaluator.RefreshTeacherGift(s, new() { OptionId = "quest.advance" },
+                new StrategyCommitmentRead(s, _ => ledger));
+            Assert.Equal(stack == 2, Assert.Single(normal.Options[0].SocialCandidates).Available);
+            Assert.Contains(global.Options.Single(o => o.OptionId == "social.talk_npc").SocialCandidates, c => c.Available);
+            foreach (var envelope in new[] { normal, global, fresh })
+            {
+                var gift = Assert.Single(envelope.Options.Single(o => o.OptionId == "quest.advance").EventCandidates);
+                Assert.Equal(stack == 2, gift.Available);
+                Assert.DoesNotContain(gift.Parameters, p => p.Name == TeacherBundleTrade.Marker);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("social.gift_npc")]
+    [InlineData("quest.advance")]
+    public void GiftRouteRechecksTheBoundSlotAfterTravelAndBeforeHandingOver(string optionId)
+    {
+        var (start, ledger) = ReservedGiftFrame(2, remote: true, sale: false);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var compiler = new ActionQueueCompiler();
+        var service = new ActionQueueDispatchReadinessService();
+        var route = evaluator.Evaluate(start, [optionId], commitmentLedger: ledger);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), route), start.StateHash);
+        var queue = compiler.Compile(plan, start, ledger);
+        var hop = Assert.Single(queue.Items);
+        Assert.Equal("executor.traverse_connector", hop.OptionId);
+        Assert.True(service.Evaluate(queue, hop, ledger, start.StateHash, start).Ready);
+        Assert.Equal(1, Assert.Single(ledger.MaterialReservations).Quantity);
+
+        SnapshotEnvelope Arrival(int stack)
+        {
+            var (s, _) = ReservedGiftFrame(stack, remote: true, sale: false);
+            var player = JsonSerializer.SerializeToNode(s.State["player"])!;
+            player["location_id"]!["value"] = "SeedShop";
+            s.State["player"] = JsonSerializer.SerializeToElement(player);
+            var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+            farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["location_id"] = "SeedShop";
+            s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+            s.State["locations"] = CompleteSocialSnapshot().State["locations"];
+            s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+            return s;
+        }
+
+        var spare = Arrival(2);
+        var held = Arrival(1);
+        var target = new OptionAvailabilityCandidate
+        {
+            OptionId = optionId, Parameters = hop.NormalizedCommand.Parameters.Where(p =>
+                p.Name.StartsWith("continuation.", StringComparison.Ordinal)).ToArray()
+        };
+        var available = evaluator.RefreshTeacherGift(spare, target, new StrategyCommitmentRead(spare, _ => ledger));
+        var local = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), spare.StateHash);
+        var atNpc = compiler.Compile(local, spare, ledger);
+        var gift = Assert.Single(atNpc.Items, i => i.OptionId is "executor.social_interact" or "executor.quest_npc_interact");
+        Assert.True(service.Evaluate(atNpc, gift, ledger, spare.StateHash, spare).Ready);
+        Assert.False(service.Evaluate(atNpc, gift, ledger, held.StateHash, held).Ready);
+        var blocked = evaluator.RefreshTeacherGift(held, target, new StrategyCommitmentRead(held, _ => ledger));
+        var candidates = blocked.Options[0].EventCandidates.Concat(blocked.Options[0].SocialCandidates);
+        Assert.Contains(candidates, c => !c.Available && c.BlockReasons.Contains("inventory_item_reserved_for_other_goal"));
+        Assert.All(candidates.Where(c => c.Available), c => Assert.Equal("social_continuation_retry_wait", c.Kind));
+        var after = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), blocked), held.StateHash);
+        Assert.DoesNotContain(compiler.Compile(after, held, ledger).Items, i =>
+            i.OptionId is "executor.social_interact" or "executor.quest_npc_interact");
+        ledger.MaterialReservations[0].Quantity = 2;
+        Assert.False(service.Evaluate(queue, hop, ledger, start.StateHash, start).Ready);
+        Assert.Equal("blocked", compiler.Compile(plan, start, ledger).Status);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void OrderGiftRechecksAnOldPlanAndCommandWithoutChargingTheWholeObjective(bool remote, bool sale)
+    {
+        var (s, ledger) = ReservedGiftFrame(2, remote, sale);
+        var option = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["quest.advance"]);
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), option);
+        var plan = new DailyPlanCompiler().Compile(ranked, s.StateHash);
+        var compiler = new ActionQueueCompiler();
+        var queue = compiler.Compile(plan, s);
+        var id = remote ? "executor.traverse_connector" : "executor.quest_npc_interact";
+        var item = Assert.Single(queue.Items, i => i.OptionId == id);
+        Assert.Equal("pending", item.Status);
+        Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "quest_interaction_kind" && p.Value == "gift");
+        Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "quest_expected_target_count" && p.Value == "2");
+        var service = new ActionQueueDispatchReadinessService();
+        bool Ready() => service.Evaluate(queue, item, ledger, s.StateHash, s).Ready;
+        string Recompiled() => Assert.Single(compiler.Compile(plan, s, ledger).Items, i => i.OptionId == id).Status;
+        Assert.True(Ready());
+        Assert.Equal("pending", Recompiled());
+        var claim = Assert.Single(ledger.MaterialReservations);
+        claim.Quantity = 2;
+        Assert.False(Ready());
+        Assert.Equal("blocked", Recompiled());
+        claim.Status = StrategyCommitmentStatuses.Cancelled;
+        Assert.True(Ready());
+        Assert.Equal("pending", Recompiled());
+    }
+
     [Fact]
     public void SpecialOrderGiftObjectiveReusesExactNativeSocialGiftChain()
     {
