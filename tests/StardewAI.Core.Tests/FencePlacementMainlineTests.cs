@@ -116,7 +116,7 @@ public sealed class FencePlacementMainlineTests
         Assert.DoesNotContain("isGate.Value = false", runtime, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot,
         string itemId,
         bool isGate,
@@ -166,7 +166,7 @@ public sealed class FencePlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId,
         bool isGate,
         int drawSum,

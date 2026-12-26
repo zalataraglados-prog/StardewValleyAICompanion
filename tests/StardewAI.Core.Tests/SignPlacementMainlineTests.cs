@@ -86,7 +86,7 @@ public sealed class SignPlacementMainlineTests
         Assert.Contains("literals.Contains(\"sign_item\"", denominator, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string itemId, string qid, string kind, string targetType, bool showNext) => new()
     {
         ModelOutputId = "sign-placement-test",
@@ -121,7 +121,7 @@ public sealed class SignPlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId, string qid, string kind, string targetType, bool showNext)
     {
         var json = $$$"""

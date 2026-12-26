@@ -88,7 +88,7 @@ public sealed class FurniturePlacementMainlineTests
         Assert.Contains("location.furniture.Add", fixture, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot, string inventoryType, string placedType, int desiredRotation, int rotationSteps,
         int width, int height, bool passable, int reachableAfter, bool table = false) => new()
     {
@@ -128,7 +128,7 @@ public sealed class FurniturePlacementMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string inventoryType, string placedType, int desiredRotation, int rotationSteps,
         int width, int height, bool passable, bool table = false)
     {

@@ -202,7 +202,10 @@ static partial class Program
             inventorySlotIndex ??= ReadQueueParameterInt(item, "slot_index");
         var donationTileX = ReadQueueParameterInt(item, "donation_tile_x");
         var donationTileY = ReadQueueParameterInt(item, "donation_tile_y");
-        var expectedStackBefore = ReadQueueParameterInt(item, "expected_stack_before");
+        var expectedStackBefore = optionId is "executor.plant_grass" or "executor.place_flooring" or
+            "executor.place_sign" or "executor.place_fence" or "executor.place_furniture"
+            ? ReadPlacementStackBefore(item)
+            : ReadQueueParameterInt(item, "expected_stack_before");
         var expectedStackAfter = ReadQueueParameterInt(item, "expected_stack_after");
         var expectedDonatedCountBefore = ReadQueueParameterInt(item, "expected_donated_count_before");
         var expectedDonatedCountAfter = ReadQueueParameterInt(item, "expected_donated_count_after");
@@ -1624,6 +1627,25 @@ static partial class Program
         executionRequest.ActionOriginInventoryGraph = options.ObserveNativeInventoryGraph &&
             executionRequest.ActionOriginObservationScopeId is not null;
         return executionRequest;
+    }
+
+    private static int? ReadPlacementStackBefore(JsonObject? item)
+    {
+        // The compiler binds the inventory stack; the native request names it expected_stack_before.
+        // Reject conflicting aliases or duplicates instead of choosing one by parameter order.
+        int? stack = null;
+        if (item?["normalized_command"]?["parameters"] is not JsonArray parameters)
+            return null;
+        foreach (var row in parameters.OfType<JsonObject>())
+        {
+            if (ReadString(row, "name") is not ("inventory_stack_before" or "expected_stack_before"))
+                continue;
+            if (!int.TryParse(ReadString(row, "value"), out var value) || value < 1 ||
+                (stack.HasValue && stack.Value != value))
+                throw new InvalidOperationException("Placement queue has an invalid or conflicting inventory stack.");
+            stack = value;
+        }
+        return stack;
     }
 
     private static bool TryParseCommunityCenterDonation(
