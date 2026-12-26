@@ -89,7 +89,11 @@ public sealed partial class MachineInvestmentTests
         Assert.Equal("pending", queue.Status);
         var item = Assert.Single(queue.Items);
         Assert.Equal("executor.load_machine_input", item.OptionId);
-        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash).Ready);
+        var dispatch = new ActionQueueDispatchReadinessService();
+        if (change == "reserved")
+            Assert.Contains("dispatch_machine_input_state_unavailable",
+                dispatch.Evaluate(queue, item, ledger, s.StateHash).BlockingReasons);
+        Assert.True(dispatch.Evaluate(queue, item, ledger, s.StateHash, s).Ready);
         Assert.Equal("(O)433", item.NormalizedCommand.Parameters.Single(p => p.Name == "qualified_item_id").Value);
         Assert.Equal("75", item.NormalizedCommand.Parameters.Single(p => p.Name == "machine_support_current_input_net_benefit").Value);
     }
@@ -115,7 +119,7 @@ public sealed partial class MachineInvestmentTests
         var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
         Assert.Equal("pending", queue.Status);
         var item = Assert.Single(queue.Items);
-        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash).Ready);
+        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, s.StateHash, s).Ready);
         Assert.Equal(clock == 1920 ? "(O)262" : "(O)433",
             item.NormalizedCommand.Parameters.Single(p => p.Name == "qualified_item_id").Value);
     }
