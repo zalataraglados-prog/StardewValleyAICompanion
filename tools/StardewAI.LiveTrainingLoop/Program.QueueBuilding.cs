@@ -82,7 +82,7 @@ static partial class Program
         int? maxCandidatesOverride = null, string? goalIdOverride = null,
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
-        string[]? excludedDirectionIds = null)
+        string[]? excludedDirectionIds = null, bool homeArrivalReview = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -150,10 +150,10 @@ static partial class Program
         var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
             candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
-        if (autonomousTeacher || maintenance || closing || excludedDirectionIds is { Length: > 0 })
+        if (autonomousTeacher || maintenance || closing || homeArrivalReview || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
-            if (autonomousTeacher || maintenance || closing) rerank["plan_day_close"] = true;
+            if (autonomousTeacher || maintenance || closing || homeArrivalReview) rerank["plan_day_close"] = true;
             if (excludedDirectionIds is { Length: > 0 })
                 rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
             rankRequest = rerank.ToJsonString(JsonOptions);
@@ -332,7 +332,7 @@ static partial class Program
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
         var compileActionQueue = true;
-        var plannedWork = (autonomousTeacher || maintenance) && !exclusiveRecovery;
+        var plannedWork = (autonomousTeacher || maintenance || homeArrivalReview) && !exclusiveRecovery;
         var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
             selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
         if (plannedWork || homeOnly)
@@ -387,7 +387,7 @@ static partial class Program
             var recoveryReason = plannedWork && (maintenance && selectedCandidates.Count > 0 ||
                 globalTeacher && ReadString(goalResolution, "status") == "no_actionable_direction") &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue) && ExhaustedDay(plan)
-                    ? "no_feasible_goal_or_productive_work_before_return"
+                    ? NativeSaveIngressRecovery.NoWorkReason
                     : guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
                 ReadString(goalResolution, "status") == "no_actionable_direction" && selectedCandidates.Count == 0 &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
@@ -437,12 +437,13 @@ static partial class Program
             maxCandidatesOverride: 1,
             priorityStoryEventInterrupt: true);
 
-    private static Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildNativeSaveBoundaryQueueAsync(
+    private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildNativeSaveBoundaryQueueAsync(
         HttpClient http,
         LiveTrainingOptions options,
         string stateHash,
-        NativeSaveIngressDetour? detour = null)
+        NativeSaveIngressRecovery? ingress = null, JsonObject? current = null)
     {
+        var detour = ingress?.Detour;
         var parameters = new List<SmallModelActionParameter>
         {
             new() { Name = "control_plane.native_save_boundary", Value = "true" }
@@ -452,13 +453,19 @@ static partial class Program
             parameters.Add(new() { Name = NativeSaveIngressDetour.OriginParameter, Value = detour.Origin });
             parameters.Add(new() { Name = NativeSaveIngressDetour.WaypointParameter, Value = detour.Waypoint });
         }
-        return BuildQueueFromDailyPlanAsync(
+        var boundary = await BuildQueueFromDailyPlanAsync(
             http,
             options,
             stateHash,
             Array.Empty<JsonObject>(),
             new[] { "recovery.stabilize_day" },
             parameters.ToArray());
+        if (ingress?.TakeHomeArrival(current) != true || current is null ||
+            !options.RequireNativeSaveBoundary || !QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
+            !SingleArrivalAction(boundary.Queue, stateHash, "executor.sleep", out _))
+            return boundary;
+
+        return await ReviewHomeArrivalAsync(http, options, stateHash, current) ?? boundary;
     }
 
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Evidence)> BuildQueueFromSelectedCandidateAsync(
