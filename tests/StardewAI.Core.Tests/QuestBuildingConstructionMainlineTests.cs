@@ -13,6 +13,16 @@ namespace StardewAI.Core.Tests;
 public sealed class QuestBuildingConstructionMainlineTests
 {
     [Fact]
+    public void TeacherProtectsOnlyOutstandingBuildingCosts()
+    {
+        var before = Snapshot("ready_for_native_carpenter_menu", 0);
+        var costs = TeacherProductionDemand.Read(before, new(), null).ToDictionary(n => n.Item, n => n.Quantity);
+        Assert.Equal(300L, costs["(O)388"]);
+        Assert.Equal(100L, costs["(O)390"]);
+        Assert.Empty(TeacherProductionDemand.Read(Snapshot("construction_in_progress", 3), new(), null));
+    }
+
+    [Fact]
     public void ReadyHaveBuildingQuestCompilesToSoleNativeConstructionExecutor()
     {
         var snapshot = Snapshot("ready_for_native_carpenter_menu", 0);
@@ -104,7 +114,8 @@ public sealed class QuestBuildingConstructionMainlineTests
             "machine_recipe_material_reserved_for_other_goal:player:123#0",
             candidate.BlockReasons);
         Assert.Equal("blocked", Parameter(candidate, "material_reservation_guard_status"));
-        Assert.Contains("reserved-wood", Parameter(candidate, "material_reservation_ids_json"));
+        // A competitor blocks consumption but cannot authorize its settlement.
+        Assert.Equal("[]", Parameter(candidate, "material_reservation_ids_json"));
     }
 
     private static SnapshotEnvelope Snapshot(string actionStatus, int daysLeft)

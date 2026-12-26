@@ -13,7 +13,7 @@ namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
-    private static string[] ValidateCookRecipeWithSaleStock(SmallModelAction action, SnapshotEnvelope snapshot,
+    internal static string[] ValidateCookRecipeWithSaleStock(SmallModelAction action, SnapshotEnvelope snapshot,
         StrategyCommitmentLedger? ledger)
     {
         var reasons = ValidateCookRecipePlan(action, snapshot);

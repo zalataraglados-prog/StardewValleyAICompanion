@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
+using StardewAI.SharedNative;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -175,6 +176,17 @@ public sealed partial class ModEntry : Mod
         {
             return BuildSocialBlockedResult(request, true, npc, "social_interact", "social_talk_already_completed_today");
         }
+
+        var finalGreetings = actionKind == "talk"
+            ? NativeSocialGreeting.Pending(Game1.player).Where(q => NativeSocialGreeting.IsFinal(q, npcName)).ToArray()
+            : Array.Empty<StardewValley.Quests.SocializeQuest>();
+        var talk = actionKind == "talk"
+            ? NativeSocialGreeting.Project(npc, Game1.player, beforePoints, finalGreetings.Length)
+            : default;
+        if (actionKind == "talk" && expectedFriendshipDelta != talk.Total)
+            return BuildSocialBlockedResult(request, true, npc, "social_interact", "social_talk_projection_changed");
+        var otherPoints = finalGreetings.Length == 0 ? null : Game1.player.friendshipData.Keys
+            .ToDictionary(name => name, name => Game1.player.friendshipData[name].Points, StringComparer.Ordinal);
 
         int? beforeGiftStack = null;
         string beforeGiftItemId = string.Empty;
@@ -357,8 +369,9 @@ public sealed partial class ModEntry : Mod
 
         if (actionKind == "talk" && handled)
         {
-            var friendshipDeltaMatches = expectedFriendshipDelta.HasValue &&
-                afterPoints - beforePoints == expectedFriendshipDelta.Value;
+            var completed = finalGreetings.Count(q => q.completed.Value && q.whoToGreet.Count == 0);
+            var friendshipDeltaMatches = talk.Matches(expectedFriendshipDelta, afterPoints - beforePoints,
+                completed, afterTalkedToToday);
             var hasTalkChange = afterTalkedToToday != beforeTalkedToToday;
             var hasDialogueChange = afterDialogueCount != beforeDialogueCount ||
                 !string.Equals(afterDialogueKey, beforeDialogueKey, StringComparison.Ordinal) ||
@@ -397,7 +410,7 @@ public sealed partial class ModEntry : Mod
                     startedAt, completedAt, actualTicks);
             }
 
-            return BuildSocialInteractResult(request, handled, npcName,
+            var result = BuildSocialInteractResult(request, handled, npcName,
                 beforeNpcLocation, afterNpcLocation,
                 beforeNpcTile, afterNpcTile,
                 beforeNpcVisible, afterNpcVisible,
@@ -421,6 +434,13 @@ public sealed partial class ModEntry : Mod
                 "verified", new[] { "native_talk_handled", "observable_social_transition", "exact_friendship_delta_verified" },
                 string.Empty, string.Empty,
                 startedAt, completedAt, actualTicks);
+            if (otherPoints is not null)
+            {
+                SocialGreetingReceipt.Append(result, talk, finalGreetings.Select(q =>
+                    (q.id.Value, Game1.player.questLog.Contains(q))).ToArray(), otherPoints,
+                    name => Game1.player.friendshipData.TryGetValue(name, out var other) ? other.Points : null);
+            }
+            return result;
         }
 
         if (actionKind is "bouquet" or "propose_marriage" or "propose_roommate")
@@ -934,22 +954,7 @@ public sealed partial class ModEntry : Mod
             {
                 changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".row_exists", Before = beforeFriendshipRowExists.ToString().ToLowerInvariant(), After = afterFriendshipRowExists.ToString().ToLowerInvariant() });
             }
-            if (beforeGiftStack.HasValue && !afterGiftStack.HasValue)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].stack", Before = beforeGiftStack.Value.ToString(), After = "null" });
-                if (!string.IsNullOrWhiteSpace(beforeGiftItemId))
-                {
-                    changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].qualified_item_id", Before = beforeGiftItemId, After = string.Empty });
-                }
-            }
-            else if (beforeGiftStack.HasValue && afterGiftStack.HasValue && afterGiftStack.Value != beforeGiftStack.Value)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].stack", Before = beforeGiftStack.Value.ToString(), After = afterGiftStack.Value.ToString() });
-            }
-            if (!string.IsNullOrWhiteSpace(beforeGiftItemId) && beforeGiftItemId != afterGiftItemId)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.inventory[" + beforeGiftSlot + "].qualified_item_id", Before = beforeGiftItemId, After = afterGiftItemId });
-            }
+            SocialGiftReceipt.AppendSlotChanges(changedFacts, result);
             if (changedFacts.Count > 0)
             {
                 result.ChangedFacts = changedFacts.ToArray();

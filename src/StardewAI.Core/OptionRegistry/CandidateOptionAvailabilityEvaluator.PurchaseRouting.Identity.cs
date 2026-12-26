@@ -60,7 +60,7 @@ namespace StardewAI.Core.OptionRegistry
                 targetLocation,
                 Array.Empty<SmallModelActionParameter>());
 
-        private static SmallModelActionParameter[] PurchaseContinuationParameters(
+        internal static SmallModelActionParameter[] PurchaseContinuationParameters(
             EconomicCandidate candidate,
             string targetLocation,
             SmallModelActionParameter[] boundParameters)
@@ -143,6 +143,8 @@ namespace StardewAI.Core.OptionRegistry
             parameters.Add(Parameter(
                 "continuation.quantity",
                 Value("continuation.quantity", "1")));
+            if (bound.TryGetValue("continuation.seed_purchase_marker", out var marker))
+                parameters.Add(Parameter("continuation.seed_purchase_marker", marker));
             return parameters.ToArray();
         }
 

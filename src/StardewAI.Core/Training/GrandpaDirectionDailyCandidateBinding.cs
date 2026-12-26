@@ -302,10 +302,12 @@ namespace StardewAI.Core.Training
             }
 
             var rankedCandidates = request.RankedCandidates ?? Array.Empty<PolicyEventCandidatePrediction>();
+            if (request.DirectionId == "earn_money")
+                rankedCandidates = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates);
             var boundCandidates = new List<PolicyEventCandidatePrediction>();
             var rejectionDetails = new List<string>();
-            // One direction has one preparation producer. Never reuse across snapshots or ledgers.
-            EventCandidate[]? currentPreparation = null;
+            // A direction can have multiple producers. Cache only within this snapshot and ledger.
+            var preparationByOption = new Dictionary<string, EventCandidate[]>(StringComparer.Ordinal);
 
             foreach (var candidate in rankedCandidates)
             {
@@ -330,7 +332,8 @@ namespace StardewAI.Core.Training
                 }
 
                 var localPotWork = IsUntimedPotWork(request.DirectionId, candidate);
-                if (candidate.AllowedNow != true && !deferredPreparation && !localPotWork)
+                // A recipe has no independent timed authorization. Rebind the live pot stage or reject it.
+                if (!localPotWork && (candidate.Kind == "craft_crab_pot" || candidate.AllowedNow != true && !deferredPreparation))
                 {
                     rejectionDetails.Add("candidate_not_allowed_now:" + candidate.CandidateId);
                     continue;
@@ -356,9 +359,14 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                if (!TeacherBundleTrade.Matches(candidate, snapshot.StateHash, commitmentLedger))
+                {
+                    rejectionDetails.Add("teacher_bundle_trade_changed:" + candidate.CandidateId);
+                    continue;
+                }
                 var hasEvidence = RequiresCurrentPreparationEvidence(request.DirectionId, candidate)
                     ? HasCurrentPreparationEvidence(request.DirectionId, candidate, snapshot,
-                        commitmentLedger, ref currentPreparation, out var evidenceReason)
+                        commitmentLedger, preparationByOption, out var evidenceReason)
                     : HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out evidenceReason);
                 if (!hasEvidence)
                 {

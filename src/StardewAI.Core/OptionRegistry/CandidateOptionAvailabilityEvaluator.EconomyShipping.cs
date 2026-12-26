@@ -494,17 +494,12 @@ namespace StardewAI.Core.OptionRegistry
             var fullShipmentIndex = ReadFullShipmentIndex(snapshot);
             var binBounds = ShippingBinRouteProjector.SelectFirstCompleted(
                 snapshot);
-            if (binBounds is null)
-            {
-                return Array.Empty<EventCandidate>();
-            }
-
             var binContents = ReadShippingBinContents(snapshot);
 
             return inventory.Value.EnumerateArray()
                 .Where(item => ReadBool(item, "is_empty") != true)
                 .Where(item => ReadBool(item, "can_be_shipped") == true && ReadInt(item, "sell_to_store_price") > 0 && ReadInt(item, "stack") > 0)
-                .Select(item => ShipCandidateForItem(snapshot, item, fullShipmentIndex, binBounds, binContents, saleStock)!)
+                .Select(item => ShipCandidateForItem(snapshot, item, fullShipmentIndex, binBounds, binContents, saleStock))
                 .ToArray();
         }
 
@@ -512,12 +507,16 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             JsonElement item,
             IReadOnlyDictionary<string, FullShipmentItemIndexEntry>? fullShipmentIndex,
-            ShippingBinRouteProjection binBounds,
+            ShippingBinRouteProjection? binBounds,
             IReadOnlyDictionary<string, int> binContents,
             SaleStockBudget? saleStock = null)
         {
             var blockReasons = new List<string>();
             var locationId = "Farm";
+
+            // The queue cannot walk to a bin or deposit through an existing menu.
+            if (ActiveMenuOpenForCandidate(snapshot))
+                blockReasons.Add("active_menu_must_be_closed_before_action");
 
             if (ReadBool(item, "protected_from_auto_sell") == true ||
                 HasArrayItems(item, "auto_sell_protection_reasons"))
@@ -540,7 +539,6 @@ namespace StardewAI.Core.OptionRegistry
             if (availableStack < 1)
                 blockReasons.Add(saleStock!.BlockingReason);
 
-            var fullShipmentContributes = false;
             var fullShipmentKnown = false;
             var fullShipmentEligible = false;
             var fullShipmentCurrentShippedCount = 0;
@@ -554,7 +552,6 @@ namespace StardewAI.Core.OptionRegistry
                     fullShipmentEligible = true;
                     fullShipmentCurrentShippedCount = fsEntry.CurrentShippedCount;
                     fullShipmentAlreadyShipped = fsEntry.Shipped;
-                    fullShipmentContributes = !fsEntry.Shipped && blockReasons.Count == 0;
                 }
                 else
                 {
@@ -568,21 +565,39 @@ namespace StardewAI.Core.OptionRegistry
             // the next transparent snapshot instead of widening executor semantics.
             const int quantity = 1;
 
-            var standTile = ReadBinStandTile(snapshot, binBounds);
-            CandidateTile? routeTarget = standTile;
-            if (routeTarget is null)
+            // A completed bin exists, but none has a projected interaction stand.
+            // Keep this diagnostic out of the executable settlement projection.
+            if (binBounds is null)
             {
                 blockReasons.Add("shipping_bin_no_transparent_interaction_stand_tile");
+                return new EventCandidate
+                {
+                    CandidateId = "ship:" + locationId + ":no_stand:" + slotIndex + ":" + itemId,
+                    Kind = "ship_inventory_item_to_bin",
+                    Available = false,
+                    LocationId = locationId,
+                    ItemId = itemId,
+                    QualifiedItemId = qualifiedItemId,
+                    SlotIndex = slotIndex,
+                    Quantity = quantity,
+                    ShopId = "ShippingBin",
+                    AvailabilityClass = "transparent_shipping_bin",
+                    FullShipmentContributes = false,
+                    BlockReasons = blockReasons.ToArray()
+                };
             }
 
+            var routeTarget = new CandidateTile(binBounds.StandTileX, binBounds.StandTileY);
             var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
             var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
-            var distance = routeTarget is not null
-                ? Math.Abs(playerX - routeTarget.X) + Math.Abs(playerY - routeTarget.Y)
-                : 0;
+            var distance = Math.Abs(playerX - routeTarget.X) + Math.Abs(playerY - routeTarget.Y);
             var estimatedTicks = Math.Max(60, distance * 60 + 30);
 
             var currentBinCount = binContents.TryGetValue(qualifiedItemId, out var binCount) ? binCount : 0;
+            // Pending stock can still be withdrawn. Suppress another first-shipment
+            // bonus without advancing the native collection before settlement.
+            var fullShipmentContributes = fullShipmentEligible && !fullShipmentAlreadyShipped &&
+                currentBinCount == 0 && blockReasons.Count == 0;
 
             var effect = "executor_kind=ship_inventory_item_to_bin" +
                 ";qualified_item_id=" + qualifiedItemId +
@@ -595,9 +610,7 @@ namespace StardewAI.Core.OptionRegistry
                 ";total_shipping_value=" + (shippingUnitPrice * quantity) +
                 ";shipping_bin_tile=" + binBounds.TileX + "," + binBounds.TileY +
                 ";shipping_bin_width=" + binBounds.Width + ",height=" + binBounds.Height +
-                (routeTarget is not null
-                    ? ";route_stand_tile=" + routeTarget.X + "," + routeTarget.Y
-                    : ";route_stand_tile=blocked") +
+                ";route_stand_tile=" + routeTarget.X + "," + routeTarget.Y +
                 ";bin_location=" + locationId +
                 ";bin_current_count_of_item=" + currentBinCount +
                 ";full_shipment_known=" + fullShipmentKnown.ToString().ToLowerInvariant() +
@@ -613,8 +626,8 @@ namespace StardewAI.Core.OptionRegistry
                 Kind = "ship_inventory_item_to_bin",
                 Available = blockReasons.Count == 0,
                 LocationId = locationId,
-                TileX = routeTarget?.X,
-                TileY = routeTarget?.Y,
+                TileX = routeTarget.X,
+                TileY = routeTarget.Y,
                 ExpectedEffect = effect,
                 ItemId = itemId,
                 QualifiedItemId = qualifiedItemId,
@@ -624,6 +637,7 @@ namespace StardewAI.Core.OptionRegistry
                 EstimatedTicks = estimatedTicks,
                 EnergyCost = 0,
                 AvailabilityClass = "transparent_shipping_bin",
+                CanShip = blockReasons.Count == 0,
                 FullShipmentKnown = fullShipmentKnown,
                 FullShipmentEligible = fullShipmentEligible,
                 FullShipmentCurrentShippedCount = fullShipmentCurrentShippedCount,
@@ -645,8 +659,8 @@ namespace StardewAI.Core.OptionRegistry
                     Parameter("shipping_unit_price", shippingUnitPrice.ToString()),
                     Parameter("bin_tile_x", binBounds.TileX.ToString()),
                     Parameter("bin_tile_y", binBounds.TileY.ToString()),
-                    Parameter("route_stand_tile_x", (routeTarget?.X).ToString() ?? string.Empty),
-                    Parameter("route_stand_tile_y", (routeTarget?.Y).ToString() ?? string.Empty),
+                    Parameter("route_stand_tile_x", routeTarget.X.ToString()),
+                    Parameter("route_stand_tile_y", routeTarget.Y.ToString()),
                     Parameter("bin_location", locationId),
                     Parameter("full_shipment_known", fullShipmentKnown.ToString().ToLowerInvariant()),
                     Parameter("full_shipment_eligible", fullShipmentEligible.ToString().ToLowerInvariant()),
@@ -658,11 +672,6 @@ namespace StardewAI.Core.OptionRegistry
                 }
             };
         }
-
-        private static CandidateTile? ReadBinStandTile(
-            SnapshotEnvelope snapshot,
-            ShippingBinRouteProjection bin) =>
-            new(bin.StandTileX, bin.StandTileY);
 
         private static IReadOnlyDictionary<string, int> ReadShippingBinContents(SnapshotEnvelope snapshot)
         {
@@ -692,6 +701,8 @@ namespace StardewAI.Core.OptionRegistry
                             : count;
                     }
                 }
+                // The bridge projects the same farm.getShippingBin(player) onto every building.
+                break;
             }
 
             return result;

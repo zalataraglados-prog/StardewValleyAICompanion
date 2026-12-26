@@ -49,10 +49,8 @@ namespace StardewAI.Core.OptionRegistry
             if (MasterAnglerWindowIntentValidator.HasRainTotemReserveIntent(
                     boundParameters))
             {
-                return RainTotemReserveCandidates(
-                    snapshot,
-                    boundParameters,
-                    commitmentLedger);
+                return CheckToolUpgradeSpend(snapshot, commitmentLedger,
+                    RainTotemReserveCandidates(snapshot, boundParameters, commitmentLedger));
             }
             if (MasterAnglerWindowIntentValidator.HasRainTotemSupplyIntent(
                     boundParameters))
@@ -170,7 +168,7 @@ namespace StardewAI.Core.OptionRegistry
                     continuation,
                     out var secretWoodsPrerequisites))
             {
-                return secretWoodsPrerequisites;
+                return CheckToolUpgradeSpend(snapshot, commitmentLedger, secretWoodsPrerequisites);
             }
             if (TryBuildDarkTalismanPrerequisiteCandidates(
                     snapshot,

@@ -207,6 +207,9 @@ public sealed partial class CookingMainlineTests
         Assert.Equal("pending", item.Status);
         Assert.Contains(item.NormalizedCommand.Parameters.GroupBy(row => row.Name), group => group.Key == "safety_constraint" && group.Count() > 1);
         Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, prepared.Ledger!, snapshot.StateHash).Ready);
+        item.NormalizedCommand.Parameters = item.NormalizedCommand.Parameters
+            .Where(p => !PreparedCookingConsumptionBinding.IsControlParameter(p.Name)).ToArray();
+        Assert.False(new ActionQueueDispatchReadinessService().Evaluate(queue, item, ledger, snapshot.StateHash, snapshot).Ready);
     }
 
     [Theory]

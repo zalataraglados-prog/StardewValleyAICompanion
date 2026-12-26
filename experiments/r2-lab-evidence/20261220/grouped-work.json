@@ -1,0 +1,315 @@
+{
+  "recorded_at": "2026-12-20T23:15:07+08:00",
+  "baseline": "3bf0ffb953ae19137c1d63f6485bc7428ded9bd2",
+  "scope": "Isolated, offline first-day projections. No dispatch, no new inventory or claims of native duration. Frame comparisons overlap.",
+  "explicit_walk": {
+    "tests_passed": 731,
+    "route_origin_controls": 20,
+    "direct_decisions_unchanged": 64,
+    "admission_inversions_before_after": [
+      20,
+      0
+    ],
+    "required_talks": 78,
+    "same_exit_retained": 52,
+    "original_too_late_alternative_route": 14,
+    "original_too_late_no_route": 11,
+    "no_initial_exit": 1,
+    "zero_distance_walk_removed_at": 129
+  },
+  "method": "Require existing candidates only. For the second quote, use the first proposed stand as the player tile in a copy, recompute hash and use the original evaluator and compiler with residual minutes. Preserve terrain, inventory and clock. Isolate travel, not post-action execution. Stand proposals for harvest are not guaranteed at runtime.",
+  "pickup": {
+    "original_frames": 19,
+    "requests": 57,
+    "controls": "Each of two pickups alone and both as required, using original snapshots. Data below covers the joint requests.",
+    "town_conditional_changes": 15,
+    "unchanged_second_stand": 13,
+    "mountain_still_late": 4,
+    "first_validation_rule": "unknown_option_rule.v1",
+    "first_validation_minutes": 120,
+    "examples": [
+      {
+        "frame": 98,
+        "targets": [
+          "63,42",
+          "70,15"
+        ],
+        "first_stand": [
+          63,
+          41
+        ],
+        "second_original_stand": [
+          70,
+          16
+        ],
+        "second_projected_stand": [
+          70,
+          16
+        ],
+        "first_minutes": 113,
+        "remaining": 107,
+        "second_tiles": [
+          108,
+          32
+        ],
+        "second_minutes": [
+          155,
+          47
+        ],
+        "second_decision": [
+          "skipped",
+          "accepted"
+        ]
+      },
+      {
+        "frame": 108,
+        "targets": [
+          "63,42",
+          "70,15"
+        ],
+        "first_stand": [
+          63,
+          41
+        ],
+        "second_original_stand": [
+          71,
+          15
+        ],
+        "second_projected_stand": [
+          70,
+          16
+        ],
+        "first_minutes": 123,
+        "remaining": 67,
+        "second_tiles": [
+          113,
+          32
+        ],
+        "second_minutes": [
+          163,
+          47
+        ],
+        "second_decision": [
+          "skipped",
+          "accepted"
+        ]
+      },
+      {
+        "frame": 139,
+        "targets": [
+          "57,21",
+          "13,6"
+        ],
+        "first_stand": [
+          57,
+          22
+        ],
+        "second_original_stand": [
+          12,
+          6
+        ],
+        "second_projected_stand": [
+          14,
+          6
+        ],
+        "first_minutes": 60,
+        "remaining": 30,
+        "second_tiles": [
+          60,
+          83
+        ],
+        "second_minutes": [
+          87,
+          120
+        ],
+        "second_decision": [
+          "skipped",
+          "skipped"
+        ]
+      },
+      {
+        "frame": 144,
+        "targets": [
+          "13,6",
+          "57,21"
+        ],
+        "first_stand": [
+          14,
+          6
+        ],
+        "second_original_stand": [
+          57,
+          22
+        ],
+        "second_projected_stand": [
+          57,
+          22
+        ],
+        "first_minutes": 24,
+        "remaining": 36,
+        "second_tiles": [
+          75,
+          83
+        ],
+        "second_minutes": [
+          108,
+          120
+        ],
+        "second_decision": [
+          "skipped",
+          "skipped"
+        ]
+      }
+    ]
+  },
+  "harvest": {
+    "controls": "Frames 55–58 with control restored in diagnostic copies per section 4.12. All unordered pairs emitted in original ranking order, 4 default, 4 wider, 4 first-required, 4 all-required requests.",
+    "requests": 96,
+    "pairs": 80,
+    "second_minutes_lower": 59,
+    "second_minutes_equal": 15,
+    "second_minutes_higher": 6,
+    "first_validation_rule": "native_crop_harvest_steps.v1",
+    "first_validation_minutes": 2,
+    "all_nine_plan_and_validation": [
+      274,
+      18
+    ],
+    "all_nine_candidate_cap": 10,
+    "examples": [
+      {
+        "frame": 55,
+        "targets": [
+          "82,88",
+          "83,89"
+        ],
+        "first_stand": [
+          83,
+          88
+        ],
+        "second_original_stand": [
+          83,
+          88
+        ],
+        "second_projected_stand": [
+          83,
+          88
+        ],
+        "first_minutes": 30,
+        "remaining": 410,
+        "second_tiles": [
+          20,
+          0
+        ],
+        "second_minutes": [
+          30,
+          2
+        ],
+        "second_decision": [
+          "accepted",
+          "accepted"
+        ]
+      },
+      {
+        "frame": 56,
+        "targets": [
+          "82,88",
+          "83,89"
+        ],
+        "first_stand": [
+          83,
+          88
+        ],
+        "second_original_stand": [
+          83,
+          88
+        ],
+        "second_projected_stand": [
+          83,
+          88
+        ],
+        "first_minutes": 3,
+        "remaining": 427,
+        "second_tiles": [
+          1,
+          0
+        ],
+        "second_minutes": [
+          3,
+          2
+        ],
+        "second_decision": [
+          "accepted",
+          "accepted"
+        ]
+      },
+      {
+        "frame": 57,
+        "targets": [
+          "82,88",
+          "83,89"
+        ],
+        "first_stand": [
+          83,
+          88
+        ],
+        "second_original_stand": [
+          83,
+          88
+        ],
+        "second_projected_stand": [
+          83,
+          88
+        ],
+        "first_minutes": 2,
+        "remaining": 428,
+        "second_tiles": [
+          0,
+          0
+        ],
+        "second_minutes": [
+          2,
+          2
+        ],
+        "second_decision": [
+          "accepted",
+          "accepted"
+        ]
+      },
+      {
+        "frame": 56,
+        "targets": [
+          "83,87",
+          "83,89"
+        ],
+        "first_stand": [
+          84,
+          87
+        ],
+        "second_original_stand": [
+          83,
+          88
+        ],
+        "second_projected_stand": [
+          83,
+          88
+        ],
+        "first_minutes": 3,
+        "remaining": 427,
+        "second_tiles": [
+          1,
+          2
+        ],
+        "second_minutes": [
+          3,
+          5
+        ],
+        "second_decision": [
+          "accepted",
+          "accepted"
+        ]
+      }
+    ]
+  },
+  "resolution": "Explicit travel retest passed. Embedded travel and queue duration accounting referred for repair. Keep per-target constraints, dynamic rebind, deadlines and unknown-position checks. No preference label."
+}

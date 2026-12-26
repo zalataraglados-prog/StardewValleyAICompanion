@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -24,7 +25,8 @@ namespace StardewAI.Core.OptionRegistry
             "player_resources"
         };
 
-        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+            StrategyCommitmentLedger? ledger = null)
         {
             var missing = MissingMiningGroups(snapshot);
             if (missing.Length > 0)
@@ -132,7 +134,7 @@ namespace StardewAI.Core.OptionRegistry
                 LatestExitTime = latestExitTime,
                 TargetDepth = targetDepth,
                 ResourcePreservationPolicy = resourcePreservationPolicy
-            });
+            }, ledger);
             if (trainCombat &&
                 (floorStep.StepKind is MiningFloorStepKinds.CombatMonster or
                     MiningFloorStepKinds.ShootMonster) &&
@@ -215,7 +217,7 @@ namespace StardewAI.Core.OptionRegistry
                         ";rolling_floor_step=" + floorStep.StepKind +
                         ";execution_option_id=" + executionOptionId,
                     EstimatedTicks = -1,
-                    EnergyCost = -1,
+                    EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available ? "available_rolling_horizon_floor_step" : "blocked_current_floor_step",
                     BlockReasons = blocks.Distinct(StringComparer.Ordinal).ToArray(),
                     Parameters = new[]
@@ -448,6 +450,19 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             return missing.Distinct(StringComparer.Ordinal).ToArray();
+        }
+
+        internal static IEnumerable<string> IngressLimits(SnapshotEnvelope snapshot, Func<string, int?> limit)
+        {
+            if (limit("latest_exit_time") is int deadline &&
+                !(ReadStateFieldIntOptional(snapshot, "time", "time") < deadline))
+                yield return "mine_ingress_exit_window_unavailable";
+            if (limit("minimum_reserve_energy") is int energy &&
+                !(ReadStateFieldDoubleOptional(snapshot, "player", "energy") > energy))
+                yield return "mine_ingress_energy_reserve_unavailable";
+            if (limit("minimum_reserve_health") is int health &&
+                !(ReadStateFieldIntOptional(snapshot, "player", "health") > health))
+                yield return "mine_ingress_health_reserve_unavailable";
         }
 
         public static string[] ValidateTarget(int currentDepth, string currentFamily, int? targetDepth, string? targetFamily)

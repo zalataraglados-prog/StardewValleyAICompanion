@@ -55,7 +55,19 @@ public static class CropMaintenanceCapacityEvaluator
         string locationId,
         IReadOnlyCollection<CropMaintenanceTileTarget> targets,
         int verifiedWateringCanRefillTicks = 0)
+        => EvaluateCore(snapshot, locationId, targets, verifiedWateringCanRefillTicks, false, out _);
+
+    internal static CropMaintenanceCapacityEvaluation EvaluateWateringOrder(
+        SnapshotEnvelope snapshot, string locationId, IReadOnlyList<CropMaintenanceTileTarget> targets,
+        out CropMaintenanceRouteEvaluation? route, (int X, int Y)? nextStand = null)
+        => EvaluateCore(snapshot, locationId, targets, 0, true, out route, nextStand);
+
+    private static CropMaintenanceCapacityEvaluation EvaluateCore(
+        SnapshotEnvelope snapshot, string locationId, IReadOnlyCollection<CropMaintenanceTileTarget> targets,
+        int verifiedWateringCanRefillTicks, bool preserveOrder, out CropMaintenanceRouteEvaluation? route,
+        (int X, int Y)? nextStand = null)
     {
+        route = null;
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
         if (targets is null)
@@ -65,7 +77,7 @@ public static class CropMaintenanceCapacityEvaluator
         if (verifiedWateringCanRefillTicks < 0)
             throw new ArgumentOutOfRangeException(
                 nameof(verifiedWateringCanRefillTicks));
-        var orderedTargets = targets
+        var orderedTargets = preserveOrder ? targets.ToArray() : targets
             .OrderBy(value => value.TileY)
             .ThenBy(value => value.TileX)
             .ToArray();
@@ -138,6 +150,8 @@ public static class CropMaintenanceCapacityEvaluator
         {
             var blocked = RouteGridPathfinder.ReadBlockedTiles(collisionGrid.Value);
             var unsupported = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+            if (preserveOrder)
+                RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
             foreach (var target in orderedTargets.Where(value =>
                          value.BlocksMovement))
             {
@@ -146,14 +160,22 @@ public static class CropMaintenanceCapacityEvaluator
                     target.TileY));
             }
 
-            var route = BuildRoute(
+            route = BuildRoute(
                 startX.Value,
                 startY.Value,
                 width,
                 height,
                 blocked,
                 unsupported,
-                orderedTargets);
+                orderedTargets, preserveOrder);
+            if (route is { } end && nextStand is { } stand)
+            {
+                var walk = RouteGridPathfinder.ShortestPathLength(
+                    end.EndTileX, end.EndTileY, stand.X, stand.Y, width, height, blocked, unsupported);
+                route = walk.HasValue
+                    ? new CropMaintenanceRouteEvaluation(checked(end.MovementTileCount + walk.Value), stand.X, stand.Y)
+                    : null;
+            }
             if (route.HasValue)
             {
                 movementTiles = route.Value.MovementTileCount;
@@ -321,6 +343,19 @@ public static class CropMaintenanceCapacityEvaluator
             targets);
     }
 
+    internal static AdjacentRouteQuote? AdjacentWorkRoute(SnapshotEnvelope snapshot,
+        JsonElement grid, (int X, int Y) origin, int x, int y, int limit, (int X, int Y)? requested)
+    {
+        var width = ReadInt(grid, "width");
+        var height = ReadInt(grid, "height");
+        if (!RouteGridPathfinder.InBounds(x, y, width, height) ||
+            !RouteGridPathfinder.InBounds(origin.X, origin.Y, width, height)) return null;
+        var excluded = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+        RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
+        return RouteGridPathfinder.AdjacentApproach(origin, x, y, width, height,
+            RouteGridPathfinder.ReadBlockedTiles(grid), excluded, limit, requested);
+    }
+
     private static CropMaintenanceRouteEvaluation? BuildRoute(
         int startX,
         int startY,
@@ -328,7 +363,8 @@ public static class CropMaintenanceCapacityEvaluator
         int height,
         ISet<string> blocked,
         ISet<string> unsupported,
-        IReadOnlyCollection<CropMaintenanceTileTarget> targets)
+        IReadOnlyCollection<CropMaintenanceTileTarget> targets,
+        bool preserveOrder = false)
     {
         var remaining = targets.ToList();
         var currentX = startX;
@@ -336,6 +372,17 @@ public static class CropMaintenanceCapacityEvaluator
         var total = 0;
         while (remaining.Count > 0)
         {
+            if (preserveOrder)
+            {
+                var target = remaining[0];
+                var stop = RouteGridPathfinder.AdjacentApproach((currentX, currentY), target.TileX, target.TileY,
+                    width, height, blocked, unsupported, ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles);
+                if (stop is not { End: { } stand }) return null;
+                total = checked(total + stop.Value.MovementTileCount);
+                (currentX, currentY) = stand;
+                remaining.RemoveAt(0);
+                continue;
+            }
             var distances = RouteGridPathfinder.DistancesFrom(
                 currentX,
                 currentY,
@@ -358,17 +405,14 @@ public static class CropMaintenanceCapacityEvaluator
                             ? distances[stand.Y * width + stand.X]
                             : -1
                     }))
-                .Where(value => value.Distance >= 0)
-                .OrderBy(value => value.Distance)
+                .Where(value => value.Distance >= 0);
+            var selected = choices.OrderBy(value => value.Distance)
                 .ThenBy(value => value.Target.TileY)
                 .ThenBy(value => value.Target.TileX)
                 .ThenBy(value => value.Stand.Y)
-                .ThenBy(value => value.Stand.X)
-                .ToArray();
-            if (choices.Length == 0)
+                .ThenBy(value => value.Stand.X).FirstOrDefault();
+            if (selected is null)
                 return null;
-
-            var selected = choices[0];
             total = checked(total + selected.Distance);
             currentX = selected.Stand.X;
             currentY = selected.Stand.Y;
@@ -380,7 +424,7 @@ public static class CropMaintenanceCapacityEvaluator
             currentY);
     }
 
-    private static bool TryReadExactWateringCan(
+    internal static bool TryReadExactWateringCan(
         JsonElement? field,
         out int? slot,
         out int? waterLeft,

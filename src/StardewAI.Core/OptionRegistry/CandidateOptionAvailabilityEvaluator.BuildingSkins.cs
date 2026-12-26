@@ -42,7 +42,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var actionX = NullableReadInt(row.Value, "service_action_tile_x");
         var actionY = NullableReadInt(row.Value, "service_action_tile_y");
-        var stand = actionX.HasValue && actionY.HasValue ? FindBestStandTile(snapshot, actionX.Value, actionY.Value) : null;
+        var stand = actionX.HasValue && actionY.HasValue
+            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(row.Value, "service_action_raw"))
+            : null;
         var reasons = new List<string>();
         if (ReadString(row.Value, "action_status") != "ready_for_native_skin_change")
             reasons.Add("building_skin_not_ready:" + ReadString(row.Value, "action_status"));

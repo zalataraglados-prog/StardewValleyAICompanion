@@ -94,6 +94,11 @@ internal static class StrategyCommitmentLedgerSupport
             EvidenceStatus = row.EvidenceStatus,
             TaskSourcesJson = row.TaskSourcesJson,
             SupportSourcesJson = row.SupportSourcesJson,
+            InvestmentStartMinute = row.InvestmentStartMinute,
+            InvestmentEndMinute = row.InvestmentEndMinute,
+            InvestmentBatches = row.InvestmentBatches?.ToArray(),
+            InvestmentReadyMinute = row.InvestmentReadyMinute,
+            ProcessedInputValue = row.ProcessedInputValue,
             GrossBenefit = row.GrossBenefit,
             OpportunityCost = row.OpportunityCost,
             NetBenefit = row.NetBenefit,
@@ -296,6 +301,7 @@ internal static class StrategyCommitmentLedgerSupport
 
     private static StrategyCommitmentHistoryEntry CloneHistory(StrategyCommitmentHistoryEntry row) => new()
     {
+        SeedPurchase = row.SeedPurchase,
         LedgerRevision = row.LedgerRevision,
         CommitmentId = row.CommitmentId,
         CommitmentRevision = row.CommitmentRevision,

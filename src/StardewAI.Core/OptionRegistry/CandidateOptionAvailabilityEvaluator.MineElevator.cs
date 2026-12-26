@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -16,18 +17,31 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
     // The lobby approach is a preparation step, not an alternative to the
     // floor-120 chest contract. Only resume a mine known to have been entered.
-    internal static OptionAvailabilityCandidate? SkullKeyIngressRequest(SnapshotEnvelope snapshot)
+    internal static OptionAvailabilityCandidate? SkullKeyIngressRequest(SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger = null)
     {
-        foreach (var field in new[] { "has_skull_key", "current_mine_level", "deepest_mine_level", "inventory" })
+        foreach (var field in new[] { "has_skull_key", "current_mine_level", "deepest_mine_level", "inventory", "health", "energy" })
             if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", field)))
                 return null;
         if (ReadStateFieldValue(snapshot, "player", "has_skull_key")?.ValueKind != JsonValueKind.False ||
             ReadStateFieldIntOptional(snapshot, "player", "current_mine_level") != 0 ||
             ReadStateFieldIntOptional(snapshot, "player", "deepest_mine_level") is not > 0 ||
+            ReadStateFieldIntOptional(snapshot, "player", "health") is not > OrdinaryMineReadiness.RevivalHealth ||
+            ReadStateFieldDoubleOptional(snapshot, "player", "energy") is not > OrdinaryMineReadiness.UnchargedSwing ||
             ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory ||
-            !inventory.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&
-                ReadString(item, "runtime_type") == "StardewValley.Tools.Pickaxe" && ReadInt(item, "stack") > 0))
+            !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph))
             return null;
+
+        var players = graph!.InventoryNodes.Where(n => n.InventoryKind == "player_inventory" &&
+            n.ActorUseAuthorized && n.SupplyState == "available").ToArray();
+        if (players.Length != 1) return null;
+        var missing = MissingMineSupplies(inventory, players[0]).ToArray();
+        if (missing.Length > 0)
+        {
+            // Each missing kind is a distinct, not already carried inventory stack.
+            if (players[0].Capacity - players[0].Slots.Length < missing.Length) return null;
+            return MineSupplyRequest(graph, players[0], missing, ledger);
+        }
 
         return new OptionAvailabilityCandidate
         {
@@ -41,27 +55,37 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
-    private EventCandidate[] MiningReachDepthCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+    private EventCandidate[] MiningReachDepthCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+        StrategyCommitmentLedger? commitmentLedger)
     {
         if (ReadParameter(parameters, SkullKeyIngress) == "true")
         {
             var intent = SkullKeyIngressRequest(snapshot);
-            if (intent is null || IsOrdinaryMineShaft(snapshot) ||
+            if (intent?.OptionId != "mining.reach_depth" || HasMineFloor(snapshot) ||
                 intent.Parameters.Any(p => ReadParameter(parameters, p.Name) != p.Value))
                 return Array.Empty<EventCandidate>();
-            var ingress = MiningReachDepthIngressCandidates(snapshot, intent.Parameters);
+            var ingress = MiningReachDepthIngressCandidates(snapshot, parameters);
             foreach (var step in ingress)
                 step.Parameters = step.Parameters.Concat(intent.Parameters).ToArray();
             return ingress;
         }
 
-        var currentFloorCandidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters);
+        var currentFloorCandidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters, commitmentLedger);
         var trainCombat = string.Equals(
                 ReadParameter(parameters, "skill_training_target_id"),
                 "combat",
                 StringComparison.Ordinal);
-        if (!IsOrdinaryMineShaft(snapshot))
+        if (!HasMineFloor(snapshot))
             return MiningReachDepthIngressCandidates(snapshot, parameters);
+        if (!IsOrdinaryMineShaft(snapshot))
+        {
+            // Other loaded shafts have their own floor decisions, never the ordinary lobby or elevator.
+            var mine = ReadStateFieldValue(snapshot, "mining", "current_mine");
+            return mine is { ValueKind: JsonValueKind.Object } &&
+                ReadBool(mine.Value, "is_loaded_current_location") == true &&
+                ReadString(mine.Value, "mine_kind") is "skull_cavern" or "quarry_mine"
+                ? currentFloorCandidates : Array.Empty<EventCandidate>();
+        }
         if (trainCombat)
             return currentFloorCandidates;
         var buriedItemCandidates = MiningBuriedItemCandidateBuilder.Build(
@@ -99,8 +123,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ActiveMenuTypeForCandidate(snapshot),
             "MineElevatorMenu",
             StringComparison.Ordinal);
-        if (!elevatorMenuOpen && !CurrentFloorStepMayYieldToElevator(currentFloorCandidates))
-            return WithBuriedItems(currentFloorCandidates);
+        var retreat = false;
+        if (!CurrentFloorStepMayYieldToElevator(currentFloorCandidates))
+        {
+            // The open menu changes the available exit, not the floor planner's safety decision.
+            if (!elevatorMenuOpen || currentFloorCandidates.Length != 1 ||
+                !currentFloorCandidates[0].Available ||
+                ReadParameter(currentFloorCandidates[0].Parameters, "execution_option_id") != "executor.exit_mine")
+                return WithBuriedItems(currentFloorCandidates);
+            retreat = true;
+            elevatorTarget = 0;
+        }
 
         var elevatorParameters = parameters
             .Where(parameter =>
@@ -119,13 +152,19 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 "mining.use_elevator:",
                 "mining.reach_depth:elevator:",
                 StringComparison.Ordinal);
+            if (retreat)
+            {
+                candidate.ExpectedEffect += ";reach_depth_retreat=true;fresh_snapshot_replan_required=true";
+                continue;
+            }
             candidate.ExpectedEffect +=
                 ";reach_depth_objective_target=" + targetDepth.Value +
                 ";elevator_checkpoint=" + elevatorTarget.Value;
             candidate.Parameters = UpsertMineReachDepthContinuation(
                 candidate.Parameters,
                 targetDepth.Value,
-                elevatorTarget.Value);
+                elevatorTarget.Value,
+                parameters);
         }
         return WithBuriedItems(candidates);
     }
@@ -147,6 +186,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 targetDepth,
                 targetFamily)
             .ToList();
+        reasons.AddRange(MiningReachDepthCandidateBuilder.IngressLimits(snapshot,
+            name => ReadParameterInt(parameters, name)));
         var currentLocation = ReadStateFieldString(
             snapshot,
             "player",
@@ -303,10 +344,16 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         var targetFamily = ReadParameter(parameters, "target_location_family");
         var reasons = MineElevatorTargetReasons(target, deepest, currentLevel, targetFamily).ToList();
+        if (currentLevel > 0 && !IsOrdinaryMineShaft(snapshot))
+            reasons.Add("mine_elevator_requires_ordinary_mines_family");
         var activeMenuType = ActiveMenuTypeForCandidate(snapshot);
 
         if (string.Equals(activeMenuType, "MineElevatorMenu", StringComparison.Ordinal))
+        {
+            if (!ElevatorOriginMatches(snapshot, currentLevel, currentLocation))
+                reasons.Add("mine_elevator_origin_mismatch");
             return MineElevatorMenuCandidates(snapshot, target, reasons);
+        }
         if (ActiveMenuOpenForCandidate(snapshot))
             return new[] { BlockedMineElevatorCandidate(target, reasons.Append("mine_elevator_other_menu_open").ToArray()) };
 
@@ -367,14 +414,22 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return new[] { BlockedMineElevatorCandidate(target, reasons.ToArray()) };
         }
 
-        var actionX = ReadInt(endpoint, "tile_x");
-        var actionY = ReadInt(endpoint, "tile_y");
+        var actionX = ReadInt(endpoint, "tile_x", -1);
+        var actionY = ReadInt(endpoint, "tile_y", -1);
+        if (!ElevatorOriginMatches(snapshot, currentLevel, currentLocation) ||
+            !ElevatorEndpointMatches(snapshot, endpoint, actionX, actionY, currentLevel == 0, target))
+            return new[] { BlockedMineElevatorCandidate(target, "mine_elevator_endpoint_mismatch") };
         var stand = FindBestStandTile(snapshot, actionX, actionY);
         if (stand is null)
             reasons.Add("mine_elevator_adjacent_stand_tile_unavailable");
         var playerX = ReadStateFieldIntOptional(snapshot, "player", "tile_x");
         var playerY = ReadStateFieldIntOptional(snapshot, "player", "tile_y");
-        var identity = MineElevatorIdentityParameters(target);
+        var identity = MineElevatorIdentityParameters(target).Concat(new[]
+        {
+            Parameter("elevator_origin_level", currentLevel.ToString()!),
+            Parameter("elevator_origin_location", currentLocation),
+            Parameter("elevator_native_dispatch", ReadString(endpoint, "native_dispatch"))
+        });
 
         if (stand is not null && (playerX != stand.X || playerY != stand.Y))
         {
@@ -435,6 +490,38 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
     }
 
+    private static bool ElevatorOriginMatches(SnapshotEnvelope snapshot, int? level, string location)
+    {
+        if (level == 0) return location == "Mine";
+        return level is > 0 and <= 120 && !string.IsNullOrEmpty(location) && location != "Mine" &&
+            ReadStateFieldValue(snapshot, "mining", "current_mine") is { ValueKind: JsonValueKind.Object } mine &&
+            ReadBool(mine, "is_loaded_current_location") == true && ReadString(mine, "location_id") == location &&
+            ReadInt(mine, "mine_level") == level && ReadString(mine, "mine_kind") == "ordinary_mines" &&
+            ReadBool(mine, "is_skull_cavern") == false && ReadBool(mine, "is_quarry_mine") == false;
+    }
+
+    // Generic action coverage describes map properties, not MineShaft.checkAction tile dispatch.
+    private static bool ElevatorEndpointMatches(SnapshotEnvelope snapshot, JsonElement endpoint,
+        int x, int y, bool lobby, int? target)
+    {
+        if (x < 0 || y < 0 || !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "mine_elevator_action_tiles")) ||
+            ReadInt(endpoint, "lowest_level_reached", -1) < Math.Max(5, target ?? 0) ||
+            ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage") is not { ValueKind: JsonValueKind.Object } coverage ||
+            !coverage.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array)
+            return false;
+        var matches = rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object &&
+            ReadInt(row, "tile_x", -1) == x && ReadInt(row, "tile_y", -1) == y).ToArray();
+        return lobby
+            ? ReadString(endpoint, "native_dispatch") == "GameLocation.performAction Action=MineElevator" &&
+              ReadString(endpoint, "action") == "MineElevator" && ReadIntOptional(endpoint, "mine_tile_index") is null &&
+              matches.Length == 1 && ReadString(matches[0], "branch") == "MineElevator" &&
+              (!matches[0].TryGetProperty("source_property", out _) || ReadString(matches[0], "source_property") == "Buildings.Action") &&
+              (!matches[0].TryGetProperty("raw_action", out _) || ReadString(matches[0], "raw_action") == "MineElevator")
+            : ReadString(endpoint, "native_dispatch") == "MineShaft.checkAction Buildings/mine tile index 112" &&
+              ReadInt(endpoint, "mine_tile_index") == 112 && string.IsNullOrEmpty(ReadString(endpoint, "action")) &&
+              matches.Length == 0;
+    }
+
     private static EventCandidate[] MineElevatorMenuCandidates(SnapshotEnvelope snapshot, int? target, List<string> reasons)
     {
         var state = ReadStateFieldValue(snapshot, "menus", "menu_specific_state");
@@ -443,6 +530,11 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             return new[] { BlockedMineElevatorCandidate(target, reasons.Append("mine_elevator_transparent_menu_state_missing").ToArray()) };
 
         var menu = state.Value;
+        var level = ReadStateFieldIntOptional(snapshot, "player", "current_mine_level");
+        if (ReadInt(menu, "current_mine_level", -1) != level ||
+            ReadBool(menu, "is_current_location_mineshaft") != (level > 0) ||
+            ReadInt(menu, "lowest_level_reached", -1) < Math.Max(5, target ?? 0))
+            reasons.Add("mine_elevator_menu_origin_or_unlock_mismatch");
         var entries = menu.TryGetProperty("entries", out var entriesValue) ? entriesValue : default;
         if (!target.HasValue || entries.ValueKind != JsonValueKind.Array)
             reasons.Add("mine_elevator_destination_entries_missing");
@@ -491,6 +583,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return reasons.ToArray();
     }
 
+    private static bool HasMineFloor(SnapshotEnvelope snapshot) =>
+        ReadStateFieldValue(snapshot, "mining", "current_mine") is { ValueKind: JsonValueKind.Object } ||
+        ReadStateFieldIntOptional(snapshot, "player", "current_mine_level") > 0;
+
     private static bool IsOrdinaryMineShaft(SnapshotEnvelope snapshot)
     {
         var mine = ReadStateFieldValue(snapshot, "mining", "current_mine");
@@ -521,7 +617,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     private static SmallModelActionParameter[] UpsertMineReachDepthContinuation(
         SmallModelActionParameter[] parameters,
         int objectiveTarget,
-        int elevatorTarget)
+        int elevatorTarget,
+        SmallModelActionParameter[] request)
     {
         var replacedNames = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -537,8 +634,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 Parameter("continuation.option_id", "mining.reach_depth"),
                 Parameter("continuation.target_depth", objectiveTarget.ToString()),
                 Parameter("reach_depth_objective_target", objectiveTarget.ToString()),
-                Parameter("elevator_target_depth", elevatorTarget.ToString())
+                Parameter("elevator_target_depth", elevatorTarget.ToString()),
+                Parameter("continuation.target_location_family", "ordinary_mines")
             })
+            .Concat(request.Where(p => p.Name is "latest_exit_time" or "minimum_reserve_health" or
+                "minimum_reserve_energy" or "resource_preservation_policy" or "acquisition_target_route_kind" or
+                "acquisition_target_source_id" or "acquisition_target_qualified_item_id")
+                .Select(p => Parameter("continuation." + p.Name, p.Value)))
             .ToArray();
     }
 

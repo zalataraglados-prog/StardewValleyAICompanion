@@ -185,7 +185,9 @@ public sealed class WarpTotemMainlineTests
         Assert.Contains("UseInventoryObjectNative", runtime, StringComparison.Ordinal);
         Assert.Contains("TryGetMapPropertyAs(\"WarpTotemEntry\"", projection, StringComparison.Ordinal);
         Assert.Contains("ActivePassiveFestivals", projection, StringComparison.Ordinal);
-        Assert.Contains(@"Data\\Festivals", projection, StringComparison.Ordinal);
+        Assert.Contains("ActiveFestivalTransitReader.Read(destinationLocation)", projection, StringComparison.Ordinal);
+        var festivalReader = Path.Combine(Path.GetDirectoryName(projectionPath)!, "ActiveFestivalTransitReader.cs");
+        Assert.Contains(@"Data\\Festivals", File.ReadAllText(festivalReader), StringComparison.Ordinal);
         Assert.DoesNotContain("Game1.warpFarmer(", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("Game1.player.Position =", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("reduceActiveItemByOne", runtime, StringComparison.Ordinal);
@@ -194,7 +196,7 @@ public sealed class WarpTotemMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot,
         string itemId,
         string baseDestination,
@@ -259,7 +261,7 @@ public sealed class WarpTotemMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string itemId,
         string baseDestination,
         string effectiveDestination,

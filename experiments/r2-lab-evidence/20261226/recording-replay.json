@@ -1,0 +1,363 @@
+{
+  "commit": "e6ff58db55e1ea048f8dd85c79825a640faf74d7",
+  "previous": "recipes-verified.json",
+  "previous_sha256": "be3ca789682e53eb87a1a35d9c699a8f4be9fca7d6608b230e096716fdf471e7",
+  "originals": {
+    "historical_fixture": "EVD-339",
+    "verified_files": 6,
+    "frames": [
+      "initial",
+      "before",
+      "after"
+    ],
+    "ticks": [
+      124,
+      125,
+      126
+    ],
+    "state_hash_matches_after_standard_web_serialization": 3,
+    "matches_as_file_read": 0,
+    "material_ids": [
+      "(O)388",
+      "(O)335",
+      "(O)710"
+    ],
+    "bag_counts": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        40,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "debit_columns": [
+      "slot",
+      "item",
+      "units"
+    ],
+    "debits": [
+      [
+        10,
+        "(O)388",
+        40
+      ],
+      [
+        11,
+        "(O)335",
+        3
+      ]
+    ],
+    "craft_count": [
+      20,
+      20,
+      21
+    ],
+    "runtime_result": "verified",
+    "limits": "The original test explicitly supplied ingredients and directly requested crafting. On all three original states, serialization via JsonSerializerDefaults.Web restored a match to the recorded state hash. No change to the hash or game values. This is not current live execution."
+  },
+  "collection_check": {
+    "placed_pots": 23,
+    "missing_species": 17,
+    "water_locations": 20,
+    "ranges": 1483,
+    "potential_tiles": 23788,
+    "possible_catches": [
+      "(O)372",
+      "(O)715",
+      "(O)716",
+      "(O)717",
+      "(O)718",
+      "(O)719",
+      "(O)720",
+      "(O)721",
+      "(O)722",
+      "(O)723"
+    ],
+    "target_intersection": [],
+    "craft_offered": false,
+    "limits": "Both the pot-only and the full Master Angler option lists were checked on these three states. No fishable rod tile was supplied for this local view. No claim about a global fishing plan."
+  },
+  "human_replay": {
+    "columns": [
+      "frame",
+      "wood_bag",
+      "clay_bag",
+      "chest_bag",
+      "clay_floor",
+      "chest_count_at_58_17",
+      "wood_chest",
+      "clay_chest",
+      "spring_onions_chest"
+    ],
+    "rows": [
+      [
+        72,
+        54,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        73,
+        54,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        74,
+        54,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        75,
+        4,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        76,
+        4,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        77,
+        4,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        78,
+        4,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        79,
+        4,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        80,
+        4,
+        1,
+        0,
+        0,
+        1,
+        0,
+        0,
+        5
+      ],
+      [
+        81,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        7
+      ],
+      [
+        82,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        9
+      ],
+      [
+        83,
+        4,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        9
+      ],
+      [
+        84,
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        9
+      ],
+      [
+        85,
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        9
+      ],
+      [
+        86,
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        9
+      ],
+      [
+        87,
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        9
+      ],
+      [
+        88,
+        0,
+        0,
+        0,
+        0,
+        1,
+        4,
+        1,
+        9
+      ]
+    ],
+    "event_overlap": {
+      "sequence": 17963,
+      "removed_stack": 0,
+      "old_size": 1,
+      "new_size": 0,
+      "chest_bag_net": -1
+    },
+    "focus": [
+      72,
+      75,
+      76,
+      77,
+      78,
+      79,
+      81,
+      84,
+      88
+    ],
+    "observations": [
+      "72: no rows in original storage recipe projection. No invented recipe or menu state.",
+      "76: place blocked while menu open. No bag, floor or chest observation of clay for this frame.",
+      "77: one named placement compiled and accepted for dispatch, see target. 78: actual chest at Farm 58,17, no repeated placement offered.",
+      "77-78: clay observed on ground. 79: bag restored. 81: chest contains clay. Net counts do not uniquely identify individual identical items."
+    ],
+    "placement_candidate": {
+      "target_tile_x": "58",
+      "target_tile_y": "18",
+      "inventory_slot_index": "10",
+      "qualified_item_id": "(BC)130",
+      "location_id": "Farm"
+    },
+    "placement_status": "pending",
+    "placement_service_ready": true,
+    "limits": "The two requested options are farm.process_machines and inventory.transfer_item. This checks availability and a focused compilation, not an autonomous route. No execution of the proposed tile."
+  },
+  "intake": {
+    "sessions": [
+      {
+        "events": 67,
+        "snapshots": 2,
+        "format": "legacy",
+        "admit": false
+      },
+      {
+        "events": 210,
+        "snapshots": 1,
+        "format": "day_snapshots_and_live_deltas_v2",
+        "admit": false
+      },
+      {
+        "events": 34074,
+        "snapshots": 169,
+        "format": "legacy",
+        "admit": false
+      }
+    ],
+    "latest_inventory_events": 0,
+    "same_build_test": {
+      "inventory_changes": 7,
+      "observed_net_intervals": 7,
+      "with_intervening_object_events": 3,
+      "verified_destination_labels": 0
+    },
+    "validation": [
+      "Manifest file sizes, SHA-256, sequence continuity, capture references and session boundaries verified.",
+      "Split moves at equal quality counted separately. Slot swap with constant quantity does not create an item delta. A simultaneous removed and quantity_changed observation is not counted twice.",
+      "Tampered event bytes, duplicate sequence, missing end and wrong snapshot digest rejected.",
+      "The separate low-latency fixture is not a player sample. Its inventory-only deltas cannot identify a destination."
+    ]
+  },
+  "replay_output_sha256": "505837200ad75cae209646731d2e857d7f305e6e6c1e1575e75e11fd7afbcdad",
+  "repeated_output_matches": true,
+  "scope": "Historic traces and a separate isolated recorder control. No new live run, no new admission or optimization labels. No furnace or cooking trace attributed to the new revision."
+}

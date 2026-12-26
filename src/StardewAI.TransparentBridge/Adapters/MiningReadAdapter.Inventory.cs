@@ -35,6 +35,7 @@ public sealed partial class MiningReadAdapter : ReadAdapterBase
             stack = pickaxe.Stack,
             runtime_type = pickaxe.GetType().FullName,
             upgrade_level = pickaxe.UpgradeLevel,
+            is_efficient = pickaxe.isEfficient.Value,
             additional_power = pickaxe.additionalPower.Value,
             stone_damage_per_hit = PickaxeDamagePerHit(pickaxe.UpgradeLevel, pickaxe.additionalPower.Value),
             source = "live Pickaxe.UpgradeLevel/additionalPower fields"

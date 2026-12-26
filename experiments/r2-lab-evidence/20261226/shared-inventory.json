@@ -1,0 +1,2473 @@
+{
+  "commit": "406b4f753b329ca7de08b3a202997a2280536400",
+  "integration": "1fae16bec0dfc9ca70a5ec5afd6c4b4da03540ba",
+  "previous": "9ac2e0b33a754ddb963eabfeb43b22c60d8460f2",
+  "ci_runs": {
+    "ed531a9132d63706b51bd70b61257676fcebd964": 51849000598,
+    "c4d8282e1563b73a859116fa0f7748cc1635b4d9": 51851036362,
+    "62d742b354c7cae415e7716bf49acc2580ed8723": 51853335780,
+    "406b4f753b329ca7de08b3a202997a2280536400": 51855275990
+  },
+  "review_revision": "4133f24eb88e5e9d40d1c25e3ae0d90f51aca604",
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.50 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 35,
+    "without_specific_evidence": 0,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json",
+          "ledger-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "三级房屋报价、材料预留、在建与金额变化",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json",
+          "shared-inventory.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "八类原版起点、领取条件和礼盒邻格寻路",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "采矿月刊的槽位预留、合法余量、使用条件和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "花束、求婚、室友的前置、唯一道具预留和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "剧情中断的自动推进、明确回答、选项顺序和旧问题拒绝",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "retest": {
+    "before": "406b4f753b329ca7de08b3a202997a2280536400",
+    "after": "4133f24eb88e5e9d40d1c25e3ae0d90f51aca604",
+    "states": 258,
+    "prior_controls": 1344,
+    "crab_geode": 18,
+    "first_trade": 16,
+    "second_trade": 4,
+    "secondary_checks": 24,
+    "consumers": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "qty",
+        "active",
+        "ready",
+        "rebuild",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "pot",
+          "single",
+          false,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pot",
+          "single",
+          true,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pot",
+          "full",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pot",
+          "full",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pot",
+          "multi",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "pot",
+          "multi",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "single",
+          false,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "single",
+          true,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "full",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "full",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "multi",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bait",
+          "multi",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "single",
+          false,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "single",
+          true,
+          1,
+          1,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "full",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "full",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "multi",
+          false,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "geode",
+          "multi",
+          true,
+          2,
+          2,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "first": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "slot",
+        "debit",
+        "free",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "ship",
+          "only",
+          false,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "only",
+          true,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "full",
+          false,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "full",
+          true,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "twins",
+          false,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "twins",
+          true,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "only",
+          false,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "only",
+          true,
+          0,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "full",
+          false,
+          0,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "full",
+          true,
+          0,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "partial",
+          false,
+          0,
+          3,
+          2,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "partial",
+          true,
+          0,
+          3,
+          2,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "twins",
+          false,
+          0,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "twins",
+          true,
+          0,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "multi",
+          false,
+          0,
+          3,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "multi",
+          true,
+          0,
+          3,
+          1,
+          false,
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "second": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "slot",
+        "debit",
+        "free",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "ship",
+          "reserved_other_slot",
+          false,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "ship",
+          "reserved_other_slot",
+          true,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          false,
+          2,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          true,
+          2,
+          3,
+          0,
+          false,
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "trade_drift": {
+      "columns": [
+        "kind",
+        "mode",
+        "stage",
+        "qty",
+        "after",
+        "active",
+        "aligned",
+        "ready",
+        "prior",
+        "priorGuard"
+      ],
+      "rows": [
+        [
+          "ship",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "ship",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "ship",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          false,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "time",
+          "debit",
+          2,
+          2,
+          1,
+          false,
+          false,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "time",
+          "recheck",
+          2,
+          2,
+          1,
+          true,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "up",
+          "debit",
+          2,
+          3,
+          1,
+          false,
+          false,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "up",
+          "recheck",
+          2,
+          3,
+          1,
+          true,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "ship",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "sell",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "time",
+          "debit",
+          2,
+          2,
+          1,
+          false,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "time",
+          "recheck",
+          2,
+          2,
+          1,
+          true,
+          false,
+          false,
+          "blocked"
+        ],
+        [
+          "sell",
+          "up",
+          "debit",
+          2,
+          3,
+          1,
+          false,
+          false,
+          true,
+          "ready"
+        ],
+        [
+          "sell",
+          "up",
+          "recheck",
+          2,
+          3,
+          1,
+          true,
+          false,
+          true,
+          "ready"
+        ],
+        [
+          "sell",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          "ready"
+        ],
+        [
+          "sell",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          "ready"
+        ]
+      ]
+    },
+    "method": "沿用上一节原始输入，使用同一实物格另一决策的预留。后条命令独立核对，不视为前笔成交。额外的交易对照按旧命令所需数量和当前格可用数量检查，只有其他物品被预留时只观察是否触发材料否决，不推断实际可成交。"
+  },
+  "checks": 462,
+  "scope": "四套新增离线检查，按探针行数计，含正常、拒绝、重新登记与跨入口对照，不能当作独立场景数。没有启动游戏或完成交易。固定动作的请求构造与材料检查分别调用，保留玩家确认及准入要求。账本预留与实物耗尽分开判断。",
+  "output_sha256": {
+    "houseLive": "0092f54d6a43b0b1ffbe3d34b15db70b6634c5ae9ed69edf76ccc2b711abb094",
+    "houseOrder": "15a84962ec937d20f87bf78e55332a748e63c1f394079c48162f07b9ba473097",
+    "partnerLive": "292f5b01d3ccd8e20cd747c19a8bd356a90008feb5022c129667a337671b82f7",
+    "partnerLater": "a34f3a99535aae8d2a1f6e2acb64f2af6376fc997da7b9d172f98bb271377156",
+    "gift": "1c7dc7544740d1600e609949649f01899033d8d0214daed9962eb5e5fe9f07a2",
+    "ring": "c26e3f063fd96615683bd4ab108bdc70384289e5f7837bad556e1e9267e8473b",
+    "tradeLive": "6e52b0cdebdde07c9a75f69a3b2bc8d2210804c77b2442012da5d1ad4f6b2d51",
+    "bookMulti": "79c3ff8844f4b2385d75e2b93620d8764268376bce87f63402909e662d21c557",
+    "storyRank": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+    "sales": "95bcbe5a7a1ca6858e72385d001650da72b35dae382aacfe0febe918f1abe1ae",
+    "salesTail": "fcbd91bc24dcad9fc20b7d8c54faf8ab1aafc648217b1222340192759e3b84f8",
+    "cross": "2304208eea323d9ccdf647fa7e446d4441d7f3e36904f0fb7d716e36933ab845",
+    "saleDebit": "f711c1f78f859eac53e373f7db31f9f5009bc28b36830563f65f36e637f7db34",
+    "mine": "5306df2b2375deec239c33d30219225cbda81e4465d23ad4fe71e12a6171f73d",
+    "mineDebit": "e08ea14f4bcda0e98f98d6e90d8e05521c4bdc209be0baeb2eaabafd0f704e39",
+    "totem": "48d9678e162d45dffb70a494bc9c4883c8acf5c8d2a9d162a1fc63deca66f466"
+  },
+  "mine": {
+    "checks": 135,
+    "conflicts": 20,
+    "daily_blocked": 12,
+    "unchanged_slot": 8,
+    "alternate_controls": 5,
+    "method": "普通矿 41 层，目标 45，测试场景中 HP 保留 20、体力保留 10，最迟 24 点离矿。food 为低血，lethal 为一击致命威胁，lowEnergy 为挥镐体力不足。stair 仅在明确允许时消耗，bomb 为密集四石且有逃生路。only 一留一，full 二留二，multi 两笔各留一，twins 双格且首格全留。另查单堆有余量、仅第二格或无关物品预留及撤销。slot 从 0 起。selected 指直接编译矿层目标生成的请求，alternative 是仅改为同物备用格的独立原子命令对照。ready 是日计划该动作能否通过材料检查，prior 是既有日计划同一命令的检查。runtimeCheck 用进程内请求记录器核实是否发起材料复核，阳性对照为鱼塘交付。abstractCheck 观察直接编译推进矿层的父命令。",
+    "examples": {
+      "columns": [
+        "kind",
+        "mode",
+        "action",
+        "qualified",
+        "selected",
+        "qty",
+        "active",
+        "alternative",
+        "ready",
+        "prior",
+        "priorGuard",
+        "runtimeCheck",
+        "abstractCheck"
+      ],
+      "rows": [
+        [
+          "stair",
+          "only",
+          "executor.place_staircase",
+          "(BC)71",
+          6,
+          1,
+          1,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "stair",
+          "full",
+          "executor.place_staircase",
+          "(BC)71",
+          6,
+          2,
+          2,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "stair",
+          "multi",
+          "executor.place_staircase",
+          "(BC)71",
+          6,
+          2,
+          2,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "stair",
+          "twins",
+          "executor.place_staircase",
+          "(BC)71",
+          6,
+          2,
+          2,
+          8,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "bomb",
+          "only",
+          "executor.place_bomb",
+          "(O)286",
+          7,
+          1,
+          1,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "bomb",
+          "full",
+          "executor.place_bomb",
+          "(O)286",
+          7,
+          2,
+          2,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "bomb",
+          "multi",
+          "executor.place_bomb",
+          "(O)286",
+          7,
+          2,
+          2,
+          null,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "bomb",
+          "twins",
+          "executor.place_bomb",
+          "(O)286",
+          7,
+          2,
+          2,
+          8,
+          true,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "food",
+          "only",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          1,
+          1,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "food",
+          "full",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "food",
+          "multi",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "food",
+          "twins",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          8,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lethal",
+          "only",
+          "executor.consume_food",
+          "(O)773",
+          7,
+          1,
+          1,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lethal",
+          "full",
+          "executor.consume_food",
+          "(O)773",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lethal",
+          "multi",
+          "executor.consume_food",
+          "(O)773",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lethal",
+          "twins",
+          "executor.consume_food",
+          "(O)773",
+          7,
+          2,
+          2,
+          8,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lowEnergy",
+          "only",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          1,
+          1,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lowEnergy",
+          "full",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lowEnergy",
+          "multi",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          null,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ],
+        [
+          "lowEnergy",
+          "twins",
+          "executor.consume_food",
+          "(O)194",
+          7,
+          2,
+          2,
+          8,
+          false,
+          true,
+          "not_applicable",
+          false,
+          false
+        ]
+      ]
+    },
+    "controls": {
+      "columns": [
+        "kind",
+        "mode",
+        "steps",
+        "Reason"
+      ],
+      "rows": [
+        [
+          "stair",
+          "control",
+          [
+            "executor.mine_stone"
+          ],
+          "lowest_reachable_movement_and_swing_cost"
+        ],
+        [
+          "stair",
+          "exit",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "bomb",
+          "control",
+          [
+            "executor.mine_stone"
+          ],
+          "lowest_reachable_movement_and_swing_cost"
+        ],
+        [
+          "bomb",
+          "exit",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "food",
+          "control",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_unsafe_health_without_recovery_food"
+        ],
+        [
+          "food",
+          "exit",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "lethal",
+          "control",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_unsafe_health_without_recovery_food"
+        ],
+        [
+          "lethal",
+          "exit",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ],
+        [
+          "lowEnergy",
+          "control",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_insufficient_pickaxe_energy"
+        ],
+        [
+          "lowEnergy",
+          "exit",
+          [
+            "executor.exit_mine"
+          ],
+          "retreat_required:latest_exit_time_reached"
+        ]
+      ]
+    }
+  },
+  "debit": {
+    "checks": 80,
+    "after_recheck_conflicts": 10,
+    "method": "先留一份，再让背包、物资图和矿洞投影同步少一件。last 只剩预留，swap 另有同物，left 还有可用余量，other 预留别物。debit 为物资改变后重读旧账本，recheck 为同一预留按现帧再次登记。aligned 表示账本来源与快照一致。prior 只评价旧命令的材料准备，不能替代执行时的计数、状态校验或最终结果。",
+    "rows": {
+      "columns": [
+        "kind",
+        "mode",
+        "stage",
+        "qty",
+        "actual",
+        "active",
+        "aligned",
+        "ready",
+        "prior",
+        "diag"
+      ],
+      "rows": [
+        [
+          "stair",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "swap",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "swap",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "stair",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "swap",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "swap",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "bomb",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "food",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "food",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "food",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "food",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "food",
+          "swap",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "food",
+          "swap",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "food",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "food",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "lethal",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lethal",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "lethal",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lethal",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "lethal",
+          "swap",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lethal",
+          "swap",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "lethal",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "lethal",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "lowEnergy",
+          "last",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lowEnergy",
+          "last",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "lowEnergy",
+          "left",
+          "debit",
+          3,
+          2,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lowEnergy",
+          "left",
+          "recheck",
+          3,
+          2,
+          1,
+          true,
+          true,
+          true,
+          []
+        ],
+        [
+          "lowEnergy",
+          "swap",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          false,
+          true,
+          [
+            "reserved_material_supply_unavailable"
+          ]
+        ],
+        [
+          "lowEnergy",
+          "swap",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          false,
+          true,
+          [
+            "inventory_item_reserved_for_other_goal"
+          ]
+        ],
+        [
+          "lowEnergy",
+          "other",
+          "debit",
+          2,
+          1,
+          1,
+          false,
+          true,
+          true,
+          []
+        ],
+        [
+          "lowEnergy",
+          "other",
+          "recheck",
+          2,
+          1,
+          1,
+          true,
+          true,
+          true,
+          []
+        ]
+      ]
+    }
+  },
+  "totem": {
+    "checks": 147,
+    "conflicts": 14,
+    "fixtures": [
+      "RainTotemMainlineTests",
+      "TreasureTotemMainlineTests",
+      "WarpTotemMainlineTests"
+    ],
+    "method": "仅限明确请求的机械校准。七种物品各 7 组、空账本至预留再至撤销。独立核对错误格、原生条件不满足、异格同物、异物与同格可用余量。",
+    "examples": {
+      "columns": [
+        "kind",
+        "mode",
+        "action",
+        "slot",
+        "item",
+        "active",
+        "ready",
+        "prior",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "rain",
+          "full",
+          "executor.use_rain_totem",
+          2,
+          "(O)681",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "rain",
+          "multi",
+          "executor.use_rain_totem",
+          2,
+          "(O)681",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "treasure",
+          "full",
+          "executor.use_treasure_totem",
+          2,
+          "(O)TreasureTotem",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "treasure",
+          "multi",
+          "executor.use_treasure_totem",
+          2,
+          "(O)TreasureTotem",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_688",
+          "full",
+          "executor.use_warp_totem",
+          2,
+          "(O)688",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_688",
+          "multi",
+          "executor.use_warp_totem",
+          2,
+          "(O)688",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_689",
+          "full",
+          "executor.use_warp_totem",
+          2,
+          "(O)689",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_689",
+          "multi",
+          "executor.use_warp_totem",
+          2,
+          "(O)689",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_690",
+          "full",
+          "executor.use_warp_totem",
+          2,
+          "(O)690",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_690",
+          "multi",
+          "executor.use_warp_totem",
+          2,
+          "(O)690",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_261",
+          "full",
+          "executor.use_warp_totem",
+          2,
+          "(O)261",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_261",
+          "multi",
+          "executor.use_warp_totem",
+          2,
+          "(O)261",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_886",
+          "full",
+          "executor.use_warp_totem",
+          2,
+          "(O)886",
+          2,
+          true,
+          true,
+          false
+        ],
+        [
+          "warp_886",
+          "multi",
+          "executor.use_warp_totem",
+          2,
+          "(O)886",
+          2,
+          true,
+          true,
+          false
+        ]
+      ]
+    }
+  },
+  "sale_debit": {
+    "checks": 100,
+    "method": "商店与出货、独立及赚钱入口。先编译，再留一件，再改变时钟或数量并重读，重新登记或撤销。last 减到一，left 减到二，time 数量不变，up 增加一，other 只预留木材。详见 retest.trade_drift。"
+  }
+}

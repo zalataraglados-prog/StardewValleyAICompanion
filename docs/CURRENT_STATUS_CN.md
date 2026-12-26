@@ -1,12 +1,147 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 实验引擎保持显式启用。紧急恢复与剧情优先，普通排序沿用现行承诺账本。实验室受控录制不计入训练。
+
+> **2026-12-26T19:25:56+08:00 开箱与物品去向。** [第 4.56 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#item-observation-20261226) 隔离录制增加箱内与地面变化。首次取货、同箱刷新和换箱已分开核对，地面消失不计作拾取。
+
+> **2026-12-26T18:38:34+08:00 历史实录与物品去向。** [第 4.55 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#material-replay-20261226) 历史制笼扣料与真人放箱过程已核对。低延迟录制的 7 段背包测试变化均检出，去向无直接证据时不定性。
+
+> **2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼复验。** [第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226) 三组修复经独立重放和完整 CI 后合入实验室分支。尚无本批游戏实扣结论，正式训练准入不变。
+
+> **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 烹饪修订独立复验通过，完整 CI 运行中。机器投料、蟹笼制作已复现并移交，尚未复验修复。
+
+<!-- audit_invalidation: scope=第4.53节对应的待验进度; invalidated_at=2026-12-26T17:47:33+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226; reason=三组修订已通过独立复验与完整CI并合入实验室分支; historical_only=true -->
+> **2026-12-26T17:47:33+08:00 进度修订。** 原失败和当时的测试结果保留。三组修复的待验进度已由[第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226)取代。
+
+> **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 农田、缝纫、锻造和同类放置修复已通过离线复验与完整 CI，合入实验室分支。
+
+> **2026-12-26T07:47:36+08:00 矿洞复验和农田物资检查。** [第 4.51 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-materials-20261226) 两版跨任务库存修复均已整合。普通施肥与播种仍可占用预留材料，已移交修复。
+
+> **2026-12-26T06:31:18+08:00 矿洞和共享物资复验。** [第 4.50 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-inventory-20261226) 矿区、读书、礼盒、住房及伴侣已整合。上一批五条消耗路径通过离线复验，矿洞消耗和图腾校准的预留冲突已移交。
+
+> **2026-12-26T05:23:48+08:00 材料预留与修复复验。** [第 4.49 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ledger-review-20261226) 电梯已整合。读书、礼盒、住房、伴侣道具通过离线复验。5 条消耗路径另有预留问题待修复。
+
+> **2026-12-26T05:02:20+08:00 评分入口首轮审查。** [第 4.48 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#catalog-review-20261226) 35/35 个入口已有专项检查。鱼竿已整合，矿区与钥匙撤退通过离线复验。读书、礼盒、住房和伴侣仍待修复验收。
+
+> **2026-12-26T04:42:20+08:00 矿井与水产复验。** [第 4.47 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mine-safety-20261226) 大葱与鱼塘已整合，鱼竿与电梯离线复验通过。30/35 个入口已有专项检查。矿区选路与取钥匙的撤退条件待修。
+
+> **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 清障已整合，大葱离线复验通过，28/35 个入口已有专项检查。鱼塘预留和高效鱼竿待修。
+
+> **2026-12-26T03:32:55+08:00 清障、采集与交付复核。** [第 4.45 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#clearance-and-foraging-20261226) 实物捐赠与交付修复已整合至实验室分支，25/35 个入口已有专项检查。清障与手采各有一项待修。
+
+> **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 订单、收取与备用机已整合，17/35 个入口有专项证据，四个实物消费入口待修。
+
+> **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 续投与预留已整合，收取及备用机另版复验通过，订单交付误触发造机待修。
+
+> **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 首批投料已在实验室整合，续投与预留另版复验通过，收取记账仍待修。
+
+> **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 混合造机已在实验室整合，首批后的续投与预留仍有独立反例。
+
+> **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 单配方开工与混合造机分别通过离线复验，首批投料仍可能挤掉后续批次。
+
+> **2026-12-25T23:57:47+08:00 机器复验与造机时机。** [第 4.39 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-20261225) 三项原反例通过离线复验，另有造机时机偏差待修，尚未合入主线。
+
+> **2026-12-25T22:18:14+08:00 生产代码复验与机器修复。** [第 4.38 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-acceptance-20261225) 上一批四项已在实验室分支复验，机器三项待修复，主线未变。
+
+> **2026-12-25T21:41:14+08:00 机器投料与造机审查（下一批）。** [第 4.37 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-audit-20261225) 三个版本均复现三处问题，待修复。仅验证至队列与派发前检查。
+
+> **2026-12-25T21:18:09+08:00 生产代码维护（合入后生效）。** [第 4.36 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225) 已复现漏测与补给规则冲突。修复和同版 CI 待验，千问自主学习实验暂缓。
+
+> **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 四类农务及三类蟹笼工作通过离线对照，未做实机验收。
+
+> **2026-12-25T20:15:27+08:00 浇水后任务交接复验（待合入）。** [第 4.34 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-handoff-20261225) 五类浇水后续任务已完成离线对照。未做实机验收。
+
+> **2026-12-25T19:58:47+08:00 付款预留复验（待合入）。** [第 4.33 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#spending-20261225) 对应 `c41b9337`。三类支出已完成离线复验，未进行实机交易。
+
+> **2026-12-25T19:17:34+08:00 工具投资复验（待合入）。** [第 4.32 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tool-timing-20261225) 对应 `58520a8e`。送修预留、门禁与领取已离线复验。最佳升级日与实机交易仍未判定。
+
+> **2026-12-22T01:34:20+08:00 投资收益复验（待合入）。** [第 4.31 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#investment-20261222) 已核对单机新增价值与原版升级前置。短期报价不保证实收或整日最优。
+
+> **2026-12-22T00:14:01+08:00 生产需求复验（待合入）。** [第 4.30 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#production-demand-20261222) 32 份原件、15 份原有对照和 57 份受控输入已离线复验。实际拾取和长期收益仍待核对。
+
+> **2026-12-21T23:43:59+08:00 本地工作取舍（待合入）。** [第 4.29 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-work-value-20261221) 第 4.28 节的 103 分钟仅为旧报价。32 份原件、15 个旧对照和派生输入已离线复核，实际收益仍待连续录像核验。
+
+> **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 下方 19 点截止仅适用于旧版或保留原契约的请求。32 份原件与 15 项离线对照已复验，未据此认定游戏实跑通过。
+
+> **2026-12-21T21:28:38+08:00 跨图出发预算（待合入）。** [第 4.27 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-retest-20261221) 取代第 4.26 节的待复验状态。21 项单候选检查通过，32 份原钟点默认计划的入选目标、动作类型序列和队列状态未变。不代表原生到达。
+
+> **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 跨日重放中，时间耗尽时已生成返家队列。部分跨图预算只检查首段，尚未完成修后复验。
+
 > **2026-12-21T21:01:48+08:00 · #614 范围澄清（合入后生效）。** [核心与外围任务边界](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)已明确。外围任务授权不开放仓库，不解除思考引擎及权重相关限制。隔离验收仍在跟踪，训练准入不变。
 
 > **2026-12-21T17:41:04+08:00 研发访问裁决（#614）。** [研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)为现行入口，README 禁令已发布；相关工作流在来源核验和隔离前不得接触仓库及核心资产。模型盘点、技术隔离、历史风险审计和负责人验收仍未完成。本次不调整游戏工程、训练授权及覆盖数字。
 
-> **2026-12-13T05:50:24+08:00 产品范围（合入后生效）。** #605 的本体与附属分工不变。[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)，具体形式和用途未定，不影响本体交付。近期文档检查见[交接记录](CURRENT_WORK_CN.md#doc-review-20261213)。
+> **2026-12-21T14:23:54+08:00 同箱存取（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 同箱普通转移已经从日计划入口原生复验，实际 30 项共 7 次开箱。
+
+> **2026-12-21T14:06:31+08:00 实验室复验（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 更新前条待验范围。自主交易与赠礼在首日必留筛查中未再动用唯一必交材料。同箱原生显式队列已通过，默认日计划仍未自动合批。
+
+> **2026-12-21T05:15:06+08:00 实验室接续（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 首日 5 个播种中途快照均能排一格。春季采集包必需品仍有普通出售风险，尚未验收解决。
+
+> **2026-12-21T02:40:01+08:00 实验室接续（待合入）。** [第 4.22 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ingredient-retention-20261221) 普通赚钱不再消耗首日树液。首出货专项与明确余量另判，仍需区分规划、执行和实际到账。
+
+> **2026-12-21T01:38:55+08:00 实验室接续（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 核对 207 份离线输入，28 组可比计划缩短两项任务预算，另修正 1 组不可达站位。未计算全天收益。
+
+> **2026-12-21T01:06:59+08:00 实验室接续（待合入）。** [账本和开田评估离线通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221) 正反顺序的单件余量一致，首日第 20 至 22 帧转交开田评估。尚无该修订实际播种结论。
+
+<!-- audit_invalidation: scope=第4.19节连续读取和建产比较待修及当前页对应状态; invalidated_at=2026-12-21T01:06:59+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221; reason=33be29dd和1d1d8999通过离线复验，未验真实地块与派发结果; historical_only=true -->
+> **2026-12-21T00:47:37+08:00 实验室接续（待合入）。** [9ce32e16 联合复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221) 八对换格稳定，连续读取时持二需一的余量仍可能被拦。已移交，整项未通过。
+
+<!-- audit_invalidation: scope=第4.18节留料与选货待首次联合复验和9ce32e16单帧余量推及连续运行; invalidated_at=2026-12-21T00:47:37+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221; reason=已完成联合复验，换格稳定但余量随账本读取顺序变化，保留单帧基线; historical_only=true -->
+> **2026-12-21T00:09:18+08:00 实验室接续（待合入）。** [83754ca9 路线复验通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221) 跨图出货 14/14、本地 265/265。独立回放仍有 40 帧计划出掉背包最后一块黏土。留料与选择未验收。
+
+<!-- audit_invalidation: scope=第4.17节跨图出货待修复及待独立复验状态; invalidated_at=2026-12-21T00:09:18+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221; reason=83754ca9已通过独立重编和绑定复验，留料与卖出选择另待联合验收; historical_only=true -->
+> **2026-12-20T23:54:20+08:00 实验室接续（待合入）。** [赚钱目标遗漏回农场出货路线](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220) 两帧跨图出货 0/14 通过，同帧商店出售 12/12，本地出货 265/265。已移交，待修复复验。
+
+<!-- audit_invalidation: scope=第4.16节出发对照待办及当前页对应接续; invalidated_at=2026-12-20T23:54:20+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220; reason=已做同一目标和期限的分段对照，发现跨图出货漏选，旧预算数值仍有效; historical_only=true -->
+> **2026-12-20T23:32:58+08:00 实验室接续（待合入）。** [成组采集预算复验通过](LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220) 95 对可行组合通过时间边界检查，4 对仍超时。默认计划仍优先处理主目标组。
+
+<!-- audit_invalidation: scope=第4.15节成组采集待修复及当前页待独立复验状态; invalidated_at=2026-12-20T23:32:58+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220; reason=caa7d2f1通过离线复验，旧计价仅作基线，分组取舍仍需比较; historical_only=true -->
+> **2026-12-20T23:15:07+08:00 实验室接续（待合入）。** [显式步行复验和成组采集](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 64 对插入交谈后反而获准的情况已清零。连续采集仍有起点与队列复核差异，已移交。
+
+<!-- audit_invalidation: scope=第4.14节显式步行待复验状态及第4.12节收获后可直接承诺同一出口的现行适用性; invalidated_at=2026-12-20T23:15:07+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220; reason=显式步行通过复验，收获未绑定站位须重新核实; historical_only=true -->
+> **2026-12-20T22:20:35+08:00 实验室复验（待合入）。** [跨段起点已通过，计价另案处理](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 169 帧复盘完成。同出口 75 组中 10 组交谈后总预算更低，受控实验确认准入倒挂，已移交。
+
+<!-- audit_invalidation: scope=第4.13节及当前页跨段起点待独立验收状态; invalidated_at=2026-12-20T22:20:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220; reason=3c8eaff2起点复验完成，分段计价另案处理; historical_only=true -->
+> **2026-12-20T21:46:05+08:00 实验室接续（待合入）。** [跨段预算已移交](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 两组晚出发对照初排可行，按指定站位重算超时 13 分钟。两组早出发仍可排入。离线复现，未改生产逻辑。
+
+> **2026-12-20T21:32:42+08:00 实验室接续（待合入）。** [研究流程与决策链复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 已复核主目标组优先、跨图重查、留料报价与监督边界。829 项定向测试通过。未确认新增执行错误，未改策略或训练数据。
+
+> **2026-12-20T21:13:50+08:00 实验室接续（待合入）。** [出货与后续采集](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 13 次可捡观测的默认计划均未排入采集。当轮强制会排到第一。原单结束后复查仅完成离线对照。
+
+> **2026-12-20T19:13:21+08:00 实验室接续（待合入）。** [同物合堆和示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 同一满包场景两组均完成拾取。分开记录真人操作限制和程序偏好，首日按 13 段展示，未跳日或送训。
+
+> **2026-12-20T18:35:48+08:00 实验室接续（待合入）。** [出发前可见采集物](LABORATORY_PREEXPERIMENT_PLAN_CN.md#visible-pickup-20261220) 透明桥识别了满包时不可拾取的野山葵，入箱得分在三组中相同。仅做原生快照与规划重放。
+
+> **2026-12-20T17:49:15+08:00 实验室接续（待合入）。** [拾取与返程对照](LABORATORY_PREEXPERIMENT_PLAN_CN.md#pickup-return-20261220) 先存纤维在需要新格且受阻后回原箱的场景少走 26 格，只捡同品质大葱则多用 36 次更新。后续目标由测试指定，未验自主预判。
+
+> **2026-12-20T17:35:42+08:00 实验室接续（待合入）。** [原生收纳与出货](LABORATORY_PREEXPERIMENT_PLAN_CN.md#native-storage-20261220) 已核实存入纤维、四件出货待结算和独立放箱后的重排。出货余三件的复核预算由 360 改为 6 分钟。尚无整日收益结论。
+
+> **2026-12-20T16:14:58+08:00 实验室接续（待合入）。** [出货前准备动作](LABORATORY_PREEXPERIMENT_PLAN_CN.md#preparation-20261220) 已通过离线整批核对和模拟重排。现阶段只验证了额外空格与出货兼容，未证明原生连续执行或跨日收益。
+
+> **2026-12-20T15:42:53+08:00 实验室跟进（待合入）。** [出货前原地放箱复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-priority-20261220) 更新下方 0 帧选中结论。第 77 帧已自主排入放箱，派发前检查通过，实际执行和后续出货尚未核实。
+
+> **2026-12-20T15:34:25+08:00 实验室复测（待合入）。** 下方默认入口未提出储物仅适用于旧版。[160b630a 复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-storage-20261220) 确认 169 个原帧中有 1 帧提出放箱，0 帧选中储物。模拟时钟下可自主入队，未证实原生连续执行或整日收益。
+
+> **2026-12-20T14:30:45+08:00 实验室复测（待合入）。** [普通预留修后复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-recheck-20261220) 在 `55848a74` 上 96 项通过。下方 7 项未通过的记录只描述修前状态。默认规划未主动提出储物动作，未确认自主腾位或整日运行。
+
+> **2026-12-20T12:09:25+08:00 联合复测（待合入）。** [普通预留复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-consumers-20261220)在临时合并树上，原定向检查 63 项通过，新增 26 项中 19 项通过、7 项未通过。失败集中在用途预留进入候选与重编的环节。保留前次执行器结果和训练边界。
+
+> **2026-12-20T05:03:33+08:00 联合复核（待合入）。** [共享资源与执行分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220) 确认满包时需按实际扣料后的格位决定能否制作。单项原生验证及两线临时合并定向检查已通过。跨用途预留与自主腾位待验，未新增正式训练数据。
+
+> **2026-12-20T02:16:23+08:00 实验室专项（待合入）。** [整条计划效率复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#efficiency-20261220) 已验证按相同需求比较占用时间。已测范围为离线排程前段及合成规则，尚未接入实时选择，无新增训练样本。
 
 > **2026-12-12，Teacher 工程整合（#600、#601、#603）。**（整合记录 `619b0ce2`，提交于 2026-12-12T20:39:42+08:00。） [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+
+> **2026-12-19T21:06:18+08:00 实验室（待合入）。** [四个 Product 验证局面](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-natural-choice-20261219)中，ResNet 和 TabM 的采集比较均为 16/16，完整首选在四局中都不同。旧对比分数有效，未判定跨选项胜负。
+
+> **2026-12-19T20:33:35+08:00 实验室（待合入）。** [原生补给复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)在 #610 历史提交中确认同店两笔交易、一次关店和放置后上饵。无新增训练样本，未验收最新提交整轮。
+
+> **2026-12-19T19:19:28+08:00 实验室（待合入）。** [本体实验决策引擎](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)已通过[双模型后端切换](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。尚无游戏内选择器，未完成正式定型或原生验收。
+
+> **2026-12-13T05:50:24+08:00 产品范围（合入后生效）。** #605 的本体与附属分工不变。[语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)，具体形式和用途未定，不影响本体交付。近期文档检查见[交接记录](CURRENT_WORK_CN.md#doc-review-20261213)。
+
+<!-- audit_invalidation: scope=12月12日买饵和上饵待复验; invalidated_at=2026-12-19T20:33:35+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219; reason=已有三次相关原生执行记录，结论限历史运行; historical_only=true -->
+> **2026-12-19T20:33:35+08:00 范围修正（待合入）。** 已有三次相关原生执行记录，结论限历史运行。旧结果保留，见[补给回执复核](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)。
 
 > **2026-12-12T19:49:35+08:00 实验室（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)保留原输入与去六列对照，未选出架构冠军。10 条 Product 记录复现，未重跑全局日历。
 

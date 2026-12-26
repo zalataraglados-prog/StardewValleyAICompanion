@@ -116,7 +116,9 @@ namespace StardewAI.Core.Infrastructure
             out HashSet<string> possible)
         {
             possible = new HashSet<string>(StringComparer.Ordinal);
-            var supply = CrabPotSupplyIdentity.Matches(candidate);
+            // Crafting produces the trap, not the fish it may catch.
+            var supply = CrabPotSupplyIdentity.Matches(candidate) ||
+                candidate.OptionId == CrabPotSupplyIdentity.OptionId && candidate.Kind == "craft_crab_pot";
             if (!supply && !string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
             {
                 possible.Add(candidate.QualifiedItemId);

@@ -1,0 +1,524 @@
+{
+  "revisions": [
+    "a2229c2501539351af3559cc76a3fc42393f8c2b",
+    "cb85cbbd3b92a278d33d75c2696f0e4887069279",
+    "d14d78992135b46450649beb4a72d007a5a1bb5c",
+    "ad74be3d30a17514d65085624b961abd4ba281cd"
+  ],
+  "scope": "No native actions. Historical snapshots and synthetic compiler fixtures are distinct. Horizon 1600 is the existing bounded estimate, not guaranteed operating time.",
+  "replay": {
+    "original": 32,
+    "existing_controls": 15,
+    "changed_plans_or_estimates": 0,
+    "overlap_with_axe_evidence": true
+  },
+  "axe": {
+    "day1": {
+      "blocked_no_next_axe_upgrade": 169
+    },
+    "day2": {
+      "blocked_no_next_axe_upgrade": 2
+    },
+    "price": 2000,
+    "bars": 5,
+    "observed_cash": 887,
+    "held_bars": 0,
+    "cash_shortfall": 1113,
+    "projected_swings": [
+      15,
+      12,
+      9,
+      6,
+      3
+    ],
+    "energy_at_fixed_skill": [
+      28.5,
+      22.8,
+      17.1,
+      11.4,
+      5.7
+    ],
+    "scope": "Historical quotes and mechanical projection only. No new native action or actual upgrade.",
+    "identity_checks": {
+      "exact": 4,
+      "legacy": 4,
+      "neg": 32
+    }
+  },
+  "batch_stage": {
+    "craft_controls": 44,
+    "load_controls": 6,
+    "removed_queues": 19,
+    "fixed_quotes": "Synthetic prices held fixed through the batch and marginal-return change. No realized income.",
+    "samples": {
+      "mixed": {
+        "before": {
+          "status": "pending",
+          "benefit": "140",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 200
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 1,
+          "increment": 20
+        }
+      },
+      "mixedReverse": {
+        "before": {
+          "status": "pending",
+          "benefit": "140",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 200
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 1,
+          "increment": 20
+        }
+      },
+      "two": {
+        "before": {
+          "status": "pending",
+          "benefit": "20",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 2,
+          "increment": 80
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 2,
+          "increment": 40
+        }
+      },
+      "twoFit": {
+        "before": {
+          "status": "pending",
+          "benefit": "20",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 80
+        },
+        "batch_stage": {
+          "status": "pending",
+          "benefit": "20",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 80
+        }
+      },
+      "beyond": {
+        "before": {
+          "status": "pending",
+          "benefit": "340",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 2,
+          "increment": 400
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 2,
+          "increment": 0
+        }
+      },
+      "coffee65": {
+        "before": {
+          "status": "pending",
+          "benefit": "915",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 4,
+          "increment": 975
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 0,
+          "increment": 0
+        }
+      },
+      "coffee69": {
+        "before": {
+          "status": "pending",
+          "benefit": "915",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 5,
+          "increment": 975
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 0,
+          "increment": 0
+        }
+      },
+      "coffee70": {
+        "before": {
+          "status": "pending",
+          "benefit": "990",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 5,
+          "increment": 1050
+        },
+        "batch_stage": {
+          "status": "pending",
+          "benefit": "15",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 75
+        }
+      },
+      "smallSplit": {
+        "before": {
+          "status": "pending",
+          "benefit": "390",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 5,
+          "increment": 450
+        },
+        "batch_stage": {
+          "status": "none",
+          "benefit": "",
+          "command": "",
+          "extra_machines": 0,
+          "increment": 0
+        }
+      },
+      "coffee-native": {
+        "before": {
+          "available": true,
+          "stack": 10,
+          "effects": {
+            "input_sale_price": "15",
+            "machine_input_opportunity_cost": "15",
+            "predicted_output_net_value": "135"
+          }
+        },
+        "batch_stage": {
+          "available": true,
+          "stack": 10,
+          "effects": {
+            "input_sale_price": "15",
+            "machine_input_opportunity_cost": "75",
+            "predicted_output_net_value": "75"
+          }
+        }
+      },
+      "kiln-native": {
+        "before": {
+          "available": true,
+          "stack": 20,
+          "effects": {
+            "input_sale_price": "2",
+            "machine_input_opportunity_cost": "2",
+            "predicted_output_net_value": "13"
+          }
+        },
+        "batch_stage": {
+          "available": true,
+          "stack": 20,
+          "effects": {
+            "input_sale_price": "2",
+            "machine_input_opportunity_cost": "20",
+            "predicted_output_net_value": "-5"
+          }
+        }
+      },
+      "wheat-native": {
+        "before": {
+          "available": true,
+          "stack": 2,
+          "effects": {
+            "input_sale_price": "15",
+            "machine_input_opportunity_cost": "15",
+            "predicted_output_net_value": "185"
+          }
+        },
+        "batch_stage": {
+          "available": true,
+          "stack": 2,
+          "effects": {
+            "input_sale_price": "15",
+            "machine_input_opportunity_cost": "15",
+            "predicted_output_net_value": "185"
+          }
+        }
+      },
+      "coalQuote": {
+        "before": {
+          "status": "pending",
+          "benefit": "20",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 5,
+          "increment": 460
+        },
+        "batch_stage": {
+          "status": "pending",
+          "benefit": "20",
+          "command": "executor.craft_machine_item",
+          "extra_machines": 1,
+          "increment": 460
+        }
+      }
+    }
+  },
+  "sale_stage": {
+    "legacy_only_craft_inputs": 44,
+    "legacy_only_support_orders": 0,
+    "with_sell_quotes": 44,
+    "additional_missing_or_changed_prices": 4,
+    "load_controls": 6,
+    "workshop_window_minutes": 1600,
+    "coffee_price_assumptions": {
+      "bean": 15,
+      "required": 5,
+      "output": 150,
+      "keg_materials": 390,
+      "minutes": 120
+    },
+    "kiln": {
+      "wood": 2,
+      "copper_bar": 60,
+      "coal": 15,
+      "wood_per_load": 10,
+      "materials": 160,
+      "loads": 23,
+      "old_quote_net": 20,
+      "processing_net": -115,
+      "net_if_all_processed": -275
+    },
+    "controls": {
+      "nativePrice15": {
+        "legacy_increment": 0,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": 225,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice30": {
+        "legacy_increment": 0,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": 450,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice35": {
+        "legacy_increment": 0,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": 525,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice65": {
+        "legacy_increment": 0,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": 975,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice69": {
+        "legacy_increment": 0,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": 975,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice70": {
+        "legacy_increment": 150,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1050,
+          "CapacityDeficitNetValue": 75
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice90": {
+        "legacy_increment": 750,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1350,
+          "CapacityDeficitNetValue": 375
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePrice95": {
+        "legacy_increment": 900,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1425,
+          "CapacityDeficitNetValue": 450
+        },
+        "status": "pending",
+        "benefit": "60",
+        "command": "executor.craft_machine_item"
+      },
+      "nativePrice100": {
+        "legacy_increment": 1050,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1500,
+          "CapacityDeficitNetValue": 525
+        },
+        "status": "pending",
+        "benefit": "135",
+        "command": "executor.craft_machine_item"
+      },
+      "nativePrice135": {
+        "legacy_increment": 1950,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 2025,
+          "CapacityDeficitNetValue": 975
+        },
+        "status": "pending",
+        "benefit": "585",
+        "command": "executor.craft_machine_item"
+      },
+      "coalQuote": {
+        "legacy_increment": 460,
+        "store": {
+          "Status": "bounded_current_backlog_nonpositive",
+          "BacklogNetValue": -115,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "breakEven": {
+        "legacy_increment": 60,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 60,
+          "CapacityDeficitNetValue": 60
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "oneAbove": {
+        "legacy_increment": 61,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 61,
+          "CapacityDeficitNetValue": 61
+        },
+        "status": "pending",
+        "benefit": "1",
+        "command": "executor.craft_machine_item"
+      },
+      "nativePriceNoInput": {
+        "legacy_increment": 900,
+        "store": {
+          "Status": "incomplete_input_sale_value",
+          "BacklogNetValue": 0,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePriceNoMaterial": {
+        "legacy_increment": 900,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1425,
+          "CapacityDeficitNetValue": 450
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePriceNoOutput": {
+        "legacy_increment": 900,
+        "store": {
+          "Status": "incomplete_output_sale_value_or_ambiguous_context",
+          "BacklogNetValue": 0,
+          "CapacityDeficitNetValue": 0
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "nativePriceDrop": {
+        "legacy_increment": 900,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 1140,
+          "CapacityDeficitNetValue": 360
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "mixed": {
+        "legacy_increment": 20,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 220,
+          "CapacityDeficitNetValue": 20
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "two": {
+        "legacy_increment": 40,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 80,
+          "CapacityDeficitNetValue": 40
+        },
+        "status": "none",
+        "benefit": "",
+        "command": ""
+      },
+      "twoFit": {
+        "legacy_increment": 80,
+        "store": {
+          "Status": "bounded_current_backlog_positive",
+          "BacklogNetValue": 80,
+          "CapacityDeficitNetValue": 80
+        },
+        "status": "pending",
+        "benefit": "20",
+        "command": "executor.craft_machine_item"
+      }
+    }
+  }
+}

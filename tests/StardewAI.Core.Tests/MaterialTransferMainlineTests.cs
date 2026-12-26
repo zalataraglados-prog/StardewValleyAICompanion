@@ -1,5 +1,7 @@
+using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
@@ -10,12 +12,18 @@ namespace StardewAI.Core.Tests;
 public sealed class MaterialTransferMainlineTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
     public void ExplicitIntentFlowsThroughCandidatePlanAndExistingMechanicalPrimitive(
-        bool withdraw)
+        bool withdraw, int distance)
     {
         var snapshot = MaterialTransferTestFixture.Snapshot(locked: false);
+        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
+        player["tile_y"]!["value"] = 6 + distance;
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
         var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(
             snapshot,
             new[]
@@ -53,14 +61,10 @@ public sealed class MaterialTransferMainlineTests
         var queue = new ActionQueueCompiler().Compile(plan, snapshot);
 
         Assert.Equal("pending", queue.Status);
-        Assert.Collection(
-            queue.Items,
-            item => Assert.Equal("executor.move_to_tile", item.OptionId),
-            item =>
-            {
-                Assert.Equal("executor.transfer_material", item.OptionId);
-                Assert.Equal("transfer_material", Assert.Single(item.NormalizedCommand.Steps).StepType);
-            });
+        // The plan budgets the approach; RemoveSatisfiedMovePrefix drops only an already reached stand.
+        Assert.Equal(distance == 0 ? new[] { "executor.transfer_material" } :
+            new[] { "executor.move_to_tile", "executor.transfer_material" }, queue.Items.Select(item => item.OptionId));
+        Assert.Equal("transfer_material", Assert.Single(queue.Items.Last().NormalizedCommand.Steps).StepType);
     }
 
     [Fact]

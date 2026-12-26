@@ -168,7 +168,7 @@ public sealed class AnimalPurchaseMainlineTests
         Assert.DoesNotContain("animal_purchase_select_service", beforeGenericDialogue, StringComparison.Ordinal);
     }
 
-    private static SnapshotEnvelope Snapshot(int occupants, int capacity)
+    internal static SnapshotEnvelope Snapshot(int occupants, int capacity)
     {
         object Field(object value) => new
         {

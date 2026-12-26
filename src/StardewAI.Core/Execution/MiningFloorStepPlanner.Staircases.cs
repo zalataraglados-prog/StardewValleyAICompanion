@@ -7,6 +7,7 @@ namespace StardewAI.Core.Execution
     public sealed partial class MiningFloorStepPlanner
     {
         private static MiningFloorStepPlan? SelectStaircasePlacement(
+            Func<JsonElement, bool> canSpend,
             JsonElement tiles,
             JsonElement resources,
             SearchResult search,
@@ -39,6 +40,7 @@ namespace StardewAI.Core.Execution
 
             var slot = staircaseSlots
                 .EnumerateArray()
+                .Where(canSpend)
                 .Where(row =>
                     string.Equals(
                         ReadString(row, "qualified_item_id"),
@@ -47,6 +49,7 @@ namespace StardewAI.Core.Execution
                     (ReadInt(row, "stack") ?? 0) > 0)
                 .OrderBy(row => ReadInt(row, "slot_index") ?? int.MaxValue)
                 .FirstOrDefault();
+            if (slot.ValueKind != JsonValueKind.Object) return null;
             var slotIndex = ReadInt(slot, "slot_index");
             var countBefore = ReadInt(resources, "staircase_count");
             if (!slotIndex.HasValue ||

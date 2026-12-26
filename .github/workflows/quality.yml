@@ -103,11 +103,16 @@ jobs:
         run: ./scripts/Test-RuntimeFishingArtifactMapping.ps1 -OutputRoot "$env:RUNNER_TEMP/fishing-source-mapping"
       - name: Restore core governance tests
         run: dotnet restore tests/StardewAI.Core.Tests/StardewAI.Core.Tests.csproj --locked-mode -p:GameFreeGovernance=true
+      - name: Check evaluated Core test inventory
+        shell: pwsh
+        run: ./scripts/Test-CoreTestInventory.ps1
       - name: Test optional native proof forwarding in formal entry points without game
         shell: pwsh
         run: ./scripts/Test-FormalNativeProofForwarding.ps1 -OutputRoot "$env:RUNNER_TEMP/formal-proof-forwarding"
       - name: Test core governance
-        run: dotnet test tests/StardewAI.Core.Tests/StardewAI.Core.Tests.csproj --configuration Release --no-restore -p:GameFreeGovernance=true
+        run: dotnet test tests/StardewAI.Core.Tests/StardewAI.Core.Tests.csproj --configuration Release --no-restore -p:GameFreeGovernance=true --logger "console;verbosity=normal"
+      - name: List discovered Core governance tests from the tested assembly
+        run: dotnet test tests/StardewAI.Core.Tests/StardewAI.Core.Tests.csproj --configuration Release --no-build -p:GameFreeGovernance=true --list-tests
       - name: Test backend
         env:
           STARDEWAI_CUSTODY_CONTROL_EXPORT_ROOT: "${{ runner.temp }}/custody-control"

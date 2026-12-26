@@ -9,6 +9,13 @@ namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
+        // The door, counter and exact owner window may all defer one visit.
+        // Unknown schedules and non-time restrictions cannot authorize travel.
+        internal static bool IsShopOpeningWait(string[] reasons) =>
+            reasons is { Length: > 0 } && reasons.All(reason => reason is
+                "shop_entrance_not_open_yet" or "shop_endpoint_not_open_yet" or
+                "shop_owner_service_window_not_open_yet");
+
         private PurchaseServiceGateResult PurchaseServiceGate(
             SnapshotEnvelope snapshot,
             JsonElement endpoint,
@@ -85,7 +92,7 @@ namespace StardewAI.Core.OptionRegistry
             if (entranceGates.Length > 0)
             {
                 var allowedEntrance = entranceGates.FirstOrDefault(gate =>
-                    ReadBool(gate, "allowed_now") == true);
+                    ReadBool(gate, "allowed_now") == true && ReadBool(gate, "adventure_guild_notice") != true);
                 var selected = allowedEntrance.ValueKind == JsonValueKind.Object
                     ? allowedEntrance
                     : entranceGates[0];
@@ -94,6 +101,7 @@ namespace StardewAI.Core.OptionRegistry
                 var dateAllowed = ReadBool(selected, "festival_closed") != true &&
                     ReadBool(selected, "seed_shop_wednesday_closed") != true &&
                     ReadBool(selected, "fish_shop_gone_fishing_closed") != true &&
+                    ReadBool(selected, "adventure_guild_notice") != true &&
                     (ReadBool(selected, "friendship_allowed") != false ||
                      ReadBool(selected, "green_rain_override") == true) &&
                     ReadBool(selected, "allowed_on_capture_date") != false &&
@@ -199,6 +207,10 @@ namespace StardewAI.Core.OptionRegistry
             if (ReadBool(gate, "fish_shop_gone_fishing_closed") == true)
             {
                 yield return "fish_shop_gone_fishing_closed";
+            }
+            if (ReadBool(gate, "adventure_guild_notice") == true)
+            {
+                yield return "adventure_guild_notice";
             }
             if (ReadBool(gate, "time_allowed") == false)
             {

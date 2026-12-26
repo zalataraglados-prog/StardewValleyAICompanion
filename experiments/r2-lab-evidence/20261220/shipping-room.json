@@ -1,0 +1,164 @@
+{
+  "index_sha256": "e309f2f6c44fedbbe67f38e8ba051168db9dac6e722b802ca6e0156c5834eab6",
+  "observations": {
+    "full": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "ground_present": true,
+      "pickup_rank": null,
+      "stack": 999,
+      "status": "blocked_inventory_cannot_accept_primary_item"
+    },
+    "fullEmpty": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "ground_present": false,
+      "pickup_rank": null,
+      "stack": 999,
+      "status": null
+    },
+    "reset": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "ground_present": true,
+      "pickup_rank": 4,
+      "stack": 998,
+      "status": "ready"
+    },
+    "room": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "ground_present": true,
+      "pickup_rank": 4,
+      "stack": 998,
+      "status": "ready"
+    },
+    "roomEmpty": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "ground_present": false,
+      "pickup_rank": null,
+      "stack": 998,
+      "status": null
+    }
+  },
+  "runs": [
+    {
+      "arm": "C",
+      "empty_after_shipping": 1,
+      "final_empty": 1,
+      "first_onion_merged": true,
+      "game_clock_end": 1420,
+      "game_interval_end": 4240,
+      "initial_empty": 0,
+      "movement_by_leg": {
+        "approach": 2,
+        "step0": 15
+      },
+      "pickup_item": "(O)399",
+      "return_to_chest": false,
+      "shipping": {
+        "expected_item_ids": [
+          "(O)330",
+          "(O)399",
+          "(O)390",
+          "(O)92"
+        ],
+        "expected_sale_value": 32,
+        "inventory_slots": [
+          10,
+          11,
+          7,
+          9
+        ],
+        "pending_receipts": 4,
+        "remaining_minutes": [
+          6,
+          4,
+          2
+        ],
+        "settlement_verified": false
+      },
+      "tiles": 17,
+      "updates": 336
+    },
+    {
+      "arm": "D",
+      "empty_after_shipping": 0,
+      "final_empty": 0,
+      "first_onion_merged": true,
+      "game_clock_end": 1420,
+      "game_interval_end": 4080,
+      "initial_empty": 0,
+      "movement_by_leg": {
+        "approach": 2,
+        "step0": 15
+      },
+      "pickup_item": "(O)399",
+      "return_to_chest": false,
+      "shipping": {
+        "expected_item_ids": [
+          "(O)330",
+          "(O)399",
+          "(O)390",
+          "(O)92"
+        ],
+        "expected_sale_value": 32,
+        "inventory_slots": [
+          10,
+          11,
+          7,
+          9
+        ],
+        "pending_receipts": 4,
+        "remaining_minutes": [
+          6,
+          4,
+          2
+        ],
+        "settlement_verified": false
+      },
+      "tiles": 17,
+      "updates": 300
+    }
+  ],
+  "recorded_at": "2026-12-20T19:13:21+08:00",
+  "gameplay_baseline": "97428f3e95070692731e7acf48d7c402c39a8364",
+  "review_code": "1e07c53c4ecfe20b1ada82c6f350153e2fd45e1a",
+  "setup": "Matched native farm states with one normal spring onion at (71,16) or none. Twelve slots occupied, stack 998 or 999, maximum 999. Default daily Teacher, empty test ledger. Reset reproduces room state hash.",
+  "native": "C uses default deposit then reschedules. D omits the deposit candidate only at control compile. Same primary shipments. Both use the full start hash. After shipping, a test driver requests the same pickup, without a forced return.",
+  "direct_review": {
+    "location": "Farm",
+    "tile": [
+      71,
+      16
+    ],
+    "item": "(O)399",
+    "quality": 0,
+    "status": "blocked_inventory_cannot_accept_primary_item",
+    "recheck_after_step": 3,
+    "reason": "matching_stack_decremented"
+  },
+  "verified_direct_stack": [
+    999,
+    998,
+    999
+  ],
+  "direct_after_step_2": "blocked_inventory_cannot_accept_primary_item",
+  "direct_after_step_3": "ready",
+  "limits": [
+    "One pair, staged pickups, no overnight settlement. Fiber ends in different storage. No claim of optimality or autonomous pickup selection.",
+    "Review hints computed from the pre-action state and proposed batch after the experiment. No dispatch or preference supervision."
+  ],
+  "demonstration_review": {
+    "frames": 169,
+    "effects": 169,
+    "effect_windows": 80,
+    "sections": 13,
+    "masked": 4,
+    "blocked": 27,
+    "training_admitted": false,
+    "simulated_days": 0,
+    "skipped_transitions": 0
+  }
+}

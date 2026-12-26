@@ -11,13 +11,17 @@ public static class ExactCraftingMaterialConsumptionReader
     public static ExactCraftingMaterialConsumption[] Read(
         JsonElement ingredientRows,
         bool usesWorkbench,
-        long playerId)
+        long playerId) =>
+        ReadPlan(ingredientRows, usesWorkbench ? null : "player:" + playerId, "source_node_id");
+
+    internal static ExactCraftingMaterialConsumption[] ReadPlan(
+        JsonElement ingredientRows, string? personalNode, string sourceField)
     {
         var rows = new List<ExactCraftingMaterialConsumption>();
         if (ingredientRows.ValueKind != JsonValueKind.Array)
             return Array.Empty<ExactCraftingMaterialConsumption>();
 
-        var planProperty = usesWorkbench
+        var planProperty = personalNode is null
             ? "native_consumption_plan"
             : "reverse_slot_consumption_plan";
         foreach (var ingredient in ingredientRows.EnumerateArray())
@@ -31,9 +35,7 @@ public static class ExactCraftingMaterialConsumptionReader
 
             foreach (var entry in plan.EnumerateArray())
             {
-                var nodeId = usesWorkbench
-                    ? ReadString(entry, "source_node_id")
-                    : "player:" + playerId;
+                var nodeId = personalNode ?? ReadString(entry, sourceField);
                 var slotIndex = NullableReadInt(entry, "slot_index");
                 var qualifiedItemId = ReadString(
                     entry,

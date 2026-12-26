@@ -176,7 +176,7 @@ public sealed partial class ModEntry : Mod
             CombatIntent = combatIntent;
             RequestedEffect = requestedEffect;
             InitialTargetTile = target.TilePoint;
-            MaxTicks = Math.Clamp(1200 + maxAttacks * 120, 1800, 7200);
+            MaxTicks = Math.Clamp(1200 + maxAttacks * 120, 1800, NativeCombatBudget.CombatTicks);
             LastProgressPosition = Game1.player.Position;
             LastMovementPosition = Game1.player.Position;
             LastMovementTile = Game1.player.TilePoint;

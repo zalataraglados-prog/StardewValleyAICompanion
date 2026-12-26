@@ -38,6 +38,8 @@ public sealed partial class WorldProgressReadAdapter
         if (spec is not null)
         {
             spec.InventoryItemCount = string.IsNullOrEmpty(spec.RequiredItemId) ? 0 : actor.Items.CountId(spec.RequiredItemId);
+            if (spec.RequiredItemCount > 0)
+                spec.RequiredItemNativeStacks = SharedNative.NativeToolUpgradeProjection.TradeStacks(actor, spec.RequiredItemId);
             spec.MeetsGrandpaHouseLevelAfterConstruction = spec.LevelAfter >= 2;
             spec.GrandpaFactorSatisfiedAfterConstruction = married && spec.MeetsGrandpaHouseLevelAfterConstruction;
             spec.DirectGrandpaScoreDeltaAfterConstruction = !currentGrandpaFactor && spec.GrandpaFactorSatisfiedAfterConstruction ? 1 : 0;

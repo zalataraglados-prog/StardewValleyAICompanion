@@ -214,6 +214,7 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                     last_input_item =
                         SummarizeItem(row.Pair.Value.lastInputItem.Value),
                     held_item = SummarizeItem(row.Pair.Value.heldObject.Value),
+                    held_item_sell_to_store_price = row.Pair.Value.heldObject.Value?.sellToStorePrice(-1L),
                     loadable_inputs = loadableInputs
                 };
             })
@@ -522,6 +523,8 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                     item_id = itemId,
                     qualified_item_id = NormalizeObjectQualifiedId(itemId),
                     amount,
+                    native_stacks = completeCatalog || Game1.player is null ? null :
+                        SharedNative.NativeToolUpgradeProjection.TradeStacks(Game1.player, NormalizeObjectQualifiedId(itemId)),
                     sale_price = salePrice,
                     total_value = salePrice.HasValue ? salePrice.Value * Math.Max(1, amount) : (int?)null
                 };
@@ -652,6 +655,7 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                 stack = item.Stack,
                 quality = item.Quality,
                 sale_price = item.salePrice(),
+                sell_to_store_price = item.sellToStorePrice(-1L),
                 predicted_output = ReadPredictedMachineOutputCached(machine, item, predictedOutputCache),
                 probe_source = "Object.performObjectDropInAction(probe:true)",
                 load_executor_status = "covered_for_runtime_load"
@@ -855,6 +859,7 @@ public sealed partial class FarmReadAdapter : ReadAdapterBase
                 .OrderBy(tag => tag, StringComparer.Ordinal)
                 .ToArray(),
             sale_price = outputItem.salePrice(),
+            sell_to_store_price = outputItem.sellToStorePrice(-1L),
             stack = outputItem.Stack,
             quality = outputItem.Quality,
             preserve_type = outputItem is StardewValley.Object outputObject && outputObject.preserve.Value.HasValue

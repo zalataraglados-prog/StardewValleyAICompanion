@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
@@ -10,10 +11,14 @@ static partial class Program
         HttpClient http, LiveTrainingOptions options, JsonObject queue, JsonObject item,
         string? snapshotUrlOverride, string? snapshotProfileOverride)
     {
-        if (QueueContainsRecoveryWork(queue))
-            return null;
+        var planned = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            item["normalized_command"]?["parameters"] is JsonArray parameters &&
+            parameters.OfType<JsonObject>().Any(p => ReadString(p, "name") == StardewAI.Core.Training.PlannedDayClose.DispatchParameter);
+        var recovery = QueueContainsRecoveryWork(queue);
+        if (recovery && !planned) return null;
         var clock = await ReadCurrentSnapshotAsync(http, options);
-        if (!GameClockBudgetPolicy.RecoveryWindowStarted(ReadInGameTime(clock.Snapshot)))
+        var now = ReadInGameTime(clock.Snapshot);
+        if (planned ? PlannedDispatchFits(item, now, recovery) : !GameClockBudgetPolicy.RecoveryWindowStarted(now))
             return null;
 
         var fresh = await ReadExecutionSnapshotAsync(http, options, forceRefresh: true,
@@ -39,55 +44,29 @@ static partial class Program
         var optionId = ReadStringOrEmpty(item, "option_id");
         var command = item["normalized_command"] as JsonObject;
         var parameters = command?["parameters"] as JsonArray;
-        // Prepared cooking retains GoalId as well as its hash, so losing only the hash must still reach the guard.
+        var bundleTrade = optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin"
+            or "executor.social_interact" or "executor.quest_npc_interact" &&
+            parameters?.OfType<JsonObject>().Any(p =>
+                ReadStringOrEmpty(p, "name") == StardewAI.Core.Training.TeacherBundleTrade.Marker) == true;
+        var localPlant = optionId == "executor.plant_seed" && parameters?.OfType<JsonObject>().Any(p =>
+            ReadStringOrEmpty(p, "name") == StardewAI.Core.Strategy.LocalPlantingSupply.Marker) == true;
+        // All cooking commands require revalidation. Also reject misplaced preparation controls.
         var preparedCooking = parameters?.OfType<JsonObject>().Any(parameter =>
-            StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true ||
-            optionId == StardewAI.Core.Strategy.PreparedInventoryConsumptionContract.Consumer &&
-            !string.IsNullOrWhiteSpace(ReadStringOrEmpty(command, "goal_id"));
-        if (!string.Equals(
-                optionId,
-                "executor.transfer_material",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "inventory.transfer_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.donate_museum_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_machine_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_storage_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_quest_item",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_crab_pot",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.craft_rain_totem",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.place_machine",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.place_storage",
-                StringComparison.Ordinal) &&
-            !string.Equals(
-                optionId,
-                "executor.remove_machine",
-                StringComparison.Ordinal) && !preparedCooking)
+            StardewAI.Core.Execution.PreparedCookingConsumptionBinding.IsControlParameter(ReadStringOrEmpty(parameter, "name"))) == true;
+        // Pre-ledger queues can still name a real input stack. Only the backend knows
+        // whether another decision reserved it after this item was compiled.
+        var concreteMachineLoad = optionId == "executor.load_machine_input" &&
+            !string.IsNullOrWhiteSpace(ReadQueueParameterString(item, "input_slot_index"));
+        if (!concreteMachineLoad &&
+            optionId is not ("rewards.claim_starter_gift" or "executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
+            !ActionQueueDispatchReadinessService.RequiresMaterialGuard(optionId,
+                ReadQueueParameterString(item, "machine_support_intent_id"),
+                ReadQueueParameterString(item, "material_reservation_guard_status"),
+                name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresHarvestCheck(optionId, name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresFishingCheck(optionId, name => ReadQueueParameterString(item, name)) &&
+            !ActionQueueDispatchReadinessService.RequiresMineElevatorCheck(optionId, name => ReadQueueParameterString(item, name)) &&
+            !preparedCooking && !localPlant && !bundleTrade)
         {
             return null;
         }
@@ -96,7 +75,7 @@ static partial class Program
         if (string.IsNullOrWhiteSpace(queueItemId))
         {
             throw new InvalidOperationException(
-                "material-ledger guarded queue item did not include queue_item_id");
+                "guarded queue item did not include queue_item_id");
         }
         var url = options.BackendUrl +
             "/api/v1/action-queues/" + Uri.EscapeDataString(queueId) +

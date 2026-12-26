@@ -93,10 +93,13 @@ namespace StardewAI.Core.Training
                         Parameter("item_id", candidate.ItemId),
                         Parameter("qualified_item_id", candidate.QualifiedItemId),
                         Parameter("slot_index", candidate.SlotIndex.Value.ToString())
-                    }
+                    }.Concat(AdjacentItemRoute(candidate)).ToArray()
                 }
             };
         }
+
+        private static IEnumerable<SmallModelActionParameter> AdjacentItemRoute(PolicyEventCandidatePrediction candidate) =>
+            candidate.Parameters.Where(p => p.Name is "stand_tile_x" or "stand_tile_y" or "max_movement_tiles");
 
         private static IEnumerable<SmallModelPlanStep> HarvestCropTileSteps(PolicyEventCandidatePrediction candidate)
         {

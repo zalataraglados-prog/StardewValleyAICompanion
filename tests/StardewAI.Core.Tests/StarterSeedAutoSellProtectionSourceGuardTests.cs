@@ -16,7 +16,7 @@ public sealed class StarterSeedAutoSellProtectionSourceGuardTests
             source,
             StringComparison.Ordinal);
         Assert.Contains(
-            "if (!IsPlantableSeed(item, location))",
+            "if (!IsPlantableSeed(item))",
             source,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -24,9 +24,14 @@ public sealed class StarterSeedAutoSellProtectionSourceGuardTests
             source,
             StringComparison.Ordinal);
         Assert.Contains(
-            "Game1.cropData.ContainsKey(resolvedSeedId)",
+            "Game1.cropData.ContainsKey(item.ItemId)",
             source,
             StringComparison.Ordinal);
+        Assert.Contains("if (IsPlantableSeed(item))", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Crop.ResolveSeedId(", source, StringComparison.Ordinal);
+        var planting = File.ReadAllText(FindRepositoryFile(
+            "src", "StardewAI.TransparentBridge", "Adapters", "CurrentLocationReadAdapter.Planting.cs"));
+        Assert.DoesNotContain("Crop.ResolveSeedId(", planting, StringComparison.Ordinal);
         Assert.Contains(
             "plantable_seed_requires_explicit_surplus_authorization",
             source,

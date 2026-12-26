@@ -3,6 +3,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -43,6 +44,13 @@ public static partial class AcquisitionRouteSupportingTransitionCompilationBuild
             .ToArray();
         if (selected.Length != 1)
             reasons.Add("support_committed_candidate_not_rebuilt_exactly_once");
+        MachineInputClaim? inputClaim = null;
+        if (request.SupportTransitionKind is "machine_input_load" or "crop_planting")
+        {
+            inputClaim = VerifiedInputClaim(request, committedLedger);
+            if (inputClaim is null) reasons.Add(request.SupportTransitionKind == "crop_planting"
+                ? "support_crop_input_consumption_not_bound" : "support_machine_input_consumption_not_bound");
+        }
         if (reasons.Count > 0)
         {
             return Blocked(
@@ -131,7 +139,7 @@ public static partial class AcquisitionRouteSupportingTransitionCompilationBuild
             }.Concat(commit.PreparedMaterialTransferSha256 is null
                 ? Array.Empty<SmallModelActionParameter>()
                 : new[] { Parameter(PreparedMaterialTransferContract.BindingParameter, commit.PreparedMaterialTransferSha256) })
-                .ToArray(), controlSelection: controlSelection);
+                .ToArray(), controlSelection: controlSelection, inputClaim: inputClaim);
         compilation.SupportRequestSha256 = supportRequestSha256;
         compilation.SupportCommitReceiptSha256 = supportCommitReceiptSha256;
         compilation.SupportDeadlineTotalDay =
@@ -141,6 +149,26 @@ public static partial class AcquisitionRouteSupportingTransitionCompilationBuild
         compilation.SupportReservationCommitVerified =
             commit.SupportReservationCommitVerified;
         return compilation;
+    }
+
+    private static MachineInputClaim? VerifiedInputClaim(
+        AcquisitionRouteSupportingTransitionRequest request, StrategyCommitmentLedger ledger)
+    {
+        if (request.SupportMaterialConsumptions.Where(c => c.InputRole == "primary_input").ToArray()
+                is not [var consumption] ||
+            consumption.ConsumedQuantity <= 0 || consumption.ConsumedQuantity != request.InputRequiredQuantity ||
+            consumption.NodeId != "player:" + ledger.PlayerId || consumption.SlotIndex != request.InputSlotIndex ||
+            consumption.QualifiedItemId != request.InputQualifiedItemId ||
+            request.ReservationMaterialClaims.Where(c => c.ReservationId == consumption.ReservationId).ToArray()
+                is not [var claim] ||
+            claim.GoalId != request.GoalId || claim.StateHash != request.SourceStateHash ||
+            claim.SourceDecisionId != AcquisitionRouteTargetDateReservationBuilder.DecisionPrefix + request.RouteOccurrenceId ||
+            claim.Quantity < consumption.ConsumedQuantity || claim.NodeId != consumption.NodeId ||
+            claim.SlotIndex != consumption.SlotIndex || claim.QualifiedItemId != consumption.QualifiedItemId ||
+            ledger.MaterialReservations.Where(r => r.ReservationId == claim.ReservationId).ToArray() is not [var row] ||
+            !ReservationPortfolioCommitEvidenceVerifier.Exact(row, claim, ledger.PlayerId))
+            return null;
+        return new(row, consumption.ConsumedQuantity);
     }
 
     private static void ValidateArtifacts(

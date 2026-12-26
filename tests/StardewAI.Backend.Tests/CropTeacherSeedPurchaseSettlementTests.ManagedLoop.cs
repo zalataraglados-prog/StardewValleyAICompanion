@@ -75,7 +75,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
                 node["active_menu"] = JsonSerializer.SerializeToNode(new { status = "available", value = new { is_open = true, type = "ShopMenu" } });
                 node["shop_stock"] = JsonSerializer.SerializeToNode(new { status = "available", value = new
                 {
-                    shop_id = "SeedShop", read_only = false, entries = new[] { new
+                    shop_id = "SeedShop", currency = 0, read_only = false, entries = new[] { new
                     {
                         item_id = "745", qualified_item_id = "(O)745", synced_key = "(O)745", stack = 1, quality = 0, price = 75,
                         executor_purchase_enabled = true, executor_block_reasons = Array.Empty<string>(), can_buy_item = true,

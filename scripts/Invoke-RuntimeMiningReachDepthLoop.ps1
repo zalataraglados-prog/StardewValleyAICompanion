@@ -330,8 +330,12 @@ try {
             break
         }
 
-        if ($AcquireSkullKey -and $beforeLevel -ge 120 -and $optionId -eq "executor.exit_mine") {
-            throw "Compiler attempted to exit floor 120 before player.has_skull_key became true."
+        # The verified exit above is a successful primitive, not proof of achieving the objective.
+        if ($optionId -eq "executor.exit_mine") {
+            if ($AcquireSkullKey) {
+                throw "Objective incomplete: verified retreat from floor $beforeLevel before player.has_skull_key became true."
+            }
+            throw "Objective incomplete: verified retreat from floor $beforeLevel before reaching $TargetMineLevel."
         }
 
         if ($null -ne $afterLevel -and $afterLevel -gt $TargetMineLevel) {

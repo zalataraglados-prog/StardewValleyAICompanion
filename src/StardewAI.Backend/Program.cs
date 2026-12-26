@@ -16,6 +16,7 @@ using StardewAI.Core.Goals;
 using StardewAI.Core.MockModel;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.PreviewCompiler;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.WorldModel;
 using StardewAI.GoalConditionedBootstrap;
@@ -34,6 +35,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 builder.Services.AddSingleton<StateStore>();
+builder.Services.AddSingleton<ExperimentalStudents>();
 builder.Services.AddSingleton<PlanningPreviewCompiler>();
 builder.Services.AddSingleton<ActionQueueCompiler>();
 builder.Services.AddSingleton<TimeBudgetValidator>();
@@ -500,6 +502,16 @@ app.MapPost("/api/v1/planner/options/availability", (OptionAvailabilityRequest r
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
 
+    if (request.RefreshTeacherGift)
+    {
+        if (request.StateHash != snapshot.StateHash || request.CandidateOptionIds.Length != 0 ||
+            request.Candidates is not [{ OptionId: "social.gift_npc" or "quest.advance" }])
+            return Results.UnprocessableEntity(new { detail = "teacher gift refresh requires one locked option and matching snapshot" });
+        var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+        var refreshed = evaluator.RefreshTeacherGift(snapshot, request.Candidates[0], read);
+        store.AppendAudit("OptionAvailabilityEvaluated", snapshot.GameTick, snapshot.StateHash);
+        return Results.Ok(refreshed);
+    }
     var availability = request.Candidates.Length > 0
         ? evaluator.Evaluate(snapshot, request.Candidates, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot))
         : evaluator.Evaluate(snapshot, request.CandidateOptionIds, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot));
@@ -696,7 +708,14 @@ app.MapPost("/api/v1/training/baseline/predict", (BaselinePredictionRequest requ
     return Results.Ok(ranker.Rank(report, request.CandidateOptionIds));
 });
 
-app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest request, StateStore store, BaselineFeatureRowTrainer trainer, BaselineOptionRanker ranker, EventCandidateRanker eventCandidateRanker, CandidateOptionAvailabilityEvaluator availabilityEvaluator, PolicyTrainingAdmissionFilter policyTrainingAdmissionFilter, GrandpaDailySubgoalResolver goalResolver, IStrategyCommitmentRepository commitmentRepository, WorldModelProjector worldModelProjector, PolicyStateFeatureProjector stateFeatureProjector, StructuredPolicyCheckpointStore checkpointStore, StructuredPolicyRanker structuredRanker) =>
+app.MapGet("/api/v1/planner/students", (ExperimentalStudents students) => Results.Ok(students.Catalog()));
+app.MapPost("/api/v1/planner/students/release", async (ExperimentalStudents students, CancellationToken cancellation) =>
+{
+    await students.ReleaseAsync(cancellation);
+    return Results.NoContent();
+});
+
+app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRequest request, StateStore store, BaselineFeatureRowTrainer trainer, BaselineOptionRanker ranker, EventCandidateRanker eventCandidateRanker, CandidateOptionAvailabilityEvaluator availabilityEvaluator, PolicyTrainingAdmissionFilter policyTrainingAdmissionFilter, GrandpaDailySubgoalResolver goalResolver, IStrategyCommitmentRepository commitmentRepository, WorldModelProjector worldModelProjector, PolicyStateFeatureProjector stateFeatureProjector, StructuredPolicyCheckpointStore checkpointStore, StructuredPolicyRanker structuredRanker, ExperimentalStudents students, CancellationToken cancellation) =>
 {
     var excludedDirections = request.ExcludedDirectionIds ?? Array.Empty<string>();
     if (excludedDirections.Distinct(StringComparer.Ordinal).Count() != excludedDirections.Length ||
@@ -707,6 +726,17 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     var useStructuredPolicy = !string.IsNullOrWhiteSpace(request.PolicyCheckpointPath);
     if (request.RequireStructuredPolicy && !useStructuredPolicy)
         return Results.BadRequest(new { detail = "A structured policy checkpoint is required but policy_checkpoint_path is missing." });
+
+    var studentId = request.ExperimentalStudentId;
+    var experimental = studentId is not null && studentId != "default";
+    if (experimental && useStructuredPolicy)
+        return Results.BadRequest(new { detail = "Select either a checkpoint or an experimental student." });
+    var studentSource = experimental ? students.Source(studentId!) : null;
+    if (experimental && studentSource is null)
+        return Results.BadRequest(new { detail = "Experimental student is disabled or unknown." });
+    if (studentId == "default")
+        await students.ReleaseAsync(cancellation);
+    useStructuredPolicy |= experimental;
 
     var report = request.TrainingReport;
     if (report is null)
@@ -729,7 +759,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         return Results.Ok(ranker.Rank(report, request.CandidateOptionIds));
     }
 
-    var snapshot = store.Snapshots.TryGetValue(request.StateHash, out var selected)
+    var snapshot = experimental ? store.LatestSnapshot() : store.Snapshots.TryGetValue(request.StateHash, out var selected)
         ? selected
         : store.LatestSnapshot();
     if (snapshot is null)
@@ -739,7 +769,17 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     if (excludedDirections.Length > 0 && snapshot.StateHash != request.StateHash)
         return Results.UnprocessableEntity(new { detail = "direction reselection requires the original matching snapshot" });
 
-    var commitmentLedger = commitmentRepository.Get(snapshot);
+    if (experimental && snapshot.StateHash != request.StateHash)
+        return Results.Conflict(new { detail = "Experimental ranking requires the latest snapshot." });
+    // Forced control actions must never wait for a model.
+    if (experimental && (request.PriorityStoryEventInterrupt || CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)))
+    {
+        useStructuredPolicy = false;
+        studentSource = null;
+    }
+
+    var commitmentRead = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+    var commitmentLedger = commitmentRead.Ledger;
     if (request.Candidates.Length > 0 &&
         request.AdditionalCandidates.Length > 0)
     {
@@ -762,9 +802,22 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         request.CandidateOptionIds is not ["story.advance_event"] ||
         request.Candidates.Length != 0 || request.AdditionalCandidates.Length != 0))
         return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot and only story.advance_event" });
+    var prepareTeacherSupport = request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
+        request.StateHash == snapshot.StateHash &&
+        request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+        GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
+    var plannedTeacher = request.PlanDayClose && !useStructuredPolicy && !request.PriorityStoryEventInterrupt &&
+        request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+        request.StateHash == snapshot.StateHash && GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
+    var planDayClose = plannedTeacher &&
+        (request.CandidateOptionIds.Length == 0 || request.CandidateOptionIds is ["farm.maintain_crops"]) &&
+        request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0;
     var availability = request.PriorityStoryEventInterrupt
         ? availabilityEvaluator.Evaluate(snapshot, request.CandidateOptionIds, commitmentLedger: commitmentLedger)
-        : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot)
+        : plannedTeacher && request.Candidates is [{ OptionId: "recovery.stabilize_day" } save] &&
+            save.Parameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true")
+        ? availabilityEvaluator.Evaluate(snapshot, request.Candidates, commitmentLedger: commitmentLedger)
+        : CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose)
         ? availabilityEvaluator.Evaluate(
             snapshot,
             new[] { "recovery.stabilize_day" },
@@ -793,11 +846,11 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
                 snapshot,
                 autonomousCandidateOptionIds,
                 commitmentLedger,
-                prepareSkullKey: request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
-                    request.StateHash == snapshot.StateHash &&
-                    request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
-                    GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId) &&
-                    !excludedDirections.Contains("obtain_skull_key"));
+                prepareSkullKey: prepareTeacherSupport && !excludedDirections.Contains("obtain_skull_key"),
+                prepareStorage: prepareTeacherSupport,
+                protectProductionStock: prepareTeacherSupport,
+                commitmentRead: commitmentRead,
+                prepareLocalPlanting: prepareTeacherSupport, planDayClose: planDayClose);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)
@@ -831,7 +884,10 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
         request.GoalId,
         broadRankedEventCandidates,
         excludedDirections,
-        commitmentLedger);
+        commitmentLedger,
+        compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
+            request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose,
+        currentRead: commitmentRead);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
@@ -858,7 +914,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
     {
         try
         {
-            checkpoint = checkpointStore.Load(request.PolicyCheckpointPath!);
+            if (!experimental)
+                checkpoint = checkpointStore.Load(request.PolicyCheckpointPath!);
             var worldModel = worldModelProjector.Project(
                 snapshot,
                 effectiveGoalId,
@@ -880,10 +937,26 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
             var museumInputs = effectiveGoalId == MuseumPolicyInputProjector.GoalId ? new MuseumPolicyInputProjector(snapshot) : null;
             if (museumInputs is not null)
                 rankedEventCandidates = museumInputs.ProjectCandidates(rankedEventCandidates);
-            rankedEventCandidates = structuredRanker.Rank(
-                checkpoint,
-                museumInputs?.ProjectState(stateFeatureProjector.Project(worldModel)) ?? stateFeatureProjector.Project(worldModel, snapshot),
-                rankedEventCandidates, snapshot);
+            var features = museumInputs?.ProjectState(stateFeatureProjector.Project(worldModel))
+                ?? stateFeatureProjector.Project(worldModel, snapshot);
+            rankedEventCandidates = studentSource is null
+                ? structuredRanker.Rank(checkpoint!, features, rankedEventCandidates, snapshot)
+                : await structuredRanker.RankExperimentalAsync(studentSource, features, rankedEventCandidates, snapshot,
+                    actions => students.ScoreAsync(studentId!, effectiveGoalId, actions, cancellation));
+            if (experimental && !ReferenceEquals(snapshot, store.LatestSnapshot()))
+                return Results.Conflict(new { detail = "Snapshot changed during student inference." });
+        }
+        catch (OperationCanceledException) when (experimental && !cancellation.IsCancellationRequested)
+        {
+            return Results.StatusCode(StatusCodes.Status504GatewayTimeout);
+        }
+        catch (NotSupportedException) when (experimental)
+        {
+            return Results.UnprocessableEntity(new { detail = "Student does not cover this goal or candidate set." });
+        }
+        catch (Exception ex) when (experimental && ex is IOException or JsonException or InvalidDataException or System.ComponentModel.Win32Exception)
+        {
+            return Results.Problem(statusCode: 502, detail: "Experimental student transport or reply failed.");
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or JsonException)
         {
@@ -893,11 +966,13 @@ app.MapPost("/api/v1/planner/baseline/rank-options", (BaselinePredictionRequest 
 
     return Results.Ok(new AvailabilityAwarePolicyPredictionEnvelope
     {
-        Prediction = checkpoint is not null
-            ? structuredRanker.Summarize(checkpoint, rankedEventCandidates)
-            : rankedCandidates.Length == 0
-                ? new PolicyPredictionEnvelope()
-                : ranker.Rank(report, rankedCandidates, snapshot),
+        Prediction = studentSource is not null
+            ? structuredRanker.Summarize(studentSource, rankedEventCandidates, "experimental_student")
+            : checkpoint is not null
+                ? structuredRanker.Summarize(checkpoint, rankedEventCandidates)
+                : rankedCandidates.Length == 0
+                    ? new PolicyPredictionEnvelope()
+                    : ranker.Rank(report, rankedCandidates, snapshot),
         Availability = availability,
         RankedEventCandidates = rankedEventCandidates,
         GoalResolution = goalResolution
@@ -921,7 +996,12 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer || !request.CompileActionQueue ||
         request.RequiredCandidateIds is not null || request.PrimaryCandidateIds is not null))
         return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot, an action queue, and no scheduled work" });
-    var availableMinutes = jointTime.HasValue
+    if (request.PlanDayClose && (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
+        request.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer))
+        return Results.UnprocessableEntity(new { detail = "planned close requires a single-player joint day" });
+    var availableMinutes = request.PlanDayClose && jointTime.HasValue
+        ? PlannedDayClose.AvailableMinutes(jointTime.Value, request.RankedEventCandidates)
+        : jointTime.HasValue
         ? DailyPlanBudgetReader.AvailablePlanMinutes(jointTime.Value, request.RankedEventCandidates)
         : DailyPlanBudgetReader.AvailablePlanMinutes(snapshot, request.RankedEventCandidates);
     var energyBudget = request.UseJointCalendar ? DailyPlanBudgetReader.JointEnergyBudget(snapshot)
@@ -934,18 +1014,13 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         if (request.PriorityStoryEventInterrupt)
             plan = dailyPlanCompiler.CompileNativeStoryInterrupt(request.RankedEventCandidates, request.StateHash,
                 request.GoalId, availableMinutes, energyBudget);
-        else if (request.PrimaryCandidateIds is not null)
-            plan = dailyPlanCompiler.CompileWithPrimaryGoal(request.RankedEventCandidates, request.StateHash, jointTime!.Value,
-                request.RequiredCandidateIds ?? Array.Empty<string>(), request.PrimaryCandidateIds,
-                string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
-                string.IsNullOrWhiteSpace(request.ExecutionMode) ? "training_singleplayer" : request.ExecutionMode,
-                request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget);
-        else plan = request.UseJointCalendar ? dailyPlanCompiler.CompileWithJointCalendar(
-            request.RankedEventCandidates, request.StateHash, jointTime!.Value,
-            request.RequiredCandidateIds ?? Array.Empty<string>(),
-            string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
-            string.IsNullOrWhiteSpace(request.ExecutionMode) ? "training_singleplayer" : request.ExecutionMode,
-            request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget) : dailyPlanCompiler.Compile(
+        else if (request.UseJointCalendar)
+        {
+            var currentRead = request.PlanDayClose ? new StrategyCommitmentRead(snapshot!, commitmentRepository.Get) : null;
+            plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget,
+                currentRead?.Ledger, currentRead);
+        }
+        else plan = dailyPlanCompiler.Compile(
             request.RankedEventCandidates,
             request.StateHash,
             string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,

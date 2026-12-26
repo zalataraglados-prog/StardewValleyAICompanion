@@ -285,6 +285,9 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
     {
         return menu switch
         {
+            GameMenu gameMenu =>
+                (Field(new { kind = "game_menu", ready_to_close = gameMenu.readyToClose() },
+                    "GameMenu native readyToClose", tick, AdapterId), Array.Empty<string>()),
             ShippingMenu shippingMenu =>
                 (Field(ReadShippingMenuState(shippingMenu), "ShippingMenu public fields", tick, AdapterId),
                     Array.Empty<string>()),
@@ -300,6 +303,15 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
                     new[] { "menus.menu_specific_state.chest.source_item_details" }),
             InventoryMenu inventoryMenu =>
                 (Field(ReadInventoryMenuState(inventoryMenu), "InventoryMenu public fields", tick, AdapterId),
+                    Array.Empty<string>()),
+            SpecialOrdersBoard board =>
+                (Field(new
+                {
+                    board_type = board.boardType ?? string.Empty,
+                    left_visible = board.acceptLeftQuestButton?.visible == true,
+                    right_visible = board.acceptRightQuestButton?.visible == true,
+                    accepted_this_cycle = Game1.player.team.acceptedSpecialOrderTypes.Contains(board.GetOrderType())
+                }, "SpecialOrdersBoard type, native accept buttons and team acceptance", tick, AdapterId),
                     Array.Empty<string>()),
             ShopMenu shopMenu =>
                 (Field(ReadShopMenuState(shopMenu, tick), "ShopMenu public fields", tick, AdapterId),

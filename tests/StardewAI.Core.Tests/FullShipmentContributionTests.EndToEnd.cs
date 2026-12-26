@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -11,6 +12,100 @@ namespace StardewAI.Core.Tests;
 
 public sealed partial class FullShipmentContributionTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FarmShippingPreservesBothGoalBindingsWithoutCreditingPendingStockTwice(bool pending)
+    {
+        var snapshot = GrandpaSnapshot();
+        var local = BuildSnapshot(
+            Inventory(InventoryItem("0", "24", "(O)24", "Parsnip", 5, 19, 17, true, -75)),
+            FullShipmentProgressField("available", 1, FsItem("24", "(O)24", "Parsnip", -75, "Basic", 0, false)),
+            playerTileX: 67, playerTileY: 15);
+        foreach (var section in local.State)
+        {
+            var fields = snapshot.State.TryGetValue(section.Key, out var existing)
+                ? JsonSerializer.SerializeToNode(existing)!.AsObject() : new JsonObject();
+            foreach (var field in section.Value.EnumerateObject())
+                fields[field.Name] = JsonSerializer.SerializeToNode(field.Value);
+            snapshot.State[section.Key] = fields.Deserialize<JsonElement>();
+        }
+        if (pending)
+        {
+            var farm = JsonSerializer.SerializeToNode(snapshot.State["farm"])!;
+            var bins = farm["shipping_bins"]!["value"]!.AsArray();
+            bins[0]!["contents"] = JsonSerializer.SerializeToNode(new[]
+            {
+                new { qualified_item_id = "(O)24", quality = 0, count = 1 },
+                new { qualified_item_id = "(O)24", quality = 2, count = 2 }
+            });
+            var other = bins[0]!.DeepClone();
+            other["tile_x"] = 90;
+            bins.Add(other);
+            snapshot.State["farm"] = farm.Deserialize<JsonElement>();
+        }
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "economy.ship_items" }, true);
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), options, "grandpa.maximum_21");
+        var localRow = Assert.Single(ranked);
+        Assert.True(localRow.CanShip);
+        Assert.True(localRow.AllowedNow);
+        Assert.True(localRow.AllowedToday);
+        Assert.Equal(!pending, localRow.FullShipmentContributes);
+        Assert.False(localRow.FullShipmentAlreadyShipped);
+        Assert.Equal(0, localRow.FullShipmentCurrentShippedCount);
+        Assert.Contains(localRow.Parameters, p => p.Name == "bin_current_count_of_item" && p.Value == (pending ? "3" : "0"));
+
+        GrandpaDirectionBindingResult Bind(string direction) => new GrandpaDirectionDailyCandidateBinding().Bind(
+            new GrandpaDirectionBindingRequest { StateHash = snapshot.StateHash, DirectionId = direction, RankedCandidates = ranked },
+            snapshot);
+        Assert.Equal("ready", Bind("earn_money").BindingStatus);
+        Assert.Equal(pending ? "blocked" : "ready", Bind("complete_full_shipment").BindingStatus);
+        localRow.AllowedNow = false;
+        Assert.Equal("blocked", Bind("earn_money").BindingStatus);
+        Assert.Equal("blocked", Bind("complete_full_shipment").BindingStatus);
+    }
+
+    [Theory]
+    [InlineData(65, false)]
+    [InlineData(67, true)]
+    public void OptionalMailboxUsesThePositionAfterThePrimaryShippingWalk(int mailboxX, bool stillAdjacent)
+    {
+        var snapshot = BuildSnapshot(
+            Inventory(InventoryItem("0", "24", "(O)24", "Parsnip", 5, 19, 17, true, -75)),
+            FullShipmentProgressField("available", 1, FsItem("24", "(O)24", "Parsnip", -75, "Basic", 0, false)),
+            playerTileX: 66, playerTileY: 16);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "economy.ship_items" }, true);
+        var ship = Assert.Single(new EventCandidateRanker().Rank(new BaselineTrainingReport(), options));
+        var mail = new PolicyEventCandidatePrediction
+        {
+            CandidateId = "mail:open", OptionId = "mail.process_letter", Kind = "open_mailbox_letter",
+            Available = true, AllowedNow = true, AllowedToday = true, LocationId = "Farm",
+            TileX = mailboxX, TileY = 16,
+            Parameters = new[]
+            {
+                new SmallModelActionParameter { Name = "target_runtime_identity", Value = "mailbox" },
+                new SmallModelActionParameter { Name = "stand_tile_x", Value = "66" },
+                new SmallModelActionParameter { Name = "stand_tile_y", Value = "16" },
+                new SmallModelActionParameter { Name = "interaction_kind", Value = "map_action" },
+                new SmallModelActionParameter { Name = "expected_action_type", Value = "Mailbox" }
+            }
+        };
+
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            new[] { mail, ship }, snapshot.StateHash, 600, Array.Empty<string>(), new[] { ship.CandidateId },
+            availableMinutes: 120, energyBudget: 100);
+        var audit = Assert.Single(plan.CandidateAudit, row => row.CandidateId == mail.CandidateId);
+        Assert.Equal(stillAdjacent ? "accepted" : "skipped", audit.Decision);
+        Assert.Equal(stillAdjacent, plan.Steps.Any(step => step.Kind == "interact"));
+        if (!stillAdjacent)
+        {
+            Assert.Contains("interaction_recheck_after_move", audit.Reasons);
+            Assert.Equal(new[] { "move_to_tile", "ship_inventory_item_to_bin" }, plan.Steps.Select(step => step.Kind));
+            Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot).Status);
+        }
+    }
+
     [Fact]
     public void EndToEndShipCandidateThroughCompilerToQueueItem()
     {
@@ -218,6 +313,7 @@ public sealed partial class FullShipmentContributionTests
             snapshot.StateHash,
             maxCandidates: 1);
         var connector = Assert.Single(plan.Steps);
+        Assert.False(Assert.Single(ranked).CanShip);
         Assert.Equal("traverse_connector", connector.Kind);
     }
 

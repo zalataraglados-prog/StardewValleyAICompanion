@@ -20,11 +20,26 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\WorldChangeFacts.cs" Link="Recorder\WorldChangeFacts.cs" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\RecordingSession.cs" Link="Recorder\RecordingSession.cs" />
+    <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\AsyncJsonlSink.cs" Link="Recorder\AsyncJsonlSink.cs" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MaterialTransferTestFixture.cs" Link="MaterialTransferTestFixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\BookReadingMainlineTests.Fixture.cs" Link="BookReadingMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\CookingMainlineTests.Fixture.cs" Link="CookingMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\MarriageHouseMainlineTests.Fixture.cs" Link="MarriageHouseMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\MiningReachDepthPlanningTests.Fixture.cs" Link="MiningReachDepthPlanningTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\MachineFamilyMainlineTests.Fixture.cs" Link="MachineFamilyMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\MachineCraftingMainlineTests.Fixture.cs" Link="MachineCraftingMainlineTests.Fixture.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\NativeMaterialTransferBatchTests.cs" Link="NativeMaterialTransferBatchTests.cs" />
+    <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
+    <Compile Include="..\Shared\TeacherLocalPlantingFixture.cs" Link="TeacherLocalPlantingFixture.cs" />
+    <Compile Include="..\Shared\WorkshopFixtures.cs" Link="WorkshopFixtures.cs" />
     <Compile Include="..\StardewAI.Core.Tests\CropTeacherRunPlannerTests.cs" Link="LegacyCropTeacherRunPlannerTests.cs" />
     <Compile Include="..\StardewAI.Core.Tests\SelectedQueueDecisionLeaseTests.cs" Link="LegacySelectedQueueDecisionLeaseTests.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\CrabPotSupplyMainlineTests.cs" Link="CrabPotSupplyMainlineTests.cs" />
+    <Compile Include="..\StardewAI.Core.Tests\GlobalTeacherTradeTests.cs" Link="GlobalTeacherTradeTests.cs" />
     <Compile Include="..\StardewAI.Core.Tests\PlanningHandoffCaptureTests.cs" Link="PlanningHandoffCaptureTests.cs" />
     <Compile Include="..\StardewAI.Core.Tests\CropTeacherControlIntegrationSourceGuardTests.cs" Link="LegacyCropTeacherControlIntegrationSourceGuardTests.cs" />
     <Compile Include="..\StardewAI.Core.Tests\CropTeacherControlIntegrationSourceGuardTests.SeedSupport.cs" Link="CropTeacherControlIntegrationSourceGuardTests.SeedSupport.cs" />

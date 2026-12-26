@@ -5,6 +5,39 @@ namespace StardewAI.Core.Tests;
 
 public sealed class LiveTrainingLoopQueueReplanFilterTests
 {
+    [Fact]
+    public void UnreachableQueueTailDefersOnlyThatFarmTargetAcrossOtherSuccesses()
+    {
+        var suppressed = new List<JsonObject>();
+        var failed = JsonNode.Parse("""
+            {"status":"blocked","primitive_verification_status":"blocked",
+             "source_planning_option_id":"farm.care_for_pets",
+             "effective_selected_candidate_id":"fill-pet-bowl:Farm:53,7","block_reasons":["unreachable_target"]}
+            """)!.AsObject();
+        var other = new JsonObject { ["status"] = "applied", ["primitive_verification_status"] = "verified" };
+        var execution = new JsonObject { ["step_results"] = new JsonArray(other, failed) };
+        var ranked = JsonNode.Parse("""
+            [{"option_id":"farm.care_for_pets","candidate_id":"fill-pet-bowl:Farm:53,7"},
+             {"option_id":"farm.care_for_pets","candidate_id":"fill-pet-bowl:Farm:54,7"},
+             {"option_id":"farm.care_for_pets","candidate_id":"pet-daily-interaction:test"},
+             {"option_id":"other","candidate_id":"fill-pet-bowl:Farm:53,7"}]
+            """)!.AsArray();
+        Assert.True(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, execution, 1050));
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, other, 1100));
+        QueueReplanFilter.ExpireFarmDeferrals(suppressed, 1110);
+        var available = QueueReplanFilter.FilterSuppressedContinuations(ranked, suppressed);
+        Assert.Equal(3, available.Count);
+        Assert.Equal("fill-pet-bowl:Farm:54,7", available[0]!["candidate_id"]!.GetValue<string>());
+        QueueReplanFilter.ExpireFarmDeferrals(suppressed, 1120);
+        Assert.Equal(4, QueueReplanFilter.FilterSuppressedContinuations(ranked, suppressed).Count);
+        failed["source_planning_option_id"] = "recovery.stabilize_day";
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, failed, 1120));
+        failed["source_planning_option_id"] = "farm.care_for_pets";
+        failed["block_reasons"] = new JsonArray("stale_snapshot");
+        Assert.False(QueueReplanFilter.DeferUnreachableFarmTarget(suppressed, failed, 1120));
+        Assert.Empty(suppressed);
+    }
+
     [Theory]
     [InlineData(18, "social:talk:Caroline", true, true)]
     [InlineData(31, "social:talk:Caroline", true, false)]
@@ -331,6 +364,10 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
         Assert.Contains("ContinuationRequestParameters(effectiveContinuation)", queueBuildingSource, StringComparison.Ordinal);
         Assert.Contains("\"continuation.\" + property.Key", queueBuildingSource, StringComparison.Ordinal);
         Assert.Contains("IsTrainingVerifiedExecution(execution)", source, StringComparison.Ordinal);
+        var failure = source.Split("if (!primitiveVerified)", StringSplitOptions.None)[1]
+            .Split("unverifiedExecutionBackoff.ObserveUnverifiedExecution", StringSplitOptions.None)[0];
+        Assert.Contains("execution[\"selected_queue_redecision_required\"]?.GetValue<bool>() == true", failure);
+        Assert.Contains("ReleaseDecisionLease();", failure);
         Assert.Contains("IsTrainingVerifiedExecution(step)", policyTrajectorySource, StringComparison.Ordinal);
         Assert.Contains("policyAppend.AppendedCount == 0 &&", source, StringComparison.Ordinal);
         Assert.Contains("horizonObservations == 0", source, StringComparison.Ordinal);
@@ -693,9 +730,26 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
         var runtimeSource = File.ReadAllText(FindRepositoryFile(
             "tools", "StardewAI.LiveTrainingLoop", "Program.RuntimeExecution.cs"));
         Assert.Contains(
-            "completedContinuationThisStep);",
+            "objectiveContinuationCompleted: completedContinuationThisStep,",
             runtimeSource,
             StringComparison.Ordinal);
+        Assert.Contains("hasPendingCounterSale: counterSale is not null", runtimeSource, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("applied", true, true, true, false)]
+    [InlineData("applied", false, true, false, true)]
+    [InlineData("applied", true, false, false, true)]
+    [InlineData("no_op", true, true, false, false)]
+    public void OnlyAppliedSaleWithFreshStateAndBudgetCanRebindAtCounter(
+        string status, bool fresh, bool room, bool replan, bool stop)
+    {
+        var result = QueueReplanFilter.DecideAfterExecution(status,
+            continueAfterBlocked: true, useDailyPlan: true, hasExecutorOverride: false,
+            afterSnapshotFresh: fresh, canAttemptMoreItems: room, requiresFreshSnapshotReplan: false,
+            objectiveContinuationCompleted: true, hasPendingCounterSale: true);
+        Assert.Equal(replan, result.ShouldReplan);
+        Assert.Equal(stop, result.ShouldStop);
     }
 
     [Theory]
@@ -841,6 +895,39 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             terminal,
             continuation,
             "applied"));
+    }
+
+    [Fact]
+    public void RecompiledShopQuestionCannotOutliveItsFilteredInteraction()
+    {
+        var interact = QueueItem("open", "executor.interact", "8", "19", "");
+        var response = QueueItem("answer", "executor.choose_dialogue_response", "8", "19", "");
+        var other = QueueItem("other", "executor.choose_dialogue_response", "3", "5", "");
+        QueueReplanFilter.StampSelectedQueueIdentity(interact, "shop", 0);
+        QueueReplanFilter.StampSelectedQueueIdentity(response, "shop", 0);
+        QueueReplanFilter.StampSelectedQueueIdentity(other, "other", 1);
+        var attempted = new HashSet<string> { QueueReplanFilter.SemanticQueueItemKey(interact) };
+        var filtered = QueueReplanFilter.FilterContinuation([interact, response, other], attempted, attempted);
+        Assert.Same(other, Assert.Single(filtered));
+        Assert.Empty(QueueReplanFilter.FilterContinuation([interact, response], attempted, new HashSet<string>()));
+        Assert.Equal(2, QueueReplanFilter.FilterContinuation([interact, response], new HashSet<string>(), new HashSet<string>()).Length);
+    }
+
+    [Fact]
+    public void FailedApproachCannotUnlockCounterButSuccessfulApproachCan()
+    {
+        var move = QueueItem("move", "executor.move_to_tile", "8", "20", "");
+        var open = QueueItem("open", "executor.interact", "8", "19", "");
+        var answer = QueueItem("answer", "executor.choose_dialogue_response", "8", "19", "");
+        var other = QueueItem("other", "executor.move_to_tile", "5", "1", "");
+        foreach (var item in new[] { move, open, answer })
+            QueueReplanFilter.StampSelectedQueueIdentity(item, "shop", 0);
+        QueueReplanFilter.StampSelectedQueueIdentity(other, "independent", 1);
+        var attempted = new HashSet<string> { QueueReplanFilter.SemanticQueueItemKey(move) };
+        var queue = new[] { move, open, answer, other };
+        Assert.Same(other, Assert.Single(QueueReplanFilter.FilterContinuation(queue, attempted, attempted)));
+        Assert.Equal([open, answer, other], QueueReplanFilter.FilterContinuation(queue, attempted, new HashSet<string>()));
+        Assert.Equal([open, answer], QueueReplanFilter.FilterContinuation([open, answer], attempted, attempted));
     }
 
     [Fact]

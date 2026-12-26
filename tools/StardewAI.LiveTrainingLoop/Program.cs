@@ -178,6 +178,7 @@ var stageOneCollectionTeacherQueueCount = 0;
 var stageOneCollectionControlQueueCount = 0;
 var lastStageOneCollectionTeacherFallbackSignature = string.Empty;
 JsonObject? activeObjectiveContinuation = null;
+SpecialOrderBoardContinuation? pendingBoard = null;
 JsonObject? deferredObjectiveContinuationForCapacityRecovery = null;
 var suppressedObjectiveContinuations = new List<JsonObject>();
 var suppressionDayKey = string.Empty;
@@ -192,6 +193,20 @@ var leasedDecisionGoalId = string.Empty;
 var leasedSelectedCandidateId = string.Empty;
 var leasedSelectedQueueIndex = -1;
 var leasedDecisionIsInventoryCapacityRecovery = false;
+
+void ReleaseDecisionLease()
+{
+    leasedDecisionModelPlanPath = string.Empty;
+    leasedDecisionRankingPath = string.Empty;
+    leasedDecisionCompiledQueuePath = string.Empty;
+    leasedDecisionSnapshotPath = string.Empty;
+    leasedDecisionSourceStateHash = string.Empty;
+    leasedDecisionGoalId = string.Empty;
+    leasedSelectedCandidateId = string.Empty;
+    leasedSelectedQueueIndex = -1;
+    leasedDecisionIsInventoryCapacityRecovery = false;
+}
+
 var persistedIterationCount = CountPersistedIterations(options.SnapshotDir);
 var nextArtifactIteration = NextArtifactIteration(options.SnapshotDir);
 var consecutiveErrors = 0;
@@ -260,6 +275,8 @@ if (continueManagedOwner)
 
 for (var attemptOrdinal = 1; ; attemptOrdinal++)
 {
+    var previousBoard = pendingBoard;
+    pendingBoard = null;
     if (options.StopAfterManagedCropSavedDay is { } savedDay &&
         cropTeacherManagedOwner.Current?.HasAcceptedOriginalSavedDay(savedDay) == true)
     {
@@ -336,15 +353,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
         currentSaveFingerprint = null;
         activeObjectiveContinuation = null;
         deferredObjectiveContinuationForCapacityRecovery = null;
-        leasedDecisionModelPlanPath = string.Empty;
-        leasedDecisionRankingPath = string.Empty;
-        leasedDecisionCompiledQueuePath = string.Empty;
-        leasedDecisionSnapshotPath = string.Empty;
-        leasedDecisionSourceStateHash = string.Empty;
-        leasedDecisionGoalId = string.Empty;
-        leasedSelectedCandidateId = string.Empty;
-        leasedSelectedQueueIndex = -1;
-        leasedDecisionIsInventoryCapacityRecovery = false;
+        ReleaseDecisionLease();
         AppendProgress(
             options,
             "native_save_boundary_start",
@@ -622,6 +631,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     " day_key=" + currentDayKey);
             }
         }
+        QueueReplanFilter.ExpireFarmDeferrals(suppressedObjectiveContinuations, ReadInGameTime(beforeSnapshot));
         var snapshotJson = beforeSnapshot.ToJsonString(JsonlOptions);
         var snapshotPath = Path.Combine(options.SnapshotDir, "before-snapshot-" + iteration.ToString("D4") + ".json");
         await ContentAddressedJsonArtifactStore.WriteAsync(
@@ -841,15 +851,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 cropTeacherPreparedCommitmentIds.Clear();
                 activeObjectiveContinuation = null;
                 deferredObjectiveContinuationForCapacityRecovery = null;
-                leasedDecisionModelPlanPath = string.Empty;
-                leasedDecisionRankingPath = string.Empty;
-                leasedDecisionCompiledQueuePath = string.Empty;
-                leasedDecisionSnapshotPath = string.Empty;
-                leasedDecisionSourceStateHash = string.Empty;
-                leasedDecisionGoalId = string.Empty;
-                leasedSelectedCandidateId = string.Empty;
-                leasedSelectedQueueIndex = -1;
-                leasedDecisionIsInventoryCapacityRecovery = false;
+                ReleaseDecisionLease();
                 AppendProgress(
                     options,
                     "crop_teacher_replanned",
@@ -1208,7 +1210,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
         }
         else
         {
-            var mandatoryMenuRecovery =
+            var boardPlan = previousBoard is null ? null :
+                await TryResumeSpecialOrderBoardAsync(
+                    previousBoard, http, options, beforeSnapshot, lastStateHash, suppressedObjectiveContinuations);
+            var mandatoryMenuRecovery = boardPlan is not null ? null :
                 await TryBuildStageOneMandatoryMenuRecoveryQueueAsync(
                     http,
                     options,
@@ -1219,7 +1224,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             var dailyMaintenancePreemption =
                 StageOneDailyMaintenancePreemptionPolicy.Evaluate(
                     beforeSnapshot);
-            if (mandatoryMenuRecovery is null &&
+            if (boardPlan is null && mandatoryMenuRecovery is null &&
                 dailyMaintenancePreemption.ShouldPreempt &&
                 activeObjectiveContinuation is not null)
             {
@@ -1229,7 +1234,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     .AsObject();
             }
             var collectionTeacher = mandatoryMenuRecovery ??
-                (dailyMaintenancePreemption.ShouldPreempt
+                (boardPlan is not null || dailyMaintenancePreemption.ShouldPreempt
                     ? NotAttemptedStageOneCollectionTeacher()
                     : await TryBuildStageOneCollectionTeacherQueueAsync(
                     http,
@@ -1319,7 +1324,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
             else
             {
-                if (dailyMaintenancePreemption.ShouldPreempt)
+                if (boardPlan is null && dailyMaintenancePreemption.ShouldPreempt)
                 {
                     AppendProgress(
                         options,
@@ -1450,7 +1455,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         " next=shared_daily_plan");
                 }
 
-                var dailyPlan = await BuildQueueFromDailyPlanAsync(
+                var dailyPlan = boardPlan ?? await BuildQueueFromDailyPlanAsync(
                     http,
                     options,
                     lastStateHash,
@@ -1483,7 +1488,13 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     useDailyPlanDecisionLease = false;
                     nativeSaveIngress.Observe(currentDayKey, dailyPlan.Ranking, dailyPlan.Queue);
                     if (ReadString(dailyPlan.Queue, "status") == "pending" && !string.IsNullOrWhiteSpace(currentDayKey))
+                    {
                         globalNativeSaveRecoveryDayKey = currentDayKey;
+                        ReleaseDecisionLease();
+                        activeObjectiveContinuation = null;
+                        deferredObjectiveContinuationForDailyMaintenance = null;
+                        deferredObjectiveContinuationForCapacityRecovery = null;
+                    }
                     AppendProgress(options, "global_primary_budget_recovery", iteration, lastStateHash,
                         ReadString(dailyPlan.Queue, "queue_id"),
                         "reason=" + ReadString(recovery, "reason") + " next=original_native_save_boundary");
@@ -1549,15 +1560,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     cropTeacherReplanReason = string.Empty;
                     activeObjectiveContinuation = null;
                     deferredObjectiveContinuationForCapacityRecovery = null;
-                    leasedDecisionModelPlanPath = string.Empty;
-                    leasedDecisionRankingPath = string.Empty;
-                    leasedDecisionCompiledQueuePath = string.Empty;
-                    leasedDecisionSnapshotPath = string.Empty;
-                    leasedDecisionSourceStateHash = string.Empty;
-                    leasedDecisionGoalId = string.Empty;
-                    leasedSelectedCandidateId = string.Empty;
-                    leasedSelectedQueueIndex = -1;
-                    leasedDecisionIsInventoryCapacityRecovery = false;
+                    ReleaseDecisionLease();
                     AppendProgress(
                         options,
                         "planning_handoff_dispatched",
@@ -1641,7 +1644,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
     }
     lastQueueId = ReadString(queue, "queue_id");
     var queueStatus = ReadString(queue, "status");
-    var noProgressDecision = noProgressBackoff.Observe(queue);
+    var noProgressDecision = noProgressBackoff.Observe(queue, options.ContinueAfterBlockedQueueItems);
     if (options.RequireExecutorFeedback)
     {
         if (!string.Equals(queueStatus, "pending", StringComparison.Ordinal))
@@ -1656,15 +1659,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     dailyPlanRanking, beforeSnapshot, suppressedObjectiveContinuations);
                 if (releasedSupply)
                     activeObjectiveContinuation = null;
-                leasedDecisionModelPlanPath = string.Empty;
-                leasedDecisionRankingPath = string.Empty;
-                leasedDecisionCompiledQueuePath = string.Empty;
-                leasedDecisionSnapshotPath = string.Empty;
-                leasedDecisionSourceStateHash = string.Empty;
-                leasedDecisionGoalId = string.Empty;
-                leasedSelectedCandidateId = string.Empty;
-                leasedSelectedQueueIndex = -1;
-                leasedDecisionIsInventoryCapacityRecovery = false;
+                ReleaseDecisionLease();
                 if (deferredObjectiveContinuationForCapacityRecovery is not null)
                 {
                     activeObjectiveContinuation =
@@ -1685,7 +1680,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                 continue;
             }
-            if (!options.ContinueAfterBlockedQueueItems || executableSubsetCount == 0)
+            if (noProgressDecision.NoProgress)
             {
                 var relaxedMasterAnglerContinuation =
                     QueueReplanFilter
@@ -1730,9 +1725,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     var releasedOptionId = ReadString(
                         releasedContinuation,
                         "option_id");
-                    QueueReplanFilter.AddSuppressedContinuation(
-                        suppressedObjectiveContinuations,
-                        releasedContinuation);
+                    var deferredForCollection = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                        QueueReplanFilter.TryDeferBaitUntilCollection(
+                            suppressedObjectiveContinuations, releasedContinuation, dailyPlanRanking);
+                    if (!deferredForCollection)
+                        QueueReplanFilter.AddSuppressedContinuation(suppressedObjectiveContinuations, releasedContinuation);
                     activeObjectiveContinuation = null;
                     noProgressBackoff.Reset();
                     AppendProgress(
@@ -1744,7 +1741,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
                             "no_available_continuation_candidate") + " option_id=" +
                         releasedOptionId +
-                        " suppressed_until_day_change=true suppressed_count=" +
+                        (deferredForCollection ? " deferred_until=verified_pot_collection_or_day_change" :
+                            " suppressed_until_day_change=true") + " suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                     continue;
@@ -1889,6 +1887,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
 
         if (options.UseRuntimeTestHarnessExecutor)
         {
+            if (QueueReplanFilter.IsGlobalBaselineTeacher(options))
+                pendingBoard = SpecialOrderBoardContinuation.FromVerifiedOpen(execution, beforeSnapshot);
             var completedCandidateRepresentative =
                 QueueReplanFilter.LastTrainingVerifiedCompletedSelectedCandidateStep(
                     execution);
@@ -1897,6 +1897,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 completedCandidateRepresentative is not null;
             if (!primitiveVerified)
             {
+                // The failure path continues before the normal lease settlement below.
+                if (useDailyPlanDecisionLease &&
+                    execution["selected_queue_redecision_required"]?.GetValue<bool>() == true)
+                {
+                    ReleaseDecisionLease();
+                }
                 WriteGoldenWalnutUnverifiedContinuityEpisodes(
                     options,
                     iteration,
@@ -2000,6 +2006,9 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     !routeOscillation.Detected);
             if (!capacityRecoveryControlActive)
             {
+                if (QueueReplanFilter.ReleaseBaitAfterCollection(suppressedObjectiveContinuations, execution) > 0)
+                    AppendProgress(options, "continuation_reeligible", iteration, lastStateHash, lastQueueId,
+                        "reason=verified_pot_collection supply=bait");
                 objectiveCompleted |= execution[
                     "objective_continuation_completed"]?.GetValue<bool>() == true;
                 socialObjectiveCompleted |= execution[
@@ -2051,15 +2060,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
             else
             {
-                leasedDecisionModelPlanPath = string.Empty;
-                leasedDecisionRankingPath = string.Empty;
-                leasedDecisionCompiledQueuePath = string.Empty;
-                leasedDecisionSnapshotPath = string.Empty;
-                leasedDecisionSourceStateHash = string.Empty;
-                leasedDecisionGoalId = string.Empty;
-                leasedSelectedCandidateId = string.Empty;
-                leasedSelectedQueueIndex = -1;
-                leasedDecisionIsInventoryCapacityRecovery = false;
+                ReleaseDecisionLease();
             }
             if (deferredObjectiveContinuationForCapacityRecovery is not null &&
                 !selectedQueueDecisionLeaseContinues)
@@ -2326,15 +2327,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 cropTeacherPreparedCommitmentIds.Clear();
                 activeObjectiveContinuation = null;
                 deferredObjectiveContinuationForCapacityRecovery = null;
-                leasedDecisionModelPlanPath = string.Empty;
-                leasedDecisionRankingPath = string.Empty;
-                leasedDecisionCompiledQueuePath = string.Empty;
-                leasedDecisionSnapshotPath = string.Empty;
-                leasedDecisionSourceStateHash = string.Empty;
-                leasedDecisionGoalId = string.Empty;
-                leasedSelectedCandidateId = string.Empty;
-                leasedSelectedQueueIndex = -1;
-                leasedDecisionIsInventoryCapacityRecovery = false;
+                ReleaseDecisionLease();
             }
 
             if (NoProgressBackoffPolicy.ReachedLimit(

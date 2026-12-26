@@ -8,6 +8,11 @@ public static class MachineSupportIntentStages
     public const string PlacementBound = "placement_bound";
 }
 
+public sealed record MachineInvestmentBatch(
+    string InputId, int InputQuality, int Required, long InputBefore,
+    string OutputId, int OutputQuality, int Produced, long? OutputBefore,
+    int Minutes, int ProcessingValue, long? FirstReadyMinute = null, long? LastReadyMinute = null);
+
 public sealed class MachineSupportIntent
 {
     [JsonPropertyName("intent_id")]
@@ -77,6 +82,26 @@ public sealed class MachineSupportIntent
 
     [JsonPropertyName("target_tile_y")]
     public int? TargetTileY { get; set; }
+
+    [JsonPropertyName("investment_start_minute")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? InvestmentStartMinute { get; set; }
+
+    [JsonPropertyName("investment_end_minute")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? InvestmentEndMinute { get; set; }
+
+    [JsonPropertyName("investment_batches")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public MachineInvestmentBatch[]? InvestmentBatches { get; set; }
+
+    [JsonPropertyName("investment_ready_minute")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? InvestmentReadyMinute { get; set; }
+
+    [JsonPropertyName("processed_input_value")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ProcessedInputValue { get; set; }
 
     [JsonPropertyName("completion_reason")]
     public string CompletionReason { get; set; } = string.Empty;

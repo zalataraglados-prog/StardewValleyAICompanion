@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -12,21 +13,10 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] CrabPotLifecycleCandidates(SnapshotEnvelope snapshot)
+    private EventCandidate[] CrabPotLifecycleCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var blocked = new List<EventCandidate>();
-        foreach (var stage in new[]
-        {
-            CrabPotReadyCollectCandidates(snapshot),
-            CrabPotBaitCandidates(snapshot),
-            CrabPotBaitSupplyCandidates(snapshot),
-            CrabPotRemoteServiceCandidates(snapshot),
-            CrabPotPlacementCandidates(snapshot),
-            CrabPotRemotePlacementRouteCandidates(snapshot),
-            CrabPotCraftingCandidates(snapshot),
-            CrabPotInfrastructureSupplyCandidates(snapshot),
-            CrabPotSettlementCandidates(snapshot)
-        })
+        foreach (var stage in CrabPotStages(snapshot, ledger))
         {
             var available = stage.Where(candidate => candidate.Available)
                 .ToArray();
@@ -35,6 +25,23 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             blocked.AddRange(stage);
         }
         return blocked.ToArray();
+    }
+
+    // A ready local action dominates later route searches. Materialize only
+    // the first usable stage, keeping all diagnostics when every stage fails.
+    private IEnumerable<EventCandidate[]> CrabPotStages(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
+    {
+        yield return CrabPotReadyCollectCandidates(snapshot);
+        yield return CrabPotBaitCandidates(snapshot, ledger);
+        var hasBait = HasCrabPotBaitInInventory(snapshot);
+        if (!hasBait)
+            yield return CrabPotBaitSupplyCandidates(snapshot);
+        yield return CrabPotRemoteServiceCandidates(snapshot, hasBait);
+        yield return CrabPotPlacementCandidates(snapshot, ledger);
+        yield return CrabPotRemotePlacementRouteCandidates(snapshot);
+        yield return CrabPotCraftingCandidates(snapshot, ledger);
+        yield return CrabPotInfrastructureSupplyCandidates(snapshot);
+        yield return CrabPotSettlementCandidates(snapshot);
     }
 
     private EventCandidate[] CrabPotReadyCollectCandidates(SnapshotEnvelope snapshot)
@@ -112,7 +119,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .ToArray();
     }
 
-    private EventCandidate[] CrabPotBaitCandidates(SnapshotEnvelope snapshot)
+    private EventCandidate[] CrabPotBaitCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var objects = ReadStateFieldValue(snapshot, "current_location", "objects");
         if (!objects.HasValue || objects.Value.ValueKind != JsonValueKind.Array)
@@ -137,7 +144,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                         out var rows) && rows.ValueKind == JsonValueKind.Array
                     ? rows.EnumerateArray()
                         .Where(row => row.ValueKind == JsonValueKind.Object &&
-                            ReadBool(row, "native_probe_accepts") == true)
+                            ReadBool(row, "native_probe_accepts") == true &&
+                            ReservedSlotConsumption.AllowsPotInput(snapshot, ledger, row))
                         .OrderBy(row => ReadInt(row, "inventory_slot_index"))
                         .ToArray()
                     : Array.Empty<JsonElement>();

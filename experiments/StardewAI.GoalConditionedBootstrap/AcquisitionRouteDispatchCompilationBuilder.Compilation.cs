@@ -8,12 +8,24 @@ using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
 public static partial class AcquisitionRouteDispatchCompilationBuilder
 {
+    private static CurrencyReservation? RoutePayment(StrategyCommitmentLedger ledger, string goalId,
+        AcquisitionRouteTargetDateUnlock requirement)
+    {
+        var route = requirement.RouteOccurrenceId;
+        var id = AcquisitionRouteTargetDateReservationBuilder.ReservationId(route, "currency", 0, 0);
+        var matches = ledger.CurrencyReservations.Where(row => row.Status == StrategyCommitmentStatuses.Active &&
+            row.GoalId == goalId && row.ReservationId == id &&
+            row.SourceDecisionId == AcquisitionRouteTargetDateReservationBuilder.DecisionPrefix + route).Take(2).ToArray();
+        return matches is [var claim] ? claim : null;
+    }
+
     internal static AcquisitionRouteDispatchCompilation Compile(
         string goalId,
         AcquisitionRouteTargetDateUnlock requirement,
@@ -26,7 +38,8 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
         string rankingHash,
         SmallModelActionParameter[]? additionalLineage = null,
         AcquisitionRouteTargetDateOpportunityCost? selectedOpportunity = null,
-        bool controlSelection = false)
+        bool controlSelection = false,
+        MachineInputClaim? inputClaim = null)
     {
         var source = selected.Candidate;
         var routeOptionRole = selected.RouteOptionRole;
@@ -89,8 +102,29 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
             lineage);
         plan.PlanId = "acquisition_route_plan." + compilationIdentity;
         var annotationReasons = AnnotatePlan(plan, lineage);
+        var seedClaim = inputClaim is not null && source.Kind == "plant_seed_tile";
+        if (seedClaim && plan.Steps is not [{ Kind: "plant_seed" }])
+            annotationReasons = [.. annotationReasons, "support_crop_single_planting_required"];
+        if (inputClaim is not null && !seedClaim)
+        {
+            var reserved = inputClaim.Reservation;
+            var projection = new MachineInputMaterialReservationGuard().Evaluate(snapshot, ledger,
+                reserved.SlotIndex, reserved.QualifiedItemId, inputClaim.Quantity, inputClaim);
+            var stamp = CandidateOptionAvailabilityEvaluator.MachineInputReservationParameters(projection);
+            if (!projection.Ready || ledger.Revision != committedLedgerRevision ||
+                plan.Steps.Where(s => s.Kind == "load_machine_input").ToArray() is not [var load])
+                annotationReasons = [.. annotationReasons, "support_machine_input_claim_projection_invalid"];
+            else
+                load.Parameters = load.Parameters.Where(p => !stamp.Any(s => s.Name == p.Name)).Concat(stamp).ToArray();
+        }
         var queue = annotationReasons.Length == 0
-            ? new ActionQueueCompiler().Compile(plan, snapshot, ledger)
+            ? new ActionQueueCompiler
+            {
+                AcquisitionMachineInput = seedClaim ? null : inputClaim,
+                AcquisitionSeedInput = seedClaim ? inputClaim : null,
+                AcquisitionPayment = source.OptionId == "economy.buy_supplies" && ledger.Revision == committedLedgerRevision
+                    ? RoutePayment(ledger, goalId, requirement) : null
+            }.Compile(plan, snapshot, ledger)
             : null;
         if (queue is not null)
             StabilizeQueueIdentity(queue, compilationIdentity);

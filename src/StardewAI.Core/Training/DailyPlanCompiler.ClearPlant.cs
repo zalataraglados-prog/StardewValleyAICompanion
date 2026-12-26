@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Strategy;
 
 namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
-        private static IEnumerable<SmallModelPlanStep> ClearObstacleTileSteps(PolicyEventCandidatePrediction candidate)
+        private static IEnumerable<SmallModelPlanStep> ClearObstacleTileSteps(PolicyEventCandidatePrediction candidate,
+            bool restoreApproach = false)
         {
             if (!candidate.TileX.HasValue || !candidate.TileY.HasValue)
             {
@@ -40,7 +42,7 @@ namespace StardewAI.Core.Training
                 candidate,
                 "teacher_route.terminal_action_game_minutes") ??
                 Math.Max(1, totalMinutes - movementMinutes);
-            if (standTile.HasValue && routeDistance != 0)
+            if (standTile.HasValue && (routeDistance != 0 || restoreApproach))
             {
                 steps.Add(new SmallModelPlanStep
                 {
@@ -49,7 +51,9 @@ namespace StardewAI.Core.Training
                     TargetLocation = string.IsNullOrWhiteSpace(candidate.LocationId) ? "current_location" : candidate.LocationId,
                     TargetTileX = standTile.Value.X,
                     TargetTileY = standTile.Value.Y,
-                    EstimatedMinutes = movementMinutes,
+                    // A restored zero-distance approach is priced from the previous
+                    // stop by TryBudgetTravel, not from the initial player tile.
+                    EstimatedMinutes = restoreApproach ? 0 : movementMinutes,
                     Preconditions = new[] { "candidate_id:" + candidate.CandidateId },
                     ExpectedEffects = new[] { "player.tile=" + standTile.Value.X + "," + standTile.Value.Y },
                     SafetyConstraints = new[] { "collision_checked_by_action_queue_compiler" },
@@ -62,8 +66,12 @@ namespace StardewAI.Core.Training
             {
                 Parameter("max_tool_swings", string.IsNullOrWhiteSpace(maxToolSwings) ? "8" : maxToolSwings)
             };
-            var toolSlotIndex = ParseValue(candidate.ExpectedEffect, "tool_slot_index=");
-            var requiredToolKind = ParseValue(candidate.ExpectedEffect, "required_tool_kind=");
+            var toolSlotIndex = CandidateParameter(candidate, "tool_slot_index");
+            var requiredToolKind = CandidateParameter(candidate, "required_tool_kind");
+            if (string.IsNullOrWhiteSpace(toolSlotIndex))
+                toolSlotIndex = ParseValue(candidate.ExpectedEffect, "tool_slot_index=");
+            if (string.IsNullOrWhiteSpace(requiredToolKind))
+                requiredToolKind = ParseValue(candidate.ExpectedEffect, "required_tool_kind=");
             if (!string.IsNullOrWhiteSpace(toolSlotIndex))
             {
                 parameters.Add(Parameter("tool_slot_index", toolSlotIndex));
@@ -164,7 +172,7 @@ namespace StardewAI.Core.Training
             int? routeDistance,
             bool hasStandTile)
         {
-            if (!hasStandTile)
+            if (!hasStandTile || routeDistance == 0)
             {
                 return 0;
             }
@@ -245,18 +253,22 @@ namespace StardewAI.Core.Training
             {
                 Parameter("seed_id", seedId)
             };
+            parameters.AddRange(AdjacentItemRoute(candidate));
             if (!string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
             {
                 parameters.Add(Parameter("qualified_item_id", candidate.QualifiedItemId));
             }
             if (candidate.SlotIndex.HasValue)
             {
+                parameters.Add(Parameter("inventory_slot_index", candidate.SlotIndex.Value.ToString()));
                 parameters.Add(Parameter("slot_index", candidate.SlotIndex.Value.ToString()));
             }
             if (candidate.Quantity > 0)
             {
                 parameters.Add(Parameter("seed_stack_available", candidate.Quantity.ToString()));
             }
+            if (CandidateParameter(candidate, LocalPlantingSupply.Marker) is { Length: > 0 } stamp)
+                parameters.Add(Parameter(LocalPlantingSupply.Marker, stamp));
             var adjustedGrowDays = ParseValue(candidate.ExpectedEffect, "adjusted_grow_days=");
             var daysRemaining = ParseValue(candidate.ExpectedEffect, "days_remaining_in_season=");
             var harvestItemId = ParseValue(candidate.ExpectedEffect, "harvest_item_id=");

@@ -28,7 +28,7 @@ public sealed partial class CurrentLocationReadAdapter
         var match = matches.Length == 1 ? matches[0] : default;
         var chest = matches.Length == 1 ? (Chest)match.Value : null;
         var tile = matches.Length == 1 ? match.Key : Vector2.Zero;
-        var expectedQuestId = Game1.whichFarm == 7 ? "132" : "6";
+        var expectedQuestId = Game1.GetFarmTypeID() == "MeadowlandsFarm" ? "132" : "6";
         var questPresentBefore = Game1.player.hasQuest(expectedQuestId);
         var contents = chest?.Items
             .Where(item => item is not null)

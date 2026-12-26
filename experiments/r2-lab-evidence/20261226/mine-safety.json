@@ -1,0 +1,2114 @@
+{
+  "commit": "2359c72b1a63addddaf59844c4e2926d3ec40a39",
+  "integration": "04866289970ac53cbee6f548fef035a87e517ac4",
+  "onion_commit": "ab08f1f118a2ff91e3b2466145ec37db49f01cf1",
+  "onion_integration": "a04830830387ae5554060e765dbeca20b06c1307",
+  "previous": "b034642a54f3a623ea928d83bb102a187ad3c2f9",
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.47 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 30,
+    "without_specific_evidence": 5,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": [
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": [
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": false,
+        "aspect": null,
+        "evidence": [],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "scope": "鱼塘版为整合基线。矿井 264 例含对照，两个版本重复运行只计一次。电梯修复后的扩展复验单列。",
+  "same_output_sha256": {
+    "pond": "da06d7695960fc7caf518871cad43d1b4496ef8c76e9b565adf9f0c399db17d8",
+    "pondmulti": "0b20130bd4eb870f24ae9306840edd9baaf3a144419b996d08fd2df71cae474d",
+    "normal": "f859b63dced57c7d8e794efb7f2d21067d39a5778a1209eaaa8df04e512a3473",
+    "milkprobe": "1a7bf34ba9a110a015818a7620d6318bc41fa4b3d7e761b29b2372897a037aa0",
+    "quality": "71a15cca3627364bdd837a98e76f2d90ab41316240caad7625db12aa4532803b",
+    "effective": "a57f889c9916a056cd974a72161add999e4057bcc88ed4254d8919e27c892daa",
+    "complete": "3f51bdfa59d63eeceb804c59d100e96b2deb29b24f7f9834dcd8fea3f33bd254",
+    "real": "0ea2904da792a7fdc84048dec71d591ce78a2fd0d778914f021d0933964ecb61",
+    "cave": "aebb3347d3a110c80e40f24e9cdecce12370fffed03135a106ee3930d460dfd2"
+  },
+  "comparisons": {
+    "onion_to_rod": [
+      "complete",
+      "real",
+      "cave",
+      "normal",
+      "milkprobe",
+      "quality",
+      "effective"
+    ],
+    "pond_to_rod": [
+      "pond",
+      "pondmulti"
+    ]
+  },
+  "pond": {
+    "commit": "2359c72b1a63addddaf59844c4e2926d3ec40a39",
+    "checks": {
+      "pond": {
+        "states": 66,
+        "groups": {
+          "reservation_block": 6,
+          "allowed": 6,
+          "safe_reallocation": 2,
+          "physical_block": 4,
+          "output_priority": 2,
+          "gate_control": 2
+        }
+      },
+      "pondmulti": {
+        "states": 54,
+        "groups": {
+          "reservation_block": 6,
+          "safe_reallocation": 2,
+          "allowed": 8,
+          "physical_block": 2
+        }
+      }
+    },
+    "states": 120,
+    "groups": 40,
+    "slot_takes": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ]
+    ],
+    "rule": "12 组余量不足拒绝，4 组重新分配。16 组旧计划重编及旧命令均被拦截。仅统计工具栏，保留产物收取优先。"
+  },
+  "fishing": {
+    "commit": "6e119e3e16796a579cf1c68010707c3268e6d009",
+    "baseline": "2359c72b1a63addddaf59844c4e2926d3ec40a39",
+    "single": 186,
+    "efficient_pairs": 60,
+    "changed_admission": 25,
+    "dual": 54,
+    "retry": 120,
+    "retry_cases": {
+      "columns": [
+        "tier",
+        "budget",
+        "EnergyCost",
+        "count",
+        "ready",
+        "old",
+        "rebuilt"
+      ],
+      "rows": [
+        [
+          "free",
+          0,
+          0,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "free",
+          6,
+          0,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "free",
+          7,
+          0,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "free",
+          20,
+          0,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "free",
+          21,
+          0,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "plain",
+          0,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "plain",
+          6,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "plain",
+          7,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "plain",
+          20,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "plain",
+          21,
+          7,
+          3,
+          true,
+          0,
+          "blocked"
+        ],
+        [
+          "missing",
+          0,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "missing",
+          6,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "missing",
+          7,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "missing",
+          20,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "missing",
+          21,
+          7,
+          3,
+          true,
+          3,
+          "blocked"
+        ],
+        [
+          "conflict",
+          0,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "conflict",
+          6,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "conflict",
+          7,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "conflict",
+          20,
+          7,
+          0,
+          false,
+          0,
+          "blocked"
+        ],
+        [
+          "conflict",
+          21,
+          7,
+          3,
+          true,
+          3,
+          "pending"
+        ]
+      ]
+    },
+    "known_flag_drift_rejected": 28,
+    "scope": "钓鱼 10 级单次普通竿需 7 点，高效为 0，仍要求体力大于 1。缺失或冲突按普通竿计。旧报价变化检查仅计入明确的普通与高效互换。old 是变化后仍可派发的旧命令数量。未在游戏内抛竿。",
+    "sha256": {
+      "earlier": {
+        "castprobe": "8968e4731f2e3f8e458e7934008ce5a7a9c2083d5a1958c78445cf1fdc25baed"
+      },
+      "candidate": {
+        "castprobe": "43122e3a334ecde618f78757beba0a23edc21281b1e3781dd5a1d1e6e2b53b98",
+        "castdual": "fd9d04495a13cb4aba3338af99ec7bb718bd8c458448a7286079002788e93346",
+        "retry": "daa04f863ce0a0ef22130713ced78ba1649344cc2c134ce9872a8c61bddb0a67"
+      }
+    }
+  },
+  "mining": {
+    "cases": 264,
+    "groups": {
+      "complete": 154,
+      "real": 75,
+      "cave": 35
+    },
+    "scope": "离线构造透明快照，核对候选、计划、队列和派发前检查。地图端点取自 1.6.15 的原版地图属性。没有启动游戏或验证实际传送、体力损失、开箱结果。",
+    "source_contracts": [
+      "EVD-246",
+      "EVD-081",
+      "EVD-106",
+      "scripts/Invoke-RuntimeMineElevatorSmoke.ps1",
+      "scripts/Invoke-RuntimeMiningReachDepthLoop.ps1"
+    ],
+    "elevator": {
+      "deepest": 40,
+      "endpoint": "大厅 Buildings.Action=MineElevator。两处井下 Buildings/mine 索引 112，无 Action 和 TouchAction。玩家位于端点正下方。",
+      "targets": {
+        "mining.use_elevator": 35,
+        "mining.reach_depth": 37
+      },
+      "closed": {
+        "columns": [
+          "floor",
+          "x",
+          "y",
+          "option",
+          "blocked_reason"
+        ],
+        "rows": [
+          [
+            0,
+            17,
+            3,
+            "mining.use_elevator",
+            "interact_unsupported_action_branch_at_target"
+          ],
+          [
+            10,
+            12,
+            5,
+            "mining.use_elevator",
+            "interact_expected_action_type_mismatch"
+          ],
+          [
+            10,
+            12,
+            5,
+            "mining.reach_depth",
+            "interact_expected_action_type_mismatch"
+          ],
+          [
+            25,
+            29,
+            4,
+            "mining.use_elevator",
+            "interact_expected_action_type_mismatch"
+          ],
+          [
+            25,
+            29,
+            4,
+            "mining.reach_depth",
+            "interact_expected_action_type_mismatch"
+          ]
+        ]
+      },
+      "counterfactual": "仅替换分支覆盖为允许交互的文字行，以上 5 例均可派发。该行只用于定位。",
+      "constraints": {
+        "latest_exit_time": 2400,
+        "minimum_reserve_energy": 10,
+        "minimum_reserve_health": 20
+      },
+      "menu_override": {
+        "columns": [
+          "floor",
+          "condition",
+          "initial_reason",
+          "selected",
+          "objective"
+        ],
+        "rows": [
+          [
+            10,
+            "menuTime",
+            "retreat_required:latest_exit_time_reached",
+            "35",
+            "37"
+          ],
+          [
+            10,
+            "menuEnergy",
+            "retreat_required:minimum_reserve_energy_reached",
+            "35",
+            "37"
+          ],
+          [
+            10,
+            "menuHealth",
+            "retreat_unsafe_health_without_recovery_food",
+            "35",
+            "37"
+          ],
+          [
+            25,
+            "menuTime",
+            "retreat_required:latest_exit_time_reached",
+            "35",
+            "37"
+          ],
+          [
+            25,
+            "menuEnergy",
+            "retreat_required:minimum_reserve_energy_reached",
+            "35",
+            "37"
+          ],
+          [
+            25,
+            "menuHealth",
+            "retreat_unsafe_health_without_recovery_food",
+            "35",
+            "37"
+          ]
+        ],
+        "expected": "executor.exit_mine",
+        "observed": "executor.close_menu",
+        "control": "同条件关闭菜单时六例均撤退。正常时允许选 35 并保留 37。"
+      },
+      "controls": {
+        "columns": [
+          "floor",
+          "mode",
+          "command",
+          "dest",
+          "resumeDest",
+          "ready",
+          "after"
+        ],
+        "rows": [
+          [
+            10,
+            "absent",
+            "executor.descend_ladder",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "locked",
+            "executor.descend_ladder",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "deadline",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "energy",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "health",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "menu",
+            "executor.close_menu",
+            "35",
+            "37",
+            true,
+            "pending"
+          ],
+          [
+            10,
+            "menuChanged",
+            "executor.close_menu",
+            "35",
+            "37",
+            true,
+            "blocked"
+          ],
+          [
+            10,
+            "menuWrong",
+            null,
+            null,
+            null,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "absent",
+            "executor.descend_ladder",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "locked",
+            "executor.descend_ladder",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "deadline",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "energy",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "health",
+            "executor.exit_mine",
+            "37",
+            null,
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "menu",
+            "executor.close_menu",
+            "35",
+            "37",
+            true,
+            "pending"
+          ],
+          [
+            25,
+            "menuChanged",
+            "executor.close_menu",
+            "35",
+            "37",
+            true,
+            "blocked"
+          ],
+          [
+            25,
+            "menuWrong",
+            null,
+            null,
+            null,
+            false,
+            "blocked"
+          ]
+        ]
+      }
+    },
+    "cavern": {
+      "mine_level": 125,
+      "exit_tile": 115,
+      "exit_destination": "SkullCave(3,4)",
+      "actions_without_lobby_override": {
+        "executor.descend_ladder": 2,
+        "executor.exit_mine": 8
+      },
+      "blocked_by_lobby_route": 10,
+      "routing": {
+        "columns": [
+          "mode",
+          "limit",
+          "target",
+          "now",
+          "en",
+          "hp",
+          "original",
+          "available",
+          "reason",
+          "ready",
+          "raw",
+          "ctrl"
+        ],
+        "rows": [
+          [
+            "cavern",
+            "free",
+            130,
+            2350,
+            200,
+            100,
+            "executor.descend_ladder",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "cavern",
+            "open",
+            130,
+            2350,
+            200,
+            100,
+            "executor.descend_ladder",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "cavern",
+            "time",
+            130,
+            2400,
+            200,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "cavern",
+            "energy",
+            130,
+            2350,
+            10,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "cavern",
+            "health",
+            130,
+            2350,
+            200,
+            10,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "shaftExit",
+            "free",
+            125,
+            2350,
+            200,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "shaftExit",
+            "open",
+            125,
+            2350,
+            200,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "shaftExit",
+            "time",
+            125,
+            2400,
+            200,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "shaftExit",
+            "energy",
+            125,
+            2350,
+            10,
+            100,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "shaftExit",
+            "health",
+            125,
+            2350,
+            200,
+            10,
+            "executor.exit_mine",
+            false,
+            [
+              "target_location_family_mismatch_current_mine",
+              "ordinary_mine_lobby_route_unavailable"
+            ],
+            false,
+            "pending",
+            "pending"
+          ],
+          [
+            "lobby",
+            "time",
+            27,
+            2400,
+            200,
+            100,
+            null,
+            true,
+            [],
+            true,
+            "blocked",
+            "not_applicable"
+          ],
+          [
+            "remote",
+            "time",
+            27,
+            2400,
+            200,
+            100,
+            null,
+            true,
+            [],
+            true,
+            "blocked",
+            "not_applicable"
+          ],
+          [
+            "wrongEdge",
+            "time",
+            27,
+            2400,
+            200,
+            100,
+            null,
+            false,
+            [
+              "ordinary_mine_floor_one_entry_unavailable"
+            ],
+            false,
+            "blocked",
+            "not_applicable"
+          ],
+          [
+            "cavernLobby",
+            "time",
+            130,
+            2400,
+            200,
+            100,
+            null,
+            false,
+            [
+              "target_location_family_mismatch_current_mine"
+            ],
+            false,
+            "blocked",
+            "not_applicable"
+          ],
+          [
+            "invalidLobby",
+            "time",
+            121,
+            2400,
+            200,
+            100,
+            null,
+            false,
+            [
+              "ordinary_mine_target_depth_out_of_range"
+            ],
+            false,
+            "blocked",
+            "not_applicable"
+          ]
+        ]
+      },
+      "ingress": "大厅与矿外各一例在显式 2400 时限到达后仍向普通矿入口派发。错误连接及错误入口对照未放行。"
+    },
+    "key": {
+      "observed": {
+        "columns": [
+          "mode",
+          "condition",
+          "step_reason",
+          "command_without_executor_prefix"
+        ],
+        "rows": [
+          [
+            "before",
+            "open",
+            "reachable_ladder_available",
+            "descend_ladder"
+          ],
+          [
+            "before",
+            "time",
+            "retreat_required:latest_exit_time_reached",
+            "exit_mine"
+          ],
+          [
+            "before",
+            "energy",
+            "retreat_required:minimum_reserve_energy_reached",
+            "exit_mine"
+          ],
+          [
+            "before",
+            "health",
+            "retreat_unsafe_health_without_recovery_food",
+            "exit_mine"
+          ],
+          [
+            "adjacent",
+            "open",
+            "skull_key_reward_chest_adjacent",
+            "interact"
+          ],
+          [
+            "adjacent",
+            "time",
+            "skull_key_reward_chest_adjacent",
+            "interact"
+          ],
+          [
+            "adjacent",
+            "energy",
+            "skull_key_reward_chest_adjacent",
+            "interact"
+          ],
+          [
+            "adjacent",
+            "health",
+            "skull_key_reward_chest_adjacent",
+            "interact"
+          ],
+          [
+            "far",
+            "open",
+            "approach_skull_key_reward_chest",
+            "move_to_tile"
+          ],
+          [
+            "far",
+            "time",
+            "approach_skull_key_reward_chest",
+            "move_to_tile"
+          ],
+          [
+            "far",
+            "energy",
+            "approach_skull_key_reward_chest",
+            "move_to_tile"
+          ],
+          [
+            "far",
+            "health",
+            "approach_skull_key_reward_chest",
+            "move_to_tile"
+          ],
+          [
+            "empty",
+            "open",
+            "skull_key_reward_chest_unavailable",
+            null
+          ],
+          [
+            "empty",
+            "time",
+            "skull_key_reward_chest_unavailable",
+            null
+          ],
+          [
+            "empty",
+            "energy",
+            "skull_key_reward_chest_unavailable",
+            null
+          ],
+          [
+            "empty",
+            "health",
+            "skull_key_reward_chest_unavailable",
+            null
+          ],
+          [
+            "already",
+            "open",
+            "skull_key_acquired_exit_ordinary_mines",
+            "exit_mine"
+          ],
+          [
+            "already",
+            "time",
+            "skull_key_acquired_exit_ordinary_mines",
+            "exit_mine"
+          ],
+          [
+            "already",
+            "energy",
+            "skull_key_acquired_exit_ordinary_mines",
+            "exit_mine"
+          ],
+          [
+            "already",
+            "health",
+            "skull_key_acquired_exit_ordinary_mines",
+            "exit_mine"
+          ]
+        ]
+      },
+      "conditions": {
+        "columns": [
+          "cond",
+          "current",
+          "energy",
+          "hp"
+        ],
+        "rows": [
+          [
+            "open",
+            2350,
+            100,
+            100
+          ],
+          [
+            "time",
+            2400,
+            100,
+            100
+          ],
+          [
+            "past",
+            2410,
+            100,
+            100
+          ],
+          [
+            "energy",
+            2350,
+            10,
+            100
+          ],
+          [
+            "both",
+            2400,
+            10,
+            100
+          ],
+          [
+            "health",
+            2350,
+            100,
+            10
+          ],
+          [
+            "free",
+            2350,
+            100,
+            100
+          ]
+        ]
+      },
+      "limits": {
+        "columns": [
+          "floor",
+          "mode",
+          "cond",
+          "ready",
+          "actual"
+        ],
+        "rows": [
+          [
+            119,
+            "before",
+            "time",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            119,
+            "before",
+            "past",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            119,
+            "before",
+            "energy",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            119,
+            "before",
+            "both",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            119,
+            "before",
+            "health",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            120,
+            "adjacent",
+            "time",
+            true,
+            "executor.interact"
+          ],
+          [
+            120,
+            "adjacent",
+            "past",
+            true,
+            "executor.interact"
+          ],
+          [
+            120,
+            "adjacent",
+            "energy",
+            true,
+            "executor.interact"
+          ],
+          [
+            120,
+            "adjacent",
+            "both",
+            true,
+            "executor.interact"
+          ],
+          [
+            120,
+            "adjacent",
+            "health",
+            true,
+            "executor.interact"
+          ],
+          [
+            120,
+            "far",
+            "time",
+            true,
+            "executor.move_to_tile"
+          ],
+          [
+            120,
+            "far",
+            "past",
+            true,
+            "executor.move_to_tile"
+          ],
+          [
+            120,
+            "far",
+            "energy",
+            true,
+            "executor.move_to_tile"
+          ],
+          [
+            120,
+            "far",
+            "both",
+            true,
+            "executor.move_to_tile"
+          ],
+          [
+            120,
+            "far",
+            "health",
+            true,
+            "executor.move_to_tile"
+          ],
+          [
+            120,
+            "empty",
+            "time",
+            false,
+            ""
+          ],
+          [
+            120,
+            "empty",
+            "past",
+            false,
+            ""
+          ],
+          [
+            120,
+            "empty",
+            "energy",
+            false,
+            ""
+          ],
+          [
+            120,
+            "empty",
+            "both",
+            false,
+            ""
+          ],
+          [
+            120,
+            "empty",
+            "health",
+            false,
+            ""
+          ],
+          [
+            120,
+            "already",
+            "time",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            120,
+            "already",
+            "past",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            120,
+            "already",
+            "energy",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            120,
+            "already",
+            "both",
+            true,
+            "executor.exit_mine"
+          ],
+          [
+            120,
+            "already",
+            "health",
+            true,
+            "executor.exit_mine"
+          ]
+        ]
+      },
+      "interpretation": "before 为 119 层，adjacent、far、empty、already 分别为 120 层邻箱、远箱、无箱和已得钥匙。取钥匙前后要分开判断。十例命中撤退条件仍接近或交互，属于目标成功条件与提前撤退的冲突。未领钥匙撤退不得计为成功。"
+    },
+    "elevator_retest": {
+      "commit": "8788a90f200c2c5b526769e5b1ca20ae117beb40",
+      "baseline": "6e119e3e16796a579cf1c68010707c3268e6d009",
+      "cases_per_revision": 95,
+      "correction": "原始大厅样本缺少 CurrentLocationReadAdapter 所提供的 native_dispatch，补入 GameLocation.performAction Action=MineElevator 与空 mine_tile_index。原样本修后仅四处能开门。两版同补，修前 75 例的原有输出字段全部不变。另增 20 例变化检查。",
+      "sha256": {
+        "before": "d1e7e1052141c0b8766349bcda7d8da8e862cbecfe3941ac90ce4f8f128b11c5",
+        "after": "e60d7d8690bfa7be5264c8a6fa2185c603d64c2fff802c508190d324ac85e0e4",
+        "unchanged": {
+          "cave": "aebb3347d3a110c80e40f24e9cdecce12370fffed03135a106ee3930d460dfd2",
+          "complete": "3f51bdfa59d63eeceb804c59d100e96b2deb29b24f7f9834dcd8fea3f33bd254"
+        }
+      },
+      "opens": {
+        "before": 0,
+        "after": 5,
+        "total": 5
+      },
+      "choices": {
+        "columns": [
+          "floor",
+          "option",
+          "mode",
+          "command",
+          "dest",
+          "resumeDest",
+          "deadline",
+          "hpLimit",
+          "energyLimit",
+          "ready"
+        ],
+        "rows": [
+          [
+            0,
+            "mining.use_elevator",
+            "observed",
+            "executor.interact",
+            "35",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            10,
+            "mining.use_elevator",
+            "observed",
+            "executor.interact",
+            "35",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "observed",
+            "executor.interact",
+            "35",
+            "37",
+            "2400",
+            "20",
+            "10",
+            true
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menu",
+            "executor.close_menu",
+            "35",
+            "37",
+            "2400",
+            "20",
+            "10",
+            true
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menuTime",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menuEnergy",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menuHealth",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            25,
+            "mining.use_elevator",
+            "observed",
+            "executor.interact",
+            "35",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "observed",
+            "executor.interact",
+            "35",
+            "37",
+            "2400",
+            "20",
+            "10",
+            true
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menu",
+            "executor.close_menu",
+            "35",
+            "37",
+            "2400",
+            "20",
+            "10",
+            true
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menuTime",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menuEnergy",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menuHealth",
+            "executor.close_menu",
+            "0",
+            null,
+            null,
+            null,
+            null,
+            true
+          ]
+        ]
+      },
+      "drift_description": "复验已打开菜单身份、端点和解锁变化各 5 次，另有推进深度时开门前和选层前到达时限各 2 次。stale 表示旧命令仍可派发，after 表示旧计划重编结果。单独调用电梯的时限变化另 6 例只作比较，未计为深度计划撤退。",
+      "drift": {
+        "columns": [
+          "floor",
+          "option",
+          "mode",
+          "ready",
+          "stale",
+          "after"
+        ],
+        "rows": [
+          [
+            0,
+            "mining.use_elevator",
+            "menuChanged",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            0,
+            "mining.use_elevator",
+            "endpointDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            0,
+            "mining.use_elevator",
+            "unlockDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.use_elevator",
+            "menuChanged",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.use_elevator",
+            "endpointDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.use_elevator",
+            "unlockDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menuChanged",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "menuDeadlineDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "deadlineDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "endpointDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            10,
+            "mining.reach_depth",
+            "unlockDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.use_elevator",
+            "menuChanged",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.use_elevator",
+            "endpointDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.use_elevator",
+            "unlockDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menuChanged",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "menuDeadlineDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "deadlineDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "endpointDrift",
+            true,
+            false,
+            "blocked"
+          ],
+          [
+            25,
+            "mining.reach_depth",
+            "unlockDrift",
+            true,
+            false,
+            "blocked"
+          ]
+        ]
+      }
+    }
+  }
+}

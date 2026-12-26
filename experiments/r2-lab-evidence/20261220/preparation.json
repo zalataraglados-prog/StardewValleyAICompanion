@@ -1,0 +1,87 @@
+{
+  "recorded_at": "2026-12-20T16:14:58+08:00",
+  "commit": "a5da05afae4e6b477f8aac1182fd3ed5d9d70cdf",
+  "reference_commit": "e5f36667129fe8b00811ff100cb3ceeefbbe5585",
+  "scope": "Joint calendar, baseline single-player earn_money, ordinary storage before non-mandatory same-stand shipping batch",
+  "checks": {
+    "core": {
+      "passed": 6126,
+      "scope": "all",
+      "trx_sha256": "27f91830eaf25aa6ac4aafc42ff98dc00aac53b475a8ee6ac9ed9db65ed681db"
+    },
+    "backend": {
+      "passed": 175,
+      "scope": "targeted",
+      "trx_sha256": "6b29049723a4f37bb12095101395a5c07c5ae9af251a9136649366ba5526fa45",
+      "filter": "FullyQualifiedName~DailyPlan|FullyQualifiedName~Storage|FullyQualifiedName~MaterialTransfer|FullyQualifiedName~JointCalendar|FullyQualifiedName~Shipping|FullyQualifiedName~DispatchReadiness|FullyQualifiedName~BaselineRank"
+    }
+  },
+  "offline_replay": {
+    "changed_candidate_audits": [],
+    "changed_goal_ids": 0,
+    "changed_queue_statuses": 0,
+    "changed_ranked_event_candidates": [],
+    "changed_steps_or_queue_actions": [],
+    "controls": {
+      "competes": {
+        "original_shipments": 4,
+        "original_total_minutes": 28,
+        "retained_original_batch": true
+      },
+      "empties": {
+        "original_shipments": 4,
+        "original_total_minutes": 28,
+        "retained_original_batch": true
+      },
+      "frees": {
+        "additional_inventory_slots_projected": 1,
+        "dispatch_ready": true,
+        "ledger_status": "not_applicable",
+        "original_shipments": 4,
+        "original_total_minutes": 28,
+        "prefix_minutes": 8,
+        "preserved_projected_shipment_sources": 4
+      },
+      "simulated_post": {
+        "clock": 1430,
+        "matched_sales": 4,
+        "planned_minutes": 28,
+        "repeat_storage": false,
+        "same_slot_item_quantity_price_and_stand": true
+      }
+    },
+    "matched_inputs": 169,
+    "private_index_sha256": "8d8865fee0e58f30f0b574976aacf4ebfbe87277983f7d37f584aa647ef0e142"
+  },
+  "controls_method": {
+    "source": "frame 79, ordinary chest, closed menu and unlocked chest, full inventory, 14:20, no manual candidate or direction overrides",
+    "competes": "protect wild horseradish, clay required by shipment",
+    "frees": "also protect clay and reduce fiber to one, all four shipment stacks remain after sale",
+    "empties": "as frees but only one spring onion left",
+    "simulated_post": "projected fiber transfer applied to synthetic inventory and chest, next clock tick 14:30, default new request",
+    "shipment_item_ids": [
+      "(O)399",
+      "(O)390",
+      "(O)388",
+      "(O)92"
+    ],
+    "shipment_unit_prices": [
+      8,
+      2,
+      2,
+      2
+    ],
+    "shipment_quantities": [
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "limits": [
+    "independent replay frames",
+    "simulated post-state, no game dispatch",
+    "no proof of economic gain or cross-day retention",
+    "no new training data"
+  ]
+}

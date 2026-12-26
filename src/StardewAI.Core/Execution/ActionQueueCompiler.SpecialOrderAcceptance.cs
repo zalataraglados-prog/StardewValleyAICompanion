@@ -4,12 +4,28 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    private static string[] ValidateSpecialOrderBoardOpen(
+        SmallModelAction action, SnapshotEnvelope snapshot, int x, int y, string expectedActionType)
+    {
+        // Rebind the dedicated request to the live board, including unlock, stand and map action.
+        var matches = new CandidateOptionAvailabilityEvaluator()
+            .SpecialOrderAcceptanceCandidates(snapshot, currentLocationOnly: true)
+            .Any(board => board.Available && board.Kind == "special_order_board_open" &&
+                board.TileX == x && board.TileY == y &&
+                board.LocationId == ReadParameter(action, "target_location") &&
+                expectedActionType == ReadParameter(action, "special_order_action_token") &&
+                board.Parameters.All(expected => action.Parameters
+                    .Where(p => p.Name == expected.Name).Select(p => p.Value).SequenceEqual(new[] { expected.Value })));
+        return matches ? Array.Empty<string>() : new[] { "special_order_board_open_binding_mismatch" };
+    }
+
     private static CompiledActionStep[] CompileAcceptSpecialOrderStep(SmallModelAction action)
     {
         var fingerprint = ReadParameter(action, "quest_offer_fingerprint");

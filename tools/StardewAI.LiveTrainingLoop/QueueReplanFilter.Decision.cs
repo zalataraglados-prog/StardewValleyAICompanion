@@ -13,12 +13,14 @@ public static partial class QueueReplanFilter
         bool afterSnapshotFresh,
         bool canAttemptMoreItems,
         bool requiresFreshSnapshotReplan,
-        bool objectiveContinuationCompleted = false)
+        bool objectiveContinuationCompleted = false,
+        bool hasPendingCounterSale = false)
     {
         var continuable = IsContinuableExecutionStatus(executionStatus);
         if (continuable)
         {
-            if (objectiveContinuationCompleted)
+            var continueAtCounter = objectiveContinuationCompleted && hasPendingCounterSale && executionStatus == "applied";
+            if (objectiveContinuationCompleted && !continueAtCounter)
             {
                 return new QueueReplanDecision(
                     false,
@@ -26,7 +28,7 @@ public static partial class QueueReplanFilter
                     false,
                     "selected_queue_candidate_completed_continue_in_order");
             }
-            if (!requiresFreshSnapshotReplan)
+            if (!requiresFreshSnapshotReplan && !continueAtCounter)
             {
                 return new QueueReplanDecision(false, false, false, "continuable_execution");
             }
@@ -183,6 +185,9 @@ public static partial class QueueReplanFilter
         {
             return false;
         }
+
+        if (ReadString(continuation, "kind") == UnreachableFarmTarget)
+            return ReadString(candidate, "candidate_id") == ReadString(continuation, "candidate_id");
 
         if (string.Equals(
                 ReadString(continuation, "kind"),

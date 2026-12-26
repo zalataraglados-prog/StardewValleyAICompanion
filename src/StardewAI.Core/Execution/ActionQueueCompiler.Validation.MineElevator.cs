@@ -4,12 +4,44 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Options;
+using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    internal static string[] ValidateMineElevatorBinding(SmallModelAction action, SnapshotEnvelope snapshot)
+    {
+        // Re-select from live evidence so a changed landing, menu or retreat decision
+        // cannot inherit an earlier command's authorization.
+        var expectedKind = action.OptionId switch
+        {
+            "executor.interact" => "open_mine_elevator",
+            "executor.move_to_tile" => "mine_elevator_approach",
+            "executor.close_menu" => "select_mine_elevator_floor",
+            _ => string.Empty
+        };
+        var resume = ReadParameter(action, "continuation.option_id") == "mining.reach_depth";
+        var request = new OptionAvailabilityCandidate
+        {
+            OptionId = resume ? "mining.reach_depth" : "mining.use_elevator",
+            Parameters = resume
+                ? action.Parameters.Where(p => p.Name.StartsWith("continuation.", StringComparison.Ordinal) &&
+                    p.Name != "continuation.option_id")
+                    .Select(p => new SmallModelActionParameter { Name = p.Name.Substring("continuation.".Length), Value = p.Value })
+                    .ToArray()
+                : action.Parameters.Where(p => p.Name is "target_depth" or "target_location_family").ToArray()
+        };
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { request }, true);
+        if (!options.Options.Where(o => o.Available).SelectMany(o => o.EventCandidates).Any(c =>
+            c.Available && c.Kind == expectedKind && c.LocationId == ReadParameter(action, "target_location") &&
+            c.Parameters.All(p => ReadParameter(action, p.Name) == p.Value)))
+            return new[] { "mine_elevator_binding_drifted" };
+        return Array.Empty<string>();
+    }
+
     private static string[] ValidateMineElevatorMenuPlan(SmallModelAction action, SnapshotEnvelope snapshot)
     {
         var state = ReadStateFieldValue(snapshot, "menus", "menu_specific_state");

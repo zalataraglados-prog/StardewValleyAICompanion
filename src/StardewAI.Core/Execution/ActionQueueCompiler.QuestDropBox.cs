@@ -156,17 +156,7 @@ namespace StardewAI.Core.Execution
                 {
                     reasons.Add("quest_drop_box_item_no_longer_matches_selected_objective");
                 }
-                var acceptedCapacity = order.Objectives
-                    .Where(objective =>
-                        objective.RuntimeType == "DonateObjective" &&
-                        objective.PerTypeFields.Available &&
-                        QuestContextTagMatcher.MatchesDonateObjective(
-                            inventoryItem.Value,
-                            objective.PerTypeFields.AcceptableContextTagSets))
-                    .Sum(objective => Math.Max(0, objective.MaxCount - objective.CurrentCount));
-                var liveExpectedAccepted = Math.Min(
-                    ReadInt(inventoryItem.Value, "stack"),
-                    acceptedCapacity);
+                var liveExpectedAccepted = QuestContextTagMatcher.AcceptedDonationCount(order, inventoryItem.Value);
                 if (liveExpectedAccepted != expectedAccepted)
                 {
                     reasons.Add("quest_drop_box_native_accept_capacity_drifted");

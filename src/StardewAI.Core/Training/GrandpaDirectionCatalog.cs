@@ -80,8 +80,8 @@ namespace StardewAI.Core.Training
                 "goal.combat_progress.obtain_skull_key",
                 "combat_progress",
                 "grandpa.direct.obtain_skull_key",
-                new[] { "mining.obtain_skull_key", "mining.reach_depth" },
-                new[] { "mining_obtain_skull_key_plan_envelope", "route_connector_tile" },
+                new[] { "mining.obtain_skull_key", "mining.reach_depth", "inventory.transfer_item" },
+                new[] { "mining_obtain_skull_key_plan_envelope", "route_connector_tile", "transfer_inventory_item" },
                 "Cannot bind Skull Key candidates because the ordinary-mine floor-120 reward contract is incomplete.",
                 new[] { "player.has_skull_key", "mining.current_mine", "mining.floor_objectives" }),
             CreateDirect(
@@ -138,7 +138,7 @@ namespace StardewAI.Core.Training
                 "fishing",
                 "grandpa.direct.complete_master_angler",
                 new[] { "fishing.catch_fish", "fishing.collect_crab_pots" },
-                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot", "interact_endpoint", "buy_shop_item" },
+                new[] { "route_connector_tile", "clear_obstacle_tile", "catch_fish", "collect_crab_pot", "load_crab_pot_bait", "place_crab_pot", "craft_crab_pot", "interact_endpoint", "buy_shop_item" },
                 "Cannot bind a fishing acquisition or crab-pot lifecycle candidate because no exact catch or complete production domain advances the native missing-fish denominator.",
                 new[] { "world_progress.fish_collection_progress", "fishing.rod_contexts", "fishing.fishable_tiles", "player.crab_pot_placement", "player.crab_pot_network", "current_location.objects" }),
             CreateDirect(

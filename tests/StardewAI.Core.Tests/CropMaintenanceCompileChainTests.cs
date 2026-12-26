@@ -23,6 +23,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal("fertilize:Greenhouse:4,5:(O)368", candidate.CandidateId);
         Assert.Equal("(O)368", candidate.QualifiedItemId);
         Assert.Equal(2, candidate.SlotIndex);
+        Assert.Contains(candidate.Parameters, p => p.Name == "fertilizer_stack_available" && p.Value == "4");
         Assert.Contains("fertilizer_id=(O)368", candidate.ExpectedEffect);
     }
 

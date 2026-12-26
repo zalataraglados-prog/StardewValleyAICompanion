@@ -20,9 +20,11 @@ public sealed class NoProgressBackoffPolicy
 
     public int Streak { get; private set; }
 
-    public NoProgressBackoffDecision Observe(JsonObject queue)
+    public NoProgressBackoffDecision Observe(JsonObject queue, bool continueAfterBlockedQueueItems = false)
     {
-        if (HasExecutableItem(queue))
+        // Only a dispatchable prefix counts. A pending tail cannot jump a blocked first item.
+        if ((ReadString(queue, "status") == "pending" || continueAfterBlockedQueueItems) &&
+            Program.ExecutableQueueItems(queue).Length > 0)
         {
             if (!IsRecoveryRefreshWaitQueue(queue))
             {
@@ -146,16 +148,6 @@ public sealed class NoProgressBackoffPolicy
             string.Join(",", diagnostics) +
             "|items:" +
             string.Join(";", items);
-    }
-
-    private static bool HasExecutableItem(JsonObject queue)
-    {
-        return queue["items"]?.AsArray()
-            .Select(node => node?.AsObject())
-            .Any(item => string.Equals(
-                ReadString(item, "status"),
-                "pending",
-                StringComparison.Ordinal)) == true;
     }
 
     private static bool IsRecoveryRefreshWaitQueue(JsonObject queue)

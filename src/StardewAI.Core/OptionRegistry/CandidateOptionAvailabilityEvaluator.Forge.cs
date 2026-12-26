@@ -6,13 +6,16 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] ForgeCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] intent)
+    private EventCandidate[] ForgeCandidates(SnapshotEnvelope snapshot, SmallModelActionParameter[] intent,
+        StrategyCommitmentLedger? ledger)
     {
         var operation = ForgeIntent(intent, "forge_operation");
         var reason = ForgeIntent(intent, "forge_reason");
@@ -45,6 +48,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var result = new List<EventCandidate>();
         foreach (var row in matches)
         {
+            if (!WorkshopMaterialSupply.Allows(snapshot, ledger, row)) continue;
             var locationId = ReadString(row, "location_id");
             if (!string.Equals(currentLocation, locationId, StringComparison.OrdinalIgnoreCase))
             {

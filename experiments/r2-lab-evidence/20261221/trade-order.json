@@ -1,0 +1,126 @@
+{
+  "revision": "9ce32e16",
+  "previous": "83754ca9",
+  "scope": "One recorded day; one continuous backend with initially empty ledger for 169 original frames plus 38 controls. Independent plan rebuilds. No dispatch, payments or training.",
+  "replays": 207,
+  "changed_summaries": 96,
+  "core_pass": 341,
+  "local_shipping_before": {
+    "(O)771": 46,
+    "(O)390": 51,
+    "(O)92": 33,
+    "(O)330": 40,
+    "(O)16": 10,
+    "(O)399": 10
+  },
+  "local_shipping_after": {
+    "(O)92": 43,
+    "(O)16": 11,
+    "(O)399": 11
+  },
+  "slot_controls": {
+    "frames": [
+      59,
+      61,
+      66,
+      67
+    ],
+    "material_pairs": 4,
+    "other_pairs": 4,
+    "changed_choices": 0
+  },
+  "ordered_backend": {
+    "conditions": "fresh backend per series, same identity, no portfolio mutations. A/B synthetic holdings 2, explicit need 1. main uses unaltered frames.",
+    "ab": "59-66-59",
+    "ba": "66-59-66",
+    "main": "21-66-21",
+    "results": {
+      "ab": [
+        {
+          "clay": [
+            "economy.ship_items"
+          ],
+          "wood": "exact_450"
+        },
+        {
+          "clay": [],
+          "wood": "generic_hold"
+        },
+        {
+          "clay": [
+            "economy.ship_items"
+          ],
+          "wood": "exact_450"
+        }
+      ],
+      "ba": [
+        {
+          "clay": [
+            "economy.ship_items"
+          ],
+          "wood": "exact_450"
+        },
+        {
+          "clay": [],
+          "wood": "generic_hold"
+        },
+        {
+          "clay": [
+            "economy.ship_items"
+          ],
+          "wood": "exact_450"
+        }
+      ],
+      "main": [
+        {
+          "clay": [],
+          "wood": "exact_450"
+        },
+        {
+          "clay": [],
+          "wood": "generic_hold"
+        },
+        {
+          "clay": [],
+          "wood": "exact_450"
+        }
+      ]
+    }
+  },
+  "additional_crop_handoffs": 13,
+  "sap_only_auto_sell_protection": [
+    {
+      "frame": 21,
+      "crops": 0,
+      "before": "ship_one_sap_2g_overnight",
+      "after": "planning_handoff_required",
+      "direction": "earn_money"
+    },
+    {
+      "frame": 31,
+      "crops": 15,
+      "before": "ship_one_sap_2g_overnight",
+      "after": "resolved",
+      "direction": "raise_friendships"
+    },
+    {
+      "frame": 39,
+      "crops": 15,
+      "before": "ship_one_sap_2g_overnight",
+      "after": "resolved",
+      "direction": "raise_friendships"
+    },
+    {
+      "frame": 44,
+      "crops": 15,
+      "before": "ship_one_sap_2g_overnight",
+      "after": "resolved",
+      "direction": "raise_friendships"
+    }
+  ],
+  "all_items_protected_frame66": {
+    "direction": "no_actionable_direction",
+    "queue": "pending",
+    "candidate": "prairie-king-route:Farm"
+  }
+}

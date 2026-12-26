@@ -141,6 +141,7 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
                 rod_slot_index = entry.slotIndex,
                 rod_qualified_item_id = rod.QualifiedItemId,
                 rod_upgrade_level = rod.UpgradeLevel,
+                rod_is_efficient = IsEfficientRod(rod),
                 uses_training_rod = rod.QualifiedItemId == "(T)TrainingRod",
                 quality_bobber_count = rod.GetTackle().Count(item => item?.QualifiedItemId == "(O)877"),
                 tackle_qualified_item_ids = rod.GetTackle()

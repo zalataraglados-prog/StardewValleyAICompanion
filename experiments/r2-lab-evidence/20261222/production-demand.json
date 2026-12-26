@@ -1,0 +1,319 @@
+{
+  "revisions": [
+    "82d8e177634355b068bc3e40fadd6dc48da9a39a",
+    "9c8755f524077a900251ba4273bdb288177c19ab"
+  ],
+  "scope": "Offline. No dispatch. Same original inputs, empty strategy ledger. Derived inputs check the compiler and demand projection only.",
+  "original": {
+    "count": 32,
+    "changes": {
+      "R1-144": {
+        "before": [
+          "chop_wild_tree_Mountain_5_30.move_to_adjacent.0",
+          "chop_wild_tree_Mountain_5_30.clear_obstacle.1"
+        ],
+        "after": [
+          "collect_spawned_object_Mountain_13_6__O_20.collect_spawned_object.0"
+        ],
+        "before_minutes": [
+          60,
+          28
+        ],
+        "after_minutes": [
+          24
+        ],
+        "before_queue": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "after_queue": [
+          "executor.collect_spawned_object"
+        ]
+      }
+    },
+    "control_count": 15,
+    "changed_controls": [],
+    "leek": [
+      {
+        "candidate_id": "collect-spawned-object:Mountain:13,6:(O)20",
+        "kind": "collect_spawned_object",
+        "decision": "skipped",
+        "reasons": [
+          "optional_local_detour_deferred"
+        ],
+        "candidate_minutes": 24,
+        "candidate_energy_cost": 0,
+        "remaining_minutes_before": 420,
+        "remaining_minutes_after": 420,
+        "remaining_energy_before": 76,
+        "remaining_energy_after": 76
+      },
+      {
+        "candidate_id": "collect-spawned-object:Mountain:13,6:(O)20",
+        "kind": "collect_spawned_object",
+        "decision": "accepted",
+        "reasons": [
+          "fits_aggregate_budget",
+          "optional_local_production_gap"
+        ],
+        "candidate_minutes": 24,
+        "candidate_energy_cost": 0,
+        "remaining_minutes_before": 420,
+        "remaining_minutes_after": 396,
+        "remaining_energy_before": 76,
+        "remaining_energy_after": 76
+      }
+    ],
+    "distinct_gap_items_day2_1900": 72,
+    "wood_and_stone": {
+      "held": [
+        4,
+        2
+      ],
+      "accessible_stored": [
+        59,
+        2
+      ],
+      "required": [
+        [
+          99,
+          99,
+          450
+        ],
+        [
+          99
+        ]
+      ],
+      "before": [
+        450,
+        0
+      ],
+      "after": [
+        585,
+        95
+      ]
+    }
+  },
+  "derived": {
+    "count": 57,
+    "ordinary_trade_recheck": {
+      "channels": [
+        "shop",
+        "shipping"
+      ],
+      "initial_stock": 649,
+      "held": 1,
+      "quantity": 1,
+      "current_accessible": [
+        649,
+        648,
+        500,
+        1
+      ],
+      "before": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "after": [
+        true,
+        false,
+        false,
+        false
+      ]
+    },
+    "tree": "Farm 52,54 only. Arrays ordered by bag wood 0, 1. Each row keeps total fixed.",
+    "splits": [
+      {
+        "total": 63,
+        "before": [
+          387,
+          450
+        ],
+        "after": [
+          585,
+          585
+        ],
+        "before_selected": [
+          true,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 449,
+        "before": [
+          1,
+          199
+        ],
+        "after": [
+          199,
+          199
+        ],
+        "before_selected": [
+          true,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 450,
+        "before": [
+          0,
+          198
+        ],
+        "after": [
+          198,
+          198
+        ],
+        "before_selected": [
+          false,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 500,
+        "before": [
+          0,
+          148
+        ],
+        "after": [
+          148,
+          148
+        ],
+        "before_selected": [
+          false,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 549,
+        "before": [
+          0,
+          99
+        ],
+        "after": [
+          99,
+          99
+        ],
+        "before_selected": [
+          false,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 647,
+        "before": [
+          0,
+          1
+        ],
+        "after": [
+          1,
+          1
+        ],
+        "before_selected": [
+          false,
+          true
+        ],
+        "after_selected": [
+          true,
+          true
+        ]
+      },
+      {
+        "total": 648,
+        "before": [
+          0,
+          0
+        ],
+        "after": [
+          0,
+          0
+        ],
+        "before_selected": [
+          false,
+          false
+        ],
+        "after_selected": [
+          false,
+          false
+        ]
+      },
+      {
+        "total": 649,
+        "before": [
+          0,
+          0
+        ],
+        "after": [
+          0,
+          0
+        ],
+        "before_selected": [
+          false,
+          false
+        ],
+        "after_selected": [
+          false,
+          false
+        ]
+      }
+    ],
+    "other_wood_gaps": {
+      "one_paid_total549": 0,
+      "two_paid_total450": 0,
+      "locked648_held1": 647
+    },
+    "leek_single_candidate_after": {
+      "chest-covered": false,
+      "gold-needed": false,
+      "joja": false,
+      "locked": true,
+      "optional": false,
+      "paid": false,
+      "unknown": false,
+      "untouched": true
+    },
+    "leek_selected_before": 0,
+    "building_projection_controls": 5,
+    "storage_projection_control_wood": 50,
+    "machine_projection_controls": 24,
+    "machine_cases": "Per suffix: ordinary harvest, delivery, unqualified ordinary delivery no longer imply machine costs. Explicit machine craft and legacy bare-ID crafting retain them. Absent, unrelated and completed controls stay empty.",
+    "costs_per_machine": {
+      "24": {
+        "(O)388": 15,
+        "(O)390": 15,
+        "(O)86": 1,
+        "(O)334": 1
+      },
+      "20": {
+        "(O)388": 25,
+        "(O)390": 25,
+        "(O)335": 1
+      },
+      "114": {
+        "(O)388": 20,
+        "(O)334": 2
+      }
+    }
+  }
+}

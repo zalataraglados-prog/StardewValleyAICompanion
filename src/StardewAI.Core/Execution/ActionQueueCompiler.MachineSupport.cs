@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
@@ -9,6 +10,35 @@ namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    // Recompute from the snapshot, never trust the remaining quantities on the plan.
+    internal sealed class MachineLoadBudget
+    {
+        private readonly Dictionary<int, long> inputs = new();
+        private readonly Dictionary<string, long> spent = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> limits = new(StringComparer.Ordinal);
+
+        internal bool TrySpend(int slot, string id, int units, int available,
+            IReadOnlyDictionary<string, int> extras, IReadOnlyDictionary<string, int> supply)
+        {
+            var taken = inputs.GetValueOrDefault(slot) + units;
+            if (taken > available) return false;
+            foreach (var (item, amount) in extras)
+            {
+                var limit = Math.Min(limits.GetValueOrDefault(item, int.MaxValue), supply.GetValueOrDefault(item));
+                if (spent.GetValueOrDefault(item) + amount + (item == id ? units : 0) > limit) return false;
+            }
+            if (limits.TryGetValue(id, out var total) && spent.GetValueOrDefault(id) + units > total) return false;
+            foreach (var (item, amount) in extras)
+            {
+                limits[item] = Math.Min(limits.GetValueOrDefault(item, int.MaxValue), supply.GetValueOrDefault(item));
+                spent[item] = spent.GetValueOrDefault(item) + amount;
+            }
+            inputs[slot] = taken;
+            spent[id] = spent.GetValueOrDefault(id) + units;
+            return true;
+        }
+    }
+
     private static bool MachineSupportContinuationMatches(
         SmallModelAction action,
         MachineSupportContinuation expected)
@@ -23,11 +53,11 @@ public sealed partial class ActionQueueCompiler
     private static bool MachineInputReservationMatches(
         SmallModelAction action,
         MachineInputMaterialReservationGuardResult guard,
-        int requiredCount)
+        int? requiredCount)
     {
-        return ReadIntParameter(
+        return (!requiredCount.HasValue || ReadIntParameter(
                 action,
-                "machine_input_required_count") == requiredCount &&
+                "machine_input_required_count") == requiredCount) &&
             string.Equals(
                 ReadParameter(action, "commitment_ledger_id"),
                 guard.LedgerId,

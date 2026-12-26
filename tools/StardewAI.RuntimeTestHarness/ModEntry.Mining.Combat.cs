@@ -173,8 +173,15 @@ public sealed partial class ModEntry : Mod
         var active = activeCombatMonster;
         try
         {
+            // Waiting for a chance to start eating is still part of combat.
+            if (++active.ElapsedTicks > active.MaxTicks)
+            {
+                CompleteCombatMonsterBlocked(active, "combat_timeout");
+                return;
+            }
             if (Context.IsWorldReady &&
                 Game1.currentLocation is MineShaft mine &&
+                Game1.player.health > 0 && mine.NameOrUniqueName == active.LocationId &&
                 EmergencyCombatFoodNeeded(mine))
             {
                 TryApplySmapiButtonOverride(
@@ -343,7 +350,9 @@ public sealed partial class ModEntry : Mod
     {
         if (!deferredCombatRestoreSlotIndex.HasValue ||
             activeCombatMonster is not null ||
-            Game1.player.UsingTool)
+            activeVolcanoCombat is not null ||
+            !Context.IsWorldReady ||
+            !ObserveNativeToolAction().IsIdle)
         {
             return;
         }
@@ -354,7 +363,6 @@ public sealed partial class ModEntry : Mod
 
     private void TickCombatMonsterCore(ActiveCombatMonster active)
     {
-        active.ElapsedTicks++;
         if (!Context.IsWorldReady || Game1.currentLocation is not MineShaft mine ||
             !string.Equals(mine.NameOrUniqueName, active.LocationId, StringComparison.Ordinal))
         {
@@ -363,11 +371,6 @@ public sealed partial class ModEntry : Mod
         }
 
         RecordCombatHealth(active);
-        if (active.ElapsedTicks > active.MaxTicks)
-        {
-            CompleteCombatMonsterBlocked(active, "combat_timeout");
-            return;
-        }
 
         if (Game1.player.health <= 0)
         {
@@ -779,6 +782,9 @@ public sealed partial class ModEntry : Mod
             active.PlayerHealthSequence.Add(Game1.player.health);
         }
     }
+
+    private static bool HasReactiveMineWeapon() =>
+        Game1.player.Items.Any(item => item is MeleeWeapon weapon && !weapon.isScythe());
 
     private static MeleeWeapon? BestCombatWeapon(Monster target, string requiredEnchantmentRuntimeType = "")
     {

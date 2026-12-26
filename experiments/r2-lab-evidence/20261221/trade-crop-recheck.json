@@ -1,0 +1,77 @@
+{
+  "revisions": [
+    "33be29dd",
+    "1d1d8999"
+  ],
+  "baseline": "9ce32e16",
+  "scope": "Offline: same first-day inputs, actual backend and handoff reader. No dispatch, money, crops, day completion or training claimed.",
+  "original_frames": 169,
+  "controls": 38,
+  "changed_original_frames": [
+    20,
+    21,
+    22
+  ],
+  "tests": {
+    "core_targeted": 383,
+    "lab": 25
+  },
+  "backend_order": {
+    "before": {
+      "inputs": 2,
+      "requests": 6,
+      "changed_inputs_by_field": {
+        "trades": 2,
+        "bindings": 2,
+        "retention": 2
+      }
+    },
+    "after": {
+      "inputs": 2,
+      "requests": 6,
+      "changed_inputs_by_field": {}
+    },
+    "ordinary_wood_requirement_preserved": [
+      21,
+      66,
+      21
+    ],
+    "single_shipping_only": 6
+  },
+  "controls_by_topic": {
+    "slot_swap_pairs": 8,
+    "held_two_need_one_frames": [
+      59,
+      61,
+      66,
+      67
+    ],
+    "auto_sell_protection": "preserved",
+    "ordinary_resource_sale_or_shipment_in_originals": 0
+  },
+  "extra_handoff_reader": {
+    "day24": "review",
+    "day25": "no_review",
+    "day28": "no_review",
+    "held": "review",
+    "1850": "review",
+    "planted": "no_review",
+    "sap17": "no_review",
+    "sap18": "no_review",
+    "start": "review",
+    "unknown-window": "no_review",
+    "unknown-yield": "no_review",
+    "sap12": "review",
+    "sap13": "no_review",
+    "1900": "recovery",
+    "1900-held": "recovery",
+    "empty-can": "no_review",
+    "low-energy": "no_review",
+    "unavailable-can": "no_review",
+    "021": "review",
+    "031": "no_review",
+    "039": "no_review",
+    "044": "no_review"
+  },
+  "extra_note": "22 additional checks. 021,031,039,044 hold only sap. 1850 and 1900 are game time. day24/25/28 set the seasonal date. 12 sap give 24g, 13 give 26g. Each is compared to 35g minus 10g seed value. No simultaneous sale and shipping of the same stock."
+}

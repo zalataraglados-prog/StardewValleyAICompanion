@@ -23,6 +23,46 @@ public sealed partial class SocialTransparentPlanningTests
         Assert.Contains("inventory_item_reserved_for_crop_sale", candidate.BlockReasons);
     }
 
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void GiftHonorsAnOrdinaryReservationWithoutSaleStock(int stack, bool free)
+    {
+        var (snapshot, ledger) = SaleStockConsumptionSource(stack, 1);
+        var claim = Assert.Single(ledger.MaterialReservations);
+        claim.ReservationId = "other-goal";
+        claim.GoalId = "craft";
+        claim.Purpose = "keep-for-other-root";
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var gift = Assert.Single(Assert.Single(evaluator.Evaluate(snapshot, ["social.gift_npc"],
+            commitmentLedger: ledger).Options).SocialCandidates);
+        Assert.Equal(free, gift.Available);
+        var unbound = Assert.Single(Assert.Single(evaluator.Evaluate(snapshot, ["social.gift_npc"]).Options).SocialCandidates);
+        var plan = new DailyPlanCompiler().Compile([ToPrediction(unbound, "social.gift_npc")], snapshot.StateHash);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot, ledger).Items
+            .Where(row => row.OptionId == "executor.social_interact"));
+        Assert.Equal(free ? "pending" : "blocked", item.Status);
+        Assert.Equal(!free, item.BlockingReasons.Contains("inventory_item_reserved_for_other_goal"));
+        Assert.Equal(1, claim.Quantity);
+        var old = new ActionQueueCompiler().Compile(plan, snapshot);
+        var giftItem = Assert.Single(old.Items, row => row.OptionId == "executor.social_interact");
+        var readiness = new ActionQueueDispatchReadinessService().Evaluate(old, giftItem, ledger, snapshot.StateHash, snapshot);
+        Assert.Equal(free, readiness.Ready);
+
+        var (later, _) = SaleStockConsumptionSource(stack, 1);
+        later.State["time"] = CompleteSocialSnapshot(currentTime: 930).State["time"];
+        later.StateHash = SnapshotHash.ComputeStateHash(later.State);
+        var service = new ActionQueueDispatchReadinessService();
+        Assert.Equal(free, service.Evaluate(old, giftItem, ledger, later.StateHash, later).Ready);
+        ledger.MaterialReservations = [];
+        Assert.True(service.Evaluate(old, giftItem, ledger, later.StateHash, later).Ready);
+        var player = JsonNode.Parse(later.State["player"].GetRawText())!;
+        player["inventory"]!["value"]![0]!["qualified_item_id"] = "(O)388";
+        later.State["player"] = JsonSerializer.SerializeToElement(player, JsonOptions);
+        later.StateHash = SnapshotHash.ComputeStateHash(later.State);
+        Assert.False(service.Evaluate(old, giftItem, ledger, later.StateHash, later).Ready);
+    }
+
     [Fact]
     public void SaleStockGiftFreshCompilationRechecksTheCurrentLedger()
     {

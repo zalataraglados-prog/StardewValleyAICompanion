@@ -95,7 +95,7 @@ public sealed class CrabPotMainlineTests
         Assert.Empty(item.BlockingReasons);
     }
 
-    private static string StateJson(
+    internal static string StateJson(
         int outputQuantity,
         string outputQualifiedItemId = "(O)372",
         bool collectionEligible = true)
@@ -159,7 +159,7 @@ public sealed class CrabPotMainlineTests
         .Replace("OUTPUT_QUANTITY", outputQuantity.ToString());
     }
 
-    private static SnapshotEnvelope Snapshot(string json)
+    internal static SnapshotEnvelope Snapshot(string json)
     {
         var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json, JsonOptions)!;
         var fishRows = Enumerable.Range(0, 72)

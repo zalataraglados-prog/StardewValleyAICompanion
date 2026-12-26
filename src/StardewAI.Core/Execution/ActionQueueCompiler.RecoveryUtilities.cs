@@ -43,6 +43,7 @@ namespace StardewAI.Core.Execution
 
             var time = ReadStateFieldInt(snapshot, "time", "time");
             if (!GameClockBudgetPolicy.RecoveryWindowStarted(time) &&
+                !OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) &&
                 !NativeSaveBoundaryRecoveryRequested(action))
             {
                 return new[] { Step("refresh_plan_after_stabilization", "planner", "urgent_risks_rechecked", 0) };

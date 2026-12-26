@@ -1,0 +1,43 @@
+{
+  "cases": {
+    "onion": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "dispatched": false,
+      "item": "(O)399",
+      "pickup_rank": 4,
+      "pickup_status": "ready",
+      "queued": "executor.transfer_material",
+      "ranked_count": 116
+    },
+    "reset": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "dispatched": false,
+      "item": null,
+      "pickup_rank": null,
+      "pickup_status": null,
+      "queued": "executor.transfer_material",
+      "ranked_count": 115
+    },
+    "root": {
+      "deposit_rank": 1,
+      "deposit_score": -0.0307,
+      "dispatched": false,
+      "item": "(O)16",
+      "pickup_rank": null,
+      "pickup_status": "blocked_inventory_cannot_accept_primary_item",
+      "queued": "executor.transfer_material",
+      "ranked_count": 115
+    }
+  },
+  "index_sha256": "822d91269c6383a7c0ebd7b3f9e60f66bbf70943071ce252b5d905cf053c7102",
+  "recorded_at": "2026-12-20T18:35:48+08:00",
+  "commit": "64f26081",
+  "scope": "One isolated game tick, three matched native states, separate default Teacher replay per snapshot, no dispatch. All use the same full inventory and an adjacent chest. Ground tile (71,16), quality 0 when present.",
+  "excluded": "Initial no-item read had speed 5. Used post-removal no-item control at speed 4 matching both item cases.",
+  "limits": [
+    "No bound future collection objective. No claim about all storage decisions.",
+    "Item identities differ. The observed constant deposit score does not identify an optimal action."
+  ]
+}

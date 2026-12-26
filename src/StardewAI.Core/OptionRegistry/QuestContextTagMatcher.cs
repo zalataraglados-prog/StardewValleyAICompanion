@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.State;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
 {
@@ -47,6 +49,15 @@ namespace StardewAI.Core.OptionRegistry
 
             return false;
         }
+
+        // A native click can accept units for several matching objectives. Reservations
+        // can disqualify the stack, but cannot reduce the amount taken by that click.
+        public static int AcceptedDonationCount(SpecialOrderProgressRef order, JsonElement item) =>
+            Math.Min(ReadInt(item, "stack"), order.Objectives
+                .Where(objective => objective.RuntimeType == "DonateObjective" &&
+                    objective.PerTypeFields.Available &&
+                    MatchesDonateObjective(item, objective.PerTypeFields.AcceptableContextTagSets))
+                .Sum(objective => Math.Max(0, objective.MaxCount - objective.CurrentCount)));
 
         public static bool MatchesDonateObjective(JsonElement item, string[] contextTagSets)
         {

@@ -26,6 +26,9 @@ namespace StardewAI.Core.Execution
         private const int DefaultMoveRouteRepairMinutesPerClear = 2;
         private readonly OptionRegistry.OptionRegistry optionRegistry;
         private readonly Verifier.Verifier verifier;
+        internal CurrencyReservation? AcquisitionPayment { get; init; }
+        internal MachineInputClaim? AcquisitionMachineInput { get; init; }
+        internal MachineInputClaim? AcquisitionSeedInput { get; init; }
         private readonly SnapshotStateCache<
             ClearObstacleValidationIndex> clearObstacleValidationBySnapshot =
                 new();
@@ -48,6 +51,13 @@ namespace StardewAI.Core.Execution
             SmallModelActionEnvelope modelOutput,
             SnapshotEnvelope snapshot,
             StrategyCommitmentLedger? commitmentLedger = null)
+            => CompileEnvelope(modelOutput, snapshot, commitmentLedger, null);
+
+        private ActionQueueEnvelope CompileEnvelope(
+            SmallModelActionEnvelope modelOutput,
+            SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? commitmentLedger,
+            SmallModelPlanStep[]? planSteps)
         {
             var diagnostics = new List<string>();
             if (modelOutput.SchemaVersion != "small_model_action.v1")
@@ -66,17 +76,52 @@ namespace StardewAI.Core.Execution
             }
 
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
+            if (modelOutput.Actions.SkipLast(1).Any(a => WorkshopMaterialSupply.Applies(a.OptionId)))
+                diagnostics.Add("workshop_fresh_snapshot_required");
+            // Each placement binds the observed stack before a native one-unit change.
+            // Another placement from that slot needs a new projection, even if stock remains.
+            if (modelOutput.Actions.Where(a => ReservedSlotConsumption.IsPlacement(a.OptionId))
+                .GroupBy(a => ReadIntParameter(a, "inventory_slot_index")).Any(g => g.Count() > 1))
+                diagnostics.Add("placement_stack_recheck_required");
 
+            if (planSteps is not null)
+                for (var i = 0; i < planSteps.Length; i++)
+                    if (AdjacentWorkApproach.Applies(planSteps[i]) &&
+                        planSteps[i].Parameters.Any(p => p.Name == AdjacentWorkApproach.Tiles(planSteps[i].Kind)) &&
+                        !AdjacentWorkApproach.Matches(snapshot, planSteps, i))
+                        diagnostics.Add(planSteps[i].Kind switch
+                        {
+                            "water_crop" => "watering_route_changed",
+                            "rummage_garbage" or "pan_ore_spot" or "pet_interact" or "fill_pet_bowl" => "interaction_route_changed",
+                            "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" => "crab_pot_route_changed",
+                            _ => "farm_route_changed"
+                        });
+
+            var payments = new PurchaseBudget(snapshot, commitmentLedger, AcquisitionPayment);
+            var farmInputs = modelOutput.Actions.Any(a => FarmInputSupply.Applies(a.OptionId))
+                ? FarmInputSupply.Create(snapshot, commitmentLedger) : null;
+            var machineLoads = new MachineLoadBudget();
             var items = modelOutput.Actions
-                .Select(action => CompileAction(
+                .Select((action, index) => CompileAction(
                     action,
                     snapshot,
                     modelOutput.GoalId,
                     modelOutput.ExecutionMode,
                     modelOutput.Actor,
                     diagnostics.Count > 0,
-                    commitmentLedger))
+                    commitmentLedger,
+                    payments,
+                    farmInputs,
+                    machineLoads,
+                    index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
+                        ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
                 .ToArray();
+            if (planSteps is not null && diagnostics.Count == 0)
+                for (var i = 0; i < items.Length; i++)
+                    if (AdjacentWorkApproach.Applies(planSteps[i]) && AdjacentWorkApproach.Read(planSteps[i]) is { } route &&
+                        items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind &&
+                        work.StepType is not ("collect_crab_pot" or "rummage_garbage"))
+                        work.EstimatedTicks = AdjacentWorkApproach.Ticks(work.StepType, route.MovementTileCount);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
             return new ActionQueueEnvelope
@@ -136,17 +181,7 @@ namespace StardewAI.Core.Execution
                     playerLocationBeforeStep,
                     playerTileXBeforeStep,
                     playerTileYBeforeStep));
-                if (string.Equals(
-                        step.Kind,
-                        "move_to_tile",
-                        StringComparison.Ordinal) &&
-                    step.TargetTileX.HasValue &&
-                    step.TargetTileY.HasValue &&
-                    (string.IsNullOrWhiteSpace(step.TargetLocation) ||
-                     string.Equals(
-                         step.TargetLocation,
-                         playerLocationBeforeStep,
-                         StringComparison.OrdinalIgnoreCase)))
+                if (PlanTileProjection.MovesOnMap(step, playerLocationBeforeStep))
                 {
                     playerTileXBeforeStep = step.TargetTileX;
                     playerTileYBeforeStep = step.TargetTileY;
@@ -182,7 +217,7 @@ namespace StardewAI.Core.Execution
                 actionEnvelope.SchemaVersion = "unsupported_plan_schema:" + planOutput.SchemaVersion;
             }
 
-            var queue = Compile(actionEnvelope, snapshot, commitmentLedger);
+            var queue = CompileEnvelope(actionEnvelope, snapshot, commitmentLedger, expandedSteps);
             queue.CandidateAudit = planOutput.CandidateAudit;
             return queue;
         }

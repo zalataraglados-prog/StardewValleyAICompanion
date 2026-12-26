@@ -14,6 +14,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [Theory]
     [InlineData("time")]
     [InlineData("energy")]
+    [InlineData("gate")]
     public async Task GlobalRuntimeReselectsBeforeSavingWhenAnotherDirectionFits(string failure)
     {
         using var handler = new PrimaryRuntimeHandler { PrimaryFailure = failure, Reselect = true };
@@ -21,6 +22,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.False(handler.RecoveryRequested);
         Assert.Equal(4, handler.Paths.Count);
         Assert.Equal("optional", Assert.Single(handler.CompileRequest!.PrimaryCandidateIds!));
+        Assert.False(handler.CompileRequest.CompareLocalWorkBeforeShipping);
         Assert.Equal("optional", result.Plan["candidate_audit"]![0]!["candidate_id"]!.GetValue<string>());
         Assert.Single(result.Ranking["direction_reselection_audit"]!.AsArray());
         Assert.Equal("earn_money", result.Ranking["direction_reselection_audit"]![0]!["excluded_direction_id"]!.GetValue<string>());
@@ -34,9 +36,11 @@ public sealed partial class JointDailyCalendarIntegrationTests
     public async Task OriginalRuntimeKeepsTheFullPoolOnlyForTheExplicitGlobalJointMode(
         bool global, bool joint, bool owned, int pool, bool primary)
     {
-        using var handler = new PrimaryRuntimeHandler();
+        using var handler = new PrimaryRuntimeHandler { Reselect = true };
         var result = await BuildPrimaryRuntime(handler, global, joint, owned);
         Assert.Equal(global && joint && !owned, handler.PreparePrerequisites);
+        Assert.Equal(global && joint && !owned, handler.CompileRequest!.PlanDayClose);
+        Assert.Equal(primary, handler.CompileRequest!.CompareLocalWorkBeforeShipping);
         Assert.Equal(pool, handler.CompileRequest!.RankedEventCandidates.Length);
         Assert.Equal(primary, handler.CompileRequest.PrimaryCandidateIds is not null);
         Assert.Equal(primary, result.Plan["primary_candidate_ids"] is JsonArray);
@@ -153,16 +157,32 @@ public sealed partial class JointDailyCalendarIntegrationTests
         var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
             .GetMethod("WithGlobalDailyPrimaryCandidates", BindingFlags.NonPublic | BindingFlags.Static)!;
         const string request = "{\"state_hash\":\"source\",\"future_field\":123}";
-        Assert.Equal(request, method.Invoke(null, [request, null]));
-        var enabled = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }])!)!;
+        Assert.Equal(request, method.Invoke(null, [request, null, false]));
+        var enabled = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }, false])!)!;
+        Assert.Null(enabled["compare_local_work_before_shipping"]);
+        var soft = JsonNode.Parse((string)method.Invoke(null, [request, new[] { "primary" }, true])!)!;
+        Assert.True(soft["compare_local_work_before_shipping"]!.GetValue<bool>());
         Assert.Equal(123, enabled["future_field"]!.GetValue<int>());
         Assert.True(enabled["use_joint_calendar"]!.GetValue<bool>());
         Assert.Equal("primary", enabled["primary_candidate_ids"]![0]!.GetValue<string>());
     }
 
+    [Theory]
+    [InlineData("economy_shipping", true, true)]
+    [InlineData("economy_sale", true, true)]
+    [InlineData("economy_purchase", true, false)]
+    [InlineData("economy_shipping", false, false)]
+    public async Task OnlyAutonomousTradeContinuationsRequestFreshStockChecks(string kind, bool global, bool prepare)
+    {
+        using var handler = new PrimaryRuntimeHandler();
+        await BuildPrimaryRuntime(handler, global, true, false, continuation: new JsonObject { ["kind"] = kind });
+        Assert.Equal(prepare, handler.PreparePrerequisites);
+        Assert.Null(handler.CompileRequest!.PrimaryCandidateIds);
+    }
+
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> BuildPrimaryRuntime(
         PrimaryRuntimeHandler handler, bool global, bool joint, bool owned, bool requireNativeSave = false,
-        JsonObject[]? suppressed = null)
+        JsonObject[]? suppressed = null, JsonObject? continuation = null)
     {
         using var http = new HttpClient(handler, disposeHandler: false);
         var options = new LiveTrainingOptions
@@ -181,12 +201,13 @@ public sealed partial class JointDailyCalendarIntegrationTests
             .GetMethod("BuildQueueFromDailyPlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         Assert.Equal(13, method.GetParameters().Length);
         return await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)method.Invoke(null,
-            [http, options, "source", suppressed ?? Array.Empty<JsonObject>(), null, null, null, null, null, null, false, null, hook])!;
+            [http, options, "source", suppressed ?? Array.Empty<JsonObject>(), null, null, null, null, null, null, false, continuation, hook])!;
     }
 
     private sealed class PrimaryRuntimeHandler : HttpMessageHandler
     {
         internal string Reply { get; init; } = "current";
+        internal bool ArcadeOnly { get; init; }
         internal string ResolutionStatus { get; init; } = "resolved";
         internal bool EmptyBinding { get; init; }
         internal string PrimaryFailure { get; init; } = "";
@@ -227,12 +248,27 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 }
                 var optional = Work("optional", 1, 42);
                 var primary = Work("primary", 2, PrimaryFailure is "time" or "wrong_state" or "absent" ? 4800 : 420);
+                if (ArcadeOnly)
+                {
+                    optional.OptionId = primary.OptionId = "minigame.play_prairie_king";
+                    optional.Kind = primary.Kind = "route_connector_tile";
+                }
                 if (PrimaryNpc.Length > 0)
                 {
                     primary.OptionId = "social.talk_npc";
                     primary.Parameters = [new SmallModelActionParameter { Name = "npc_name", Value = PrimaryNpc }];
                 }
                 if (PrimaryFailure == "energy") primary.EnergyCost = 200;
+                if (PrimaryFailure == "gate")
+                {
+                    primary.Kind = "route_connector_tile";
+                    primary.OptionId = "social.talk_npc";
+                    primary.Parameters = [
+                        new() { Name = "connector_kind", Value = "warp" },
+                        new() { Name = "expected_target_location", Value = "Town" },
+                        new() { Name = "estimated_minutes", Value = "10" },
+                        new() { Name = "route.latest_first_finish_minute", Value = "549" }];
+                }
                 var recovery = Work("native-recovery", 1, 60);
                 recovery.OptionId = "recovery.stabilize_day";
                 recovery.Kind = "recovery_sleep_immediately";

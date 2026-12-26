@@ -42,6 +42,11 @@ public static class StorageExpansionDemandProjection
             };
         }
 
+        return EvaluateExistingCapacity(snapshot);
+    }
+
+    internal static StorageExpansionDemandResult EvaluateExistingCapacity(SnapshotEnvelope snapshot)
+    {
         var storageValue = ReadStateFieldValue(
             snapshot,
             "farm",

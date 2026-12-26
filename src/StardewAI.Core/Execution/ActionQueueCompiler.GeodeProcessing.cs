@@ -33,7 +33,7 @@ public sealed partial class ActionQueueCompiler
         var qid = ReadParameter(action, "geode_qualified_item_id");
         var purpose = ReadParameter(action, "geode_purpose");
         if (!projection.HasValue || projection.Value.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(qid) ||
-            string.IsNullOrWhiteSpace(purpose) || !TryFindGeodeInput(projection.Value, qid, out var input) ||
+            string.IsNullOrWhiteSpace(purpose) || !TryFindGeodeInput(projection.Value, qid, ReadIntParameter(action, "geode_slot_index"), out var input) ||
             !TryResolveGeodeCompilerTarget(projection.Value, action, snapshot, out var target)) return action.Parameters;
         var primary = input.TryGetProperty("expected_output", out var output) && output.ValueKind == JsonValueKind.Object
             ? output : default;
@@ -110,7 +110,7 @@ public sealed partial class ActionQueueCompiler
             ReadStateFieldString(snapshot, "player", "location_id") != ReadString(projection.Value, "location_id"))
             reasons.Add("geode_processing_native_blacksmith_service_not_ready");
         if (ActionSeesActiveMenuOpen(action, snapshot)) reasons.Add("geode_processing_menu_must_be_clear");
-        if (!TryFindGeodeInput(projection.Value, qid, out var input) || ReadString(input, "status") != "available" ||
+        if (!TryFindGeodeInput(projection.Value, qid, ReadIntParameter(action, "geode_slot_index"), out var input) || ReadString(input, "status") != "available" ||
             ReadBool(input, "locked_base_1_6_15") != true || ReadBool(input, "output_capacity_allowed") != true)
             return reasons.Append("geode_processing_selected_input_not_ready").Distinct(StringComparer.Ordinal).ToArray();
         if (!TryResolveGeodeCompilerTarget(projection.Value, action, snapshot, out var target))
@@ -159,12 +159,13 @@ public sealed partial class ActionQueueCompiler
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 
-    private static bool TryFindGeodeInput(JsonElement projection, string qid, out JsonElement result)
+    private static bool TryFindGeodeInput(JsonElement projection, string qid, int? preferredSlot, out JsonElement result)
     {
         result = default;
         if (!projection.TryGetProperty("inventory_inputs", out var rows) || rows.ValueKind != JsonValueKind.Array) return false;
         foreach (var row in rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object)
-                     .OrderBy(row => ReadInt(row, "slot_index")))
+                     .OrderByDescending(row => preferredSlot.HasValue && ReadNullableInt(row, "slot_index") == preferredSlot)
+                     .ThenBy(row => ReadInt(row, "slot_index")))
             if (ReadString(row, "qualified_item_id") == qid) { result = row.Clone(); return true; }
         return false;
     }

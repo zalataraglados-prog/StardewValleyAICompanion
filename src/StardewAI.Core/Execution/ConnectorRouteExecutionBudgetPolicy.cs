@@ -7,6 +7,12 @@ public static class ConnectorRouteExecutionBudgetPolicy
     public const string ShortestPathTilesParameter =
         "compiler_context.route_shortest_path_tiles";
     public const string RecoveryRouteStepKind = "rolling_route_home_connector";
+    internal const string FollowupMinutes = "route.projected_followup_minutes";
+    internal const string SocialFollowupMinutes = "social_route.projected_followup_minutes";
+    internal const string FirstClosesAt = "route.first_connector_closes_at";
+    internal const string ServiceClosesAt = "shop_route.service_closes_at";
+    internal const string EarliestGateFinish = "route.earliest_first_finish_minute";
+    internal const string LatestGateFinish = "route.latest_first_finish_minute";
 
     // Planning runs while the world keeps moving, so a fresh native path can
     // need a short bounded detour around characters or transient occupancy.
@@ -21,8 +27,15 @@ public static class ConnectorRouteExecutionBudgetPolicy
                 Math.Max(0, transparentShortestPathTiles) +
                 DynamicOccupancyDetourAllowanceTiles));
 
+    // Local approaches and connector approaches share a feasibility rate.
+    // Only the connector owns the dynamic-occupancy allowance.
+    internal const int WalkTicksPerTile = 60;
+
+    internal static int WalkMinutes(int tiles) => tiles <= 0 ? 0 :
+        GameClockBudgetPolicy.TicksToGameMinutes(checked(tiles * WalkTicksPerTile));
+
     public static int EstimatedTicks(int transparentShortestPathTiles) =>
-        Math.Max(60, MovementTileLimit(transparentShortestPathTiles) * 60);
+        MovementTileLimit(transparentShortestPathTiles) * WalkTicksPerTile;
 
     // Keep a clock increment for connector transit and coarse clock rounding.
     public static int RecoveryTravelGameMinutes(int transparentShortestPathTiles) =>

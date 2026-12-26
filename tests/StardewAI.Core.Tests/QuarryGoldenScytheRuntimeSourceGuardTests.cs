@@ -127,8 +127,15 @@ public sealed class QuarryGoldenScytheRuntimeSourceGuardTests
             "StardewAI.LiveTrainingLoop",
             "Program.JsonHttp.cs");
 
-        Assert.Contains("SnapshotIngestUrl(options)", program);
+        Assert.Matches(
+            @"SnapshotIngestUrl\(\s*options,\s*iteration == 1 &&\s*!string\.IsNullOrWhiteSpace\(options\.SnapshotFile\)\s*\?\s*options\.SnapshotFileProfile\s*:\s*null\),\s*snapshotJson\)",
+            program);
         Assert.Contains("SnapshotIngestUrl(options)", runtime);
+        Assert.Matches(
+            @"SnapshotIngestUrl\(\s*options,\s*executionSnapshotProfileOverride\),\s*finalAfterJson\)",
+            runtime);
+        Assert.Contains("options.BridgeSnapshotUrl", http, StringComparison.Ordinal);
+        Assert.Contains("Uri.EscapeDataString(profile)", http, StringComparison.Ordinal);
         Assert.Contains(
             "ingestUrl + \"?profile=\"",
             http,

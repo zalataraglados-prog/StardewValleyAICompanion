@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 
 namespace StardewAI.Core.Execution
 {
@@ -10,6 +11,16 @@ namespace StardewAI.Core.Execution
     {
         private delegate CompiledActionStep[] ActionStepCompiler(SmallModelAction action, SnapshotEnvelope snapshot);
         private delegate SmallModelActionParameter[] ActionParameterCompiler(SmallModelAction action, SnapshotEnvelope snapshot);
+        private delegate SmallModelActionParameter[] MiningParameterCompiler(SmallModelAction action, SnapshotEnvelope snapshot,
+            StrategyCommitmentLedger? ledger, List<string> blockers);
+
+        private static readonly IReadOnlyDictionary<string, MiningParameterCompiler> MiningParameterCompilers =
+            new Dictionary<string, MiningParameterCompiler>(StringComparer.Ordinal)
+            {
+                ["mining.reach_depth"] = CompileMiningReachDepth,
+                ["mining.acquire_golden_scythe"] = CompileMiningGoldenScythe,
+                ["mining.obtain_skull_key"] = CompileMiningSkullKey
+            };
 
         private static readonly IReadOnlyDictionary<string, ActionStepCompiler> ActionStepCompilers =
             new Dictionary<string, ActionStepCompiler>(StringComparer.Ordinal)
@@ -194,9 +205,6 @@ namespace StardewAI.Core.Execution
                 ["executor.traverse_connector"] = BuildTraverseConnectorParameters,
                 ["executor.select_safe_item_slot"] = BuildSelectSafeItemSlotParameters,
                 ["executor.close_menu"] = BuildCloseMenuParameters,
-                ["mining.reach_depth"] = BuildMiningReachDepthParameters,
-                ["mining.acquire_golden_scythe"] = BuildMiningGoldenScytheParameters,
-                ["mining.obtain_skull_key"] = BuildMiningSkullKeyParameters,
                 ["volcano.reach_caldera"] = BuildVolcanoReachCalderaParameters,
                 ["recovery.stabilize_day"] = BuildRecoveryParameters,
                 ["recovery.escape_object_trap"] = BuildObjectTrapRecoveryParameters,
@@ -254,7 +262,7 @@ namespace StardewAI.Core.Execution
             ActionStepCompilers.Keys.OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
         public static IReadOnlyCollection<string> ParameterCompilerOptionIds =>
-            ActionParameterCompilers.Keys.OrderBy(value => value, StringComparer.Ordinal).ToArray();
+            ActionParameterCompilers.Keys.Concat(MiningParameterCompilers.Keys).OrderBy(value => value, StringComparer.Ordinal).ToArray();
 
         public static bool HasStepCompiler(string optionId)
         {
@@ -263,7 +271,7 @@ namespace StardewAI.Core.Execution
 
         public static bool HasParameterCompiler(string optionId)
         {
-            return ActionParameterCompilers.ContainsKey(optionId);
+            return ActionParameterCompilers.ContainsKey(optionId) || MiningParameterCompilers.ContainsKey(optionId);
         }
     }
 }

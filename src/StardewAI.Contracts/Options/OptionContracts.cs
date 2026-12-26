@@ -403,6 +403,10 @@ namespace StardewAI.Contracts.Options
 
     public sealed class OptionAvailabilityRequest
     {
+        [JsonPropertyName("refresh_teacher_gift")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool RefreshTeacherGift { get; set; }
+
         [JsonPropertyName("state_hash")]
         public string? StateHash { get; set; }
 
@@ -458,6 +462,12 @@ namespace StardewAI.Contracts.Options
         [JsonPropertyName("availability_scope")]
         public string AvailabilityScope { get; set; } =
             "field_availability_and_internal_pipeline_gate_not_product_execution";
+
+        // Presence scopes the comparison to autonomous Teacher decisions.
+        // A quote is an opportunity cost, never a payment or a future purchase.
+        [JsonPropertyName("teacher_trade_replacement_gold")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public System.Collections.Generic.Dictionary<string, long>? TeacherTradeReplacementGold { get; set; }
 
         [JsonPropertyName("options")]
         public OptionAvailability[] Options { get; set; } = System.Array.Empty<OptionAvailability>();
@@ -639,6 +649,10 @@ namespace StardewAI.Contracts.Options
 
         [JsonPropertyName("parameters")]
         public SmallModelActionParameter[] Parameters { get; set; } = System.Array.Empty<SmallModelActionParameter>();
+
+        [JsonPropertyName("can_ship")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CanShip { get; set; }
 
         [JsonPropertyName("full_shipment_known")]
         public bool? FullShipmentKnown { get; set; }

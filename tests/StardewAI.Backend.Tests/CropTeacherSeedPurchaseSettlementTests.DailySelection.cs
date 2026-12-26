@@ -107,18 +107,28 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     [Fact]
     public async Task ASelectedForeignGoalIsHeldRatherThanDroppedOrDispatchedThroughTheCropOwner()
     {
-        using var f = new OwnedWateringFixture(prepareSource: source => ChangeState(source.Before, "current_location", node =>
-            node["home_context"]!["value"]!["current_location_is_home"] = false));
+        using var f = new OwnedWateringFixture(atRefillApproach: true, prepareSource: source =>
+        {
+            CompleteDailySelectionSurface(source);
+            ChangeState(source.Before, "current_location", node =>
+                node["home_context"]!["value"]!["current_location_is_home"] = false);
+        });
         await using var owner = await f.Shared.Files.Open();
         ConfigureJointSelection(f, 3);
         var rows = ActualWaterSelectionCandidates(f).Where(row => row.TileX != 9).Append(new PolicyEventCandidatePrediction
             { CandidateId = "other-goal", Kind = "pet_daily_interaction", OptionId = "farm.care_for_pets", Rank = 9,
-                LocationId = "Farm", TileX = 7, TileY = 8, TimelineStatus = "ready_now", EstimatedTicks = 42 }).ToArray();
+                LocationId = "Farm", TileX = 7, TileY = 8, TimelineStatus = "ready_now", EstimatedTicks = 13 * 60 + 120,
+                Parameters = [new() { Name = "stand_tile_x", Value = "7" }, new() { Name = "stand_tile_y", Value = "7" },
+                    new() { Name = "max_movement_tiles", Value = "512" }, new() { Name = "safe_slot_index", Value = "3" }] }).ToArray();
         using var handler = new DailyCompositionRankingHandler(f.Shared.Runtime.Handler, rows);
         using var http = new HttpClient(handler, disposeHandler: false);
         var first = await ComposeSelection(f, owner, http, 1, f.Basis.Before);
         var selected = SelectionProperty<CropTeacherRunStep>(first, "Step")!;
         var lease = SelectionProperty<object>(first, "Selection")!;
+        Assert.Equal(2, selected.ActionBatch!.Tiles.Length);
+        var original = SelectionProperty<SelectedQueueDecisionLease>(lease, "Lease")!;
+        Assert.Equal(["water:Farm:0,0", "water:Farm:1,0", "other-goal"],
+            original.Candidates.Select(c => c.CandidateId));
         var operation = await InvokeLive<Task<CropTeacherManagedSeedOperation>>("PrepareCropTeacherOwnedWateringAsync",
             f.Shared.Runtime.Client, f.Shared.Runtime.LiveOptions, 1, selected, f.Shared.Inputs.Plan,
             f.Shared.Inputs.Request, owner, f.Shared.Files.Native);
@@ -128,7 +138,39 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.Null(SelectionProperty<CropTeacherRunStep>(second, "Step"));
         Assert.Equal("crop_teacher_joint_daily_selected_other_owner_required", SelectionProperty<string>(second, "BlockReason"));
         Assert.Same(lease, SelectionProperty<object>(second, "Selection"));
+        var other = SelectionProperty<object>(second, "OtherGoalPreparation")!;
+        Assert.Equal("other-goal", SelectionProperty<SelectedQueueCandidateLock>(other, "Candidate")!.CandidateId);
+        var evidence = JsonNode.Parse(File.ReadAllText(SelectionProperty<string>(other, "EvidencePath")!))!;
+        Assert.Equal(f.Basis.After.StateHash, evidence["state_hash"]!.GetValue<string>());
+        Assert.False(evidence["native_dispatch_performed"]!.GetValue<bool>());
         Assert.Equal(1, handler.Ranks);
+        Assert.Null(owner.Pending);
+    }
+
+    [Fact]
+    public async Task ExhaustedWateringLeaseReselectsOnlyRemainingWorkFromTheNewSource()
+    {
+        using var f = new OwnedWateringFixture(prepareSource: CompleteDailySelectionSurface);
+        await using var owner = await f.Shared.Files.Open();
+        ConfigureJointSelection(f, 1);
+        var rows = ActualWaterSelectionCandidates(f).Where(row => row.TileX != 9).ToArray();
+        using var handler = new DailyCompositionRankingHandler(f.Shared.Runtime.Handler, rows);
+        using var http = new HttpClient(handler, disposeHandler: false);
+        var first = await ComposeSelection(f, owner, http, 1, f.Basis.Before);
+        var original = SelectionProperty<object>(first, "Selection")!;
+        var selected = SelectionProperty<CropTeacherRunStep>(first, "Step")!;
+        Assert.Equal(0, Assert.Single(selected.ActionBatch!.Tiles).TileX);
+        var operation = await InvokeLive<Task<CropTeacherManagedSeedOperation>>("PrepareCropTeacherOwnedWateringAsync",
+            f.Shared.Runtime.Client, f.Shared.Runtime.LiveOptions, 1, selected, f.Shared.Inputs.Plan,
+            f.Shared.Inputs.Request, owner, f.Shared.Files.Native);
+        await owner.ExecuteOriginalWateringAsync(operation, f.Shared.Runtime.Client, () => f.EmitNative(applied: 1));
+        await f.Rebind(owner, operation);
+        var second = await ComposeSelection(f, owner, http, 2, f.Basis.After, original);
+        var fresh = SelectionProperty<object>(second, "Selection")!;
+        Assert.NotSame(original, fresh);
+        Assert.Equal(owner.CurrentSnapshotPath, SelectionProperty<string>(fresh, "SourceSnapshotPath"));
+        Assert.Equal(1, Assert.Single(SelectionProperty<CropTeacherRunStep>(second, "Step")!.ActionBatch!.Tiles).TileX);
+        Assert.Equal(2, handler.Ranks);
         Assert.Null(owner.Pending);
     }
 

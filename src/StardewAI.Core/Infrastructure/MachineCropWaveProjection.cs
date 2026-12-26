@@ -11,6 +11,7 @@ namespace StardewAI.Core.Infrastructure;
 internal sealed record MachineCropWaveProjection(
     int Days,
     int Units,
+    MachineCycle[] Loads,
     int ServiceIntervalDays,
     int ProcessMinutes,
     string Source,
@@ -21,12 +22,13 @@ internal static class MachineCropWaveProjectionEvaluator
     public static MachineCropWaveProjection Evaluate(
         SnapshotEnvelope snapshot,
         JsonElement recipe,
-        IReadOnlyCollection<string> acceptedInputIds,
+        IReadOnlyCollection<PotentialMachineDemandInput> inputs,
         StrategyCommitmentLedger? commitmentLedger)
     {
-        var acceptedIds = acceptedInputIds
-            .Where(id => !string.IsNullOrWhiteSpace(id))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var probes = inputs.GroupBy(i => MachineItemIdentity.Object(i.QualifiedItemId, i.ItemId))
+            .Where(g => g.Key.Length > 0).ToDictionary(g => g.Key,
+                g => (Size: g.Select(i => i.BatchSize).Distinct().ToArray() is [var size] ? size : 0,
+                    Minutes: g.Max(i => i.ProcessMinutes)));
         var staticRules = ReadStaticMachineRules(recipe);
         var cropTags = ReadCropCatalogTags(snapshot);
         var crops = ReadStateFieldValue(snapshot, "farm", "crops");
@@ -40,23 +42,24 @@ internal static class MachineCropWaveProjectionEvaluator
                     var itemId = ReadString(row, "harvest_item_id");
                     var qualifiedId = ReadString(row, "harvest_item_qualified_id");
                     var units = Math.Max(1, ReadInt(row, "harvest_min_stack", 1));
-                    cropTags.TryGetValue(ItemIdentity(itemId, qualifiedId), out var tags);
-                    var processMinutes = StaticProcessMinutes(staticRules, itemId, qualifiedId, tags ?? Array.Empty<string>(), units);
-                    var accepted = acceptedIds.Contains(itemId) || acceptedIds.Contains(qualifiedId) || processMinutes > 0;
+                    var identity = MachineItemIdentity.Object(qualifiedId, itemId);
+                    cropTags.TryGetValue(identity, out var tags);
+                    var batch = Batch(staticRules, identity, tags ?? Array.Empty<string>(), probes);
                     return new CropWaveRow(
-                        accepted,
+                        identity, batch.Size,
                         ReadInt(row, "days_until_next_harvest_if_watered", -1),
                         units,
                         Math.Max(0, ReadInt(row, "regrow_days")),
-                        processMinutes);
+                        batch.Minutes);
                 })
-                .Where(row => row.Accepted)
+                .Where(row => row.Size > 0)
                 .ToArray();
         var live = matching.Length == 0
             ? Empty()
             : new MachineCropWaveProjection(
                 matching.Min(row => row.Days),
                 0,
+                [],
                 0,
                 0,
                 "live_crop_wave",
@@ -67,12 +70,14 @@ internal static class MachineCropWaveProjectionEvaluator
             live = live with
             {
                 Units = selected.Sum(row => row.Units),
+                Loads = selected.GroupBy(r => (r.Identity, r.Size, r.ProcessMinutes))
+                    .Select(g => new MachineCycle(g.Sum(r => r.Units) / g.Key.Size, g.Key.ProcessMinutes)).ToArray(),
                 ServiceIntervalDays = MinimumPositive(selected.Select(row => row.RegrowDays)),
                 ProcessMinutes = selected.Max(row => row.ProcessMinutes)
             };
         }
 
-        var committed = ReadCommittedCropWave(snapshot, acceptedIds, staticRules, commitmentLedger);
+        var committed = ReadCommittedCropWave(snapshot, probes, staticRules, commitmentLedger);
         if (live.Days < 0)
         {
             return committed;
@@ -88,6 +93,7 @@ internal static class MachineCropWaveProjectionEvaluator
         return new MachineCropWaveProjection(
             live.Days,
             live.Units + committed.Units,
+            [.. live.Loads, .. committed.Loads],
             MinimumPositive(new[] { live.ServiceIntervalDays, committed.ServiceIntervalDays }),
             Math.Max(live.ProcessMinutes, committed.ProcessMinutes),
             "live_and_committed_crop_wave",
@@ -96,7 +102,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static MachineCropWaveProjection ReadCommittedCropWave(
         SnapshotEnvelope snapshot,
-        HashSet<string> acceptedIds,
+        IReadOnlyDictionary<string, (int Size, int Minutes)> probes,
         IReadOnlyCollection<StaticMachineRule> staticRules,
         StrategyCommitmentLedger? commitmentLedger)
     {
@@ -113,17 +119,10 @@ internal static class MachineCropWaveProjectionEvaluator
             {
                 Row = row,
                 NextDay = NextCommittedHarvestDay(row, currentTotalDay.Value),
-                ProcessMinutes = StaticProcessMinutes(
-                    staticRules,
-                    row.HarvestItemId,
-                    row.HarvestItemQualifiedId,
-                    row.HarvestContextTags ?? Array.Empty<string>(),
-                    row.MinimumUnitsPerWave),
-                AcceptedByCurrentProbe = acceptedIds.Contains(row.HarvestItemId) ||
-                    acceptedIds.Contains(row.HarvestItemQualifiedId) ||
-                    acceptedIds.Contains(Unqualify(row.HarvestItemQualifiedId))
+                Load = Batch(staticRules, MachineItemIdentity.Object(row.HarvestItemQualifiedId, row.HarvestItemId),
+                    row.HarvestContextTags ?? Array.Empty<string>(), probes)
             })
-            .Where(row => row.NextDay.HasValue && (row.AcceptedByCurrentProbe || row.ProcessMinutes > 0))
+            .Where(row => row.NextDay.HasValue && row.Load.Size > 0)
             .ToArray();
         if (rows.Length == 0)
         {
@@ -135,8 +134,10 @@ internal static class MachineCropWaveProjectionEvaluator
         return new MachineCropWaveProjection(
             nextTotalDay - currentTotalDay.Value,
             selected.Sum(row => Math.Max(0, row.Row.MinimumUnitsPerWave)),
+            selected.Select(row => new MachineCycle(Math.Max(0, row.Row.MinimumUnitsPerWave) / row.Load.Size,
+                row.Load.Minutes)).ToArray(),
             MinimumPositive(selected.Select(row => row.Row.RegrowDays ?? 0)),
-            selected.Max(row => row.ProcessMinutes),
+            selected.Max(row => row.Load.Minutes),
             "committed_strategy_ledger",
             selected.Select(row => row.Row.CommitmentId).OrderBy(id => id, StringComparer.Ordinal).ToArray());
     }
@@ -202,25 +203,24 @@ internal static class MachineCropWaveProjectionEvaluator
         (!string.IsNullOrWhiteSpace(ReadString(item, "item_id")) ||
          ReadStringArray(item, "random_item_ids").Length > 0);
 
-    private static int StaticProcessMinutes(
-        IReadOnlyCollection<StaticMachineRule> rules,
-        string itemId,
-        string qualifiedItemId,
-        IReadOnlyCollection<string> contextTags,
-        int stack)
+    private static (int Size, int Minutes) Batch(IReadOnlyCollection<StaticMachineRule> rules,
+        string identity, IReadOnlyCollection<string> contextTags, IReadOnlyDictionary<string, (int Size, int Minutes)> probes)
     {
-        var matches = rules
-            .Where(rule => rule.Triggers.Any(trigger =>
-                HasItemPlacedTrigger(trigger.Trigger) &&
-                string.IsNullOrWhiteSpace(trigger.Condition) &&
-                (string.IsNullOrWhiteSpace(trigger.RequiredItemId) ||
-                 SameItem(trigger.RequiredItemId, qualifiedItemId, itemId)) &&
-                RequiredTagsMatch(trigger.RequiredTags, contextTags) &&
-                trigger.RequiredCount <= stack))
-            .Select(rule => rule.ProcessMinutes)
-            .Where(minutes => minutes > 0)
-            .ToArray();
-        return matches.Length == 0 ? 0 : matches.Max();
+        if (identity.Length == 0) return default;
+        var size = probes.TryGetValue(identity, out var probe) ? probe.Size : -1;
+        var minutes = 0;
+        foreach (var rule in rules)
+        foreach (var trigger in rule.Triggers)
+        {
+            if (!HasItemPlacedTrigger(trigger.Trigger) || !string.IsNullOrWhiteSpace(trigger.Condition) ||
+                !string.IsNullOrWhiteSpace(trigger.RequiredItemId) &&
+                !MachineItemIdentity.Matches(trigger.RequiredItemId, identity, "") ||
+                !RequiredTagsMatch(trigger.RequiredTags, contextTags)) continue;
+            if (trigger.RequiredCount <= 0 || size >= 0 && size != trigger.RequiredCount) return default;
+            size = trigger.RequiredCount;
+            minutes = Math.Max(minutes, rule.ProcessMinutes);
+        }
+        return size > 0 ? (size, minutes > 0 ? minutes : probe.Minutes) : default;
     }
 
     private static bool HasItemPlacedTrigger(string trigger) =>
@@ -259,7 +259,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static Dictionary<string, string[]> ReadCropCatalogTags(SnapshotEnvelope snapshot)
     {
-        var result = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string[]>(StringComparer.Ordinal);
         var catalog = ReadStateFieldValue(snapshot, "farm", "crop_catalog");
         if (!catalog.HasValue || catalog.Value.ValueKind != JsonValueKind.Array)
         {
@@ -267,7 +267,7 @@ internal static class MachineCropWaveProjectionEvaluator
         }
         foreach (var row in catalog.Value.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object))
         {
-            result[ItemIdentity(ReadString(row, "harvest_item_id"), ReadString(row, "harvest_item_qualified_id"))] =
+            result[MachineItemIdentity.Object(ReadString(row, "harvest_item_qualified_id"), ReadString(row, "harvest_item_id"))] =
                 ReadStringArray(row, "harvest_context_tags");
         }
         return result;
@@ -289,23 +289,6 @@ internal static class MachineCropWaveProjectionEvaluator
         return next <= row.LastInSeasonHarvestTotalDay ? next : null;
     }
 
-    private static bool SameItem(string requiredId, string qualifiedId, string itemId) =>
-        string.Equals(requiredId, qualifiedId, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(requiredId, itemId, StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(Unqualify(requiredId), Unqualify(itemId), StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(Unqualify(requiredId), Unqualify(qualifiedId), StringComparison.OrdinalIgnoreCase);
-
-    private static string Unqualify(string itemId)
-    {
-        var close = itemId.IndexOf(')');
-        return itemId.StartsWith("(", StringComparison.Ordinal) && close >= 0 && close + 1 < itemId.Length
-            ? itemId.Substring(close + 1)
-            : itemId;
-    }
-
-    private static string ItemIdentity(string itemId, string qualifiedItemId) =>
-        !string.IsNullOrWhiteSpace(qualifiedItemId) ? qualifiedItemId : itemId;
-
     private static int MinimumPositive(IEnumerable<int> values)
     {
         var positive = values.Where(value => value > 0).ToArray();
@@ -322,7 +305,7 @@ internal static class MachineCropWaveProjectionEvaluator
 
     private static int DivideRoundUp(int value, int divisor) => divisor <= 0 ? 0 : (value + divisor - 1) / divisor;
 
-    private static MachineCropWaveProjection Empty() => new(-1, 0, 0, 0, "none", Array.Empty<string>());
+    private static MachineCropWaveProjection Empty() => new(-1, 0, [], 0, 0, "none", Array.Empty<string>());
 
     private sealed record StaticMachineRule(int ProcessMinutes, StaticMachineTrigger[] Triggers);
     private sealed record StaticMachineTrigger(
@@ -331,5 +314,5 @@ internal static class MachineCropWaveProjectionEvaluator
         string RequiredItemId,
         string[] RequiredTags,
         int RequiredCount);
-    private sealed record CropWaveRow(bool Accepted, int Days, int Units, int RegrowDays, int ProcessMinutes);
+    private sealed record CropWaveRow(string Identity, int Size, int Days, int Units, int RegrowDays, int ProcessMinutes);
 }

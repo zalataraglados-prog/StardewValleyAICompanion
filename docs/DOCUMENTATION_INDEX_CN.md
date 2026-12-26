@@ -11,7 +11,7 @@
 | 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) · [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
 | 游戏状态、字段与制品证据 | [权威知识字典](authoritative-knowledge-dictionary.md) · [字段字典](stardewai-full-handoff/field-dictionary.md) · [制品布局](knowledge-artifact-layout.md) · [版本锁](../knowledge-artifacts.lock.json) · [原生证据账本](stardewai-full-handoff/evidence.md) |
-| 当前预实验计划、真人数据接续与已完成范围 | [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
+| 当前预实验计划、真人数据接续与已完成范围 | [研究流程与最近审计](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) · [实验室预实验计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md) · [公开技术记录](../experiments/r2-lab-evidence/20261205/laboratory-plan-and-status.json) |
 | 教师监督、数据和模型 | [Teacher／Student 合同](TEACHER_STUDENT_CONVERGENCE_CONTRACT_CN.md) · [独立成对监督](independent-teacher-pairwise-admission.md) · [Provider 要求](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md) |
 | 动作能力的当前机器口径 | [版本目录说明](../catalogs/vanilla-1.6.15/README.md) · [动作实现对账](../catalogs/vanilla-1.6.15/action-implementation-reconciliation.json) · [能力注册表](../src/StardewAI.Contracts/Capabilities/OptionCapabilityRegistrySource.cs) |
 | 原浇水owner、顺手拾取、观察来源及恢复 | [原维护入口](money-crop-watering-maintenance.md) · [按需原生观察与接线合同](native-watering-tool-metadata-observation.md) · [当前现场交接](current-production-snapshot-handoff.md) |
@@ -22,12 +22,72 @@
 
 ## 关键时间关系
 
+- **2026-12-26T19:33:40+08:00 分支整合（合入主线后生效）。** [第 4.57 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#branch-integration-20261226) 第 9 节保留效率复盘。鱼店补给与自然选择分别归第 10、11 节，保留原锚点。
+- **2026-12-26T19:25:56+08:00 开箱与物品去向。** [第 4.56 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#item-observation-20261226) 接续第 4.55 节。旧录制的采样说明仅作历史记录，补充首次开箱、同箱刷新、换箱和地面变化复核。
+- **2026-12-26T18:38:34+08:00 历史实录与物品去向。** [第 4.55 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#material-replay-20261226) 接续第 4.54 节，区分强制实测与自主选择，补充真人制箱、放箱、拾回及入箱的跨帧证据。
+- **2026-12-26T17:47:33+08:00 烹饪、连续投料和蟹笼复验。** [第 4.54 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-verified-20261226) 取代第 4.53 节的待验进度。保留机器投资测试失败、后续修订和两次复验结果。
+- **2026-12-26T16:53:56+08:00 多种材料的制作、烹饪与机器投料检查。** [第 4.53 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#recipes-20261226) 接续第 4.52 节，记录普通烹饪派发复核、熔炉共用材料、蟹笼制作及四种制作对照。
+- **2026-12-26T08:51:19+08:00 农田授权与工艺用料检查。** [第 4.52 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#workshop-20261226) 接续第 4.51 节，记录播种支援回归、工艺与同类放置动作的预留及缝纫共用材料对照。
+- **2026-12-26T07:47:36+08:00 矿洞复验和农田物资检查。** [第 4.51 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-materials-20261226) 接续第 4.50 节，记录矿洞父命令、图腾校准复验和三类农田物资的对照。
+- **2026-12-26T06:31:18+08:00 矿洞和共享物资复验。** [第 4.50 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-inventory-20261226) 接续第 4.49 节，记录四版整合、库存变化对照及矿洞、图腾复验条件。
+- **2026-12-26T05:23:48+08:00 材料预留与修复复验。** [第 4.49 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ledger-review-20261226) 接续第 4.48 节，区分已合入的电梯修复、四项离线复验与五条待修复的材料消耗路径。
+- **2026-12-26T05:02:20+08:00 评分入口首轮审查。** [第 4.48 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#catalog-review-20261226) 接续第 4.47 节，补齐五个入口的专项依据，记录物品预留、礼盒选点、剧情选项顺序和矿井复验。
+- **2026-12-26T04:42:20+08:00 矿井与水产复验。** [第 4.47 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mine-safety-20261226) 接续第 4.46 节，记录大葱与鱼塘整合、鱼竿复验、矿井 264 例离线对照和电梯复验。
+- **2026-12-26T03:54:39+08:00 养殖与钓鱼审查。** [第 4.46 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-pond-fishing-20261226) 接续第 4.45 节，记录清障与大葱复验，以及动物产品、鱼塘和抛竿的专项对照。
+- **2026-12-26T03:32:55+08:00 清障、采集与交付复核。** [第 4.45 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#clearance-and-foraging-20261226) 接续第 4.44 节，记录捐赠与交付复验、清障体力和手采容量，更新评分方向入口清单。
+- **2026-12-26T02:36:18+08:00 决策入口审查与交付复核。** [第 4.44 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#donation-and-audit-20261226) 接续第 4.43 节，记录评分方向入口清单、订单复验与实物交付的预留反例。
+- **2026-12-26T01:37:07+08:00 机器产能与订单复核。** [第 4.43 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-capacity-audit-20261226) 接续第 4.42 节，区分机器可用数量、已收集进度与交付库存。
+- **2026-12-26T01:04:51+08:00 续投与收取复核。** [第 4.42 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-receipt-20261226) 接续第 4.41 节，区分六批投料、收取增值与实际到账。
+- **2026-12-26T00:42:58+08:00 机器加工接续。** [第 4.41 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-reload-20261226) 接续第 4.40 节，区分开工记录、后续投料与普通入口的预留。
+- **2026-12-26T00:27:12+08:00 开工时机与首批投料。** [第 4.40 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-check-20261226) 补充第 4.39 节复验，区分造桶、投料和实际回款。
+- **2026-12-25T23:57:47+08:00 机器复验与造机时机。** [第 4.39 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-window-20261225) 补充第 4.37、4.38 节的修后结论，区分估值和开工时机。
+- **2026-12-25T22:18:14+08:00 生产代码复验与机器修复。** [第 4.38 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-acceptance-20261225) 第 4.36 节已有复验结论，接续第 4.37 节三项。
+- **2026-12-25T21:41:14+08:00 机器投料与造机审查（下一批）。** [第 4.37 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#machine-audit-20261225) 限定第 4.31 节连续加工估值的适用范围，补充预留和夜间手动续料反例。
+- **2026-12-25T21:18:09+08:00 生产代码维护（合入后生效）。** [第 4.36 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225) 接续第 4.35 节，列明测试入口、预留、动作接续与日计划的处理顺序。
+- **2026-12-25T20:37:53+08:00 农务与蟹笼路线复验（待合入）。** [第 4.35 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farm-approach-20261225) 接续第 4.34 节，修订途中停步和多条等长路线下的判断。
+- **2026-12-25T20:15:27+08:00 浇水后任务交接复验（待合入）。** [第 4.34 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-handoff-20261225) 接续第 4.33 节，记录站位、时间、余水与采购测试修订。
+- **2026-12-25T19:58:47+08:00 付款预留复验（待合入）。** [第 4.33 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#spending-20261225) 接续第 4.32 节，记录普通购物、动物和建筑的预留边界与种子采购归属。
+- **2026-12-25T19:17:34+08:00 工具投资复验（待合入）。** [第 4.32 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tool-timing-20261225) 接续第 4.31 节，核对送修与种植共用的资源、送取行程和节省体力的条件。
+- **2026-12-22T01:34:20+08:00 投资收益复验（待合入）。** [第 4.31 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#investment-20261222) 接续第 4.30 节，区分完整批次、单机新增收益和原生卖出价，更新斧头报价证据。
+- **2026-12-22T00:14:01+08:00 生产需求复验（待合入）。** [第 4.30 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#production-demand-20261222) 更新第 4.29 节缺口表的适用范围，保留原路线报价。
+- **2026-12-21T23:43:59+08:00 本地工作取舍（待合入）。** [第 4.29 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-work-value-20261221) 核对第 4.28 节中的松果行程，按第 9 节区分原报价与额外成本。
+- **2026-12-21T23:03:08+08:00 计划收工（待合入）。** [第 4.28 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planned-day-close-20261221) 更新第 4.27 节在单人全局基线自主联合日程下的收工依据，保留历史回放范围。
+- **2026-12-21T21:28:38+08:00 跨图出发预算（待合入）。** [第 4.27 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-retest-20261221) 给出第 4.26 节的修后对照与适用范围。
+- **2026-12-21T21:12:12+08:00 傍晚路线复盘（待合入）。** [第 4.26 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#evening-route-budget-20261221) 区分跨日返家与跨图预算，保留同箱验收结论。
 - **2026-12-21T21:01:48+08:00 · #614 范围澄清（合入后生效）。** [任务范围](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-scope-614)补充下条研发访问裁决。思考引擎和权重相关工作受保护，独立外围任务可在仓库外按授权处理。仓库访问限制继续有效。
 - **2026-12-21T17:41:04+08:00 研发访问裁决。** README 禁令（`e4d58908`）已发布，[研发 AI 访问限制](DOCUMENTATION_MAINTENANCE_CN.md#ai-access-policy-20261221)完整维护规则；[当前工作](CURRENT_WORK_CN.md)与[当前状态](CURRENT_STATUS_CN.md)同步执行入口，Provider 替换不改变访问授权。技术隔离及历史风险检查仍按 #614 跟踪；无新增文档或训练准入变更。
-
-- **2026-12-13T05:50:24+08:00 附属 Mod 范围修正（合入后生效）。** [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。#605 的语言入口、语音规格和用途清单不再视为定案。本体轮盘和权限不变。[近期交接复核](CURRENT_WORK_CN.md#doc-review-20261213)。
+- **2026-12-21T14:23:54+08:00 同箱存取入口（待合入）。** [第 4.25 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#chest-entry-20261221) 接续显式转移验收，更新日计划合批范围和下一步。
+- **2026-12-21T14:06:31+08:00 收集包与同箱存取（待合入）。** [第 4.24 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#bundle-chest-20261221) 接续第 4.23 节，区分原生显式队列与日计划。
+- **2026-12-21T05:15:06+08:00 首日续种与收集包（待合入）。** [第 4.23 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#continue-sowing-20261221) 更新第 4.22 节留料后改选的结果，另查真实存档中的必交缺口。
+- **2026-12-21T02:40:01+08:00 配料用途与余量（待合入）。** [第 4.22 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ingredient-retention-20261221) 补充第 4.21 节换序的前提，区分配料留用、普通变卖与首出货专项。
+- **2026-12-21T01:38:55+08:00 本地工作与出货（待合入）。** [第 4.21 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-shipping-review-20261221) 接续第 4.20 节，单独核对换序后的两项交付及原地站位。
+- **2026-12-21T01:06:59+08:00 账本与开田评估（待合入）。** [第 4.20 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-crop-recheck-20261221) 更新第 4.19 节两项复验结果及适用范围。
+- **2026-12-21T00:47:37+08:00 连续读取与建产（待合入）。** [第 4.19 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-order-20261221) 接续第 4.18 节，区分换格修复、余量回归和种植规划入口。
+- **2026-12-21T00:09:18+08:00 出货复验与留料（待合入）。** [第 4.18 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-decisions-20261221) 接续第 4.17 节，合并验收变卖必要性及卖出选择。
+- **2026-12-20T23:54:20+08:00 跨图出货与行程预算（待合入）。** [第 4.17 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-window-20261220) 接续第 4.16 节，记录候选遗漏和留料、到账限制。
+- **2026-12-20T23:32:58+08:00 收获与拾取复验（待合入）。** [预算复验和主目标顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#collection-recheck-20261220) 更新第 4.15 节，分开记录可行性与主动选择。
+- **2026-12-20T23:15:07+08:00 连续采集（待合入）。** [步行复验与采集预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#grouped-work-20261220) 更新第 4.14 节验收状态，区分明确的移动步骤和动作内部的走路。
+- **2026-12-20T22:20:35+08:00 首日复盘（待合入）。** [分段计价和复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trip-opportunities-20261220) 更新第 4.13 节验收状态，保留原始移交依据。
+- **2026-12-20T21:46:05+08:00 路程复核（待合入）。** [交互后跨图预算](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-boundary-20261220) 先核验后续行程起点，再比较整趟取舍。
+- **2026-12-20T21:32:42+08:00 研究流程复盘（待合入）。** [决策链审计与分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#decision-audit-20261220) 从单项复查转为同类规划取舍对照，保留原生回执与监督边界。
+- **2026-12-20T21:13:50+08:00 出货与后续采集（待合入）。** [候选上限与后续复查](LABORATORY_PREEXPERIMENT_PLAN_CN.md#explicit-pickup-20261220) 区分当前要求和跨步任务。
+- **2026-12-20T19:13:21+08:00 同物复核（待合入）。** [原单减量与示范复盘](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipping-room-20261220) 区分合堆余量、整格容量和执行能力差异。
+- **2026-12-20T18:35:48+08:00 出发前预判（待合入）。** [可见采集物与入箱选择](LABORATORY_PREEXPERIMENT_PLAN_CN.md#visible-pickup-20261220) 分开核对物品可见性、即时可拾取性和入箱得分。
+- **2026-12-20T17:49:15+08:00 拾取对照（待合入）。** [腾格与返程](LABORATORY_PREEXPERIMENT_PLAN_CN.md#pickup-return-20261220) 比较需要新格及可直接合堆两种后续任务，限定原生实跑与自主预判的证据范围。
+- **2026-12-20T17:35:42+08:00 原生收纳（待合入）。** [入箱、出货接续与放箱](LABORATORY_PREEXPERIMENT_PLAN_CN.md#native-storage-20261220) 修正出货计时，区分实跑与重排，并补记旧版测试明细的独立复跑。
+- **2026-12-20T16:14:58+08:00 准备动作（待合入）。** [原地放箱与整堆入箱](LABORATORY_PREEXPERIMENT_PLAN_CN.md#preparation-20261220) 复用整批时间及物资核对，区分原件复测和模拟重排。
+- **2026-12-20T15:42:53+08:00 出货前放箱（待合入）。** [同组原件复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-priority-20261220) 更新下方第 77 帧的最终选择，保留原版时间对照。
+- **2026-12-20T15:34:25+08:00 默认储物复测（待合入）。** [首日原帧与时间对照](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-storage-20261220) 更新下方旧版默认入口结论，分别记录候选、最终选择和派发前检查。
+- **2026-12-20T14:30:45+08:00 修后复测（待合入）。** [普通预留修后复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-recheck-20261220) 更新下方七例状态，首日重放与合成腾位分列。
+- **2026-12-20T12:09:25+08:00 跨用途补测（待合入）。** [普通预留复测](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-consumers-20261220)记录四类动作的候选和重编结果，按下方联合分工接续。
+- **2026-12-20T05:03:33+08:00 联合接续（待合入）。** [首日示范与执行分工](LABORATORY_PREEXPERIMENT_PLAN_CN.md#joint-storage-20261220) 更新 12 月 5 日首批收件待办和本轮职责。先看本节的共享资源判据，再读原预实验计划。见[技术核验摘要](../experiments/r2-lab-evidence/20261220/storage-and-plan.json)。
 
 - **2026-12-12，Teacher 工程整合（#600、#601、#603）。**（整合记录 `619b0ce2`，提交于 2026-12-12T20:39:42+08:00。） [当前工作](CURRENT_WORK_CN.md)记录原生买笼、放置和修后四帧重放。旧草稿的阶段性阻塞以相应后续记录为准；买饵与上饵仍待连续原生复验。
+
+- **2026-12-19T21:06:18+08:00 实验室自然选择复核（待合入）。** [完整首位和实际代价](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-natural-choice-20261219)补充旧评价盘的解释范围，保留原有比较和训练准入。
+- **2026-12-19T20:33:35+08:00 实验室补给复核（待合入）。** [鱼店交易与首次投饵](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-supply-20261219)更新 12 月 12 日的待验范围。保留旧回执，未新增偏好或变更训练准入。
+- **2026-12-19T19:19:28+08:00 实验决策引擎（待合入）。** [用途边界](COMPANION_PRODUCT_ROADMAP_CN.md#student-rank-20261219)细化 12 月 12 日的 LLM 归属，配套[接入说明](STUDENT_TEACHER_PROVIDER_INTERFACE_REQUIREMENTS_CN.md#student-protocol-20261219)和[切换证据](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。
+- **2026-12-13T05:50:24+08:00 附属 Mod 范围修正（合入后生效）。** [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213)。#605 的语言入口、语音规格和用途清单不再视为定案。本体轮盘和权限不变。[近期交接复核](CURRENT_WORK_CN.md#doc-review-20261213)。
 
 - **2026-12-12T19:49:35+08:00 实验室接续（待合入）。** [HRM 消融与 Teacher 复验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#lab-replay-20261212)补充 12 月 5 日计划，附[全模型分数及复验摘要](../experiments/r2-lab-evidence/20261212/teacher-replay-and-ablation.json)。
 
@@ -78,12 +138,13 @@
 
 覆盖 Git 中 `docs/` 下的全部文件和仓库其余位置的 Markdown／纯文本文档。日期依次取首个一级标题中明确写出的日期、文件名日期、该路径在 Git 历史中的首次入库日期。Git 日期换算为北京时间。索引和编辑规范用本次编制日期。按月分组，由近到远，同日按路径排序。日期只用于定位，后续正文编辑不会改变该文档的目录时点。
 
-编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，本版共 324 项。保留各文档首次入库日期。
+编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，2026-12-25T22:18:36+08:00 登记 Core 仅默认入口清单，本版共 325 项。保留各文档首次入库日期。
 
 ### 2026-12
 
 | 日期 | 文档 | 日期依据 |
 | --- | --- | --- |
+| 2026-12-25 | [tests/StardewAI.Core.Tests/GameFreeDefaultOnly.txt](../tests/StardewAI.Core.Tests/GameFreeDefaultOnly.txt) | Git 首录 |
 | 2026-12-05 | [docs/LABORATORY_PREEXPERIMENT_PLAN_CN.md](LABORATORY_PREEXPERIMENT_PLAN_CN.md) | 标题日期 |
 
 ### 2026-11

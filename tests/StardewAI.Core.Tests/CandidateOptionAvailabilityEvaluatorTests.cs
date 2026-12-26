@@ -2,6 +2,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Tests;
@@ -145,7 +146,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
         Assert.Equal(1, candidate.TileX);
         Assert.Equal(2, candidate.TileY);
         Assert.Equal("current_location.crops[1,2].needs_watering=false", candidate.ExpectedEffect);
-        Assert.Equal(60, candidate.EstimatedTicks);
+        Assert.Equal(CropMaintenanceBudgetPolicy.WateringTicks(1), candidate.EstimatedTicks);
         Assert.Equal(2, candidate.EnergyCost);
     }
 
@@ -343,7 +344,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             "inventory": {"value":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":2,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "farm": {
-            "machines": {"value":[{"location_id":"Farm","location_kind":"farm_outdoor","machine_has_input":true,"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_execution_semantics":{"status":"available","execution_status":"available_data_driven","input_dispatch_kind":"base_object_data_driven","prediction_training_status":"exact_current_snapshot_probe_supported"},"machine_data":{"status":"available","has_output":true,"output_rule_count":3,"output_rules":[{"id":"keg_wheat","required_item_id":"(O)262","minutes_until_ready":1750,"output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":2,"quality":0,"sale_price":15,"predicted_output":{"status":"available","training_eligibility_status":"exact_current_snapshot_probe_supported","matched_rule_id":"keg_wheat","required_item_id":"(O)262","effective_minutes_until_ready":1750,"item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200},"sale_price":200,"stack":1},"probe_source":"Object.performObjectDropInAction(probe:true)","load_executor_status":"covered_for_runtime_load"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "machines": {"value":[{"location_id":"Farm","location_kind":"farm_outdoor","machine_has_input":true,"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_execution_semantics":{"status":"available","execution_status":"available_data_driven","input_dispatch_kind":"base_object_data_driven","prediction_training_status":"exact_current_snapshot_probe_supported"},"machine_data":{"status":"available","has_output":true,"output_rule_count":3,"output_rules":[{"id":"keg_wheat","required_item_id":"(O)262","minutes_until_ready":1750,"output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":2,"quality":0,"sale_price":15,"predicted_output":{"status":"available","training_eligibility_status":"exact_current_snapshot_probe_supported","required_count":1,"matched_rule_id":"keg_wheat","required_item_id":"(O)262","effective_minutes_until_ready":1750,"item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200},"sale_price":200,"stack":1},"probe_source":"Object.performObjectDropInAction(probe:true)","load_executor_status":"covered_for_runtime_load"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
             "active_menu": {"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
@@ -553,7 +554,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             "inventory": {"value":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"maximum_stack_size":999,"is_empty":false},{"slot_index":1,"item_id":"388","qualified_item_id":"(O)388","stack":1,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "farm": {
-            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"with_extra","required_item_id":"(O)262","output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200},"additional_consumed_item_count":1,"additional_consumed_items":[{"item_id":"388","qualified_item_id":"(O)388","amount":1,"sale_price":50,"total_value":50}]}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"with_extra","required_count":1,"required_item_id":"(O)262","output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":200},"additional_consumed_item_count":1,"additional_consumed_items":[{"item_id":"388","qualified_item_id":"(O)388","amount":1,"sale_price":50,"total_value":50}]}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
             "active_menu": {"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
@@ -591,7 +592,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             "inventory": {"value":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "farm": {
-            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"copy_price","required_item_id":"(O)262","output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":0,"copy_price":true}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"copy_price","required_count":1,"required_item_id":"(O)262","output_item":{"item_id":"346","qualified_item_id":"(O)346","stack":1,"sale_price":0,"copy_price":true}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
             "active_menu": {"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
@@ -645,7 +646,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             "inventory": {"value":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "farm": {
-            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"wine","required_item_id":"(O)262","output_item":{"item_id":"348","qualified_item_id":"(O)348","stack":1,"sale_price":0,"preserve_type":"Wine","preserve_id":"DROP_IN"}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"predicted_output":{"status":"available","source":"MachineDataUtility.GetOutputItem(probe:true)","matched_rule_id":"wine","required_item_id":"(O)262","effective_minutes_until_ready":1750,"item":{"item_id":"348","qualified_item_id":"(O)348","stack":1,"quality":0,"sale_price":200},"sale_price":200,"stack":1,"quality":0,"preserve_type":"Wine","preserved_item_id":"262"},"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "machines": {"value":[{"tile_x":64,"tile_y":15,"qualified_item_id":"(BC)12","display_name":"Keg","ready_for_harvest":false,"minutes_until_ready":-1,"machine_data":{"status":"available","has_output":true,"output_rule_count":1,"output_rules":[{"id":"wine","required_item_id":"(O)262","output_item":{"item_id":"348","qualified_item_id":"(O)348","stack":1,"sale_price":0,"preserve_type":"Wine","preserve_id":"DROP_IN"}}]},"held_item":null,"loadable_inputs":[{"slot_index":0,"item_id":"262","qualified_item_id":"(O)262","stack":1,"quality":0,"sale_price":15,"predicted_output":{"status":"available","source":"MachineDataUtility.GetOutputItem(probe:true)","required_count":1,"matched_rule_id":"wine","required_item_id":"(O)262","effective_minutes_until_ready":1750,"item":{"item_id":"348","qualified_item_id":"(O)348","stack":1,"quality":0,"sale_price":200},"sale_price":200,"stack":1,"quality":0,"preserve_type":"Wine","preserved_item_id":"262"},"probe_source":"Object.performObjectDropInAction(probe:true)"}]}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
             "active_menu": {"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
@@ -846,6 +847,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     {
         var snapshot = Snapshot("""
         {
+          "locations": {
+            "collision_grid": {"value":{"location_id":"Farm","width":80,"height":65,"notable_tiles":[]},"status":"available"}
+          },
           "player": {
             "location_id": {"value":"Farm","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "tile_x": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
@@ -890,6 +894,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
     {
         var snapshot = Snapshot("""
         {
+          "locations": {
+            "collision_grid": {"value":{"location_id":"Farm","width":80,"height":65,"notable_tiles":[]},"status":"available"}
+          },
           "player": {
             "location_id": {"value":"Farm","status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "tile_x": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using static StardewAI.Core.Infrastructure.MachineProcessingWindow;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
@@ -22,6 +23,7 @@ internal sealed record MachineDemandProjection(
     string EconomicValueStatus,
     int BacklogProcessingNetValue,
     int CapacityDeficitProcessingNetValue,
+    MachineDemandEconomicValue StoreValue,
     int PlacedSameMachineCount,
     int InventorySameMachineCount,
     int IdleSameMachineCount,
@@ -51,7 +53,6 @@ internal sealed record MachineDemandProjection(
 
 internal static class MachineDemandProjectionEvaluator
 {
-    private const int FullGameDayMinutes = 1600;
     private const int MinimumCraftAndPlacementLeadMinutes = 60;
 
     public static MachineDemandProjection Evaluate(
@@ -61,7 +62,7 @@ internal static class MachineDemandProjectionEvaluator
     {
         var qualifiedId = ReadString(recipe, "output_qualified_item_id");
         var itemId = ReadString(recipe, "output_item_id");
-        var inputs = ReadPotentialInputs(recipe);
+        var inputs = ReadPotentialInputs(snapshot, recipe, commitmentLedger, out var fullyReserved);
         var predictedOutputs = inputs.SelectMany(input => input.Outputs).Distinct().ToArray();
         var outputs = predictedOutputs
             .Concat(ReadCapabilityOutputs(recipe))
@@ -74,77 +75,41 @@ internal static class MachineDemandProjectionEvaluator
             outputs);
         var potentialInputCount = Math.Max(0, ReadInt(recipe, "potential_loadable_input_count"));
         var backlogUnits = inputs.Sum(input => Math.Max(0, input.Stack));
+        var batches = inputs.Sum(input => input.Cycles);
         var fleet = ReadFleetCapacity(snapshot, qualifiedId);
         var cropWave = MachineCropWaveProjectionEvaluator.Evaluate(
             snapshot,
             recipe,
-            inputs.SelectMany(input => new[]
-            {
-                input.QualifiedItemId,
-                input.ItemId,
-                Unqualify(input.QualifiedItemId)
-            }).ToArray(),
+            inputs,
             commitmentLedger);
-        var cycleMinutes = Math.Max(ReadConservativeCycleMinutes(predictedOutputs), cropWave.ProcessMinutes);
-        var windowMinutes = cropWave.Days >= 0
-            ? MinutesUntilFutureMorning(snapshot, cropWave.Days)
-            : backlogUnits > 0
-                ? FullGameDayMinutes
-                : 0;
-        var capacity = cycleMinutes > 0 && windowMinutes > 0
-            ? fleet.Rows.Sum(row => Math.Max(0, windowMinutes - row.BusyMinutes) / cycleMinutes)
-            : 0;
-        var deficit = Math.Max(0, backlogUnits - capacity);
-        var capacityPerNewMachine = cycleMinutes > 0 && windowMinutes > 0
-            ? windowMinutes / cycleMinutes
-            : 0;
-        var backlogAdditional = deficit <= 0
-            ? 0
-            : capacityPerNewMachine > 0
-                ? DivideRoundUp(deficit, capacityPerNewMachine)
-                : deficit;
-        var serviceWindowMinutes = cropWave.ServiceIntervalDays > 0
-            ? cropWave.ServiceIntervalDays * FullGameDayMinutes
-            : 0;
-        var capacityBetweenWaves = cycleMinutes > 0 && serviceWindowMinutes > 0
-            ? fleet.Rows.Sum(row =>
-                Math.Max(0, serviceWindowMinutes - Math.Max(0, row.BusyMinutes - windowMinutes)) / cycleMinutes)
-            : 0;
-        var arrivalWaveDeficit = serviceWindowMinutes > 0
-            ? Math.Max(0, cropWave.Units - capacityBetweenWaves)
-            : 0;
-        var capacityPerNewMachineBetweenWaves = cycleMinutes > 0 && serviceWindowMinutes > 0
-            ? serviceWindowMinutes / cycleMinutes
-            : 0;
-        var arrivalAdditional = arrivalWaveDeficit <= 0
-            ? 0
-            : capacityPerNewMachineBetweenWaves > 0
-                ? DivideRoundUp(arrivalWaveDeficit, capacityPerNewMachineBetweenWaves)
-                : arrivalWaveDeficit;
-        var inventorySameMachineCount =
-            ReadInventorySameMachineCount(
-                snapshot,
-                qualifiedId);
+        var clock = SnapshotGameClockBudgetReader.CurrentTime(snapshot);
+        var window = MachineProcessingWindow.Create(clock, cropWave.Days, backlogUnits > 0);
+        var windowMinutes = window.Minutes;
+        var fleetMinutes = fleet.Rows.Select(row => Math.Max(0, windowMinutes - row.BusyMinutes)).ToArray();
+        var inventorySameMachineCount = ReadInventorySameMachineCount(snapshot, qualifiedId, commitmentLedger);
+        var current = MachineWindowCapacity.Measure(
+            inputs.Select(i => new MachineCycle(i.Cycles, i.ProcessMinutes)), window, fleetMinutes,
+            inventorySameMachineCount, workshop: cropWave.Days < 0);
+
+        // Keep harvest recipes separate from the current backlog. A busy machine
+        // contributes only after its residual processing time in the service window.
+        var service = MachineProcessingWindow.Create(cropWave.Days == 0 ? clock : 600,
+            cropWave.ServiceIntervalDays, hasBacklog: false);
+        var serviceFleet = fleet.Rows.Select(row =>
+            Math.Max(0, service.Minutes - Math.Max(0, row.BusyMinutes - windowMinutes))).ToArray();
+        var arrival = MachineWindowCapacity.Measure(cropWave.Loads, service, serviceFleet,
+            inventorySameMachineCount, calculateLead: false);
         var requiredAdditional = taskSources.Length > 0
-            ? fleet.Rows.Length + inventorySameMachineCount == 0
-                ? 1
-                : 0
-            : Math.Max(
-                0,
-                Math.Max(
-                    backlogAdditional,
-                    arrivalAdditional) -
-                inventorySameMachineCount);
-        var latestBuildLead = backlogAdditional > 0 && cycleMinutes > 0
-            ? DivideRoundUp(deficit, backlogAdditional) * cycleMinutes
-            : 0;
+            ? fleet.Rows.Length + inventorySameMachineCount == 0 ? 1 : 0
+            : Math.Max(current.Additional, arrival.Additional);
+        var cycleMinutes = batches > 0 ? current.CycleMinutes : cropWave.ProcessMinutes;
+        var latestBuildLead = current.Lead;
         var buildWindowOpen = requiredAdditional > 0 &&
             (taskSources.Length > 0 ||
              cropWave.Days < 0 ||
-             windowMinutes <= latestBuildLead +
-             MinimumCraftAndPlacementLeadMinutes);
-        var horizonComplete = cycleMinutes > 0 &&
-            ((inputs.Length > 0 && backlogUnits > 0) || (cropWave.Days >= 0 && cropWave.ServiceIntervalDays > 0));
+             window.PreparationDue(latestBuildLead, MinimumCraftAndPlacementLeadMinutes));
+        var horizonComplete = (batches > 0 && !current.Unresolved) ||
+            (service.Minutes > 0 && !arrival.Unresolved && cropWave.Loads.Any(row => row.Cycles > 0));
         var productionRequired = horizonComplete && requiredAdditional > 0 && buildWindowOpen;
         var collectionRequired = ReadInt(recipe, "times_crafted") == 0;
         var machineData =
@@ -154,14 +119,12 @@ internal static class MachineDemandProjectionEvaluator
             outputMachineData.ValueKind == JsonValueKind.Object
                 ? outputMachineData
                 : default;
-        var economicValue =
-            MachineDemandEconomicValueProjection.Evaluate(
-                inputs,
-                deficit,
-                ReadInt(
-                    machineData,
-                    "additional_consumed_item_count",
-                    -1) == 0);
+        var noExtras = ReadInt(machineData, "additional_consumed_item_count", -1) == 0;
+        // Preserve the historical salePrice diagnostic. Never use it as a missing store quote.
+        var economicValue = MachineDemandEconomicValueProjection.Evaluate(
+            inputs, window, fleetMinutes, inventorySameMachineCount, noExtras);
+        var storeValue = MachineDemandEconomicValueProjection.Evaluate(
+            inputs, window, fleetMinutes, inventorySameMachineCount, noExtras, useStorePrices: true);
 
         var machineScale = taskSources.Length > 0
             ? "collection_scale_one_off"
@@ -172,6 +135,7 @@ internal static class MachineDemandProjectionEvaluator
                     : collectionRequired
                         ? "collection_scale_one_off"
                         : "no_current_scale";
+        var noFreeInputs = fullyReserved && inputs.Length == potentialInputCount && cropWave.Days < 0;
         var demandClass = taskSources.Length > 0
             ? "priority_task_requirement"
             : productionRequired
@@ -180,20 +144,27 @@ internal static class MachineDemandProjectionEvaluator
                     ? "collection_path_requirement"
                     : requiredAdditional > 0 && horizonComplete && !buildWindowOpen
                         ? "deferred_until_latest_build_window"
-                        : !horizonComplete && potentialInputCount > 0
+                        : !horizonComplete && potentialInputCount > 0 && !noFreeInputs
                             ? "blocked_incomplete_capacity_horizon"
                             : "no_proven_current_requirement";
         var priority = taskSources.Length > 0 ? 300 : productionRequired ? 200 : collectionRequired ? 100 : 0;
-        var horizonStatus = cropWave.Days >= 0 && cropWave.ProcessMinutes > 0
+        var horizonStatus = current.Unresolved || arrival.Unresolved
+            ? "incomplete_mixed_cycle_schedule"
+            : batches > 0 && current.CycleMinutes == 0
+                ? "bounded_mixed_cycle_schedule"
+            : cropWave.Days >= 0 && cropWave.ProcessMinutes > 0
             ? cropWave.Source == "committed_strategy_ledger"
                 ? "committed_crop_wave_static_native_machine_trigger_and_conservative_base_growth"
                 : cropWave.Source == "live_and_committed_crop_wave"
                     ? "live_and_committed_crop_wave_static_native_machine_trigger_earliest_boundary"
                     : "live_crop_wave_static_native_machine_trigger_or_current_probe"
+            : noFreeInputs ? "complete_current_inputs_reserved"
             : inputs.Length == 0
             ? potentialInputCount > 0
                 ? "incomplete_legacy_input_count_without_lossless_rows"
                 : "complete_no_current_probed_input_backlog"
+            : inputs.Any(input => input.BatchSize == 0)
+                ? "incomplete_or_ambiguous_input_batch_size"
             : cycleMinutes <= 0
                 ? "incomplete_native_output_duration_unavailable"
                 : "bounded_one_day_workshop_service_horizon_no_live_crop_wave";
@@ -201,6 +172,12 @@ internal static class MachineDemandProjectionEvaluator
             ? "open_priority_task"
             : collectionRequired && !productionRequired
                 ? "open_first_craft_collection_path"
+                : requiredAdditional <= 0 && (current.Unresolved || arrival.Unresolved)
+                    ? "blocked_projection_incomplete"
+                : requiredAdditional <= 0 && current.OutsideHorizon
+                    ? "deferred_unfinishable_cycles_before_arrival"
+                : requiredAdditional <= 0 && arrival.OutsideHorizon && service.Minutes > 0
+                    ? "deferred_no_complete_cycle_between_arrivals"
                 : requiredAdditional <= 0
                     ? "deferred_existing_fleet_clears_backlog_within_horizon"
                     : !horizonComplete
@@ -223,6 +200,7 @@ internal static class MachineDemandProjectionEvaluator
             economicValue.Status,
             economicValue.BacklogNetValue,
             economicValue.CapacityDeficitNetValue,
+            storeValue,
             fleet.Rows.Length,
             inventorySameMachineCount,
             fleet.Rows.Count(row => row.BusyMinutes == 0),
@@ -230,10 +208,10 @@ internal static class MachineDemandProjectionEvaluator
             cropWave.Days,
             cropWave.Units,
             cropWave.ServiceIntervalDays,
-            capacity,
-            deficit,
-            capacityBetweenWaves,
-            arrivalWaveDeficit,
+            current.Capacity,
+            current.Deficit,
+            arrival.Capacity,
+            arrival.Deficit,
             requiredAdditional,
             latestBuildLead,
             windowMinutes,
@@ -246,31 +224,92 @@ internal static class MachineDemandProjectionEvaluator
             collectionRequired ? "craft_master_uncompleted_learned_recipe" : "already_crafted_at_least_once");
     }
 
-    private static PotentialMachineDemandInput[] ReadPotentialInputs(JsonElement recipe)
+    private static PotentialMachineDemandInput[] ReadPotentialInputs(
+        SnapshotEnvelope snapshot, JsonElement recipe, StrategyCommitmentLedger? ledger, out bool fullyReserved)
     {
+        fullyReserved = false;
         if (!recipe.TryGetProperty("potential_loadable_inputs", out var rows) || rows.ValueKind != JsonValueKind.Array)
         {
             return Array.Empty<PotentialMachineDemandInput>();
         }
 
-        return rows.EnumerateArray()
-            .Where(row => row.ValueKind == JsonValueKind.Object)
-            .Select(row => new PotentialMachineDemandInput(
+        var probes = rows.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object).ToArray();
+        var free = FreeStacks(snapshot, ledger, probes, out fullyReserved);
+        return probes
+            .Select((row, index) => new PotentialMachineDemandInput(
                 ReadString(row, "qualified_item_id"),
                 ReadString(row, "item_id"),
-                Math.Max(0, ReadInt(row, "stack")),
+                free[index],
                 TryReadNonnegativeInt(
                     row,
                     "unit_sale_price",
                     out var inputSalePrice),
                 inputSalePrice,
-                ReadPredictedOutputs(row)))
+                ReadPredictedOutputs(row),
+                TryReadNonnegativeInt(row, "sell_to_store_price", out var storePrice) ? storePrice : null))
             .ToArray();
     }
 
-    private static int ReadInventorySameMachineCount(
+    internal static int[] FreeStacks(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        JsonElement[] probes, out bool fullyReserved)
+    {
+        var claims = ledger?.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active)
+            .ToArray() ?? [];
+        var duplicateSlots = probes.GroupBy(row => NullableReadInt(row, "slot_index"))
+            .Where(g => g.Key.HasValue && g.Count() > 1).Select(g => g.Key!.Value).ToHashSet();
+        var supply = ProjectPlayerInputs(snapshot, claims);
+        var reservedStacks = 0;
+
+        // A probe describes a physical player stack before reservations. Keep
+        // its recipe evidence even when none of this stack is free to process.
+        int FreeStack(JsonElement probe)
+        {
+            var stack = Math.Max(0, ReadInt(probe, "stack"));
+            var slot = NullableReadInt(probe, "slot_index");
+            if (slot.HasValue && duplicateSlots.Contains(slot.Value)) return 0;
+            if (claims.Length == 0) return stack;
+            var item = ReadString(probe, "qualified_item_id");
+            if (supply is null) return 0;
+            if (slot is null || !supply.TryGetValue(slot.Value, out var source))
+            {
+                // Legacy projections can omit unrelated stacks from the graph.
+                return claims.Any(r => r.QualifiedItemId == item) ? 0 : stack;
+            }
+            var quality = probe.TryGetProperty("quality", out _) ? NullableReadInt(probe, "quality") : 0;
+            if (source.Item != item || source.Quality != quality || source.Stack != stack)
+                return 0;
+            if (source.Free == 0 && stack > 0) reservedStacks++;
+            return source.Free;
+        }
+
+        var free = probes.Select(FreeStack).ToArray();
+        fullyReserved = reservedStacks > 0 && reservedStacks == free.Length;
+        return free;
+    }
+
+    private static Dictionary<int, (string Item, int Quality, int Stack, int Free)>? ProjectPlayerInputs(
+        SnapshotEnvelope snapshot, MaterialReservation[] claims)
+    {
+        if (claims.Length == 0 || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph is null)
+            return null;
+        if (snapshot.PlayerId.Status == FieldStatus.Available &&
+            (!long.TryParse(snapshot.PlayerId.Value, out var owner) || owner != graph.PlayerId))
+            return null;
+        var supply = new MaterialSupplyProjection().Project(graph, claims);
+        if (supply.Status != "available") return null;
+        var playerId = "player:" + graph.PlayerId;
+        var player = graph.InventoryNodes.SingleOrDefault(n => n.NodeId == playerId);
+        if (player is not { ActorUseAuthorized: true, SupplyState: "available" }) return null;
+        return (from slot in player.Slots
+                join row in supply.Slots.Where(r => r.NodeId == playerId) on slot.SlotIndex equals row.SlotIndex
+                select (slot.SlotIndex, slot.QualifiedItemId, slot.Quality, slot.Stack, row.AvailableQuantity))
+            .ToDictionary(row => row.SlotIndex, row => (row.QualifiedItemId, row.Quality, row.Stack, row.AvailableQuantity));
+    }
+
+    internal static int ReadInventorySameMachineCount(
         SnapshotEnvelope snapshot,
-        string qualifiedItemId)
+        string qualifiedItemId,
+        StrategyCommitmentLedger? ledger)
     {
         var placement = ReadStateFieldValue(
             snapshot,
@@ -285,6 +324,8 @@ internal static class MachineDemandProjectionEvaluator
         }
 
         long total = 0;
+        var counted = new HashSet<int>();
+        var guard = new InventoryPlacementMaterialReservationGuard();
         foreach (var row in rows.EnumerateArray())
         {
             if (row.ValueKind == JsonValueKind.Object &&
@@ -293,6 +334,12 @@ internal static class MachineDemandProjectionEvaluator
                     qualifiedItemId,
                     StringComparison.OrdinalIgnoreCase))
             {
+                // Placement blocks the whole slot, even for a partial reservation.
+                // Legacy projections without slot identity are not aliases of slot zero.
+                var slot = ReadInt(row, "inventory_slot_index", -1);
+                if (slot >= 0 && (!counted.Add(slot) ||
+                    guard.Evaluate(ledger, slot, qualifiedItemId).ReservationIds.Length > 0))
+                    continue;
                 total += Math.Max(0, ReadInt(row, "stack"));
                 if (total >= int.MaxValue)
                 {
@@ -413,7 +460,8 @@ internal static class MachineDemandProjectionEvaluator
             salePriceKnown,
             salePrice,
             stackKnown ? stack : 0,
-            requiredCountKnown ? requiredCount : 0);
+            requiredCountKnown ? requiredCount : 0,
+            TryReadNonnegativeInt(output, "sell_to_store_price", out var storePrice) ? storePrice : null);
     }
 
     private static bool TryReadNonnegativeInt(
@@ -440,12 +488,6 @@ internal static class MachineDemandProjectionEvaluator
                value > 0;
     }
 
-    private static int ReadConservativeCycleMinutes(IReadOnlyCollection<PredictedMachineDemandOutput> outputs)
-    {
-        var durations = outputs.Select(output => output.ProcessMinutes).Where(minutes => minutes > 0).Distinct().ToArray();
-        return durations.Length == 0 ? 0 : durations.Max();
-    }
-
     private static string[] ReadPriorityTaskSources(
         SnapshotEnvelope snapshot,
         string qualifiedId,
@@ -463,20 +505,17 @@ internal static class MachineDemandProjectionEvaluator
                 {
                     continue;
                 }
-                var required = ReadString(fields, "item_id");
-                var sourceSuffix =
-                    ReadString(quest, "runtime_type", "unknown") +
-                    ":" + ReadString(quest, "id", "unknown");
-                if (outputs.Any(output =>
+                var type = ReadString(quest, "runtime_type", "unknown");
+                var required = MachineItemIdentity.Quest(type, ReadString(fields, "item_id"));
+                if (required.Length == 0) continue;
+                var sourceSuffix = type + ":" + ReadString(quest, "id", "unknown");
+                if (type != "CraftingQuest" && outputs.Any(output =>
                     ExactTaskOutput(output) &&
-                    SameItem(
-                        required,
-                        output.QualifiedItemId,
-                        output.ItemId)))
+                    MachineItemIdentity.Matches(required, output.QualifiedItemId, output.ItemId)))
                 {
                     sources.Add("ordinary_quest:" + sourceSuffix);
                 }
-                else if (SameItem(required, qualifiedId, itemId))
+                else if (string.Equals(required, MachineItemIdentity.Machine(qualifiedId, itemId), StringComparison.Ordinal))
                 {
                     sources.Add(
                         "ordinary_quest_machine_item:" + sourceSuffix);
@@ -484,36 +523,7 @@ internal static class MachineDemandProjectionEvaluator
             }
         }
 
-        var orders = ReadStateFieldValue(snapshot, "quests", "special_orders");
-        if (orders.HasValue && orders.Value.ValueKind == JsonValueKind.Array)
-        {
-            foreach (var order in orders.Value.EnumerateArray())
-            {
-                if (order.ValueKind != JsonValueKind.Object ||
-                    !order.TryGetProperty("objectives", out var objectives) || objectives.ValueKind != JsonValueKind.Array)
-                {
-                    continue;
-                }
-                var index = 0;
-                foreach (var objective in objectives.EnumerateArray())
-                {
-                    if (objective.ValueKind == JsonValueKind.Object && ReadBool(objective, "complete") != true &&
-                        objective.TryGetProperty("per_type_fields", out var fields) && fields.ValueKind == JsonValueKind.Object &&
-                        fields.TryGetProperty("acceptable_context_tag_sets", out var sets) && sets.ValueKind == JsonValueKind.Array &&
-                        outputs.Any(output =>
-                            ExactTaskOutput(output) &&
-                            sets.EnumerateArray().Any(set =>
-                                set.ValueKind == JsonValueKind.String &&
-                                TagSetMatches(
-                                    set.GetString(),
-                                    output.ContextTags))))
-                    {
-                        sources.Add("special_order:" + ReadString(order, "quest_key", "unknown") + ":objective:" + index);
-                    }
-                    index++;
-                }
-            }
-        }
+        sources.AddRange(SpecialCollectionSources(snapshot, outputs));
 
         var raccoon = ReadStateFieldValue(snapshot, "world_progress", "raccoon_request");
         if (raccoon.HasValue && raccoon.Value.ValueKind == JsonValueKind.Object &&
@@ -525,10 +535,10 @@ internal static class MachineDemandProjectionEvaluator
             {
                 var requiredId = ReadString(ingredient, "item_id");
                 var preservesId = ReadString(ingredient, "preserves_item_id");
-                if (outputs.Any(output => SameItem(requiredId, output.QualifiedItemId, output.ItemId) &&
+                if (outputs.Any(output => MachineItemIdentity.Matches(requiredId, output.QualifiedItemId, output.ItemId) &&
                     (string.IsNullOrWhiteSpace(preservesId) ||
                      string.Equals(output.PreservedItemId, "DROP_IN", StringComparison.OrdinalIgnoreCase) ||
-                     SameItem(preservesId, output.PreservedItemId, output.PreservedItemId))))
+                     MachineItemIdentity.Matches(preservesId, output.PreservedItemId, ""))))
                 {
                     sources.Add("raccoon_bundle:ingredient:" + ReadInt(ingredient, "ingredient_index"));
                 }
@@ -536,6 +546,46 @@ internal static class MachineDemandProjectionEvaluator
         }
         return sources.Distinct(StringComparer.Ordinal).OrderBy(source => source, StringComparer.Ordinal).ToArray();
     }
+
+    // Donate, Deliver and several other objectives expose the same tags. Only
+    // collecting the output advances an active, positive CollectObjective.
+    private static IEnumerable<string> SpecialCollectionSources(
+        SnapshotEnvelope snapshot, IReadOnlyCollection<PredictedMachineDemandOutput> outputs)
+    {
+        var orders = ReadStateFieldValue(snapshot, "quests", "special_orders");
+        if (orders is not { ValueKind: JsonValueKind.Array } ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "special_orders")))
+            yield break;
+
+        foreach (var order in orders.Value.EnumerateArray())
+        {
+            var key = ReadString(order, "quest_key");
+            if (string.IsNullOrWhiteSpace(key) || ReadString(order, "quest_state") is not ("InProgress" or "0") ||
+                !order.TryGetProperty("objectives", out var objectives) || objectives.ValueKind != JsonValueKind.Array)
+                continue;
+
+            for (var index = 0; index < objectives.GetArrayLength(); index++)
+            {
+                var objective = objectives[index];
+                if (ReadString(objective, "runtime_type") != "CollectObjective" ||
+                    ReadBool(objective, "fail_on_completion") || ReadBool(objective, "complete", true) ||
+                    !TryReadNonnegativeInt(objective, "current_count", out var current) ||
+                    !TryReadPositiveInt(objective, "max_count", out var required) || current >= required ||
+                    !objective.TryGetProperty("per_type_fields", out var fields) || !ReadBool(fields, "available") ||
+                    !fields.TryGetProperty("acceptable_context_tag_sets", out var sets) || sets.ValueKind != JsonValueKind.Array)
+                    continue;
+
+                if (outputs.Any(output => ExactTaskOutput(output) && sets.EnumerateArray().Any(set =>
+                        set.ValueKind == JsonValueKind.String && TagSetMatches(set.GetString(), output.ContextTags))))
+                    yield return "special_order:" + key + ":objective:" + index;
+            }
+        }
+    }
+
+    internal static bool MatchesSpecialCollectionInput(SnapshotEnvelope snapshot, string[] sources, JsonElement input) =>
+        input.TryGetProperty("predicted_output", out var output) && ReadString(output, "status") == "available" &&
+        SpecialCollectionSources(snapshot, [ReadPredictedOutput(output)]).Any(source =>
+            sources.Contains(source, StringComparer.Ordinal));
 
     private static FleetProjection ReadFleetCapacity(SnapshotEnvelope snapshot, string qualifiedId)
     {
@@ -550,21 +600,6 @@ internal static class MachineDemandProjectionEvaluator
             .Select(row => new FleetRow(ReadBool(row, "ready_for_harvest") == true ? 0 : Math.Max(0, ReadInt(row, "minutes_until_ready"))))
             .ToArray());
     }
-
-    private static int MinutesUntilFutureMorning(SnapshotEnvelope snapshot, int days)
-    {
-        if (days <= 0)
-        {
-            return 0;
-        }
-        var time = ReadStateFieldInt(snapshot, "time", "time", 600);
-        var hour = Math.Clamp(time / 100, 6, 26);
-        var minute = Math.Clamp(time % 100, 0, 59);
-        var untilTwoAm = Math.Max(0, 26 * 60 - (hour * 60 + minute));
-        return untilTwoAm + 400 + (days - 1) * FullGameDayMinutes;
-    }
-
-    private static int DivideRoundUp(int value, int divisor) => divisor <= 0 ? 0 : (value + divisor - 1) / divisor;
 
     private static bool TagSetMatches(string? query, IReadOnlyCollection<string> contextTags)
     {
@@ -586,26 +621,6 @@ internal static class MachineDemandProjectionEvaluator
             StringComparison.Ordinal) &&
         (!string.IsNullOrWhiteSpace(output.QualifiedItemId) ||
          !string.IsNullOrWhiteSpace(output.ItemId));
-
-    private static bool SameItem(string requiredId, string qualifiedId, string itemId)
-    {
-        if (string.IsNullOrWhiteSpace(requiredId))
-        {
-            return false;
-        }
-        return string.Equals(requiredId, qualifiedId, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(requiredId, itemId, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Unqualify(requiredId), Unqualify(itemId), StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Unqualify(requiredId), Unqualify(qualifiedId), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static string Unqualify(string itemId)
-    {
-        var close = itemId.IndexOf(')');
-        return itemId.StartsWith("(", StringComparison.Ordinal) && close >= 0 && close + 1 < itemId.Length
-            ? itemId.Substring(close + 1)
-            : itemId;
-    }
 
     private static string[] ReadStringArray(JsonElement row, string property) =>
         row.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Array

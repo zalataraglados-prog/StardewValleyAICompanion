@@ -99,6 +99,10 @@ namespace StardewAI.Core.OptionRegistry
                 routeCandidates);
             var route = routePlan?.FirstActionCandidate;
             var blockReasons = new List<string>();
+            if (ActiveMenuOpenForCandidate(snapshot))
+            {
+                blockReasons.Add("place_storage_menu_must_be_clear");
+            }
             if (string.IsNullOrWhiteSpace(
                     reservationGuard.LedgerId))
             {

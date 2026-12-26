@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using StardewAI.Contracts.Execution;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Buildings;
@@ -49,7 +50,7 @@ public sealed partial class ModEntry
         public ClearanceOutputItemKey? OutputKey { get; set; }
         public int OutputCountBefore { get; set; }
         public int RequestItemCountBefore { get; set; }
-        public int[] RequestSlots { get; set; } = Array.Empty<int>();
+        public FishPondRequestAllocation[] RequestSlots { get; set; } = Array.Empty<FishPondRequestAllocation>();
         public int DeliveredCount { get; set; }
         public int NextInteractionTick { get; set; }
         public bool FinalInteractionIssued { get; set; }

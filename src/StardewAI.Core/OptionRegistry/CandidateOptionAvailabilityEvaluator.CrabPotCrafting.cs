@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -13,7 +14,7 @@ namespace StardewAI.Core.OptionRegistry;
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private EventCandidate[] CrabPotCraftingCandidates(
-        SnapshotEnvelope snapshot)
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         if (!TrySelectCrabPotInfrastructureNeed(snapshot, out var need))
         {
@@ -39,7 +40,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     "(O)710",
                     StringComparison.Ordinal))
             .SelectMany(row => BuildCrabPotCraftingCandidates(
-                snapshot,
+                snapshot, ledger,
                 row,
                 need.LocationId,
                 need.ProductionSource,
@@ -52,7 +53,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     }
 
     private IEnumerable<EventCandidate> BuildCrabPotCraftingCandidates(
-        SnapshotEnvelope snapshot,
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         JsonElement row,
         string placementLocationId,
         JsonElement productionSource,
@@ -63,10 +64,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         foreach (var binding in ExactSupportCraftingCandidateBindings(
                      snapshot,
                      row,
-                     "crab_pot"))
+                     "crab_pot", ledger))
         {
             yield return BuildCrabPotCraftingCandidate(
-                snapshot,
+                snapshot, ledger,
                 binding,
                 placementLocationId,
                 productionSource,
@@ -77,7 +78,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     }
 
     private EventCandidate BuildCrabPotCraftingCandidate(
-        SnapshotEnvelope snapshot,
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         ExactSupportCraftingCandidateBinding binding,
         string placementLocationId,
         JsonElement productionSource,
@@ -92,6 +93,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Parameter("crab_pot_placement_location_id", placementLocationId),
             Parameter("crab_pot_production_signature", ReadString(productionSource, "production_signature")),
             Parameter("possible_qualified_item_ids_json", JsonSerializer.Serialize(possibleSpecies)),
+            Parameter("outcome_distribution_complete", "true"),
             Parameter("master_angler_target_qualified_item_ids_json", JsonSerializer.Serialize(targetSpecies)),
             Parameter("crab_pot_capacity_assessment_json", CrabPotCapacityEvidenceJson(snapshot, networkRows, productionSource, targetSpecies))
         }).ToArray();
@@ -101,7 +103,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             {
                 OptionId = "executor.craft_crab_pot",
                 Parameters = parameters
-            }));
+            }, ledger));
 
         return new EventCandidate
         {

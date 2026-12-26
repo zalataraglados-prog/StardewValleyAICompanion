@@ -54,13 +54,14 @@ namespace StardewAI.Core.OptionRegistry
             var machineQualifiedItemId = ReadString(
                 machine,
                 "qualified_item_id");
-            var supportIntent =
+            var targetIntent =
                 MachineSupportIntentProjection.SelectForLoad(
                     commitmentLedger,
                     machineQualifiedItemId,
                     machineLocation,
                     x,
                     y);
+            var viableSlots = MachineInvestmentWindow.ViableSlots(targetIntent, snapshot, commitmentLedger, machine);
             return inputs.EnumerateArray()
                 .Where(input => input.ValueKind == JsonValueKind.Object)
                 .Select(input =>
@@ -70,8 +71,10 @@ namespace StardewAI.Core.OptionRegistry
                     var itemId = ReadString(input, "item_id");
                     var inputStack = Math.Max(1, ReadInt(input, "stack"));
                     var inputSalePrice = Math.Max(0, ReadInt(input, "sale_price"));
-                    var prediction = PredictMachineOutputFromProbe(input, machineData, qualifiedItemId, itemId, inputSalePrice, inventoryStacks) ??
-                        PredictMachineOutputFromSummary(machineData, qualifiedItemId, itemId, inputSalePrice, inventoryStacks);
+                    var extraError = MachineExtras(snapshot, commitmentLedger, machineData, input,
+                        out var spendable, out _, inventoryStacks);
+                    var prediction = PredictMachineOutputFromProbe(input, machineData, qualifiedItemId, itemId, inputSalePrice, spendable) ??
+                        PredictMachineOutputFromSummary(machineData, qualifiedItemId, itemId, inputSalePrice, spendable);
                     var loadExecutorStatus = ReadString(input, "load_executor_status");
                     var predictionTrainingStatus = ReadMachinePredictionTrainingStatus(input);
                     var predictionTrainingContract =
@@ -90,6 +93,8 @@ namespace StardewAI.Core.OptionRegistry
                     var incubatorPrediction =
                         ReadIncubatorPrediction(input);
                     var blockReasons = new List<string>();
+                    if (prediction.RequiredInputCount > inputStack)
+                        blockReasons.Add("machine_input_incomplete_batch");
                     if (machineBusy)
                     {
                         blockReasons.Add("machine_input_target_busy");
@@ -146,15 +151,12 @@ namespace StardewAI.Core.OptionRegistry
                             ? AnvilLoadoutExpectedEffect(
                                 anvilLoadout)
                             : string.Empty;
-                    var supportContinuation =
-                        MachineSupportIntentProjection.Load(
-                            supportIntent,
-                            MachineSupportIntentProjection
-                                .CurrentInputNetValue(
-                                    machine,
-                                    input));
-                    var reservationGuard = supportIntent is null ||
-                        commitmentLedger is null
+                    var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
+                        machine, input, useStorePrices: true);
+                    var supportIntent = MachineSupportIntentProjection.ForInput(targetIntent, snapshot, input);
+                    var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
+                        viableSlots is null || viableSlots.Contains(slotIndex));
+                    var reservationGuard = commitmentLedger is null
                             ? null
                             : new MachineInputMaterialReservationGuard()
                                 .Evaluate(
@@ -164,14 +166,15 @@ namespace StardewAI.Core.OptionRegistry
                                     qualifiedItemId,
                                     MachineSupportIntentProjection
                                         .RequiredInputCount(input));
+                    if (extraError is not null) blockReasons.Add(extraError);
                     if (supportIntent is not null &&
                         !string.Equals(
                             supportContinuation.Status,
                             "active",
                             StringComparison.Ordinal))
                     {
-                        blockReasons.Add(
-                            "machine_support_current_input_not_positive");
+                        blockReasons.Add(supportContinuation.Status == "blocked_investment_window"
+                            ? supportContinuation.Reason : "machine_support_current_input_not_positive");
                     }
                     if (reservationGuard is not null &&
                         !reservationGuard.Ready)
@@ -194,7 +197,10 @@ namespace StardewAI.Core.OptionRegistry
                             (!string.IsNullOrWhiteSpace(itemId) ? ";item_id=" + itemId : string.Empty) +
                             ";input_stack_available=" + inputStack +
                             ";input_sale_price=" + inputSalePrice +
-                            ";machine_input_opportunity_cost=" + inputSalePrice +
+                            (storeNet.HasValue ? ";machine_input_store_net_value=" + storeNet.Value : string.Empty) +
+                            (prediction.RequiredInputCount > 0
+                                ? ";machine_input_opportunity_cost=" + (long)inputSalePrice * prediction.RequiredInputCount
+                                : ";machine_input_batch_unknown=true") +
                             ";machine_input_value_basis=" + prediction.ValueBasis +
                             ";machine_output_rule_count=" + outputRuleCount +
                             ";machine_has_output_rule=" + hasMachineDataOutput.ToString().ToLowerInvariant() +
@@ -230,11 +236,8 @@ namespace StardewAI.Core.OptionRegistry
                             anvilLoadoutEffect +
                             (supportIntent is null
                                 ? string.Empty
-                                : MachineSupportIntentProjection
-                                    .ExpectedEffectSuffix(
-                                        supportContinuation) +
-                                  MachineInputReservationExpectedEffect(
-                                      reservationGuard!)),
+                                : MachineSupportIntentProjection.ExpectedEffectSuffix(supportContinuation)) +
+                            (reservationGuard is null ? string.Empty : MachineInputReservationExpectedEffect(reservationGuard)),
                         ItemId = itemId,
                         QualifiedItemId = qualifiedItemId,
                         SlotIndex = slotIndex,
@@ -308,16 +311,10 @@ namespace StardewAI.Core.OptionRegistry
                         .Concat(
                             AnvilLoadoutParameters(
                                 anvilLoadout))
-                        .Concat(
-                            supportIntent is null
-                                ? Array.Empty<
-                                    SmallModelActionParameter>()
-                                : MachineSupportIntentProjection
-                                    .Parameters(
-                                        supportContinuation)
-                                    .Concat(
-                                        MachineInputReservationParameters(
-                                            reservationGuard!)))
+                        .Concat(supportIntent is null ? [] : MachineSupportIntentProjection.Parameters(supportContinuation))
+                        .Concat(reservationGuard is null ? [] : MachineInputReservationParameters(reservationGuard))
+                        .Concat(reservationGuard?.AvailableQuantity is int free && free < inputStack
+                            ? [Parameter(MachineFreeUnits, free.ToString())] : Array.Empty<SmallModelActionParameter>())
                         .ToArray()
                     };
                 })
@@ -334,7 +331,7 @@ namespace StardewAI.Core.OptionRegistry
             ";material_reservation_ids_json=" +
             JsonSerializer.Serialize(guard.ReservationIds);
 
-        private static SmallModelActionParameter[]
+        internal static SmallModelActionParameter[]
             MachineInputReservationParameters(
                 MachineInputMaterialReservationGuardResult guard) =>
             [

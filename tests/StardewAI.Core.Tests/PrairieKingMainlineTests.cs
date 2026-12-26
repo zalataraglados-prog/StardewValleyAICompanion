@@ -8,7 +8,7 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class PrairieKingMainlineTests
+public sealed partial class PrairieKingMainlineTests
 {
     [Fact]
     public void MissingNoDeathCompletionFlowsThroughTimedEquivalentCompiler()

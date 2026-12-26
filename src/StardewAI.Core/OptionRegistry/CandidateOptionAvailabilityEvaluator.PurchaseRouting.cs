@@ -6,6 +6,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
@@ -28,7 +29,8 @@ namespace StardewAI.Core.OptionRegistry
                 snapshot,
                 previews,
                 "purchase",
-                PurchaseContinuationParameters);
+                (candidate, location) => PurchaseContinuationParameters(candidate, location,
+                    boundParameters.Where(p => p.Name == "continuation.seed_purchase_marker").ToArray()));
         }
 
         private EventCandidate[] ShopObjectiveStageCandidates(
@@ -251,11 +253,8 @@ namespace StardewAI.Core.OptionRegistry
                 };
             }
 
-            var routePlan = FindResolvedRoutePlan(
-                snapshot,
-                currentLocation,
-                targetLocation,
-                routeCandidates);
+            var routePlan = SelectShopEntrance(
+                FindResolvedRoutePlans(snapshot, currentLocation, targetLocation, routeCandidates));
             var route = routePlan?.FirstActionCandidate;
             if (route is null)
             {
@@ -278,6 +277,16 @@ namespace StardewAI.Core.OptionRegistry
             var nextOpenTime = LaterTime(route.NextOpenTime, gate.NextOpenTime);
             var effectiveOpenTime = LaterTime(route.EffectiveOpenTime, gate.OpenTime);
             var closeTime = EarlierTime(route.ClosesAt, gate.CloseTime);
+            // Keep the terminal's actual opening time. Only an independently
+            // passable intermediate warp can overlap travel with that wait.
+            var openApproach = objectivePrefix is "sale" or "purchase" or "crab_pot_supply" &&
+                routePlan!.Path.Length > 1 && route.Kind == "route_connector_tile" &&
+                route.AllowedNow == true && route.AllowedToday == true && route.Available &&
+                route.GateReasons.Length == 0 && routeReasons.Length == 0 &&
+                gate.AllowedToday && !gate.AllowedNow && IsShopOpeningWait(gate.GateReasons) &&
+                ReadParameter(route.Parameters, "connector_kind") == "warp" &&
+                ReadParameter(route.Parameters, "route.connector_resolved") == "true" &&
+                !string.Equals(routePlan.Path[0].TargetLocation, targetLocation, StringComparison.OrdinalIgnoreCase);
             var serviceWaitCost = WaitCostTicks(
                 ReadStateFieldInt(snapshot, "time", "time"),
                 nextOpenTime ?? effectiveOpenTime,
@@ -328,6 +337,13 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = routeReasons,
                 Parameters = route.Parameters
                     .Concat(continuation)
+                    .Concat(gate.CloseTime is int close &&
+                        ReadParameterInt(route.Parameters, ConnectorRouteExecutionBudgetPolicy.FollowupMinutes) > 0
+                        ? new[] { Parameter(ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt, close.ToString(CultureInfo.InvariantCulture)) }
+                        : Array.Empty<SmallModelActionParameter>())
+                    .Concat(openApproach
+                        ? new[] { Parameter("shop_route.intermediate_warp_open", "true") }
+                        : Array.Empty<SmallModelActionParameter>())
                     .Concat(new[]
                     {
                         Parameter(
@@ -342,5 +358,31 @@ namespace StardewAI.Core.OptionRegistry
             };
         }
 
+        // A resident's entrance can lead to a separate room on the same map.
+        // Break only direct, equally usable shop-door ties, never an NPC route.
+        private static ResolvedRoutePlan? SelectShopEntrance(IEnumerable<ResolvedRoutePlan> routes)
+        {
+            using var iterator = routes.GetEnumerator();
+            if (!iterator.MoveNext())
+                return null;
+            var first = iterator.Current;
+            var original = first.FirstConnectorCandidate;
+            if (original is null || original.AllowedToday != true || !IsDoor(first, true))
+                return first;
+            while (iterator.MoveNext())
+            {
+                var plan = iterator.Current;
+                if (IsDoor(plan, false) && plan.FirstConnectorCandidate is { } other &&
+                    other.Available == original.Available && other.AllowedToday == true &&
+                    other.AllowedNow == original.AllowedNow && other.EffectiveOpenTime == original.EffectiveOpenTime &&
+                    other.NextOpenTime == original.NextOpenTime && other.ClosesAt == original.ClosesAt)
+                    return plan;
+            }
+            return first;
+
+            static bool IsDoor(ResolvedRoutePlan plan, bool personal) => plan.Path.Length == 1 &&
+                plan.Path[0].Kind == "locked_door_warp" && plan.Path[0].RequiresFriendship == personal &&
+                plan.FirstActionCandidate == plan.FirstConnectorCandidate;
+        }
     }
 }

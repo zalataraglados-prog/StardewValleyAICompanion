@@ -16,6 +16,7 @@ using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using StardewAI.Core.WorldModel;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Execution
 {
@@ -93,7 +94,11 @@ namespace StardewAI.Core.Execution
             string executionMode,
             ActionActorRef actor,
             bool globallyBlocked,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            PurchaseBudget payments,
+            FarmInputSupply? farmInputs,
+            MachineLoadBudget machineLoads,
+            (int X, int Y)? connectorOrigin)
         {
             var blocking = new List<string>();
             SafetyResult safety;
@@ -136,6 +141,9 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateRoutePathPreview(action, snapshot));
             blocking.AddRange(ValidateRouteGraphPreview(action, snapshot));
             blocking.AddRange(ValidateMovementPlan(action));
+            if (action.OptionId != "executor.interact" &&
+                ActionQueueDispatchReadinessService.RequiresMineElevatorCheck(action.OptionId, name => ReadParameter(action, name)))
+                blocking.AddRange(ValidateMineElevatorBinding(action, snapshot));
             blocking.AddRange(ValidateClearObstaclePlan(action, snapshot));
             blocking.AddRange(
                 ValidateMiningResourceClumpPlan(action, snapshot));
@@ -157,6 +165,11 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateLoadCrabPotBaitPlan(action, snapshot));
             blocking.AddRange(ValidateTillSoilPlan(action, snapshot));
             blocking.AddRange(ValidatePlantSeedPlan(action, snapshot));
+            if (action.OptionId == "executor.plant_seed" && ReadParameter(action, LocalPlantingSupply.Marker) is { } stamp &&
+                (commitmentLedger is null || stamp != LocalPlantingSupply.Stamp(commitmentLedger) ||
+                 !LocalPlantingSupply.CanSpend(snapshot, commitmentLedger, ReadIntParameter(action, "inventory_slot_index"),
+                    ReadParameter(action, "seed_id"), ReadIntParameter(action, "seed_stack_available"))))
+                blocking.Add("local_planting_seed_supply_changed");
             if (CropSeedPlantingBinding.IsPresent(action.Parameters) &&
                 !CropSeedPlantingBinding.SourceMatches(action, snapshot, commitmentLedger, goalId))
                 blocking.Add("crop_seed_planting_source_binding_invalid");
@@ -185,7 +198,6 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateJukeboxSelectionPlan(action, snapshot));
             blocking.AddRange(ValidatePlayerCustomizationPlan(action, snapshot));
             blocking.AddRange(ValidateGeodeProcessingPlan(action, snapshot));
-            blocking.AddRange(ValidateToolUpgradePlan(action, snapshot));
             blocking.AddRange(ValidateQuestCancellationPlan(action, snapshot));
             blocking.AddRange(ValidateAdventureGuildRewardPlan(action, snapshot));
             blocking.AddRange(ValidatePrizeTicketRewardPlan(action, snapshot));
@@ -208,7 +220,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateAutoGrabberPlan(action, snapshot));
             blocking.AddRange(ValidateMiniObeliskPlan(action, snapshot));
             blocking.AddRange(ValidateCollectCrabPotPlan(action, snapshot));
-            blocking.AddRange(ValidateFishPondPlan(action, snapshot));
+            blocking.AddRange(ValidateFishPondPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateFishPondManagementPlan(action, snapshot));
             blocking.AddRange(ValidateCollectAnimalProductPlan(action, snapshot));
             blocking.AddRange(ValidatePetCarePlan(action, snapshot));
@@ -227,17 +239,17 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateFairStrengthGamePlan(action, snapshot));
             blocking.AddRange(ValidateFairWheelSpinPlan(action, snapshot));
             blocking.AddRange(ValidateCommunityCenterDonationPlan(action, snapshot));
+            if (DonationMaterialSupply.IsDonation(action.OptionId, name => ReadParameter(action, name)) &&
+                !DonationMaterialSupply.AllowsCommand(snapshot, commitmentLedger, action.OptionId, action.Parameters))
+                blocking.Add("donation_material_reserved_or_drifted");
             blocking.AddRange(ValidateCommunityCenterRewardPlan(action, snapshot));
             blocking.AddRange(ValidateCommunityCenterMoneyPaymentPlan(action, snapshot));
             blocking.AddRange(ValidateJojaDevelopmentPlan(action, snapshot));
-            blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot));
+            blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateHomeRenovationPlan(action, snapshot));
             blocking.AddRange(ValidatePanOreSpotPlan(action, snapshot));
             blocking.AddRange(ValidateCollectMachineOutputPlan(action, snapshot));
-            blocking.AddRange(ValidateLoadMachineInputPlan(
-                action,
-                snapshot,
-                commitmentLedger));
+            blocking.AddRange(ValidateLoadMachineInputPlan(action, snapshot, commitmentLedger, machineLoads));
             blocking.AddRange(ValidateNameHatchedAnimalPlan(action, snapshot));
             blocking.AddRange(ValidateCraftMachineItemPlan(
                 action,
@@ -257,7 +269,7 @@ namespace StardewAI.Core.Execution
                 snapshot,
                 commitmentLedger));
             blocking.AddRange(ValidatePlaceStoragePlan(action, snapshot, commitmentLedger));
-            blocking.AddRange(ValidateReadBookPlan(action, snapshot));
+            blocking.AddRange(ValidateReadBookPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateReadSecretNotePlan(action, snapshot));
             blocking.AddRange(ValidateUseFireworkPlan(action, snapshot));
             blocking.AddRange(ValidateUseHorseFlutePlan(action, snapshot));
@@ -266,7 +278,8 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateUseReturnScepterPlan(action, snapshot));
             blocking.AddRange(ValidateUseTreasureTotemPlan(action, snapshot));
             blocking.AddRange(ValidateUseWarpTotemPlan(action, snapshot));
-            blocking.AddRange(ValidateConnectorPlan(action, snapshot));
+            blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles));
+            blocking.AddRange(ValidateToolUpgradePlan(action, snapshot, commitmentLedger, connectorTiles));
             blocking.AddRange(ValidateFaceDirectionPlan(action));
             blocking.AddRange(ValidateInteractPlan(action, snapshot));
             blocking.AddRange(ValidateAcceptDailyQuestPlan(action, snapshot));
@@ -279,9 +292,6 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateCatchFishPlan(action, snapshot));
             blocking.AddRange(
                 ValidateFishingItemGrabRewardPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningReachDepthPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningSkullKeyPlan(action, snapshot));
-            blocking.AddRange(ValidateMiningGoldenScythePlan(action, snapshot));
             blocking.AddRange(ValidateVolcanoReachCalderaPlan(action, snapshot));
             blocking.AddRange(ValidateCoolVolcanoLavaPlan(action, snapshot));
             blocking.AddRange(ValidateVolcanoNativePrimitivePlan(action, snapshot));
@@ -289,17 +299,36 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateShippingBinPrimitivePlan(action));
             blocking.AddRange(ValidateMaterialTransferPlan(action, snapshot));
             blocking.AddRange(CropSaleStockTransferPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
+            if (action.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker) &&
+                !TeacherBundleTrade.Matches(action.OptionId, action.Parameters, snapshot.StateHash, commitmentLedger))
+                blocking.Add("teacher_bundle_trade_changed");
             blocking.AddRange(CropSaleStockConsumptionPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
             blocking.AddRange(ValidateSelectSafeItemSlotPlan(action, snapshot));
             blocking.AddRange(ValidateCloseMenuPlan(action, snapshot));
-            blocking.AddRange(ValidateBuyShopItemPlan(action, snapshot));
+            blocking.AddRange(ValidateBuyShopItemPlan(action, snapshot, payments));
+            var paymentBlock = action.OptionId switch
+            {
+                "executor.purchase_animal" => payments.Check(NativeShopCurrencies.Money,
+                    AnimalPurchaseIntParameter(action, "expected_price"), true, AnimalPurchaseIntParameter(action, "expected_money_before")),
+                "executor.construct_building" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "construction_build_cost"), true, ReadIntParameter(action, "expected_money_before")),
+                "executor.submit_tool_upgrade" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "tool_upgrade_price_gold"), true, ReadIntParameter(action, "tool_upgrade_money_before")),
+                "executor.purchase_farmhouse_upgrade" => payments.Check(NativeShopCurrencies.Money,
+                    ReadIntParameter(action, "price"), true, ReadIntParameter(action, "expected_money_before")),
+                "executor.choose_animal_purchase_response" when AnimalPurchaseIntParameter(action, "expected_price") is int price =>
+                    payments.Check(NativeShopCurrencies.Money, price, quotedBalance: AnimalPurchaseIntParameter(action, "expected_money_before")),
+                "executor.traverse_connector" or "executor.interact" => payments.Approach(action.Parameters),
+                _ => null
+            };
+            if (paymentBlock is not null) blocking.Add(paymentBlock);
             blocking.AddRange(ValidateSellShopItemPlan(action, snapshot));
             blocking.AddRange(ValidateChooseDialogueResponsePlan(action, snapshot));
             blocking.AddRange(ValidateAnimalPurchasePlan(action, snapshot));
             blocking.AddRange(ValidateAnimalManagementPlan(action, snapshot));
             blocking.AddRange(ValidateCookRecipeWithSaleStock(action, snapshot, commitmentLedger));
-            blocking.AddRange(ValidateForgeItemPlan(action, snapshot));
-            blocking.AddRange(ValidateTailorItemPlan(action, snapshot));
+            blocking.AddRange(ValidateForgeItemPlan(action, snapshot, commitmentLedger));
+            blocking.AddRange(ValidateTailorItemPlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateQuestAdvancePlan(action, snapshot));
             blocking.AddRange(ValidateActiveMenuBracket(action, snapshot, option));
 
@@ -309,6 +338,25 @@ namespace StardewAI.Core.Execution
             {
                 blocking.Add("full_action_step_compilation_empty");
             }
+
+            var parameters = connectorOrigin.HasValue
+                ? ConnectorParameters(action, connectorTiles)
+                : BuildNormalizedParameters(action, snapshot, commitmentLedger, blocking);
+            if (commitmentLedger?.MaterialReservations.Length > 0 &&
+                !ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, parameters))
+                blocking.Add(ReservedSlotConsumption.Conflict);
+
+            if (action.OptionId == "executor.plant_seed" &&
+                (AcquisitionSeedInput is not null || FarmInputSupply.IsAcquisitionSeed(parameters)))
+            {
+                // Only the portfolio compiler can supply the verified claim.
+                if (AcquisitionSeedInput is not { Quantity: 1 } claim || farmInputs is null ||
+                    !farmInputs.MatchesAcquisitionSeed(parameters, goalId, claim.Reservation))
+                    blocking.Add("acquisition_seed_claim_invalid");
+            }
+            else if (farmInputs is not null && FarmInputSupply.Applies(action.OptionId) &&
+                !CropSeedPlantingBinding.IsPresent(parameters) && !farmInputs.TrySpend(action.OptionId, parameters))
+                blocking.Add(ReservedSlotConsumption.Conflict);
 
             var status = blocking.Count == 0 && safety.Feasibility == "feasible"
                 ? "pending"
@@ -359,7 +407,7 @@ namespace StardewAI.Core.Execution
                     StateHash = snapshot.StateHash,
                     ExecutionMode = executionMode,
                     Actor = actor,
-                    Parameters = BuildNormalizedParameters(action, snapshot),
+                    Parameters = parameters,
                     Steps = compiledSteps,
                     StrategyPlan = strategyPlan,
                     SocialPlan = CompileSocialPlan(action, snapshot),

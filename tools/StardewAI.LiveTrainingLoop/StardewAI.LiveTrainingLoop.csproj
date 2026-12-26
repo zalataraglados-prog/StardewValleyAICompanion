@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\StardewAI.Contracts\StardewAI.Contracts.csproj" />
+    <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <ProjectReference Include="..\..\src\StardewAI.Core\StardewAI.Core.csproj" />
     <ProjectReference Include="..\..\experiments\StardewAI.GoalConditionedBootstrap\StardewAI.GoalConditionedBootstrap.csproj" />
   </ItemGroup>

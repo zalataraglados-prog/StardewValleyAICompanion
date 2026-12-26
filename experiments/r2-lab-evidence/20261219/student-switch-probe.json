@@ -1,0 +1,94 @@
+{
+  "schema_version": "student-switch-probe.v1",
+  "recorded_at": "2026-12-19T19:19:28+08:00",
+  "base": "d1fd8fbe",
+  "scope": "synthetic snapshot via backend, no game, no training or selection",
+  "fixture": "BackendEndpointTests.ForageSnapshot",
+  "state_hash": "d4b159653acce439696fde9c21304670e8859f1e58b668e7d49868a133a9fc40",
+  "goal": "goal.skills.raise_skill_levels",
+  "estimated_ticks": [
+    150,
+    570
+  ],
+  "runtime": "llama-cpp-python 0.3.37; CUDA 13",
+  "profiles": [
+    {
+      "id": "qwen3-8b",
+      "version": "d98cdcbd03-22a6530a34",
+      "architecture": "qwen3",
+      "layers": 99,
+      "headSha256": "22a6530a342e87a1eac260c30936f82ddea25643a4603830c412802f4479288a",
+      "modelSha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785"
+    },
+    {
+      "id": "qwen3-30b-a3b",
+      "version": "4c6c8b18e0-7b2ffb64ed",
+      "architecture": "qwen3moe",
+      "layers": 12,
+      "headSha256": "7b2ffb64ed130fa187e71b660ba7cbb55ca42741ac729bb6568f9eee4dc2863d",
+      "modelSha256": "4c6c8b18e09cb32c0e8c0d6e90ff13a1f178188aa333bd8dfc62d819d7b0d20e"
+    }
+  ],
+  "requests": [
+    {
+      "model": "qwen3-8b",
+      "ms": 5517,
+      "loaded": "qwen3-8b",
+      "freeVRAMMiB": 1305,
+      "scores": [
+        -0.60638581,
+        -0.78557222
+      ],
+      "source": "experimental/qwen3-8b/d98cdcbd03-22a6530a34",
+      "worker_tree_present": true
+    },
+    {
+      "model": "qwen3-8b",
+      "ms": 32,
+      "loaded": "qwen3-8b",
+      "freeVRAMMiB": 1303,
+      "scores": [
+        -0.60638581,
+        -0.78557222
+      ],
+      "source": "experimental/qwen3-8b/d98cdcbd03-22a6530a34",
+      "worker_tree_present": true
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "ms": 18182,
+      "loaded": "qwen3-30b-a3b",
+      "freeVRAMMiB": 2217,
+      "scores": [
+        1.96599103,
+        1.48182897
+      ],
+      "source": "experimental/qwen3-30b-a3b/4c6c8b18e0-7b2ffb64ed",
+      "worker_tree_present": true
+    },
+    {
+      "model": "qwen3-30b-a3b",
+      "ms": 522,
+      "loaded": "qwen3-30b-a3b",
+      "freeVRAMMiB": 2171,
+      "scores": [
+        1.96599103,
+        1.48182897
+      ],
+      "source": "experimental/qwen3-30b-a3b/4c6c8b18e0-7b2ffb64ed",
+      "worker_tree_present": true
+    },
+    {
+      "model": "default",
+      "ms": 1655,
+      "loaded": null,
+      "freeVRAMMiB": 6528,
+      "scores": [
+        null,
+        null
+      ],
+      "source": "baseline_training_report.v1",
+      "worker_tree_present": false
+    }
+  ]
+}

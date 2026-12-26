@@ -598,6 +598,15 @@ namespace StardewAI.Core.Execution
                     : new[] { "golden_scythe_altar_not_observed_at_target" };
             }
 
+            if (expectedActionType is "SpecialOrders" or "QiChallengeBoard" or "DesertMarlon" ||
+                action.Parameters.Any(p => p.Name == "special_order_action_token"))
+            {
+                return ValidateSpecialOrderBoardOpen(action, snapshot, targetX.Value, targetY.Value, expectedActionType);
+            }
+
+            if (expectedActionType == "MineElevator")
+                return ValidateMineElevatorBinding(action, snapshot);
+
             if (RouteActionBranchBlockedAtTile(snapshot, targetX.Value, targetY.Value))
             {
                 return new[] { "interact_unsupported_action_branch_at_target" };
@@ -808,7 +817,7 @@ namespace StardewAI.Core.Execution
             var playerY = useProjection
                 ? projectedY
                 : ReadStateFieldIntOptional(snapshot, "player", "tile_y");
-            return playerX.HasValue && playerY.HasValue && Math.Abs(playerX.Value - targetX) + Math.Abs(playerY.Value - targetY) == 1;
+            return PlanTileProjection.Adjacent(playerX, playerY, targetX, targetY);
         }
 
         private static bool ActiveMenuOpen(SnapshotEnvelope snapshot)
@@ -883,10 +892,6 @@ namespace StardewAI.Core.Execution
             return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
         }
 
-        private static bool IsSafeCloseMenuType(string type)
-        {
-            return type is "GameMenu" or "InventoryMenu" or "QuestLog" or "MapPage" or "ProfileMenu" or "ShopMenu";
-        }
 
         private static SleepMacroTarget? SleepTarget(SnapshotEnvelope snapshot)
         {

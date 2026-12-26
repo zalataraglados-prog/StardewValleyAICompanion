@@ -30,9 +30,15 @@
     <Using Include="Xunit" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
+    <Compile Include="..\Shared\TeacherLocalPlantingFixture.cs" Link="TeacherLocalPlantingFixture.cs" />
+    <Compile Include="..\Shared\WorkshopFixtures.cs" Link="WorkshopFixtures.cs" />
     <Compile Include="..\Shared\NativeRandomStateFingerprint.cs" Link="NativeRandomStateFingerprint.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeLiveItemTransientCapture.FieldCodec.cs" Link="NativeLiveTransientFieldCodec.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCurrentWarpStandPolicy.cs" Link="NativeCurrentWarpStandPolicy.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGreetingReceipt.cs" Link="SocialGreetingReceipt.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGiftReceipt.cs" Link="SocialGiftReceipt.cs" />
+    <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -46,6 +52,55 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(GameFreeGovernance)' == 'true'">
+    <Compile Include="MiningFloorStepPlannerTests.Survival.cs" />
+    <Compile Include="MiningReachDepthPlanningTests.Fixture.cs" />
+    <Compile Include="MiningReachDepthPlanningTests.Reservations.cs" />
+    <Compile Include="MixedSeedTests.cs" />
+    <Compile Include="FarmInputReservationTests.cs" />
+    <Compile Include="CookoutKitPlacementMainlineTests.cs" />
+    <Compile Include="ForgeMainlineTests.cs" />
+    <Compile Include="TailoringMainlineTests.cs" />
+    <Compile Include="WorkshopReservationTests.cs" />
+    <Compile Include="FencePlacementMainlineTests.cs" />
+    <Compile Include="FlooringPlacementMainlineTests.cs" />
+    <Compile Include="FurniturePlacementMainlineTests.cs" />
+    <Compile Include="GrassPlacementMainlineTests.cs" />
+    <Compile Include="SignPlacementMainlineTests.cs" />
+    <Compile Include="TentPlacementMainlineTests.cs" />
+    <Compile Include="ShippingMenuReadinessTests.cs" />
+    <Compile Include="FarmWorkApproachTests.cs" />
+    <Compile Include="CrabPotApproachTests.cs" />
+    <Compile Include="MachineCraftingInvestmentTests.cs" />
+    <Compile Include="MachineFamilyMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.cs" />
+    <Compile Include="BookReadingMainlineTests.Fixture.cs" />
+    <Compile Include="MachineFamilyMainlineTests.Fixture.cs" />
+    <Compile Include="FullShipmentContributionTests.cs" />
+    <Compile Include="MiningFloorStepPlannerTests.RuntimeGuards.cs" />
+    <Compile Include="MiningFloorPlannerSources.cs" />
+    <Compile Include="MiningReadAdapterSources.cs" />
+    <Compile Include="PetCareMainlineTests.cs" />
+    <Compile Include="PanningMainlineTests.cs" />
+    <Compile Include="GarbageCanMainlineTests.cs" />
+    <Compile Include="DirectApproachTests.cs" />
+    <Compile Include="CrabPotMainlineTests.cs" />
+    <Compile Include="CrabPotPlacementMainlineTests.cs" />
+    <Compile Include="CrabPotBaitMainlineTests.cs" />
+    <Compile Include="MachineCraftingMainlineTests.cs" />
+    <Compile Include="MachineCraftingMainlineTests.Fixture.cs" />
+    <Compile Include="MachineCraftingGoalSupportTests.cs" />
+    <Compile Include="NativeMaterialTransferBatchTests.cs" />
+    <Compile Include="ActionQueueCompilerTests.Spending.cs" />
+    <Compile Include="ActionQueueCompilerTests.ToolUpgradeSupply.cs" />
+    <Compile Include="ActionQueueCompilerTests.CommonFixture.cs" />
+    <Compile Include="ActionQueueCompilerTests.RainTotemTruffleReserve.cs" />
+    <Compile Include="MasterAnglerMainlineTests.cs" />
+    <Compile Include="FishingMainlineTests.cs" />
+    <Compile Include="CrabPotSupplyMainlineTests.cs" />
+    <Compile Include="MarriageHouseMainlineTests.cs" />
+    <Compile Include="MarriageHouseMainlineTests.Fixture.cs" />
+    <Compile Include="AnimalPurchaseMainlineTests.cs" />
+    <Compile Include="BuildingConstructionMainlineTests.cs" />
     <Compile Include="..\..\src\StardewAI.TransparentBridge\Adapters\NativeWeddingCalendarProjectionCache.cs" Link="NativeWeddingCalendarProjectionCache.cs" />
     <Compile Include="NativeWeddingCalendarProjectionTests.cs" />
     <Compile Include="CurrentMarriageHouseSettlementTests.cs" />
@@ -91,6 +146,8 @@
     <Compile Include="NativeContractReplayScriptTests.cs" />
     <Compile Include="..\..\tools\StardewAI.LiveTrainingLoop\TrainingCompletionPolicy.cs" Link="TrainingCompletionPolicy.cs" />
     <Compile Include="TrainingCompletionPolicyTests.cs" />
+    <Compile Include="..\..\tools\StardewAI.LiveTrainingLoop\PlanningHandoffCapture.cs" Link="PlanningHandoffCapture.cs" />
+    <Compile Include="PlanningHandoffCaptureTests.cs" />
     <Compile Include="NativeRandomStateFingerprintTests.cs" />
     <Compile Include="CanonicalObjectUnitSourceGuardTests.cs" />
     <Compile Include="NativeHayStorageProjectorTests.cs" />
@@ -115,12 +172,15 @@
     <Compile Include="SequentialPlanProjectionTests.cs" />
     <Compile Include="RouteRepairToolPreconditionTests.cs" />
     <Compile Include="NativeCurrentWarpStandPolicyTests.cs" />
+    <Compile Include="NativeCombatBudgetTests.cs" />
     <Compile Include="ActionQueueCompilerTests.SnapshotStateCache.cs" />
     <Compile Include="ActionQueueCompilerShopSafetyWaitTests.cs" />
     <Compile Include="MachinePlacementMainlineTests.cs" />
     <Compile Include="MultiConnectorMachineRelocationTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.cs" />
     <Compile Include="MaterialTransferTestFixture.cs" />
+    <Compile Include="MineElevatorMainlineTests.cs" />
+    <Compile Include="MiningReachDepthIngressTests.cs" />
     <Compile Include="MaterialTransferBudgetPolicyTests.cs" />
     <Compile Include="MaterialTransferProjectorTests.NativeSlots.cs" />
     <Compile Include="MaterialTransferProjectorTests.ReceiptLineage.cs" />
@@ -138,6 +198,12 @@
     <Compile Include="MoneyCropTeacherSupplyTests.Layout.cs" />
     <Compile Include="BushHarvestMainlineTests.cs" />
     <Compile Include="CommunityCenterDonationMainlineTests.cs" />
+    <Compile Include="DonationReservationTests.cs" />
+    <Compile Include="RainTotemMainlineTests.cs" />
+    <Compile Include="TreasureTotemMainlineTests.cs" />
+    <Compile Include="WarpTotemMainlineTests.cs" />
+    <Compile Include="TotemReservationTests.cs" />
+    <Compile Include="DonationTestSources.cs" />
     <Compile Include="CommunityCenterTransparencyTests.cs" />
     <Compile Include="CapabilityRegistryGeneratedConsistencyTests.cs" />
     <Compile Include="CurrencyReservationLedgerTests.cs" />
@@ -157,6 +223,10 @@
     <Compile Include="SocialTransparentPlanningTests.RemoteContinuation.cs" />
     <Compile Include="SocialTransparentPlanningTests.SaleStock.cs" />
     <Compile Include="SocialTransparentPlanningTests.CompileChain.cs" />
+    <Compile Include="SocialTransparentPlanningTests.Greeting.cs" />
+    <Compile Include="SocialTransparentPlanningTests.BundleGifts.cs" />
+    <Compile Include="SocialTransparentPlanningTests.QuestGift.cs" />
+    <Compile Include="SocialGiftReceiptTests.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipTeacher.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipRouteBudget.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipAdmission.cs" />
@@ -195,8 +265,29 @@
     <Compile Include="WildTreeProductMainlineTests.cs" />
     <Compile Include="DailyPlanCompilerSources.cs" />
     <Compile Include="DailyPlanCompilerTests.cs" />
+    <Compile Include="DailyPlanCompilerTests.Materials.cs" />
+    <Compile Include="StorageCraftingMainlineTests.cs" />
+    <Compile Include="StoragePlacementMainlineTests.cs" />
+    <Compile Include="StoragePlacementMainlineTests.Shipping.cs" />
+    <Compile Include="TeacherStorageDepositTests.cs" />
+    <Compile Include="TeacherStorageDepositTests.Shipping.cs" />
+    <Compile Include="TeacherProductionTradeTests.cs" />
+    <Compile Include="TeacherProductionTradeTests.Development.cs" />
+    <Compile Include="TeacherProductionTradeTests.Recurring.cs" />
+    <Compile Include="TeacherProductionTradeTests.Bundles.cs" />
+    <Compile Include="TeacherProductionTradeTests.SharedDemand.cs" />
+    <Compile Include="TeacherLocalPlantingTests.cs" />
+    <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
+    <Compile Include="DailyPlanCatchCapacityTests.cs" />
+    <Compile Include="DailyPlanRouteOriginTests.cs" />
+    <Compile Include="DailyPlanRouteOriginTests.Collection.cs" />
+    <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />
+    <Compile Include="TeacherWateringRouteReplayTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />
+    <Compile Include="DailyQuestAcceptanceMainlineTests.cs" />
+    <Compile Include="PrairieKingMainlineTests.cs" />
+    <Compile Include="PrairieKingMainlineTests.Routes.cs" />
     <Compile Include="DailyPlanRequiredWorkTests.cs" />
     <Compile Include="DeployScriptSourceGuardTests.cs" />
     <Compile Include="FullShipmentAcquisitionSampleSourceGuardTests.cs" />
@@ -223,6 +314,7 @@
     <Compile Include="ExecutorInputLifecycleTests.cs" />
     <Compile Include="NativeStorageAccessTests.cs" />
     <Compile Include="ShopSaleCompilationTests.cs" />
+    <Compile Include="ReservedSlotConsumptionTests.cs" />
     <Compile Include="VerifierGateTests.cs" />
     <Compile Include="ExecutorInputLifecycleSourceGuardTests.cs" />
     <Compile Include="RockCrabCombatRecoverySourceGuardTests.cs" />
@@ -233,9 +325,12 @@
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.CatalogValidation.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.cs" />
+    <Compile Include="GrandpaDailySubgoalResolverTests.Collection.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.CropWindow.cs" />
+    <Compile Include="GrandpaDailySubgoalResolverTests.InitialProduction.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.Preparation.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.SaleStock.cs" />
+    <Compile Include="GrandpaDirectionDailyCandidateBindingTests.Shipping.cs" />
     <Compile Include="CommunityCenterVaultPaymentMainlineTests.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKey.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyNativeReceipt.cs" />
@@ -244,6 +339,10 @@
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.RustyKeyCorpus.cs" />
     <Compile Include="WildTreeTapperOutputSourceGuardTests.cs" />
     <Compile Include="WildTreeChopAcquisitionMainlineTests.cs" />
+    <Compile Include="SpringOnionHarvestMainlineTests.cs" />
+    <Compile Include="StarterGiftMainlineTests.cs" />
+    <Compile Include="FarmReadAdapterSources.cs" />
+    <Compile Include="FishPondMainlineTests.cs" />
     <Compile Include="DeferredNativeDropPickupTests.cs" />
     <Compile Include="ExecutorSinglePathGovernanceTests.cs" />
     <Compile Include="SkullKeySnapshotContractSourceGuardTests.cs" />
@@ -259,7 +358,9 @@
     <Compile Include="MuseumDonationMainlineTests.Reservations.cs" />
     <Compile Include="MuseumDonationMainlineTests.RustyKeyTeacher.cs" />
     <Compile Include="MachineTaskCapacityMainlineTests.cs" />
+    <Compile Include="MachineDemandIdentityTests.cs" />
     <Compile Include="CookingMainlineTests.cs" />
+    <Compile Include="CookingMainlineTests.Fixture.cs" />
     <Compile Include="CookingMainlineTests.SaleStock.cs" />
     <Compile Include="CookingMainlineTests.InventoryConsumption.cs" />
     <Compile Include="MiningReachDepthAcquisitionIntentTests.cs" />

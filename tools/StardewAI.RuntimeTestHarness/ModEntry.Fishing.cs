@@ -464,6 +464,12 @@ public sealed partial class ModEntry : Mod
         {
             reasons.Add("catch_fish_rod_slot_not_fishing_rod");
         }
+        else if (request.ExpectedRodEfficient is bool efficient &&
+            (request.ExpectedRodQualifiedItemId != rod.QualifiedItemId ||
+             rod.hasEnchantmentOfType<StardewValley.Enchantments.EfficientToolEnchantment>() != efficient))
+        {
+            reasons.Add("catch_fish_rod_energy_quote_drifted");
+        }
         else if (rod.inUse())
         {
             reasons.Add("catch_fish_rod_already_in_use");

@@ -9,8 +9,38 @@ using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
-public sealed class StoragePlacementMainlineTests
+public sealed partial class StoragePlacementMainlineTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void TeacherPlacesOnlyLocalOrdinaryChestWithKnownCapacityNeed(bool menu, bool missingCapacity)
+    {
+        var snapshot = Snapshot(includeRemoteLocation: true, menuOpen: menu);
+        if (!missingCapacity)
+        {
+            snapshot.State["farm"] = StorageCraftingMainlineTests.Snapshot().State["farm"];
+            snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        }
+        var ledger = Ledger(3);
+        var availability = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+            snapshot, [], ledger, prepareStorage: true);
+        var storage = availability.Options.Where(o => o.OptionId == "farm.process_machines").ToArray();
+        if (menu || missingCapacity)
+        {
+            Assert.Empty(storage);
+            return;
+        }
+        var placement = Assert.Single(Assert.Single(storage).EventCandidates);
+        Assert.True(storage[0].Available, string.Join(";", storage[0].BlockingReasons));
+        Assert.Equal("place_storage_item", placement.Kind);
+        var ranked = new EventCandidateRanker().Rank(new(), availability);
+        var plan = new DailyPlanCompiler().Compile(ranked.Where(c => c.CandidateId == placement.CandidateId), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot, ledger);
+        Assert.Equal("pending", Assert.Single(queue.Items.Where(i => i.OptionId == "executor.place_storage")).Status);
+    }
+
     [Fact]
     public void InventoryChestFlowsThroughCandidatePlanAndNativeQueue()
     {
@@ -69,6 +99,24 @@ public sealed class StoragePlacementMainlineTests
             "place_storage",
             Assert.Single(
                 item.NormalizedCommand.Steps).StepType);
+    }
+
+    [Fact]
+    public void OpenCraftingMenuBlocksPlacementAndItsRouteUntilFreshObservation()
+    {
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(
+            Snapshot(includeRemoteLocation: true, menuOpen: true),
+            new[] { "farm.process_machines" }, true, Ledger(revision: 3));
+        var placements = options.Options.Single().EventCandidates.Where(c =>
+            c.Kind == "place_storage_item" ||
+            c.CandidateId.StartsWith("storage-place-route:", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal(2, placements.Length);
+        Assert.All(placements, c =>
+        {
+            Assert.False(c.Available);
+            Assert.Contains("place_storage_menu_must_be_clear", c.BlockReasons);
+        });
     }
 
     [Fact]
@@ -259,7 +307,8 @@ public sealed class StoragePlacementMainlineTests
     private static SnapshotEnvelope Snapshot(
         int rangeStartX = 2,
         int rangeEndX = 3,
-        bool includeRemoteLocation = false)
+        bool includeRemoteLocation = false,
+        bool menuOpen = false)
     {
         var remoteStorageLocation = includeRemoteLocation
             ? """
@@ -336,13 +385,16 @@ public sealed class StoragePlacementMainlineTests
             "route_action_branch_coverage":{"value":{"rows":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "menus": {
-            "active_menu":{"value":{"is_open":false,"type":"none"},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "active_menu":{"value":MENU_FIELDS,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "time": {
             "time":{"value":600,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           }
         }
         """
+        .Replace("MENU_FIELDS", menuOpen
+            ? """{ "is_open":true,"type":"GameMenu" }"""
+            : """{ "is_open":false,"type":"none" }""")
         .Replace(
             "START_X",
             rangeStartX.ToString())

@@ -5,13 +5,15 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] FishPondServiceCandidates(SnapshotEnvelope snapshot)
+    private EventCandidate[] FishPondServiceCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         var buildings = ReadStateFieldValue(snapshot, "farm", "buildings");
         if (!buildings.HasValue || buildings.Value.ValueKind != JsonValueKind.Array)
@@ -41,6 +43,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 playerLocation));
             rows.Add(BuildFishPondRequestCandidate(
                 snapshot,
+                ledger,
                 building,
                 pond,
                 farmLocation,
@@ -116,6 +119,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
     private EventCandidate BuildFishPondRequestCandidate(
         SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger,
         JsonElement building,
         JsonElement pond,
         string farmLocation,
@@ -151,11 +155,18 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             : Array.Empty<SmallModelActionParameter>();
         if (parameters.Length > 0)
         {
-            reasons.AddRange(CompilerProbeBlockingReasons(snapshot, new OptionAvailabilityCandidate
+            if (!FishPondRequestSupply.TrySelect(slotsJson, requestId, ReadInt(pond, "request_item_count_remaining"),
+                ledger, out var counts))
+                reasons.Add("fish_pond_request_toolbar_supply_unavailable");
+            else
             {
-                OptionId = "executor.complete_fish_pond_request",
-                Parameters = parameters
-            }));
+                parameters = parameters.Append(Parameter(FishPondRequestAllocation.CountsParameter, counts)).ToArray();
+                reasons.AddRange(CompilerProbeBlockingReasons(snapshot, new OptionAvailabilityCandidate
+                {
+                    OptionId = "executor.complete_fish_pond_request",
+                    Parameters = parameters
+                }, ledger));
+            }
         }
         return new EventCandidate
         {

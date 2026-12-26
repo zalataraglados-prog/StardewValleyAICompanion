@@ -2,13 +2,21 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        private static int PlannedCandidateEnergy(PolicyEventCandidatePrediction candidate) =>
+            candidate.Kind == "catch_fish"
+                ? Execution.FishingAttemptBudgetPolicy.PlannedEnergy(candidate.EnergyCost,
+                    CandidateInt(candidate, "acquisition_retry_required_attempt_count"))
+                : candidate.EnergyCost;
+
         private static IEnumerable<SmallModelPlanStep> CatchFishSteps(PolicyEventCandidatePrediction candidate)
         {
             var retryAttemptCountText = CandidateParameter(
@@ -274,6 +282,53 @@ namespace StardewAI.Core.Training
                 });
             }
 
+            steps.Add(PurchaseStep(candidate, steps.Count));
+            if (steps.Count == 1 && FirstUsePurchase(candidate) is { } supply)
+                steps.Add(PurchaseStep(supply, steps.Count, firstUse: true));
+            steps.Add(new SmallModelPlanStep
+            {
+                StepId = StepId(candidate, "close_shop_menu", steps.Count),
+                Kind = "close_menu",
+                EstimatedMinutes = 1,
+                Preconditions = new[] { "shop_menu_open=true", "candidate_id:" + candidate.CandidateId, "purchase_attempt_completed=true" },
+                ExpectedEffects = new[] { "menus.active_menu.is_open=false" },
+                SafetyConstraints = new[] { "close_only_safe_whitelisted_menu", "post_purchase_menu_cleanup" },
+                FailurePolicy = new[] { "refresh_snapshot_and_replan" },
+                Parameters = continuation
+            });
+            return steps;
+        }
+
+        private static PolicyEventCandidatePrediction? FirstUsePurchase(PolicyEventCandidatePrediction order)
+        {
+            var stock = CandidateParameter(order, "visit.first_use_stock");
+            var product = CandidateParameter(order, "visit.first_use_item");
+            if (!CrabPotSupplyIdentity.Matches(order) || order.QualifiedItemId != "(O)710" ||
+                !CrabPotSupplyIdentity.Matches(order.OptionId, order.ShopId, product, "bait") ||
+                string.IsNullOrWhiteSpace(stock) || stock == CandidateParameter(order, "continuation.stock_id") ||
+                CandidateInt(order, "visit.first_use_price") is not int price || price is <= 0 or > 5 ||
+                CandidateInt(order, "visit.total_price") != (long)order.UnitPrice + price)
+                return null;
+
+            // One selected goal, two exact native orders. Never inherit the pot's
+            // stock identity, or let the dependent purchase start a new goal.
+            var quote = new EconomicCandidate
+            {
+                ItemId = "685", QualifiedItemId = product, ShopId = order.ShopId, StockId = stock,
+                Quantity = 1, UnitPrice = price, OutputStack = 1, OutputQuality = 0
+            };
+            return new PolicyEventCandidatePrediction
+            {
+                CandidateId = order.CandidateId, OptionId = order.OptionId, ShopId = order.ShopId,
+                ItemId = quote.ItemId, QualifiedItemId = product, Quantity = 1, UnitPrice = price,
+                Parameters = CandidateOptionAvailabilityEvaluator.PurchaseContinuationParameters(
+                    quote, order.LocationId, new[] { Parameter("continuation.option_id", order.OptionId) })
+                    .Append(Parameter(CrabPotSupplyIdentity.KindParameter, "bait")).ToArray()
+            };
+        }
+
+        private static SmallModelPlanStep PurchaseStep(PolicyEventCandidatePrediction candidate, int index, bool firstUse = false)
+        {
             var parameters = new List<SmallModelActionParameter>
             {
                 Parameter("qualified_item_id", candidate.QualifiedItemId),
@@ -323,12 +378,12 @@ namespace StardewAI.Core.Training
                     "expected_output_quality",
                     outputQuality.Value.ToString()));
             }
-            parameters.AddRange(continuation);
-
-            var purchaseStepIndex = steps.Count;
-            steps.Add(new SmallModelPlanStep
+            parameters.AddRange(ShopObjectiveContinuation(candidate));
+            if (firstUse)
+                parameters.Add(Parameter("visit.dependency", "first_use"));
+            return new SmallModelPlanStep
             {
-                StepId = StepId(candidate, "buy_shop_item", purchaseStepIndex),
+                StepId = StepId(candidate, "buy_shop_item", index),
                 Kind = "buy_shop_item",
                 EstimatedMinutes = 1,
                 Preconditions = new[] { "shop_menu_open=true", "candidate_id:" + candidate.CandidateId },
@@ -336,19 +391,7 @@ namespace StardewAI.Core.Training
                 SafetyConstraints = new[] { "purchase_parameters_from_transparent_shop_stock", "quantity_one_safe_purchase_slice" },
                 FailurePolicy = new[] { "close_menu_refresh_snapshot_and_replan" },
                 Parameters = parameters.ToArray()
-            });
-            steps.Add(new SmallModelPlanStep
-            {
-                StepId = StepId(candidate, "close_shop_menu", purchaseStepIndex + 1),
-                Kind = "close_menu",
-                EstimatedMinutes = 1,
-                Preconditions = new[] { "shop_menu_open=true", "candidate_id:" + candidate.CandidateId, "purchase_attempt_completed=true" },
-                ExpectedEffects = new[] { "menus.active_menu.is_open=false" },
-                SafetyConstraints = new[] { "close_only_safe_whitelisted_menu", "post_purchase_menu_cleanup" },
-                FailurePolicy = new[] { "refresh_snapshot_and_replan" },
-                Parameters = continuation
-            });
-            return steps;
+            };
         }
 
         private static SmallModelActionParameter[] ShopObjectiveContinuation(

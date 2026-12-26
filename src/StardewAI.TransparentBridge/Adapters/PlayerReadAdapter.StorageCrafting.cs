@@ -19,11 +19,12 @@ public sealed partial class PlayerReadAdapter
             };
         }
 
-        if (SnapshotProfileContext.Current is not ("machine" or "training_machine" or "full"))
+        var daily = SnapshotProfileContext.Current == "daily";
+        if (!daily && SnapshotProfileContext.Current is not ("machine" or "training_machine" or "full"))
         {
             return new
             {
-                projection_status = "blocked_requires_machine_training_machine_or_full_profile",
+                projection_status = "blocked_requires_daily_machine_training_machine_or_full_profile",
                 known_recipe_count = player.craftingRecipes.Count(),
                 storage_recipe_count = 0,
                 unclassified_known_recipe_count = 0,
@@ -51,7 +52,19 @@ public sealed partial class PlayerReadAdapter
                 {
                     continue;
                 }
-                output = recipe.createItem();
+                if (daily)
+                {
+                    // No random output selection or workbench scans on routine snapshots.
+                    var id = ItemRegistry.ManuallyQualifyItemId(
+                        recipe.itemToProduce.Single(), recipe.bigCraftable ? "(BC)" : "(O)");
+                    if (id is not ("(BC)130" or "(BC)232" or "(BC)BigChest" or "(BC)BigStoneChest"))
+                        continue;
+                    output = ItemRegistry.Create(id, Math.Max(1, recipe.numberProducedPerCraft));
+                }
+                else
+                {
+                    output = recipe.createItem();
+                }
             }
             catch (Exception ex)
             {
@@ -74,7 +87,7 @@ public sealed partial class PlayerReadAdapter
                 ? materialRows
                 : ReadUnavailableMaterialRows(recipe, player.Items);
             var craftable = ProjectCraftableCount(recipe, player.Items);
-            var workbenchSources = ReadWorkbenchCraftingSources(recipe, player, output);
+            var workbenchSources = daily ? Array.Empty<object>() : ReadWorkbenchCraftingSources(recipe, player, output);
             var acceptsOutputAfterConsumption = craftable.Count > 0 &&
                 InventoryAcceptsAfterConsumption(player.Items, remaining, output);
             var probe = CreateStoragePlacementProbe(storage, storageBranch);
@@ -130,12 +143,14 @@ public sealed partial class PlayerReadAdapter
         {
             schema_version = "storage_crafting.v1",
             projection_status = failures.Count == 0
-                ? "complete_known_storage_recipe_projection"
+                ? daily ? "ordinary_personal_storage_recipe_projection" : "complete_known_storage_recipe_projection"
                 : "partial_unclassified_known_recipe_catalog_entries",
             storage_recipe_count = rows.Count,
             unclassified_known_recipe_count = failures.Count,
             unclassified_known_recipes = failures.ToArray(),
-            scan_scope = "all_learned_recipes_classified_by_native_storage_placement_branch",
+            scan_scope = daily
+                ? "learned_ordinary_chests_personal_inventory_only"
+                : "all_learned_recipes_classified_by_native_storage_placement_branch",
             rows = rows.ToArray()
         };
     }

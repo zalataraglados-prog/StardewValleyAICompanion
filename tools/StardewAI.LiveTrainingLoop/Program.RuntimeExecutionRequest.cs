@@ -198,6 +198,8 @@ static partial class Program
         var expectedNextDayMarniePetAdoptionMail = ReadNullableBoolQueueParameter(item, "expected_next_day_marnie_pet_adoption_mail");
         var delayedSettlement = ReadQueueParameterString(item, "delayed_settlement");
         var inventorySlotIndex = ReadQueueParameterInt(item, "inventory_slot_index");
+        if (optionId == "executor.plant_seed")
+            inventorySlotIndex ??= ReadQueueParameterInt(item, "slot_index");
         var donationTileX = ReadQueueParameterInt(item, "donation_tile_x");
         var donationTileY = ReadQueueParameterInt(item, "donation_tile_y");
         var expectedStackBefore = ReadQueueParameterInt(item, "expected_stack_before");
@@ -965,6 +967,9 @@ static partial class Program
         executionRequest.ExpectedHasCompletedRequestAfter = expectedHasCompletedRequestAfter;
         executionRequest.RequestItemRuntimeType = requestItemRuntimeType;
         executionRequest.RequestItemToolbarSlotsJson = requestItemToolbarSlotsJson;
+        if (optionId == "executor.complete_fish_pond_request" &&
+            ReadQueueParameterString(item, FishPondRequestAllocation.CountsParameter) is { Length: > 0 } fishPondCounts)
+            executionRequest.RequestItemTakeCountsJson = fishPondCounts;
         executionRequest.NativeReceiptCallbacksStatus = nativeReceiptCallbacksStatus;
         executionRequest.ExpectedContainerBaitQualifiedItemId = expectedContainerBaitQualifiedItemId;
         executionRequest.ExpectedContainerBaitUnitStateSha256 = expectedContainerBaitUnitStateSha256;
@@ -1282,6 +1287,11 @@ static partial class Program
         if (fishingRodSlotIndex.HasValue)
         {
             executionRequest.RodSlotIndex = fishingRodSlotIndex.Value;
+            if (optionId == "executor.catch_fish" && ReadQueueParameterBool(item, "rod_is_efficient") is bool efficient)
+            {
+                executionRequest.ExpectedRodEfficient = efficient;
+                executionRequest.ExpectedRodQualifiedItemId = ReadQueueParameterString(item, "rod_qualified_item_id");
+            }
         }
         if (!string.IsNullOrWhiteSpace(fishingRuleKey))
         {

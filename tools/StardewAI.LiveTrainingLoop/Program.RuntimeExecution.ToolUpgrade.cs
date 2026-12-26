@@ -28,6 +28,7 @@ static partial class Program
         request.ToolUpgradeTradeItemId = ReadQueueParameterString(item, "tool_upgrade_trade_item_id");
         request.ToolUpgradeTradeAmount = ReadQueueParameterInt(item, "tool_upgrade_trade_amount");
         request.ToolUpgradeTradeAvailableBefore = ReadQueueParameterInt(item, "tool_upgrade_trade_available_before");
+        request.ToolUpgradeTradeStacksJson = ReadQueueParameterString(item, "tool_upgrade_trade_stacks_json");
         request.ToolUpgradeExpectedDaysLeftAfter = ReadQueueParameterInt(item, "tool_upgrade_expected_days_left_after");
         request.ToolUpgradePendingQualifiedItemId = ReadQueueParameterString(item, "tool_upgrade_pending_qualified_item_id");
         request.ToolUpgradePendingItemId = ReadQueueParameterString(item, "tool_upgrade_pending_item_id");

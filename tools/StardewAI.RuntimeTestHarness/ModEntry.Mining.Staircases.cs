@@ -155,8 +155,7 @@ public sealed partial class ModEntry
                 "staircase_location_changed");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks >
-            active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompletePlaceStaircaseBlocked(active, "staircase_timeout");
             return;

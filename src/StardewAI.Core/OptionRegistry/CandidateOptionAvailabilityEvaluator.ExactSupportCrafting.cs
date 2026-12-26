@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -17,13 +18,14 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             SnapshotEnvelope snapshot,
             JsonElement recipeRow,
             string blockReasonPrefix,
+            StrategyCommitmentLedger? ledger,
             MaterialReservationConsumptionAuthorization? authorization = null)
     {
         yield return BindExactSupportCraftingCandidate(
             snapshot,
             recipeRow,
             null,
-            blockReasonPrefix,
+            blockReasonPrefix, ledger,
             authorization);
         if (!recipeRow.TryGetProperty(
                 "workbench_crafting_sources",
@@ -40,7 +42,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 snapshot,
                 recipeRow,
                 source,
-                blockReasonPrefix,
+                blockReasonPrefix, ledger,
                 authorization);
         }
     }
@@ -51,6 +53,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             JsonElement recipeRow,
             JsonElement? workbenchSource,
             string blockReasonPrefix,
+            StrategyCommitmentLedger? ledger,
             MaterialReservationConsumptionAuthorization? authorization)
     {
         var usesWorkbench = workbenchSource.HasValue;
@@ -78,7 +81,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 snapshot,
                 ingredients,
                 usesWorkbench,
-                null,
+                ledger,
                 authorization);
         var expectedReady = usesWorkbench
             ? "ready_for_native_workbench_crafting_menu"

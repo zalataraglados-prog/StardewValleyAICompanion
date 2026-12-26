@@ -28,7 +28,7 @@ static partial class Program
             async () =>
             {
                 compiled = await CompileCropTeacherSeedQueueAsync(http, options, iteration, step,
-                    beforeSnapshotPath, beforeSnapshot, stateHash, "daily.closed_loop");
+                    beforeSnapshotPath, beforeSnapshot, stateHash, "daily.closed_loop", resourceSupport.MarkerRequest.PortfolioId);
                 var queuePath = Path.Combine(output, "compiled-seed-queue.json");
                 await WritePortfolioJournalFileAsync(queuePath, (compiled.Queue ??
                     throw new InvalidDataException("Managed crop seed compilation returned no queue.")).ToJsonString(JsonOptions));

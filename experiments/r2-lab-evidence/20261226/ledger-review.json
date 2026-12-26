@@ -1,0 +1,3935 @@
+{
+  "commit": "8788a90f200c2c5b526769e5b1ca20ae117beb40",
+  "integration": "07b4b507a86fb7cf009ac6e10f77e03109da9d29",
+  "previous": "35b0419f1cfdb63edbe1a5e9c8d0d1f14bc3b542",
+  "elevator_ci_run": 51846688811,
+  "coverage": {
+    "basis": "GrandpaDirectionCatalog.Entries[].PermittedOptionIds",
+    "window": "2026-12-20 through the 4.49 review. A named aspect has a focused check. Related primitives, incidental eligibility and CI alone do not qualify. Entries without a named aspect have no counted review in this window; earlier work may exist. Each shared option is counted once. No whole-repository or end-to-end inference.",
+    "directions": 11,
+    "distinct": 35,
+    "reviewed": 35,
+    "without_specific_evidence": 0,
+    "options": [
+      {
+        "option": "community_center.donate_bundle_items",
+        "directions": [
+          "complete_community_center"
+        ],
+        "reviewed": true,
+        "aspect": "普通、金星整批捐赠及预留变化后的重验",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.sell_items",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "店售选择、留料和同一库存的顺序重算",
+        "evidence": [
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "economy.ship_items",
+        "directions": [
+          "earn_money",
+          "complete_full_shipment"
+        ],
+        "reviewed": true,
+        "aspect": "出货库存、路线、入箱与卖出选择",
+        "evidence": [
+          "../20261220/native-storage.json",
+          "../20261221/trade-decisions.json",
+          "../20261221/trade-order.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.break_current_location_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "秘密森林入口倒木，固定计划分别改变斧头和产量后重新编译",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "executor.break_farm_resource_clump",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "农场大障碍物的明示体力预算边界",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "executor.clear_obstacle",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "通用清障与专用砍树对同树同斧的体力报价、编译与派发前检查",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.care_for_pets",
+        "directions": [
+          "earn_pet_love"
+        ],
+        "reviewed": true,
+        "aspect": "宠物互动与水碗的首次接近时间，仅限走路和重读",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.collect_animal_products",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "挤奶和剪羊毛的产量、体力、背包、好感与旧计划重编",
+        "evidence": [
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "farm.collect_machine_outputs",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "在自主机器组合中检查出料、收取指令和数量核对",
+        "evidence": [
+          "../20261226/machine-receipt.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.establish_supported_machine_capacity",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "造机、放置、回本、已有产能与任务理由",
+        "evidence": [
+          "../20261226/machine-window-check.json",
+          "../20261226/machine-capacity-audit.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.load_supported_machine_input",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "首投、收取后续投和时限",
+        "evidence": [
+          "../20261226/machine-reload.json",
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.maintain_crops",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "浇水、播种、收获的时间与下一段起点",
+        "evidence": [
+          "../20261225/watering-handoff.json",
+          "../20261225/farm-approach.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "farm.process_machines",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通加工绕开专项承诺时的库存与预留",
+        "evidence": [
+          "../20261226/machine-receipt.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.catch_fish",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通与高效抛竿体力、起竿门槛和多竿选择的离线对照",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "fishing.collect_crab_pots",
+        "directions": [
+          "complete_master_angler",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "蟹笼放置、装饵和收取的接近路径",
+        "evidence": [
+          "../20261225/farm-approach.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "fishing.service_fish_ponds",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "鲟鱼塘交付时工具栏逐格预留、收取优先和人口上限变化",
+        "evidence": [
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.chop_wild_tree",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "木材余量对砍树目标选择、交易接续的影响",
+        "evidence": [
+          "../20261222/production-demand.json",
+          "../20261221/trade-decisions.json",
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "foraging.clear_green_rain_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "绿雨障碍物的体力预算边界及执行器选择",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.collect_spawned_objects",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "出发前可见的目标、组合拾取与移动预算",
+        "evidence": [
+          "../20261220/visible-pickup.json",
+          "../20261220/grouped-work.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_bushes",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "灌木有空位、满包与未成熟的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_ginger",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "姜有空位、满包与缺少目标的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_spring_onions",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "大葱手采，植物学家和采集零级各十种背包状态",
+        "evidence": [
+          "clearance-and-foraging.json",
+          "farm-pond-fishing.json",
+          "mine-safety.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.harvest_tree_moss",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "树苔有空位、满包与先摇种子的准入对照",
+        "evidence": [
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "foraging.pan_ore_spot",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "淘金互动首次接近绕路和距离重验",
+        "evidence": [
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "housing.advance_farmhouse",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "三级房屋报价、材料预留、在建与金额变化",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "inventory.transfer_item",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "同箱转移和矿井补给材料的候选与派发",
+        "evidence": [
+          "../20261221/chest-entry.json",
+          "../20261225/quality-616-acceptance.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "mining.obtain_skull_key",
+        "directions": [
+          "obtain_skull_key"
+        ],
+        "reviewed": true,
+        "aspect": "119 层与 120 层的接近、取钥匙、持有后退出和显式撤退条件",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "mining.reach_depth",
+        "directions": [
+          "obtain_skull_key",
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "普通矿入口、电梯和显式撤退，已在骷髅洞穴内的选路",
+        "evidence": [
+          "mine-safety.json",
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "museum.donate_items",
+        "directions": [
+          "complete_museum_collection",
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "全量与部分预留、同物异槽、释放和旧命令",
+        "evidence": [
+          "donation-and-audit.json",
+          "clearance-and-foraging.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "rewards.claim_starter_gift",
+        "directions": [
+          "earn_money"
+        ],
+        "reviewed": true,
+        "aspect": "八类原版起点、领取条件和礼盒邻格寻路",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "skills.read_books",
+        "directions": [
+          "raise_skill_levels"
+        ],
+        "reviewed": true,
+        "aspect": "采矿月刊的槽位预留、合法余量、使用条件和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.advance_partnership",
+        "directions": [
+          "marriage_and_house_upgrade"
+        ],
+        "reviewed": true,
+        "aspect": "花束、求婚、室友的前置、唯一道具预留和旧命令",
+        "evidence": [
+          "catalog-review.json",
+          "ledger-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core"
+        ]
+      },
+      {
+        "option": "social.gift_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "送礼与预留冲突、必交材料保护",
+        "evidence": [
+          "../20261220/cross-use.json",
+          "../20261220/cross-use-recheck.json",
+          "../20261221/bundle-chest-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "social.talk_npc",
+        "directions": [
+          "raise_friendships"
+        ],
+        "reviewed": true,
+        "aspect": "当地主目标与接续路线，检查候选和队列",
+        "evidence": [
+          "../20261220/trip-opportunities.json",
+          "../20261221/trade-decisions.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      },
+      {
+        "option": "story.advance_event",
+        "directions": [
+          "obtain_rusty_key"
+        ],
+        "reviewed": true,
+        "aspect": "剧情中断的自动推进、明确回答、选项顺序和旧问题拒绝",
+        "evidence": [
+          "catalog-review.json"
+        ],
+        "literal_in_test_source": [
+          "Core",
+          "Backend"
+        ]
+      }
+    ]
+  },
+  "states": 1602,
+  "method": "离线对照，未开游戏。用文件账本分别登记和撤销预留。ready 是新计划队列可进入派发的检查结果，prior 为原队列指定命令的独立检查。rebuild 为旧计划重新编译。runtimeCheck 以进程内 HTTP 记录器核实派发前是否请求检查，另用鱼塘交付命令作请求阳性对照。不推断物品已经消耗。状态数含复验及不同设置，同一输入跨版本只计一次。剧情排序对照仅保留摘要。",
+  "books": {
+    "states": 176,
+    "before": "ed531a9132d63706b51bd70b61257676fcebd964",
+    "after": "c4d8282e1563b73a859116fa0f7748cc1635b4d9",
+    "original": 96,
+    "affected": 12,
+    "blocked": 6,
+    "alternative_slot": 6,
+    "extra": 80,
+    "extra_blocked": 8,
+    "method": "技能书 3，独立读书与 raise_skill_levels。比较新计划可读槽、旧队列逐条可读槽与旧计划重编。另在 0、12 格，各放两或三本，两笔其他决策分别留一本，再依序撤销。覆盖相同和不同目标。",
+    "rows": {
+      "columns": [
+        "mode",
+        "combined",
+        "node",
+        "active",
+        "before",
+        "priorReads",
+        "currentReads",
+        "reStatus",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "only",
+          false,
+          0,
+          1,
+          [
+            "0"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ],
+        [
+          "only",
+          true,
+          0,
+          1,
+          [
+            "0"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ],
+        [
+          "all",
+          false,
+          0,
+          2,
+          [
+            "0"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ],
+        [
+          "all",
+          true,
+          0,
+          2,
+          [
+            "0"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ],
+        [
+          "first",
+          false,
+          0,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "2"
+          ],
+          [
+            "2"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "first",
+          true,
+          0,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "2"
+          ],
+          [
+            "2"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "last",
+          false,
+          2,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "0"
+          ],
+          [
+            "0"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "last",
+          true,
+          2,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "0"
+          ],
+          [
+            "0"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "both",
+          false,
+          0,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "2"
+          ],
+          [
+            "2"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "both",
+          true,
+          0,
+          1,
+          [
+            "0",
+            "2"
+          ],
+          [
+            "2"
+          ],
+          [
+            "2"
+          ],
+          "blocked",
+          true
+        ],
+        [
+          "pack",
+          false,
+          12,
+          1,
+          [
+            "12"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ],
+        [
+          "pack",
+          true,
+          12,
+          1,
+          [
+            "12"
+          ],
+          [],
+          [],
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "stack": {
+      "columns": [
+        "sameGoal",
+        "node",
+        "qty",
+        "combined",
+        "active",
+        "prior",
+        "ready",
+        "reStatus"
+      ],
+      "rows": [
+        [
+          false,
+          0,
+          2,
+          false,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          false,
+          0,
+          2,
+          true,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          true,
+          0,
+          2,
+          false,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          true,
+          0,
+          2,
+          true,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          false,
+          0,
+          3,
+          false,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          false,
+          0,
+          3,
+          true,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          true,
+          0,
+          3,
+          false,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          true,
+          0,
+          3,
+          true,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          false,
+          12,
+          2,
+          false,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          false,
+          12,
+          2,
+          true,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          true,
+          12,
+          2,
+          false,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          true,
+          12,
+          2,
+          true,
+          2,
+          false,
+          null,
+          "blocked"
+        ],
+        [
+          false,
+          12,
+          3,
+          false,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          false,
+          12,
+          3,
+          true,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          true,
+          12,
+          3,
+          false,
+          2,
+          true,
+          true,
+          "pending"
+        ],
+        [
+          true,
+          12,
+          3,
+          true,
+          2,
+          true,
+          true,
+          "pending"
+        ]
+      ]
+    }
+  },
+  "gift": {
+    "states": 736,
+    "before": "c4d8282e1563b73a859116fa0f7748cc1635b4d9",
+    "after": "62d742b354c7cae415e7716bf49acc2580ed8723",
+    "original": 224,
+    "reachable_alternative": 16,
+    "sealed": 16,
+    "changed": 16,
+    "ring": 512,
+    "optimal_before": 448,
+    "optimal_after": 510,
+    "unreachable": 2,
+    "method": "原版八种农场各 14 种条件，独立和 earn_money。另在标准农舍固定玩家 (3,4)、礼盒 (3,7)，相对盒子按 (2,0)、(-2,0)、(0,2)、(0,-2)、(1,1)、(1,-1)、(-1,1)、(-1,-1) 的顺序逐位放障碍。借用运行时寻路函数与受控碰撞图，对四邻可走步数取最小值。stale 表示变更后原选择是否仍获准。",
+    "example": {
+      "columns": [
+        "mode",
+        "priorReady",
+        "priorPath",
+        "ready",
+        "selected",
+        "path",
+        "stale",
+        "rebuilt"
+      ],
+      "rows": [
+        [
+          "open",
+          true,
+          2,
+          true,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          2,
+          true,
+          "pending"
+        ],
+        [
+          "standing",
+          true,
+          0,
+          true,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          0,
+          true,
+          "pending"
+        ],
+        [
+          "island",
+          true,
+          null,
+          true,
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          true,
+          "pending"
+        ],
+        [
+          "gap",
+          true,
+          4,
+          true,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          4,
+          true,
+          "pending"
+        ],
+        [
+          "sealed",
+          true,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "control",
+          true,
+          6,
+          true,
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          true,
+          "pending"
+        ],
+        [
+          "nostands",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "claimed",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "owner",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "full",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "quest",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "ambiguous",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "menu",
+          false,
+          null,
+          false,
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          false,
+          "blocked"
+        ],
+        [
+          "changed",
+          true,
+          2,
+          true,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          2,
+          false,
+          "blocked"
+        ]
+      ]
+    },
+    "changed_masks": {
+      "columns": [
+        "mask",
+        "old",
+        "selected",
+        "path",
+        "optimal",
+        "ready"
+      ],
+      "rows": [
+        [
+          49,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          51,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          53,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          55,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          57,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          59,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          61,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          10,
+          10,
+          true
+        ],
+        [
+          63,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          10,
+          10,
+          true
+        ],
+        [
+          113,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          115,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          117,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          119,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          121,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          123,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          125,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 3,
+            "Y": 8
+          },
+          12,
+          12,
+          true
+        ],
+        [
+          127,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          16,
+          16,
+          true
+        ],
+        [
+          177,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          179,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          181,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          183,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          185,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          187,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          189,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          10,
+          10,
+          true
+        ],
+        [
+          191,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          10,
+          10,
+          true
+        ],
+        [
+          241,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          243,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          245,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          247,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 2,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          249,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          251,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 4,
+            "Y": 7
+          },
+          6,
+          6,
+          true
+        ],
+        [
+          253,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": 3,
+            "Y": 8
+          },
+          12,
+          12,
+          true
+        ],
+        [
+          255,
+          {
+            "X": 3,
+            "Y": 6
+          },
+          {
+            "X": -1,
+            "Y": -1
+          },
+          null,
+          null,
+          false
+        ]
+      ]
+    }
+  },
+  "cross": {
+    "states": 162,
+    "conflicts": 18,
+    "groups": 9,
+    "method": "pot 放蟹笼 (O)710、bait 装饵 (O)685、geode 开晶球 (O)535。single 一留一，full 二留二，multi 两笔各留一。combined 对前两项表示加入 complete_master_angler 方向，对晶球仅切换校准选项。drift 另改实物状态，只观察重编，未作预留冲突。",
+    "checks": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "node",
+        "qty",
+        "active",
+        "offered",
+        "ready",
+        "rebuild",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "pot",
+          "single",
+          false,
+          2,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "single",
+          true,
+          2,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "full",
+          false,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "full",
+          true,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "spare",
+          false,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "spare",
+          true,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "unrelated",
+          false,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "unrelated",
+          true,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "gate",
+          false,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "pot",
+          "gate",
+          true,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "pot",
+          "menu",
+          false,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "pot",
+          "menu",
+          true,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "pot",
+          "drift",
+          false,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "drift",
+          true,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "multi",
+          false,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "multi",
+          true,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "doubleSpare",
+          false,
+          2,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "pot",
+          "doubleSpare",
+          true,
+          2,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "single",
+          false,
+          2,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "single",
+          true,
+          2,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "full",
+          false,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "full",
+          true,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "spare",
+          false,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "spare",
+          true,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "unrelated",
+          false,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "unrelated",
+          true,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "gate",
+          false,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "bait",
+          "gate",
+          true,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "bait",
+          "menu",
+          false,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "bait",
+          "menu",
+          true,
+          2,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "bait",
+          "drift",
+          false,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "drift",
+          true,
+          2,
+          2,
+          1,
+          1,
+          true,
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "multi",
+          false,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "multi",
+          true,
+          2,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "doubleSpare",
+          false,
+          2,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "bait",
+          "doubleSpare",
+          true,
+          2,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "single",
+          false,
+          0,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "single",
+          true,
+          0,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "full",
+          false,
+          0,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "full",
+          true,
+          0,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "spare",
+          false,
+          0,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "spare",
+          true,
+          0,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "unrelated",
+          false,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "unrelated",
+          true,
+          5,
+          1,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "gate",
+          false,
+          0,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "geode",
+          "gate",
+          true,
+          0,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "geode",
+          "menu",
+          false,
+          0,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "geode",
+          "menu",
+          true,
+          0,
+          2,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          null,
+          null
+        ],
+        [
+          "geode",
+          "drift",
+          false,
+          0,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "drift",
+          true,
+          0,
+          2,
+          1,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "multi",
+          false,
+          0,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "multi",
+          true,
+          0,
+          2,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "doubleSpare",
+          false,
+          0,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "geode",
+          "doubleSpare",
+          true,
+          0,
+          3,
+          2,
+          1,
+          true,
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ]
+      ]
+    }
+  },
+  "sales": {
+    "states": 96,
+    "first_conflicts": 16,
+    "later_conflicts": 4,
+    "extra_command_checks": 24,
+    "method": "普通 (O)24 防风草。sell 商店，ship 出货箱。combined 表示 earn_money。先无预留成队，增加另一决策的预留，再撤销。node 为预留格，slot 为原命令格。new 是新队列的格号和数量。只在本格可用数小于命令数时计冲突。双格各三件，twins 留首格，reserved_other_slot 留第二格。另取相同输入中第二条消费指令单项检查，未执行第一条，不重复计入状态数。受保护物品始终禁止自动卖出。",
+    "first": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "node",
+        "active",
+        "slot",
+        "old_quantity",
+        "available_in_slot",
+        "conflict",
+        "ready",
+        "new",
+        "rebuild",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "ship",
+          "only",
+          false,
+          0,
+          1,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "only",
+          true,
+          0,
+          1,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "full",
+          false,
+          0,
+          3,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "full",
+          true,
+          0,
+          3,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "partial",
+          false,
+          0,
+          1,
+          0,
+          1,
+          2,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "partial",
+          true,
+          0,
+          1,
+          0,
+          1,
+          2,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "other",
+          false,
+          2,
+          1,
+          0,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "other",
+          true,
+          2,
+          1,
+          0,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "twins",
+          false,
+          0,
+          3,
+          0,
+          1,
+          0,
+          true,
+          true,
+          [
+            [
+              2,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "twins",
+          true,
+          0,
+          3,
+          0,
+          1,
+          0,
+          true,
+          true,
+          [
+            [
+              2,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "multi",
+          false,
+          0,
+          2,
+          0,
+          1,
+          1,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "multi",
+          true,
+          0,
+          2,
+          0,
+          1,
+          1,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "reserved_other_slot",
+          false,
+          2,
+          3,
+          0,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "reserved_other_slot",
+          true,
+          2,
+          3,
+          0,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "only",
+          false,
+          0,
+          1,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "only",
+          true,
+          0,
+          1,
+          0,
+          1,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "full",
+          false,
+          0,
+          3,
+          0,
+          3,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "full",
+          true,
+          0,
+          3,
+          0,
+          3,
+          0,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "partial",
+          false,
+          0,
+          1,
+          0,
+          3,
+          2,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "partial",
+          true,
+          0,
+          1,
+          0,
+          3,
+          2,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "other",
+          false,
+          2,
+          1,
+          0,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "other",
+          true,
+          2,
+          1,
+          0,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "pending",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "twins",
+          false,
+          0,
+          3,
+          0,
+          3,
+          0,
+          true,
+          true,
+          [
+            [
+              2,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "twins",
+          true,
+          0,
+          3,
+          0,
+          3,
+          0,
+          true,
+          true,
+          [
+            [
+              2,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "multi",
+          false,
+          0,
+          2,
+          0,
+          3,
+          1,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "multi",
+          true,
+          0,
+          2,
+          0,
+          3,
+          1,
+          true,
+          false,
+          [],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          false,
+          2,
+          3,
+          0,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          true,
+          2,
+          3,
+          0,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ]
+      ]
+    },
+    "later": {
+      "columns": [
+        "kind",
+        "mode",
+        "combined",
+        "node",
+        "active",
+        "slot",
+        "old_quantity",
+        "available_in_slot",
+        "conflict",
+        "ready",
+        "new",
+        "rebuild",
+        "prior",
+        "priorGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "ship",
+          "twins",
+          false,
+          0,
+          3,
+          2,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              2,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "twins",
+          true,
+          0,
+          3,
+          2,
+          1,
+          3,
+          false,
+          true,
+          [
+            [
+              2,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "reserved_other_slot",
+          false,
+          2,
+          3,
+          2,
+          1,
+          0,
+          true,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "ship",
+          "reserved_other_slot",
+          true,
+          2,
+          3,
+          2,
+          1,
+          0,
+          true,
+          true,
+          [
+            [
+              0,
+              1
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "twins",
+          false,
+          0,
+          3,
+          2,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              2,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "twins",
+          true,
+          0,
+          3,
+          2,
+          3,
+          3,
+          false,
+          true,
+          [
+            [
+              2,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          false,
+          2,
+          3,
+          2,
+          3,
+          0,
+          true,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ],
+        [
+          "sell",
+          "reserved_other_slot",
+          true,
+          2,
+          3,
+          2,
+          3,
+          0,
+          true,
+          true,
+          [
+            [
+              0,
+              3
+            ]
+          ],
+          "blocked",
+          true,
+          "not_applicable",
+          false
+        ]
+      ]
+    }
+  },
+  "housing": {
+    "states": 282,
+    "before": "62d742b354c7cae415e7716bf49acc2580ed8723",
+    "after": "406b4f753b329ca7de08b3a202997a2280536400",
+    "original": 162,
+    "resolved": 12,
+    "native_order": 120,
+    "with_reservation": 40,
+    "safe": 8,
+    "conflicts": 8,
+    "invalid_order": 24,
+    "method": "原组复验三次升级。另将木材或硬木分为第 0 格 10 件及第 2 格恰好所需数量。预留其中一格的 10 件，交换扣料顺序。再对照重复格、缺格、数量变化。仅评价有相关预留时的顺序要求。",
+    "old_cases": {
+      "columns": [
+        "level",
+        "mode",
+        "combined",
+        "qty",
+        "req",
+        "active",
+        "ready",
+        "reStatus",
+        "prior",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          0,
+          "only",
+          false,
+          450,
+          450,
+          1,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          0,
+          "only",
+          true,
+          450,
+          450,
+          1,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          0,
+          "all",
+          false,
+          450,
+          450,
+          450,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          0,
+          "all",
+          true,
+          450,
+          450,
+          450,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          0,
+          "short",
+          false,
+          460,
+          450,
+          11,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          0,
+          "short",
+          true,
+          460,
+          450,
+          11,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "only",
+          false,
+          100,
+          100,
+          1,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "only",
+          true,
+          100,
+          100,
+          1,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "all",
+          false,
+          100,
+          100,
+          100,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "all",
+          true,
+          100,
+          100,
+          100,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "short",
+          false,
+          110,
+          100,
+          11,
+          false,
+          "blocked",
+          false,
+          true
+        ],
+        [
+          1,
+          "short",
+          true,
+          110,
+          100,
+          11,
+          false,
+          "blocked",
+          false,
+          true
+        ]
+      ]
+    },
+    "order": {
+      "columns": [
+        "level",
+        "order",
+        "node",
+        "keep",
+        "ready",
+        "reStatus",
+        "prior",
+        "reasons"
+      ],
+      "rows": [
+        [
+          0,
+          "smallFirst",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          0,
+          "smallFirst",
+          2,
+          10,
+          true,
+          "pending",
+          true,
+          []
+        ],
+        [
+          1,
+          "smallFirst",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          1,
+          "smallFirst",
+          2,
+          10,
+          true,
+          "pending",
+          true,
+          []
+        ],
+        [
+          0,
+          "largeFirst",
+          0,
+          10,
+          true,
+          "pending",
+          true,
+          []
+        ],
+        [
+          0,
+          "largeFirst",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          1,
+          "largeFirst",
+          0,
+          10,
+          true,
+          "pending",
+          true,
+          []
+        ],
+        [
+          1,
+          "largeFirst",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          0,
+          "duplicate",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          0,
+          "duplicate",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          1,
+          "duplicate",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          1,
+          "duplicate",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          0,
+          "missing",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          0,
+          "missing",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          1,
+          "missing",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          1,
+          "missing",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_material_reserved"
+          ]
+        ],
+        [
+          0,
+          "changed",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          0,
+          "changed",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          1,
+          "changed",
+          0,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ],
+        [
+          1,
+          "changed",
+          2,
+          10,
+          false,
+          "blocked",
+          false,
+          [
+            "farmhouse_upgrade_trade_order_invalid"
+          ]
+        ]
+      ]
+    }
+  },
+  "partner": {
+    "states": 150,
+    "before": "62d742b354c7cae415e7716bf49acc2580ed8723",
+    "after": "406b4f753b329ca7de08b3a202997a2280536400",
+    "original": 96,
+    "resolved": 6,
+    "time_change": 54,
+    "method": "花束、求婚、室友，独立与组合。另有 54 项对原命令核验前把时间加十分钟并重新计算快照指纹，不表示发生了实际移动。保留原始玩家确认条件。",
+    "old_cases": {
+      "columns": [
+        "transition",
+        "combined",
+        "active",
+        "offered",
+        "ready",
+        "reStatus",
+        "prior",
+        "oldGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "bouquet",
+          false,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bouquet",
+          true,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "marriage",
+          false,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "marriage",
+          true,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "roommate",
+          false,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "roommate",
+          true,
+          1,
+          0,
+          false,
+          "blocked",
+          false,
+          "blocked",
+          true
+        ]
+      ]
+    },
+    "later": {
+      "columns": [
+        "transition",
+        "mode",
+        "combined",
+        "active",
+        "prior",
+        "oldGuard",
+        "runtimeCheck"
+      ],
+      "rows": [
+        [
+          "bouquet",
+          "held",
+          false,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bouquet",
+          "held",
+          true,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "bouquet",
+          "other",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "bouquet",
+          "other",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "bouquet",
+          "spare",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "bouquet",
+          "spare",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "marriage",
+          "held",
+          false,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "marriage",
+          "held",
+          true,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "marriage",
+          "other",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "marriage",
+          "other",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "marriage",
+          "spare",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "marriage",
+          "spare",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "roommate",
+          "held",
+          false,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "roommate",
+          "held",
+          true,
+          1,
+          false,
+          "blocked",
+          true
+        ],
+        [
+          "roommate",
+          "other",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "roommate",
+          "other",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "roommate",
+          "spare",
+          false,
+          1,
+          true,
+          "ready",
+          true
+        ],
+        [
+          "roommate",
+          "spare",
+          true,
+          1,
+          true,
+          "ready",
+          true
+        ]
+      ]
+    }
+  },
+  "output_sha256": {
+    "tradeLive": {
+      "6e119e3e16796a579cf1c68010707c3268e6d009": "0c2cb20dd693e2b39a6a054707494c7f870d7d281e458f9486c6bc02473c4aeb",
+      "ed531a9132d63706b51bd70b61257676fcebd964": "0c2cb20dd693e2b39a6a054707494c7f870d7d281e458f9486c6bc02473c4aeb",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "6e52b0cdebdde07c9a75f69a3b2bc8d2210804c77b2442012da5d1ad4f6b2d51",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "6e52b0cdebdde07c9a75f69a3b2bc8d2210804c77b2442012da5d1ad4f6b2d51",
+      "406b4f753b329ca7de08b3a202997a2280536400": "6e52b0cdebdde07c9a75f69a3b2bc8d2210804c77b2442012da5d1ad4f6b2d51"
+    },
+    "bookMulti": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "eb56456687c254cbb3ff0bed00a9631e3477f6482ffdef0f02d43784be2f3d10",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "79c3ff8844f4b2385d75e2b93620d8764268376bce87f63402909e662d21c557",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "79c3ff8844f4b2385d75e2b93620d8764268376bce87f63402909e662d21c557",
+      "406b4f753b329ca7de08b3a202997a2280536400": "79c3ff8844f4b2385d75e2b93620d8764268376bce87f63402909e662d21c557"
+    },
+    "gift": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "84ca37af0f51ced38feb1d28719dc8a81d4864c8a817e3eaeb74c7e7ecc5a70e",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "84ca37af0f51ced38feb1d28719dc8a81d4864c8a817e3eaeb74c7e7ecc5a70e",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "1c7dc7544740d1600e609949649f01899033d8d0214daed9962eb5e5fe9f07a2",
+      "406b4f753b329ca7de08b3a202997a2280536400": "1c7dc7544740d1600e609949649f01899033d8d0214daed9962eb5e5fe9f07a2"
+    },
+    "ring": {
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "f66a18e64ddde9779f6f044c7dbec8a1f67b023d5814a7adc3132e4917aea659",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "c26e3f063fd96615683bd4ab108bdc70384289e5f7837bad556e1e9267e8473b",
+      "406b4f753b329ca7de08b3a202997a2280536400": "c26e3f063fd96615683bd4ab108bdc70384289e5f7837bad556e1e9267e8473b"
+    },
+    "cross": {
+      "6e119e3e16796a579cf1c68010707c3268e6d009": "45b687a49ec0f55f3258471383371b7590a2e88bd1932a10053f0a41408fdde7",
+      "ed531a9132d63706b51bd70b61257676fcebd964": "45b687a49ec0f55f3258471383371b7590a2e88bd1932a10053f0a41408fdde7",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "45b687a49ec0f55f3258471383371b7590a2e88bd1932a10053f0a41408fdde7",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "45b687a49ec0f55f3258471383371b7590a2e88bd1932a10053f0a41408fdde7",
+      "406b4f753b329ca7de08b3a202997a2280536400": "45b687a49ec0f55f3258471383371b7590a2e88bd1932a10053f0a41408fdde7"
+    },
+    "sales": {
+      "6e119e3e16796a579cf1c68010707c3268e6d009": "54d4391d794aec3fde7acb5792fef6d855e2652642c3e2811b16893f6cea3c49",
+      "ed531a9132d63706b51bd70b61257676fcebd964": "54d4391d794aec3fde7acb5792fef6d855e2652642c3e2811b16893f6cea3c49",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "54d4391d794aec3fde7acb5792fef6d855e2652642c3e2811b16893f6cea3c49",
+      "406b4f753b329ca7de08b3a202997a2280536400": "54d4391d794aec3fde7acb5792fef6d855e2652642c3e2811b16893f6cea3c49"
+    },
+    "salesTail": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "fee1018bcef8efd829487d8285776d2743430b71edbb02dd0d12e3d122753b74",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "fee1018bcef8efd829487d8285776d2743430b71edbb02dd0d12e3d122753b74",
+      "406b4f753b329ca7de08b3a202997a2280536400": "fee1018bcef8efd829487d8285776d2743430b71edbb02dd0d12e3d122753b74"
+    },
+    "houseLive": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "314ecbbbe26b17de880ca5a0bcf473da2c9d17e77872d9c3820c43704d5fe261",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "314ecbbbe26b17de880ca5a0bcf473da2c9d17e77872d9c3820c43704d5fe261",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "314ecbbbe26b17de880ca5a0bcf473da2c9d17e77872d9c3820c43704d5fe261",
+      "406b4f753b329ca7de08b3a202997a2280536400": "0092f54d6a43b0b1ffbe3d34b15db70b6634c5ae9ed69edf76ccc2b711abb094"
+    },
+    "partnerLive": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "aea1a0b419c724534dfb6bb5ecbeeaa715e5167d683fcf636c5f93d08e72e9b0",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "aea1a0b419c724534dfb6bb5ecbeeaa715e5167d683fcf636c5f93d08e72e9b0",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "aea1a0b419c724534dfb6bb5ecbeeaa715e5167d683fcf636c5f93d08e72e9b0",
+      "406b4f753b329ca7de08b3a202997a2280536400": "292f5b01d3ccd8e20cd747c19a8bd356a90008feb5022c129667a337671b82f7"
+    },
+    "storyRank": {
+      "ed531a9132d63706b51bd70b61257676fcebd964": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+      "c4d8282e1563b73a859116fa0f7748cc1635b4d9": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+      "62d742b354c7cae415e7716bf49acc2580ed8723": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4",
+      "406b4f753b329ca7de08b3a202997a2280536400": "14fac5b917965dd6153b5c61c6613c0db9ba8cbd70ebcd476b6084a62060edc4"
+    },
+    "houseOrder": {
+      "406b4f753b329ca7de08b3a202997a2280536400": "15a84962ec937d20f87bf78e55332a748e63c1f394079c48162f07b9ba473097"
+    },
+    "partnerLater": {
+      "406b4f753b329ca7de08b3a202997a2280536400": "a34f3a99535aae8d2a1f6e2acb64f2af6376fc997da7b9d172f98bb271377156"
+    }
+  }
+}

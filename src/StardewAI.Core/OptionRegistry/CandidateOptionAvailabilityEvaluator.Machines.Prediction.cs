@@ -84,7 +84,8 @@ namespace StardewAI.Core.OptionRegistry
                         itemId,
                         matchedRuleId,
                         inventoryStacks);
-            if (!additionalConsumed.HasValue)
+            if (!additionalConsumed.HasValue ||
+                ReadInt(predictedOutput, "additional_consumed_item_count") > 0 && additionalConsumed.Value.TotalValue == 0)
             {
                 return MachineOutputPrediction.Unavailable("machine_native_probe_additional_consumption_unpriced");
             }
@@ -108,9 +109,10 @@ namespace StardewAI.Core.OptionRegistry
                 outputSalePrice = Math.Max(0, ReadInt(outputItem, "sale_price"));
             }
 
-            var totalValue = outputSalePrice * Math.Max(1, outputStack);
+            var required = trainingContract.Kind == "complete_distribution" ? 1 : ReadInt(predictedOutput, "required_count");
+            var totalValue = (long)outputSalePrice * Math.Max(1, outputStack);
             var additionalValue = additionalConsumed.Value.TotalValue;
-            var netValue = totalValue - inputSalePrice - additionalValue;
+            var netValue = totalValue - (long)inputSalePrice * required - additionalValue;
             var suffix = string.Empty;
             if (!string.IsNullOrWhiteSpace(outputQualifiedId))
             {
@@ -137,7 +139,7 @@ namespace StardewAI.Core.OptionRegistry
                     : "machine_native_probe_sale_price") +
                 ";predicted_output_total_value=" + totalValue +
                 ";machine_additional_consumed_total_value=" + additionalValue +
-                ";predicted_output_net_value=" + netValue;
+                (required > 0 ? ";predicted_output_net_value=" + netValue : string.Empty);
             if (trainingContract.Kind ==
                 "complete_distribution")
             {
@@ -313,10 +315,10 @@ namespace StardewAI.Core.OptionRegistry
                     predictedOutput,
                     "additional_consumed_item_count",
                     -1),
-                Math.Max(1, ReadInt(predictedOutput, "required_count")),
+                required,
                 minutesUntilReady >= 0
                     ? minutesUntilReady
-                    : (int?)null);
+                    : (int?)null, netValue, additionalValue);
         }
 
         private static MachineOutputPrediction PredictMachineOutputFromSummary(
@@ -333,7 +335,6 @@ namespace StardewAI.Core.OptionRegistry
                 return MachineOutputPrediction.Unavailable("machine_data_summary_unavailable");
             }
 
-            var normalizedQualified = NormalizeObjectQualifiedId(qualifiedItemId, itemId);
             foreach (var rule in rules.EnumerateArray())
             {
                 if (rule.ValueKind != JsonValueKind.Object)
@@ -342,7 +343,7 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var requiredItemId = ReadString(rule, "required_item_id");
-                if (!MachineRuleRequiredItemMatches(requiredItemId, normalizedQualified, itemId))
+                if (!MachineItemIdentity.Matches(requiredItemId, qualifiedItemId, itemId))
                 {
                     continue;
                 }
@@ -405,9 +406,10 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var outputSalePrice = copyPrice ? inputSalePrice : Math.Max(0, ReadInt(outputItem, "sale_price"));
-                var totalValue = outputSalePrice * Math.Max(1, outputStack);
+                var required = SummaryBatchSize(rule, qualifiedItemId, itemId);
+                var totalValue = (long)outputSalePrice * Math.Max(1, outputStack);
                 var additionalValue = additionalConsumed.HasValue ? additionalConsumed.Value.TotalValue : 0;
-                var netValue = totalValue - inputSalePrice - additionalValue;
+                var netValue = totalValue - (long)inputSalePrice * required - additionalValue;
                 var suffix = string.Empty;
                 if (!string.IsNullOrWhiteSpace(outputQualifiedId))
                 {
@@ -423,7 +425,7 @@ namespace StardewAI.Core.OptionRegistry
                     ";predicted_output_price_source=" + (copyPrice ? "copy_price_from_transparent_input_sale_price" : "output_item_sale_price") +
                     ";predicted_output_total_value=" + totalValue +
                     ";machine_additional_consumed_total_value=" + additionalValue +
-                    ";predicted_output_net_value=" + netValue +
+                    (required > 0 ? ";predicted_output_net_value=" + netValue : string.Empty) +
                     ";predicted_output_rule_required_item_id=" + requiredItemId;
                 if (additionalConsumed.HasValue && !string.IsNullOrWhiteSpace(additionalConsumed.Value.ConsumedItems))
                 {
@@ -452,13 +454,30 @@ namespace StardewAI.Core.OptionRegistry
                     Array.Empty<string>(),
                     "[]",
                     -1,
-                    -1,
+                    required,
                     minutesUntilReady >= 0
                         ? minutesUntilReady
                         : (int?)null);
             }
 
             return MachineOutputPrediction.Unavailable("machine_data_no_exact_required_item_match");
+        }
+
+        private static int SummaryBatchSize(JsonElement rule, string qualified, string raw)
+        {
+            var size = NullableReadInt(rule, "required_count");
+            if (rule.TryGetProperty("triggers", out var triggers) && triggers.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var trigger in triggers.EnumerateArray())
+                {
+                    if (trigger.ValueKind != JsonValueKind.Object ||
+                        !MachineItemIdentity.Matches(ReadString(trigger, "required_item_id"), qualified, raw)) continue;
+                    var count = ReadInt(trigger, "required_count");
+                    if (count <= 0 || size.HasValue && count != size) return 0;
+                    size = count;
+                }
+            }
+            return size.GetValueOrDefault();
         }
 
         private static AdditionalConsumedSummary? ReadAdditionalConsumedSummary(JsonElement rule, IReadOnlyDictionary<string, int> inventoryStacks)
@@ -485,9 +504,9 @@ namespace StardewAI.Core.OptionRegistry
                     return null;
                 }
 
-                var amount = Math.Max(1, ReadInt(item, "amount"));
+                var amount = ReadInt(item, "amount");
                 var salePrice = ReadInt(item, "sale_price");
-                if (salePrice <= 0)
+                if (amount <= 0 || salePrice <= 0 || (long)amount * salePrice > int.MaxValue - total)
                 {
                     return null;
                 }
@@ -528,22 +547,29 @@ namespace StardewAI.Core.OptionRegistry
             string matchedRuleId,
             IReadOnlyDictionary<string, int> inventoryStacks)
         {
+            var source = AdditionalInputSource(machineData, qualifiedItemId, itemId, matchedRuleId);
+            return source.ValueKind == JsonValueKind.Object ? ReadAdditionalConsumedSummary(source, inventoryStacks)
+                : new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+        }
+
+        private static JsonElement AdditionalInputSource(JsonElement machineData, string qualifiedItemId,
+            string itemId, string matchedRuleId)
+        {
             if (machineData.ValueKind != JsonValueKind.Object)
             {
-                return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+                return default;
             }
             if (ReadInt(machineData, "additional_consumed_item_count") > 0)
             {
-                return ReadAdditionalConsumedSummary(machineData, inventoryStacks);
+                return machineData;
             }
             if (
                 !machineData.TryGetProperty("output_rules", out var rules) ||
                 rules.ValueKind != JsonValueKind.Array)
             {
-                return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
+                return default;
             }
 
-            var normalizedQualified = NormalizeObjectQualifiedId(qualifiedItemId, itemId);
             if (!string.IsNullOrWhiteSpace(matchedRuleId))
             {
                 foreach (var rule in rules.EnumerateArray())
@@ -551,7 +577,7 @@ namespace StardewAI.Core.OptionRegistry
                     if (rule.ValueKind == JsonValueKind.Object &&
                         string.Equals(ReadString(rule, "id"), matchedRuleId, StringComparison.Ordinal))
                     {
-                        return ReadAdditionalConsumedSummary(rule, inventoryStacks);
+                        return rule;
                     }
                 }
             }
@@ -564,25 +590,13 @@ namespace StardewAI.Core.OptionRegistry
                 }
 
                 var requiredItemId = ReadString(rule, "required_item_id");
-                if (MachineRuleRequiredItemMatches(requiredItemId, normalizedQualified, itemId))
+                if (MachineItemIdentity.Matches(requiredItemId, qualifiedItemId, itemId))
                 {
-                    return ReadAdditionalConsumedSummary(rule, inventoryStacks);
+                    return rule;
                 }
             }
 
-            return new AdditionalConsumedSummary(0, string.Empty, string.Empty);
-        }
-
-        private static bool MachineRuleRequiredItemMatches(string requiredItemId, string normalizedQualifiedItemId, string itemId)
-        {
-            if (string.IsNullOrWhiteSpace(requiredItemId))
-            {
-                return false;
-            }
-
-            return string.Equals(requiredItemId, normalizedQualifiedItemId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(requiredItemId, itemId, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(NormalizeObjectQualifiedId(requiredItemId, requiredItemId), normalizedQualifiedItemId, StringComparison.OrdinalIgnoreCase);
+            return default;
         }
 
         private static string SanitizeStatus(string value)
@@ -614,6 +628,21 @@ namespace StardewAI.Core.OptionRegistry
             return itemId.StartsWith("(", StringComparison.Ordinal) ? itemId : "(O)" + itemId;
         }
 
+        internal static bool MachineLoadQuoteMatches(SnapshotEnvelope snapshot, JsonElement machine, JsonElement input,
+            int? count, int? unit, int? cost, int? net, int? additional)
+        {
+            // Explicit unpriced native requests carry no planning quote.
+            if (count is null && unit is null && cost is null && net is null && additional is null) return true;
+            var price = Math.Max(0, ReadInt(input, "sale_price"));
+            var projection = PredictMachineOutputFromProbe(input,
+                machine.TryGetProperty("machine_data", out var data) ? data : default,
+                ReadString(input, "qualified_item_id"), ReadString(input, "item_id"), price, InventoryStacksByQualifiedId(snapshot));
+            if (projection is not { RequiredInputCount: > 0 } quote)
+                return count is null && cost is null && net is null;
+            return count == quote.RequiredInputCount && count <= ReadInt(input, "stack") &&
+                unit == price && cost == (long)price * count && quote.NetValue == net && quote.AdditionalValue == additional;
+        }
+
         private readonly struct MachineOutputPrediction
         {
             public MachineOutputPrediction(
@@ -626,7 +655,7 @@ namespace StardewAI.Core.OptionRegistry
                 string authoritativeRouteSourcesJson,
                 int additionalConsumedItemCount,
                 int requiredInputCount,
-                int? effectiveMinutesUntilReady)
+                int? effectiveMinutesUntilReady, long? netValue = null, int? additionalValue = null)
             {
                 Status = status;
                 ValueBasis = valueBasis;
@@ -638,7 +667,12 @@ namespace StardewAI.Core.OptionRegistry
                 AdditionalConsumedItemCount = additionalConsumedItemCount;
                 RequiredInputCount = requiredInputCount;
                 EffectiveMinutesUntilReady = effectiveMinutesUntilReady;
+                NetValue = netValue;
+                AdditionalValue = additionalValue;
             }
+
+            public long? NetValue { get; }
+            public int? AdditionalValue { get; }
 
             public string Status { get; }
 
@@ -708,57 +742,6 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             return null;
-        }
-
-        private static bool InventoryMayAcceptItem(SnapshotEnvelope snapshot, string qualifiedItemId, string itemId, int quality)
-        {
-            var normalizedQualifiedId = !string.IsNullOrWhiteSpace(qualifiedItemId)
-                ? qualifiedItemId
-                : string.IsNullOrWhiteSpace(itemId)
-                    ? string.Empty
-                    : itemId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? itemId : "(O)" + itemId;
-            if (string.IsNullOrWhiteSpace(normalizedQualifiedId))
-            {
-                return false;
-            }
-
-            var capacity = ReadStateFieldValue(snapshot, "player", "inventory_capacity");
-            if (capacity.HasValue && capacity.Value.ValueKind == JsonValueKind.Object)
-            {
-                if (ReadBool(capacity.Value, "has_empty_slot") == true ||
-                    ReadInt(capacity.Value, "empty_slots") > 0)
-                {
-                    return true;
-                }
-            }
-
-            var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
-            if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-
-            foreach (var item in inventory.Value.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                if (ReadBool(item, "is_empty") == true || string.IsNullOrWhiteSpace(ReadString(item, "qualified_item_id")))
-                {
-                    return true;
-                }
-
-                if (string.Equals(ReadString(item, "qualified_item_id"), normalizedQualifiedId, StringComparison.OrdinalIgnoreCase) &&
-                    ReadInt(item, "quality") == quality &&
-                    ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
     }

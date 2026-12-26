@@ -139,16 +139,16 @@ internal static class ExplicitGoalSupportProjection
 
         var economicStatus = Parse(
             expectedEffect,
-            "machine_economic_value_status=");
+            "machine_store_value_status=");
         var materialStatus = Parse(
             expectedEffect,
-            "machine_craft_material_opportunity_cost_status=");
+            "machine_store_material_cost_status=");
         var grossBenefit = ParseInt(
             expectedEffect,
-            "machine_capacity_deficit_processing_net_value=");
+            "machine_store_increment=");
         var opportunityCost = ParseInt(
             expectedEffect,
-            "machine_craft_material_opportunity_cost=");
+            "machine_store_material_cost=");
         if (!string.Equals(
                 economicStatus,
                 "bounded_current_backlog_positive",
@@ -205,7 +205,7 @@ internal static class ExplicitGoalSupportProjection
             opportunityCost.Value,
             netBenefit,
             score,
-            "current_capacity_deficit_processing_gain_exceeds_material_opportunity_cost");
+            "one_additional_machine_window_gain_exceeds_material_opportunity_cost");
     }
 
     public static bool IsSupported(ExplicitGoalSupportDemand? demand) =>
@@ -326,33 +326,38 @@ internal static class ExplicitGoalSupportProjection
             "exact_active_collection_task_requires_one_machine_capacity_action");
     }
 
-    private static bool TryReadExactCollectionTaskSources(
+    private static bool IsCollectionSource(string source)
+    {
+        if (string.IsNullOrWhiteSpace(source)) return false;
+        if (source.StartsWith("ordinary_quest:ResourceCollectionQuest:", StringComparison.Ordinal)) return true;
+        const string prefix = "special_order:";
+        const string separator = ":objective:";
+        var marker = source.LastIndexOf(separator, StringComparison.Ordinal);
+        return source.StartsWith(prefix, StringComparison.Ordinal) && marker > prefix.Length &&
+            !string.IsNullOrWhiteSpace(source[prefix.Length..marker]) &&
+            int.TryParse(source.AsSpan(marker + separator.Length), NumberStyles.None,
+                CultureInfo.InvariantCulture, out _);
+    }
+
+    internal static bool TryReadExactCollectionTaskSources(
         string json,
-        out string[] sources)
+        out string[] sources,
+        bool requireCanonical = false)
     {
         sources = Array.Empty<string>();
+        if (string.IsNullOrWhiteSpace(json)) return false;
         try
         {
             var candidates = JsonSerializer.Deserialize<string[]>(json) ??
                 Array.Empty<string>();
-            if (candidates.Length == 0 ||
-                candidates.Any(source =>
-                    string.IsNullOrWhiteSpace(source) ||
-                    (!source.StartsWith(
-                         "ordinary_quest:ResourceCollectionQuest:",
-                         StringComparison.Ordinal) &&
-                     !source.StartsWith(
-                         "special_order:",
-                         StringComparison.Ordinal))))
-            {
+            if (candidates.Length == 0 || !candidates.All(IsCollectionSource))
                 return false;
-            }
 
             sources = candidates
                 .Distinct(StringComparer.Ordinal)
                 .OrderBy(source => source, StringComparer.Ordinal)
                 .ToArray();
-            return true;
+            return !requireCanonical || candidates.SequenceEqual(sources, StringComparer.Ordinal);
         }
         catch (JsonException)
         {

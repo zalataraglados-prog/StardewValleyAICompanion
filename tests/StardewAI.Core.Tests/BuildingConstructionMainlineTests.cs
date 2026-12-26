@@ -203,7 +203,7 @@ public sealed class BuildingConstructionMainlineTests
         Assert.Empty(Assert.Single(availability.Options).EventCandidates);
     }
 
-    private static SnapshotEnvelope Snapshot()
+    internal static SnapshotEnvelope Snapshot()
     {
         var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""
         {
@@ -243,7 +243,7 @@ public sealed class BuildingConstructionMainlineTests
         };
     }
 
-    private static SnapshotEnvelope UpgradeSnapshot()
+    internal static SnapshotEnvelope UpgradeSnapshot()
     {
         var snapshot = Snapshot();
         var root = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(snapshot.State))!.AsObject();

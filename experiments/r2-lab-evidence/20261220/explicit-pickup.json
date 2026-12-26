@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-12-20T21:13:50+08:00",
+  "source_commit": "cce60201cce6a87d2f319186fbfd1ff2dc77be8c",
+  "review_commit": "71cbed2d5035ee339777dc7966e5356bc47ebd1e",
+  "scope": "Independent planning calls on recorded snapshots. No execution, live continuation, training, or independent performance trials.",
+  "previous_evidence": "shipping-room.json",
+  "goal": "grandpa.maximum_21",
+  "resolved_goal": "goal.economy.earn_money",
+  "use_joint_calendar": true,
+  "target": {
+    "location": "Farm",
+    "tile": [
+      71,
+      16
+    ],
+    "item": "(O)399",
+    "quality": 0
+  },
+  "notes": [
+    "Each planning call starts with the indicated snapshot. A row after a sale is a fresh replan, not the remainder of the earlier order.",
+    "Numbers denote maximum candidate counts. Arrays show accepted candidates in audit order, not movement steps. Item codes omit the (O) prefix. Other groups unrelated actions.",
+    "Default4 was recompiled for every snapshot. Steps and candidate audits matched. Default5 also matched its second audit.",
+    "without_fiber_sale5 removes only the fiber shipping row and its primary ID from the same request. No inventory edits.",
+    "required4/5 add only the current pickup candidate ID at the given limit. Rejected means HTTP 422 for a missing or blocked candidate. Successful queues were pending.",
+    "The exact-ID calibration filter is separate from the global baseline. It produced no accepted work. When ready, pickup alone omitted the primary earning goal."
+  ],
+  "counts": {
+    "observations": 23,
+    "distinct_state_hashes": 19,
+    "ready": 13,
+    "blocked": 6,
+    "absent": 4,
+    "default4_pickups": 0,
+    "default5_pickups": 7,
+    "default6_pickups": 13,
+    "without_fiber_sale5_pickups": 13,
+    "required4_first_pickups": 13,
+    "required5_first_pickups": 13
+  },
+  "offline_review": {
+    "source": "Previous native movement and four shipment receipts per route. External follow-up, never injected as a standing objective.",
+    "order": [
+      "walk",
+      "ship.330",
+      "ship.399",
+      "ship.390",
+      "ship.92"
+    ],
+    "direct_first_ready_after_step": 3,
+    "deposit_ready_at_batch_start": true,
+    "explicit_review_after_batch": [
+      "deposit",
+      "direct"
+    ],
+    "unspecified_review_after_batch": [],
+    "native_pickup_previously_scripted": true,
+    "tests_passed": 19
+  },
+  "observations": [
+    {"point":"999","pickup":"blocked","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"70220639ac43d4f07aba150c514a8930beb9fe40c71a9ade3a5bd6043645aa4b","required5":"rejected"},
+    {"point":"998","pickup":"ready","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","pickup"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"0281ccc205781f1cb8ffcf82e8fbe54369de1ac14ed4a8e9b4979df0d5ecc55d","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"998-empty","pickup":"absent","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"eceae3643926b81486352b9ed0138aa05adcec4e157208554e7828f7e6056809","required5":"rejected"},
+    {"point":"999-empty","pickup":"absent","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"7d3a46fa0c252a495c0b6c6bdecc562f9d0485c1e85b73c43115696203483849","required5":"rejected"},
+    {"point":"998-restored","pickup":"ready","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","pickup"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"c2aaff619e06638bb17868b55b16f4a89254bb8bc953e6efb640b2705f9fe81f","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"deposit-before","pickup":"blocked","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"429c9ca6b111cd3d3533fb857223f7d938bfc122aa8d25cf47f645dd988b26f8","required5":"rejected"},
+    {"point":"deposit-after","pickup":"ready","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","pickup"],"default6":["ship.330","ship.399","ship.390","ship.92","pickup","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"74db67117212da6c2688fc8bb6e5fd8667e48f1548407664d8b32be32e4c2f04","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"deposit-step1","pickup":"ready","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","pickup"],"default6":["ship.330","ship.399","ship.390","ship.92","pickup","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"77d543778a2100f8c498ffdcca67c36fb2640d77f2461d9bb9c71d703267e977","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"deposit-step2","pickup":"ready","default4":["ship.399","ship.330","ship.390","ship.92"],"default5":["ship.399","ship.330","ship.390","ship.92","pickup"],"default6":["ship.399","ship.330","ship.390","ship.92","pickup","other"],"without_fiber_sale5":["ship.399","ship.330","ship.390","ship.92","pickup"],"required4":["pickup","ship.399","ship.330","ship.390"],"input_sha256":"edd004d2745840852fd13b9cdafe2834257e4d55e2218778aa05b8bc3907e6ac","required5":["pickup","ship.399","ship.330","ship.390","ship.92"]},
+    {"point":"deposit-step3","pickup":"ready","default4":["ship.330","ship.390","ship.92","ship.399"],"default5":["ship.330","ship.390","ship.92","ship.399","pickup"],"default6":["ship.330","ship.390","ship.92","ship.399","pickup","other"],"without_fiber_sale5":["ship.330","ship.390","ship.92","ship.399","pickup"],"required4":["pickup","ship.330","ship.390","ship.92"],"input_sha256":"100c536792cd6fd9710ef07ca41b13f11430f94939e7ccbdb7d9c2c75beb71fe","required5":["pickup","ship.330","ship.390","ship.92","ship.399"]},
+    {"point":"deposit-step4","pickup":"ready","default4":["ship.330","ship.92","ship.399","ship.390"],"default5":["ship.330","ship.92","ship.399","ship.390","pickup"],"default6":["ship.330","ship.92","ship.399","ship.390","pickup","other"],"without_fiber_sale5":["ship.330","ship.92","ship.399","ship.390","pickup"],"required4":["pickup","ship.330","ship.92","ship.399"],"input_sha256":"7d15124e243aaded3b3643c9431c49d182a20bcafc2ac9f6342b91c9753a221e","required5":["pickup","ship.330","ship.92","ship.399","ship.390"]},
+    {"point":"deposit-step5","pickup":"ready","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","pickup"],"default6":["ship.330","ship.399","ship.390","ship.92","pickup","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"3e3b7873e3559203945071493cc155eec333cc856bfe00b816d25bd555335ef3","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"deposit-prestack","pickup":"ready","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","pickup"],"default6":["ship.330","ship.399","ship.390","ship.92","pickup","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.399","ship.390"],"input_sha256":"c4bd96092531a517b5f1e3ab54e4ae0120323312685a721568b715707a20c61b","required5":["pickup","ship.330","ship.399","ship.390","ship.92"]},
+    {"point":"deposit-final","pickup":"absent","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","other"],"default6":["ship.330","ship.399","ship.390","ship.92","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"a2957ec0656280596dc6c059e1c4b94601527392b83b5f4d476e9422901e802f","required5":"rejected"},
+    {"point":"direct-before","pickup":"blocked","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"888a96dd904e992deb79c1136061efea95c1448a0ca25b7283f06e355fbd4ade","required5":"rejected"},
+    {"point":"direct-after","pickup":"blocked","default4":["deposit"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"c9ec91ef4480233671bf05700cd2b907edee9a9519f539d2c90ccf03de2d5914","required5":"rejected"},
+    {"point":"direct-step1","pickup":"blocked","default4":["ship.330","ship.399","ship.390","ship.92"],"default5":["ship.330","ship.399","ship.390","ship.92","ship.771"],"default6":["ship.330","ship.399","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"9bfc892496666046822e480fe31fd96e996b098e414995d961979a949f76f194","required5":"rejected"},
+    {"point":"direct-step2","pickup":"blocked","default4":["ship.399","ship.330","ship.390","ship.92"],"default5":["ship.399","ship.330","ship.390","ship.92","ship.771"],"default6":["ship.399","ship.330","ship.390","ship.92","ship.771","other"],"without_fiber_sale5":["ship.399","ship.330","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"f02580243a2b785a18fcb0c370556e7ab71da8b0b107cd10d65a91fe1a3fb899","required5":"rejected"},
+    {"point":"direct-step3","pickup":"ready","default4":["ship.330","ship.390","ship.92","ship.771"],"default5":["ship.330","ship.390","ship.92","ship.771","ship.399"],"default6":["ship.330","ship.390","ship.92","ship.771","ship.399","pickup"],"without_fiber_sale5":["ship.330","ship.390","ship.92","ship.399","pickup"],"required4":["pickup","ship.330","ship.390","ship.92"],"input_sha256":"64f14d14a515bffec8e6744478ec27f35f33a0769586f2c9de9c4ca2691a71c0","required5":["pickup","ship.330","ship.390","ship.92","ship.771"]},
+    {"point":"direct-step4","pickup":"ready","default4":["ship.330","ship.92","ship.771","ship.399"],"default5":["ship.330","ship.92","ship.771","ship.399","ship.390"],"default6":["ship.330","ship.92","ship.771","ship.399","ship.390","pickup"],"without_fiber_sale5":["ship.330","ship.92","ship.399","ship.390","pickup"],"required4":["pickup","ship.330","ship.92","ship.771"],"input_sha256":"1bd1fbf9874d594ac9669f1ab060be0a24c9b38025d34b21dabb29232183cd25","required5":["pickup","ship.330","ship.92","ship.771","ship.399"]},
+    {"point":"direct-step5","pickup":"ready","default4":["ship.330","ship.771","ship.399","ship.390"],"default5":["ship.330","ship.771","ship.399","ship.390","ship.92"],"default6":["ship.330","ship.771","ship.399","ship.390","ship.92","pickup"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.771","ship.399"],"input_sha256":"2ac49b7e24c6d79906a211c0b9e9a88226a46ee01c0451d33712b352f040e506","required5":["pickup","ship.330","ship.771","ship.399","ship.390"]},
+    {"point":"direct-prestack","pickup":"ready","default4":["ship.330","ship.771","ship.399","ship.390"],"default5":["ship.330","ship.771","ship.399","ship.390","ship.92"],"default6":["ship.330","ship.771","ship.399","ship.390","ship.92","pickup"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","pickup"],"required4":["pickup","ship.330","ship.771","ship.399"],"input_sha256":"38df9c2dc47bd71bd2f7de074b9c9ebd11d99debacf8ebe7a0ab47cdf02766d4","required5":["pickup","ship.330","ship.771","ship.399","ship.390"]},
+    {"point":"direct-final","pickup":"absent","default4":["ship.330","ship.771","ship.399","ship.390"],"default5":["ship.330","ship.771","ship.399","ship.390","ship.92"],"default6":["ship.330","ship.771","ship.399","ship.390","ship.92","other"],"without_fiber_sale5":["ship.330","ship.399","ship.390","ship.92","other"],"required4":"rejected","input_sha256":"a0d0d13ee20645cec8e8e6a70a20615f086627cffb83c2e4b48fea22722889bf","required5":"rejected"}
+  ]
+}

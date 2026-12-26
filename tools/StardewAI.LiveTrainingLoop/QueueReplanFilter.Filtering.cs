@@ -124,6 +124,37 @@ public static partial class QueueReplanFilter
         return true;
     }
 
+    private const string UnreachableFarmTarget = "unreachable_farm_target";
+    internal const int FarmRetryMinutes = 30;
+
+    public static bool DeferUnreachableFarmTarget(
+        List<JsonObject> suppressed, JsonObject execution, int now)
+    {
+        // Inspect the failed tail even when earlier candidates in the same queue succeeded.
+        var last = execution["step_results"] is JsonArray { Count: > 0 } steps
+            ? steps[^1] as JsonObject : execution;
+        var option = ReadString(last, "source_planning_option_id");
+        var id = ReadString(last, "effective_selected_candidate_id");
+        if (now <= 0 || !option.StartsWith("farm.", StringComparison.Ordinal) ||
+            string.IsNullOrWhiteSpace(id) || ReadString(last, "status") != "blocked" ||
+            ReadString(last, "primitive_verification_status") != "blocked" ||
+            last?["block_reasons"] is not JsonArray reasons ||
+            !reasons.Any(reason => reason?.ToString() == "unreachable_target"))
+            return false;
+
+        return AddSuppressedContinuation(suppressed, new JsonObject
+        {
+            ["kind"] = UnreachableFarmTarget,
+            ["option_id"] = option,
+            ["candidate_id"] = id,
+            ["retry_at"] = StardewAI.Core.Execution.GameClockBudgetPolicy.AddClockMinutes(now, FarmRetryMinutes)
+        });
+    }
+
+    public static void ExpireFarmDeferrals(List<JsonObject> suppressed, int now) =>
+        suppressed.RemoveAll(row => ReadString(row, "kind") == UnreachableFarmTarget &&
+            row["retry_at"]?.GetValue<int>() <= now);
+
     private static string ContinuationIdentity(JsonObject? continuation)
     {
         if (continuation is null ||

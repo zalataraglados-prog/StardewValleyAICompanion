@@ -1,0 +1,447 @@
+{
+  "base": "ba87b99f20b677a6d11d6bde2d453f7d786bf117",
+  "commit": "5d66c17847e76d217444bc6151ccf204b83987d5",
+  "ci": {
+    "run": 51800840402,
+    "job": 160143447862,
+    "steps_ok": 45,
+    "Core": 4230,
+    "Backend": 4465
+  },
+  "local": {
+    "sdk": "8.0.425",
+    "configuration": "Release, locked, game-free",
+    "Core": 134,
+    "Backend": 60,
+    "scope": "Selected tests only. Both initial probes reused unchanged. Synthetic snapshots, no native actions or realized income.",
+    "load": {
+      "tested_routes": 2,
+      "items": [
+        "coffee",
+        "wheat"
+      ],
+      "invalid_checks_requested_before": 0,
+      "invalid_checks_requested_now": 12,
+      "invalid_executor_requests_in_loop_tests": 0,
+      "valid_ready": 12,
+      "insufficient_before_queue": 8
+    },
+    "investment_columns": [
+      "days_to_wave_or_minus_one",
+      "existing_kegs",
+      "cases",
+      "old_queue",
+      "new_queue",
+      "old_queue_with_nonpositive_manual_upper_bound",
+      "new_queue_with_nonpositive_manual_upper_bound"
+    ],
+    "investment": [
+      [
+        -1,
+        0,
+        33,
+        24,
+        14,
+        10,
+        0
+      ],
+      [
+        1,
+        0,
+        140,
+        23,
+        5,
+        18,
+        0
+      ],
+      [
+        1,
+        1,
+        140,
+        5,
+        2,
+        3,
+        0
+      ]
+    ],
+    "clock_note": "The prior audit allowed starts exactly at 02:00 as a generous bound. Here the last possible start is 01:50. This changes the zero-keg count from 17 to 18."
+  },
+  "probe": {
+    "option": "farm.establish_supported_machine_capacity",
+    "goal": "goal.economy.earn_money",
+    "steps": "MachineCraftingMainlineTests.Snapshot with two prior crafts, one set of materials, normal coffee beans at slot 4, no other supply. Create fresh snapshot hash, Evaluate, Rank, Compile, Bind selected craft, Get fresh ledger, ActionQueueCompiler.Compile.",
+    "schedule": "Independent decisions every 10 minutes 06:00 to 25:50 inclusive. Crop arrival next morning, 4 units, regrow 2 days. No other reason to craft. Hold stock fixed to test waiting. For the busy series, remaining = max(0, initial busy - elapsed). No simulated actions between decisions.",
+    "reference": "Each cycle consumes 5 beans and takes 120 minutes. Grant zero interaction time. Enumerate each start before 26:00 and credit completion before or at morning, including last overnight batch. Net upper = 75 * min(new cycles, max(0, full batches - existing cycles)) - 390. No assumption that a 60 minute lead is a separate debit.",
+    "crosscheck": "13 x 120 economic upper bounds match. Positive value need not trigger immediate crafting. A delayed policy must retain a useful opportunity. No optimal daily schedule inferred.",
+    "range_format": "HHMM, inclusive at 10 minute intervals. Empty list = no such time.",
+    "controls": "Nine clocks x no crop, 35 with 5 reserved, 30 with 1 reserved, two-day horizon. No-crop 30 at 06:00 queued +60. Reserved 35-5 matches 30 at the sampled hours.",
+    "series": [
+      {
+        "kegs": 0,
+        "beans": 25,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 0,
+        "reported_capacity_at_0600": 0,
+        "net_at_0600": -15,
+        "positive_net": [],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 0,
+        "reported_capacity_at_0600": 0,
+        "net_at_0600": 60,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1940,
+            2040
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -90
+      },
+      {
+        "kegs": 0,
+        "beans": 35,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 0,
+        "reported_capacity_at_0600": 0,
+        "net_at_0600": 135,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1740,
+            1840
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -15
+      },
+      {
+        "kegs": 0,
+        "beans": 50,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 0,
+        "reported_capacity_at_0600": 0,
+        "net_at_0600": 360,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1140,
+            1240
+          ],
+          [
+            2140,
+            2240
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [
+          [
+            1140,
+            1240
+          ]
+        ],
+        "net_at_first_open": 210
+      },
+      {
+        "kegs": 1,
+        "beans": 80,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 10,
+        "reported_capacity_at_0600": 13,
+        "net_at_0600": 60,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1540,
+            1640
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [
+          [
+            1540,
+            1550
+          ]
+        ],
+        "net_at_first_open": 60
+      },
+      {
+        "kegs": 2,
+        "beans": 90,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 20,
+        "reported_capacity_at_0600": 26,
+        "net_at_0600": -390,
+        "positive_net": [
+          [
+            1400,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1940,
+            2040
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -90
+      },
+      {
+        "kegs": 3,
+        "beans": 120,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 30,
+        "reported_capacity_at_0600": 39,
+        "net_at_0600": -390,
+        "positive_net": [
+          [
+            1400,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1940,
+            2040
+          ],
+          [
+            2140,
+            2240
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -90
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 0,
+        "manual_batches_existing_at_0600": 10,
+        "reported_capacity_at_0600": 13,
+        "net_at_0600": -390,
+        "positive_net": [],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 600,
+        "manual_batches_existing_at_0600": 5,
+        "reported_capacity_at_0600": 8,
+        "net_at_0600": -15,
+        "positive_net": [],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 710,
+        "manual_batches_existing_at_0600": 5,
+        "reported_capacity_at_0600": 7,
+        "net_at_0600": -15,
+        "positive_net": [],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 720,
+        "manual_batches_existing_at_0600": 4,
+        "reported_capacity_at_0600": 7,
+        "net_at_0600": 60,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 730,
+        "manual_batches_existing_at_0600": 4,
+        "reported_capacity_at_0600": 7,
+        "net_at_0600": 60,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            2140,
+            2240
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -165
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 1200,
+        "manual_batches_existing_at_0600": 0,
+        "reported_capacity_at_0600": 3,
+        "net_at_0600": 360,
+        "positive_net": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "build_window_open": [
+          [
+            1740,
+            1840
+          ],
+          [
+            2340,
+            2440
+          ],
+          [
+            2540,
+            2550
+          ]
+        ],
+        "queued": [],
+        "net_at_first_open": -15
+      }
+    ]
+  },
+  "artifacts": {
+    "bound": "ef6af1973e694800f3a68150433bcdc956dec0179c3254208fb388af5b58c341",
+    "reload": "5c28145ace80c3c69f4347fc24f44379d2c390ca09fad380e2a06b2b5e45a876",
+    "clock": "b0d188772116a627e447430e7ce8aff1ab6f9356d5e129c55302dea0ce3fe930",
+    "fleet": "1fdfc268175dde9e9b50f912c3d3941b4e753aa473cd09de394c4647f6c52ec3"
+  }
+}

@@ -1,0 +1,454 @@
+{
+  "schema": "demo.item.observation.v1",
+  "commit": "4c8c99209150c171d327f06f67a037b9b1a3853e",
+  "production": "f5945976b425e90154d62f63f8bf696e6c0aeba6",
+  "ci": 51939101398,
+  "previous": "recording-replay.json",
+  "previous_sha256": "5cf2a73f24654187f508b6dfdc6d5c9d7d47331e2ab16381a5833753885bf54e",
+  "scope": {
+    "isolated_single_player": true,
+    "source": "controlled script, game runtime, normal single-player farm chest and ground objects",
+    "real_player_examples_added": 0,
+    "admit": false,
+    "training": false,
+    "previous_executor_traces_only": [
+      {
+        "frames": 1172,
+        "continuous_windows": [
+          9,
+          13,
+          13,
+          11,
+          11,
+          75,
+          5
+        ]
+      },
+      {
+        "frames": 1345,
+        "continuous_windows": [
+          9,
+          13,
+          13,
+          11,
+          11,
+          75,
+          5
+        ]
+      }
+    ],
+    "legacy_archives_unchanged": 3
+  },
+  "method": {
+    "order": [
+      "observed chest notifications",
+      "observed floor notifications"
+    ],
+    "reference": "In-process step totals, individual slot and quality for menu cases, independent SMAPI change observer. No OS input. Two separate launches per reported case and build.",
+    "builds": {
+      "original": "prior demo live delta v2",
+      "observations": "v2 plus 7181a746 observations",
+      "warm": "observations plus title warm-up",
+      "installed": "v2 with title warm-up and reviewed opening balance"
+    },
+    "mixed": "336 updates, interval 24. Put 2+3 wood in A, take 2, place 2 in B, withdraw 3 from A. Drop and collect clay, drop again and remove without gain. Put 2 stone into each box together, open then close game menu.",
+    "repeat": "720 updates, interval 12. Open one chest. Ten cycles of direct deposit 2+3 and withdrawal 2+3 within the open window. Close, then eight clay drop and collect cycles.",
+    "native": "384 updates, interval 24. Calls the native menu left and right click handlers, stacks wood, splits and merges on withdrawal, moves 2 regular and 3 gold specimens of the same item separately.",
+    "stock": "192 updates, interval 24. Open with existing stock, merge entire stacks into player inventory then put the merged stacks back.",
+    "switch": "408 updates, interval 24. First merge, re-open, switch A to B to A, open detached object with same coordinates. Only verified chest openings are eligible.",
+    "timing": "Milliseconds between UpdateTicked callbacks, including driver and game. First open means game menu in mixed and chest in other cases. Repeats omit first transfer and first drop. Nearest rank p95/p99. No component timings or general hardware claim.",
+    "same_tick_balance": "One observed counterpart and one opposite net player delta with inventory notice, same session, game tick, date, map, clock, item and quality. No inference of intent or causal provenance.",
+    "joint_balance": "Sum of two distinct simultaneous deposits agrees with one player debit. Each receiving chest retains its own observed count.",
+    "unresolved": "No unique supported balance. Removed debris with no remaining quantity, or disappearance without bag gain, do not count as pickup."
+  },
+  "checks": {
+    "net_stock_trace": [
+      {
+        "wood": 17,
+        "clay": 4,
+        "bag_wood": 18,
+        "bag_clay": 1
+      },
+      {
+        "wood": 0,
+        "clay": 4,
+        "bag_wood": 35,
+        "bag_clay": 1
+      },
+      {
+        "wood": 0,
+        "clay": 0,
+        "bag_wood": 35,
+        "bag_clay": 5
+      },
+      {
+        "wood": 32,
+        "clay": 0,
+        "bag_wood": 3,
+        "bag_clay": 5
+      },
+      {
+        "wood": 32,
+        "clay": 5,
+        "bag_wood": 3,
+        "bag_clay": 0
+      }
+    ],
+    "negative_controls": [
+      "shared",
+      "unidentified",
+      "another_inventory",
+      "shipping",
+      "different_tick",
+      "different_location",
+      "different_quality",
+      "invalid_total",
+      "missing_old",
+      "missing_report",
+      "invalid_day",
+      "no_bag_notice",
+      "duplicate_notice",
+      "observation_gap",
+      "quantity_mismatch",
+      "one_box_missing",
+      "same_container_twice",
+      "ground_without_amount",
+      "expired_without_gain",
+      "missing_quality",
+      "ground_ambiguous",
+      "prior_container_lost",
+      "reference_mismatch",
+      "node_mismatch",
+      "no_opening",
+      "wrong_opening_item",
+      "different_opening_quality",
+      "repeated_opening_slot",
+      "no_opening_menu_anchor",
+      "opening_time_mismatch",
+      "wrong_opening_reference",
+      "opening_from_fridge",
+      "opening_is_not_placed",
+      "wrong_opening_slot_sum",
+      "wrong_opening_position",
+      "switch_lacks_new_opening"
+    ],
+    "corrupt_archive_cases_rejected": 6,
+    "mixed_one_debit": -4,
+    "mixed_chest_increases": [
+      2,
+      2
+    ],
+    "raw_removed_quantities_in_stock": [
+      0,
+      0
+    ],
+    "installed_retest": {
+      "verified_openings": 4,
+      "snapshots": 1,
+      "recorded_changes": [
+        7,
+        0
+      ],
+      "comparisons": {
+        "same_tick_balance": 7
+      }
+    },
+    "single_menu_replacements": 12,
+    "same_menu_windows": 1,
+    "extra_world_snapshots": 0
+  },
+  "pairs": {
+    "original": {
+      "mixed": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          7,
+          4
+        ],
+        "recorded_changes": [
+          0,
+          0
+        ],
+        "menu_replacements": 0,
+        "comparisons": {},
+        "runs": [
+          {"events": 17, "first_open": 112.58, "first_transfer": 19.2, "first_drop": 27.77, "repeat_updates": {"n": 8, "median": 17.14, "p95": 17.49, "p99": 17.49, "max": 17.49, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 17.02, "p99": 22.16, "max": 112.58, "over_33ms": 2}},
+          {"events": 17, "first_open": 68.59, "first_transfer": 19.87, "first_drop": 25.94, "repeat_updates": {"n": 8, "median": 16.84, "p95": 16.96, "p99": 16.96, "max": 16.96, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 17.11, "p99": 23.52, "max": 68.59, "over_33ms": 2}}
+        ]
+      },
+      "repeat": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          40,
+          16
+        ],
+        "recorded_changes": [
+          0,
+          0
+        ],
+        "menu_replacements": 0,
+        "comparisons": {},
+        "runs": [
+          {"events": 64, "first_open": 32.34, "first_transfer": 19.42, "first_drop": 26.52, "repeat_updates": {"n": 54, "median": 16.84, "p95": 17.26, "p99": 18.38, "max": 18.38, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 16.97, "p99": 17.64, "max": 45.11, "over_33ms": 1}},
+          {"events": 64, "first_open": 30.8, "first_transfer": 19.34, "first_drop": 26.28, "repeat_updates": {"n": 54, "median": 16.83, "p95": 17.29, "p99": 18.29, "max": 18.29, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 16.97, "p99": 17.81, "max": 44.68, "over_33ms": 1}}
+        ]
+      },
+      "native": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          12,
+          0
+        ],
+        "recorded_changes": [
+          0,
+          0
+        ],
+        "menu_replacements": 12,
+        "comparisons": {},
+        "runs": [
+          {"events": 32, "first_open": 42.2, "first_transfer": 17.92, "repeat_updates": {"n": 11, "median": 17.32, "p95": 18.06, "p99": 18.06, "max": 18.06, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 17.12, "p99": 18.06, "max": 42.2, "over_33ms": 1}},
+          {"events": 32, "first_open": 32.94, "first_transfer": 17.94, "repeat_updates": {"n": 11, "median": 16.89, "p95": 18.21, "p99": 18.21, "max": 18.21, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 17.05, "p99": 17.98, "max": 32.94, "over_33ms": 0}}
+        ]
+      }
+    },
+    "observations": {
+      "mixed": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          7,
+          4
+        ],
+        "recorded_changes": [
+          7,
+          4
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 7,
+          "unresolved": 2,
+          "joint_balance": 1
+        },
+        "runs": [
+          {"events": 28, "first_open": 74.66, "first_transfer": 39.92, "first_drop": 28.97, "repeat_updates": {"n": 8, "median": 16.88, "p95": 17.79, "p99": 17.79, "max": 17.79, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 16.98, "p99": 28.97, "max": 74.66, "over_33ms": 3}},
+          {"events": 28, "first_open": 67.16, "first_transfer": 33.27, "first_drop": 31.43, "repeat_updates": {"n": 8, "median": 17.11, "p95": 17.62, "p99": 17.62, "max": 17.62, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.67, "p95": 16.98, "p99": 31.43, "max": 67.16, "over_33ms": 2}}
+        ]
+      },
+      "repeat": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          40,
+          16
+        ],
+        "recorded_changes": [
+          40,
+          16
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 48,
+          "unresolved": 8
+        },
+        "runs": [
+          {"events": 120, "first_open": 33.1, "first_transfer": 33.23, "first_drop": 29.19, "repeat_updates": {"n": 54, "median": 16.84, "p95": 17.28, "p99": 17.66, "max": 17.66, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 16.94, "p99": 17.93, "max": 44.47, "over_33ms": 1}},
+          {"events": 120, "first_open": 36.72, "first_transfer": 38.46, "first_drop": 29.3, "repeat_updates": {"n": 54, "median": 16.82, "p95": 17.0, "p99": 18.24, "max": 18.24, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.67, "p95": 16.93, "p99": 18.24, "max": 43.42, "over_33ms": 3}}
+        ]
+      }
+    },
+    "warm": {
+      "mixed": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          7,
+          4
+        ],
+        "recorded_changes": [
+          7,
+          4
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 7,
+          "unresolved": 2,
+          "joint_balance": 1
+        },
+        "runs": [
+          {"events": 28, "first_open": 67.23, "first_transfer": 22.52, "first_drop": 29.54, "repeat_updates": {"n": 8, "median": 16.89, "p95": 17.61, "p99": 17.61, "max": 17.61, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 16.95, "p99": 22.52, "max": 67.23, "over_33ms": 2}},
+          {"events": 28, "first_open": 70.68, "first_transfer": 21.71, "first_drop": 28.22, "repeat_updates": {"n": 8, "median": 16.78, "p95": 17.37, "p99": 17.37, "max": 17.37, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 17.02, "p99": 22.06, "max": 70.68, "over_33ms": 2}}
+        ]
+      },
+      "repeat": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          40,
+          16
+        ],
+        "recorded_changes": [
+          40,
+          16
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 48,
+          "unresolved": 8
+        },
+        "runs": [
+          {"events": 120, "first_open": 25.61, "first_transfer": 21.89, "first_drop": 29.7, "repeat_updates": {"n": 54, "median": 16.83, "p95": 17.43, "p99": 17.65, "max": 17.65, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 16.98, "p99": 18.01, "max": 46.09, "over_33ms": 1}},
+          {"events": 120, "first_open": 24.9, "first_transfer": 21.88, "first_drop": 28.63, "repeat_updates": {"n": 54, "median": 16.87, "p95": 17.38, "p99": 18.43, "max": 18.43, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 17.04, "p99": 18.43, "max": 44.77, "over_33ms": 1}}
+        ]
+      },
+      "native": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          12,
+          0
+        ],
+        "recorded_changes": [
+          12,
+          0
+        ],
+        "menu_replacements": 12,
+        "comparisons": {
+          "same_tick_balance": 12
+        },
+        "runs": [
+          {"events": 44, "first_open": 28.65, "first_transfer": 20.67, "repeat_updates": {"n": 11, "median": 16.93, "p95": 18.66, "p99": 18.66, "max": 18.66, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 17.0, "p99": 18.66, "max": 28.65, "over_33ms": 0}},
+          {"events": 44, "first_open": 25.3, "first_transfer": 20.64, "repeat_updates": {"n": 11, "median": 16.93, "p95": 19.02, "p99": 19.02, "max": 19.02, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 16.99, "p99": 19.02, "max": 25.3, "over_33ms": 0}}
+        ]
+      },
+      "stock": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          4,
+          0
+        ],
+        "recorded_changes": [
+          4,
+          0
+        ],
+        "menu_replacements": 4,
+        "comparisons": {
+          "unresolved": 2,
+          "same_tick_balance": 2
+        },
+        "runs": [
+          {"events": 20, "first_open": 25.37, "first_transfer": 21.72, "repeat_updates": {"n": 3, "median": 16.95, "p95": 16.96, "p99": 16.96, "max": 16.96, "over_33ms": 0}, "all_updates": {"n": 192, "median": 16.66, "p95": 16.95, "p99": 21.72, "max": 25.37, "over_33ms": 0}},
+          {"events": 20, "first_open": 28.5, "first_transfer": 21.97, "repeat_updates": {"n": 3, "median": 17.0, "p95": 17.1, "p99": 17.1, "max": 17.1, "over_33ms": 0}, "all_updates": {"n": 192, "median": 16.66, "p95": 16.96, "p99": 21.97, "max": 28.5, "over_33ms": 0}}
+        ]
+      }
+    },
+    "installed": {
+      "mixed": {
+        "verified_openings": 0,
+        "snapshots": 1,
+        "observed_changes": [
+          7,
+          4
+        ],
+        "recorded_changes": [
+          7,
+          4
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 7,
+          "unresolved": 2,
+          "joint_balance": 1
+        },
+        "runs": [
+          {"events": 28, "first_open": 73.9, "first_transfer": 24.73, "first_drop": 30.78, "repeat_updates": {"n": 8, "median": 16.88, "p95": 17.52, "p99": 17.52, "max": 17.52, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 16.99, "p99": 24.73, "max": 73.9, "over_33ms": 2}},
+          {"events": 28, "first_open": 71.34, "first_transfer": 24.07, "first_drop": 31.11, "repeat_updates": {"n": 8, "median": 17.0, "p95": 17.7, "p99": 17.7, "max": 17.7, "over_33ms": 0}, "all_updates": {"n": 336, "median": 16.66, "p95": 16.96, "p99": 24.07, "max": 71.34, "over_33ms": 2}}
+        ]
+      },
+      "repeat": {
+        "verified_openings": 1,
+        "snapshots": 1,
+        "observed_changes": [
+          40,
+          16
+        ],
+        "recorded_changes": [
+          40,
+          16
+        ],
+        "menu_replacements": 0,
+        "comparisons": {
+          "same_tick_balance": 48,
+          "unresolved": 8
+        },
+        "runs": [
+          {"events": 121, "first_open": 36.89, "first_transfer": 21.52, "first_drop": 28.42, "repeat_updates": {"n": 54, "median": 16.91, "p95": 17.36, "p99": 18.0, "max": 18.0, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 17.1, "p99": 18.0, "max": 48.17, "over_33ms": 2}},
+          {"events": 121, "first_open": 25.04, "first_transfer": 20.26, "first_drop": 31.85, "repeat_updates": {"n": 54, "median": 16.87, "p95": 17.01, "p99": 17.43, "max": 17.43, "over_33ms": 0}, "all_updates": {"n": 720, "median": 16.66, "p95": 16.89, "p99": 17.57, "max": 49.95, "over_33ms": 1}}
+        ]
+      },
+      "native": {
+        "verified_openings": 1,
+        "snapshots": 1,
+        "observed_changes": [
+          12,
+          0
+        ],
+        "recorded_changes": [
+          12,
+          0
+        ],
+        "menu_replacements": 12,
+        "comparisons": {
+          "same_tick_balance": 12
+        },
+        "runs": [
+          {"events": 45, "first_open": 25.81, "first_transfer": 19.13, "repeat_updates": {"n": 11, "median": 17.0, "p95": 18.45, "p99": 18.45, "max": 18.45, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 16.89, "p99": 18.96, "max": 25.81, "over_33ms": 0}},
+          {"events": 45, "first_open": 31.39, "first_transfer": 19.08, "repeat_updates": {"n": 11, "median": 17.08, "p95": 18.39, "p99": 18.39, "max": 18.39, "over_33ms": 0}, "all_updates": {"n": 384, "median": 16.66, "p95": 16.9, "p99": 18.65, "max": 31.39, "over_33ms": 0}}
+        ]
+      },
+      "stock": {
+        "verified_openings": 1,
+        "snapshots": 1,
+        "observed_changes": [
+          4,
+          0
+        ],
+        "recorded_changes": [
+          4,
+          0
+        ],
+        "menu_replacements": 4,
+        "comparisons": {
+          "same_tick_balance": 4
+        },
+        "runs": [
+          {"events": 21, "first_open": 27.61, "first_transfer": 20.44, "repeat_updates": {"n": 3, "median": 16.94, "p95": 17.05, "p99": 17.05, "max": 17.05, "over_33ms": 0}, "all_updates": {"n": 192, "median": 16.67, "p95": 16.97, "p99": 20.79, "max": 27.61, "over_33ms": 0}},
+          {"events": 21, "first_open": 37.07, "first_transfer": 20.42, "repeat_updates": {"n": 3, "median": 17.05, "p95": 17.11, "p99": 17.11, "max": 17.11, "over_33ms": 0}, "all_updates": {"n": 192, "median": 16.66, "p95": 17.04, "p99": 20.48, "max": 37.07, "over_33ms": 1}}
+        ]
+      },
+      "switch": {
+        "verified_openings": 4,
+        "snapshots": 1,
+        "observed_changes": [
+          7,
+          0
+        ],
+        "recorded_changes": [
+          7,
+          0
+        ],
+        "menu_replacements": 9,
+        "comparisons": {
+          "same_tick_balance": 7
+        },
+        "runs": [
+          {"events": 39, "first_open": 28.57, "first_transfer": 20.37, "repeat_updates": {"n": 6, "median": 16.95, "p95": 17.03, "p99": 17.03, "max": 17.03, "over_33ms": 0}, "all_updates": {"n": 408, "median": 16.67, "p95": 16.94, "p99": 17.57, "max": 28.57, "over_33ms": 0}},
+          {"events": 39, "first_open": 27.7, "first_transfer": 20.36, "repeat_updates": {"n": 6, "median": 16.91, "p95": 16.97, "p99": 16.97, "max": 16.97, "over_33ms": 0}, "all_updates": {"n": 408, "median": 16.67, "p95": 16.9, "p99": 18.02, "max": 27.7, "over_33ms": 0}}
+        ]
+      }
+    }
+  }
+}

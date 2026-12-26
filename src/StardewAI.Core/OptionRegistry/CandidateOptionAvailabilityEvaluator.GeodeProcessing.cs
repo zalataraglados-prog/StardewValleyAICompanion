@@ -50,7 +50,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         }
 
         var target = GeodeCounterTiles(projection.Value)
-            .Select(tile => new { tile, stand = FindBestStandTile(snapshot, tile.X, tile.Y) })
+            .Select(tile => new { tile, stand = FindBestStandTile(snapshot, tile.X, tile.Y, tile.Token) })
             .Where(row => row.stand is not null)
             .OrderBy(row => row.stand!.Distance)
             .ThenBy(row => row.tile.Y)

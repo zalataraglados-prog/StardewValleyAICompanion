@@ -21,7 +21,9 @@ public sealed partial class SocialTransparentPlanningTests
 
         var option = Assert.Single(availability.Options);
         Assert.Equal("preview_available", option.Status);
-        Assert.Contains("social_high_level_direct_executor_disabled_use_daily_plan_compiler", option.BlockingReasons);
+        Assert.True(option.PreviewOnly);
+        Assert.False(option.Available);
+        Assert.Contains("preview_only_candidate_not_runtime_executable", option.AvailabilityNotes);
         var candidate = Assert.Single(option.SocialCandidates);
         Assert.Equal("social_talk_current", candidate.Kind);
         Assert.Contains(candidate.Parameters, parameter => parameter.Name == "npc_name" && parameter.Value == "Abigail");

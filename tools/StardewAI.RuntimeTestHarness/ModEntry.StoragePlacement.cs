@@ -222,6 +222,11 @@ public sealed partial class ModEntry
             ";player.inventory[" +
             request.InventorySlotIndex +
             "].stack_decreases=1";
+        if (Game1.activeClickableMenu is not null)
+        {
+            return BlockedWithPrimitive(request, "place_storage", requested,
+                "menu_open", "place_storage_menu_must_be_clear");
+        }
         if (!request.TargetTileX.HasValue ||
             !request.TargetTileY.HasValue ||
             !request.InventorySlotIndex.HasValue)

@@ -1,0 +1,76 @@
+using System;
+using System.Linq;
+using System.Text.Json;
+using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
+
+namespace StardewAI.Core.Training;
+
+public sealed partial class PlannedDayClose
+{
+    // Negative evidence only: never replace a live target with a schedule
+    // endpoint, or count a planned return as proof that the NPC will be there.
+    internal bool AllowsSocialTrip(PolicyEventCandidatePrediction row, int arrival, int onward,
+        ref (int? Earliest, int Latest) window)
+    {
+        if (row.Kind != "route_connector_tile" || !row.OptionId.StartsWith("social.", StringComparison.Ordinal))
+            return true;
+        string Value(string name) => row.Parameters.FirstOrDefault(p => p.Name == name)?.Value ?? "";
+        var map = Value("continuation.target_location");
+        var name = Value("continuation.npc_name");
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(map) ||
+            map == ReadStateFieldString(snapshot, "player", "location_id") ||
+            Value("continuation.option_id") != row.OptionId ||
+            Value("social_route.position_source") != "npcs.social_interaction.current_loaded_instance" ||
+            !int.TryParse(Value("social_route.remaining_connector_count"), out var hops) || hops < 1 ||
+            (hops == 1 ? Value("expected_target_location") != map : onward <= 0 || Value("route.projected_end_map") != map) ||
+            !NpcCurrentScheduleSnapshotAuditor.TryReadFieldValue(snapshot, "npcs", "schedules", out var schedules) ||
+            schedules.ValueKind != JsonValueKind.Array)
+            return true;
+
+        var matches = schedules.EnumerateArray().Where(s => ReadString(s, "name") == name).Take(2).ToArray();
+        if (matches is not [var active] || string.IsNullOrWhiteSpace(ReadString(active, "schedule_key")) ||
+            !NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(active, out var entries))
+            return true;
+
+        // NPC.checkSchedule queues a departure, not an arrival. Seeing an NPC
+        // in transit does not cancel that order. A later return ends the veto;
+        // a possible delay never extends the window for a dedicated journey.
+        int previous = -1;
+        int? awayFrom = null;
+        var earliest = 0;
+        var latest = GameClockBudgetPolicy.ClockMinutesBetween(0, GameClockBudgetPolicy.DayEndTime);
+        foreach (var entry in entries.EnumerateArray())
+        {
+            var target = ReadString(entry, "target_location_name");
+            if (string.IsNullOrWhiteSpace(target) ||
+                ReadNullableInt(entry, "time") is not int time || time <= previous ||
+                !NpcCurrentLoadedSchedulePresenceResolver.IsNativeScheduleTime(time))
+                return true; // Do not use a partial sequence: a missing row could be a return.
+            previous = time;
+            if (time == 0) continue; // Initial placement, not a departure.
+            var at = GameClockBudgetPolicy.ClockMinutesBetween(0, time);
+            if (target != map)
+            {
+                awayFrom ??= at;
+                continue;
+            }
+            if (awayFrom is int start)
+            {
+                if (arrival >= at) earliest = at;
+                // Reaching the map entrance at departure is already too late.
+                else latest = Math.Min(latest, start - 1);
+            }
+            awayFrom = null;
+        }
+        if (awayFrom.HasValue) latest = Math.Min(latest, awayFrom.Value - 1);
+        if (arrival > latest) return false;
+
+        // Keep only the admissible interval containing this ETA. A dispatch
+        // slipping across an absence must rebind even if a later return exists.
+        if (earliest > onward) window.Earliest = Math.Max(window.Earliest ?? 0, earliest - onward);
+        window.Latest = Math.Min(window.Latest, latest - onward);
+        return true;
+    }
+}

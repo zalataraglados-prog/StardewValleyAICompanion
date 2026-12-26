@@ -268,8 +268,14 @@ public sealed partial class ActionQueueCompilerTests
             row.Value == "(O)334");
     }
 
-    [Fact]
-    public void NativeAxeUpgradePriceTamperFailsClosedBeforeExecution()
+    [Theory]
+    [InlineData("tool_upgrade_price_gold", "1999")]
+    [InlineData("tool_upgrade_trade_available_before", "4")]
+    [InlineData("tool_upgrade_money_before", "1999")]
+    [InlineData("tool_upgrade_source_slot_index", "2")]
+    [InlineData("tool_upgrade_target_level", "2")]
+    [InlineData("tool_upgrade_source_qualified_item_id", "(O)Axe")]
+    public void NativeAxeUpgradePriceTamperFailsClosedBeforeExecution(string name, string replacement)
     {
         using var fixture = TruffleReserveFixture.Create(
             "adult_pig_open",
@@ -292,8 +298,8 @@ public sealed partial class ActionQueueCompilerTests
         var step = Assert.Single(plan.Steps.Where(row =>
             row.Kind == "submit_tool_upgrade"));
         step.Parameters = step.Parameters.Select(row =>
-            row.Name == "tool_upgrade_price_gold"
-                ? RainReserveParameter(row.Name, "1999")
+            row.Name == name
+                ? RainReserveParameter(row.Name, replacement)
                 : row).ToArray();
 
         var item = Assert.Single(new ActionQueueCompiler()
@@ -798,7 +804,7 @@ public sealed partial class ActionQueueCompilerTests
         {
             const string contract =
                 "shared_route->Blacksmith_checkAction->answerDialogue(Upgrade)->ShopMenu(ClintUpgrade).receiveLeftClick_exact_row->Tool.actionWhenPurchased->two_day_wait->Blacksmith_checkAction->native_tool_claim";
-            var claim = lifecycleStage == "claim_ready_axe_upgrade";
+            var claim = lifecycleStage is "claim_ready_axe_upgrade" or "route_to_blacksmith_tool_claim";
             return new
             {
                 schema_version = "tool_upgrade.v1",

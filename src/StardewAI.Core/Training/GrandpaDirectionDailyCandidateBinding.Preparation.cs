@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -15,12 +16,12 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     // Never infer a permission from a missing time on a route or transaction.
     private static bool IsUntimedPotWork(string directionId, PolicyEventCandidatePrediction candidate) =>
         directionId == "complete_master_angler" && candidate.OptionId == CrabPotSupplyIdentity.OptionId &&
-        candidate.Kind is "place_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" &&
+        candidate.Kind is "place_crab_pot" or "craft_crab_pot" or "load_crab_pot_bait" or "collect_crab_pot" &&
         candidate.Available && candidate.TimelineStatus == "ready_now" && candidate.GateReasons is { Length: 0 } &&
         candidate.AllowedNow is null && candidate.AllowedToday is null;
 
     private static bool IsPreparationCandidate(string directionId, PolicyEventCandidatePrediction candidate) =>
-        directionId == "obtain_skull_key" && candidate.Kind == "route_connector_tile" ||
+        directionId == "obtain_skull_key" && candidate.Kind is "route_connector_tile" or "transfer_inventory_item" ||
         directionId == "complete_master_angler" && CrabPotSupplyIdentity.Matches(candidate) ||
         candidate.Kind != "collect_crab_pot" && IsUntimedPotWork(directionId, candidate) ||
         directionId is "earn_money" or "complete_community_center" or "complete_museum_collection" &&
@@ -35,13 +36,15 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
         StrategyCommitmentLedger? commitmentLedger,
-        ref EventCandidate[]? currentPreparation,
+        Dictionary<string, EventCandidate[]> preparationByOption,
         out string rejectionReason)
     {
         var optionId = directionId switch
         {
-            "obtain_skull_key" => "mining.reach_depth",
+            "obtain_skull_key" => candidate.OptionId,
             "complete_master_angler" => CrabPotSupplyIdentity.OptionId,
+            "earn_money" when candidate.OptionId == "economy.ship_items" &&
+                candidate.Kind == "route_connector_tile" => candidate.OptionId,
             "earn_money" => "economy.sell_items",
             "complete_museum_collection" => "museum.donate_items",
             _ => "community_center.donate_bundle_items"
@@ -51,16 +54,17 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
             return false;
 
         // Reuse the producer's exact guards; a route is not proof of its terminal result.
-        if (currentPreparation is null)
+        if (!preparationByOption.TryGetValue(optionId, out var currentPreparation))
         {
             var request = directionId == "obtain_skull_key"
-                ? CandidateOptionAvailabilityEvaluator.SkullKeyIngressRequest(snapshot)
+                ? CandidateOptionAvailabilityEvaluator.SkullKeyIngressRequest(snapshot, commitmentLedger)
                 : new OptionAvailabilityCandidate { OptionId = optionId };
-            if (request is null)
+            if (request is null || request.OptionId != optionId)
                 return false;
             currentPreparation = new CandidateOptionAvailabilityEvaluator()
                 .Evaluate(snapshot, new[] { request }, commitmentLedger: commitmentLedger)
                 .Options.Single().EventCandidates;
+            preparationByOption.Add(optionId, currentPreparation);
         }
         var current = currentPreparation.SingleOrDefault(row => row.CandidateId == candidate.CandidateId);
         if (current is null || current.BlockReasons.Length > 0 ||
@@ -72,6 +76,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
              (current.AllowedToday is not null || current.GateReasons is not { Length: 0 })) ||
             current.ShopId != candidate.ShopId || current.UnitPrice != candidate.UnitPrice ||
             current.QualifiedItemId != candidate.QualifiedItemId || current.Quantity != candidate.Quantity ||
+            (CrabPotSupplyIdentity.Matches(candidate) &&
+             candidate.Parameters.Any(p => p.Name.StartsWith("visit.", StringComparison.Ordinal) &&
+                 !current.Parameters.Any(proof => proof.Name == p.Name && proof.Value == p.Value))) ||
             current.Parameters.Any(parameter =>
                 !MatchesPreparationParameter(candidate, parameter.Name, parameter.Value)))
             return false;
@@ -82,6 +89,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
     private static bool MatchesPreparationParameter(
         PolicyEventCandidatePrediction candidate, string name, string expected)
     {
+        // Crafting retains empty optional workbench fields in the personal menu.
+        if (candidate.Kind == "craft_crab_pot")
+            return candidate.Parameters.Where(p => p.Name == name).Select(p => p.Value).SequenceEqual([expected]);
         // The native ingress keeps explicit empty optional limits. Missing,
         // duplicated and substituted limits must still fail the fresh rebind.
         if (candidate.OptionId == "mining.reach_depth" && expected == string.Empty &&

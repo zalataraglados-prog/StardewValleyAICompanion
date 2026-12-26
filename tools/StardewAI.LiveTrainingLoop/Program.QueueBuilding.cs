@@ -115,9 +115,18 @@ static partial class Program
                 : Array.Empty<object>();
         var scopedRequest = candidateOptionIdsOverride is not null || candidateParametersOverride is not null ||
             candidateKindOverride is not null || candidateIdOverride is not null || maxCandidatesOverride.HasValue || goalIdOverride is not null;
-        var globalTeacher = !scopedRequest && prepareCompositionRequest is null &&
-            !priorityStoryEventInterrupt && activeObjectiveContinuation is null &&
+        var autonomousTeacher = !scopedRequest && prepareCompositionRequest is null && !priorityStoryEventInterrupt &&
             QueueReplanFilter.IsGlobalBaselineTeacher(options);
+        var globalTeacher = autonomousTeacher && activeObjectiveContinuation is null;
+        var maintenance = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            candidateOptionIdsOverride is [StageOneDailyMaintenancePreemptionPolicy.CandidateOptionId] &&
+            candidateKindOverride == StageOneDailyMaintenancePreemptionPolicy.CandidateKind &&
+            candidateParameters.Count == 0 && !priorityStoryEventInterrupt && prepareCompositionRequest is null;
+        // A connector owns no stock. Reapply the autonomous budget at the
+        // destination without widening the locked objective to the whole pool.
+        var resumeStock = autonomousTeacher &&
+            (ReadString(activeObjectiveContinuation, "kind") is "economy_shipping" or "economy_sale" ||
+             ReadString(activeObjectiveContinuation, "option_id") is "social.gift_npc" or "quest.advance");
         var rankRequest = JsonSerializer.Serialize(new
         {
             goal_id = requestedGoalId,
@@ -134,14 +143,19 @@ static partial class Program
                 ? candidateOptionIds
                 : Array.Empty<string>(),
             candidates = explicitCandidates,
-            prepare_grandpa_prerequisites = globalTeacher,
+            prepare_grandpa_prerequisites = globalTeacher || resumeStock,
             priority_story_event_interrupt = nativeStoryInterrupt,
             include_blocked_options = false
         }, JsonOptions);
-        if (excludedDirectionIds is { Length: > 0 })
+        var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
+            candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
+        if (autonomousTeacher || maintenance || closing || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
-            rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
+            if (autonomousTeacher || maintenance || closing) rerank["plan_day_close"] = true;
+            if (excludedDirectionIds is { Length: > 0 })
+                rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
             rankRequest = rerank.ToJsonString(JsonOptions);
         }
         var ranking = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/baseline/rank-options", rankRequest);
@@ -216,6 +230,10 @@ static partial class Program
             QueueReplanFilter.FilterCandidateId(
                 selectedCandidates,
                 effectiveCandidateId);
+        if (globalTeacher && !exclusiveRecovery)
+            selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
+                .Where(row => HasWorkPurpose(row, primaryCandidateIds))
+                .Select(row => row.DeepClone()).ToArray());
         if (primaryCandidateIds is not null)
         {
             var present = selectedCandidates.Select(node => ReadString(node?.AsObject(), "candidate_id")).ToHashSet(StringComparer.Ordinal);
@@ -275,7 +293,8 @@ static partial class Program
             ["suppressed_objective_count"] = suppressedObjectiveContinuations.Count,
             ["input_candidate_count"] = rankedCandidates.Count,
             ["selected_candidate_count"] = unsuppressedCandidates.Count,
-            ["policy"] = "same_typed_objective_suppressed_until_game_day_changes"
+            ["policy"] = "same_typed_objective_suppressed_until_game_day_changes;unreachable_farm_target_until_retry_at_or_day_change;" +
+                "collection_deferred_bait_until_verified_pot_collection_or_day_change"
         };
         ranking["candidate_kind_filter"] = new JsonObject
         {
@@ -313,6 +332,14 @@ static partial class Program
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
         var compileActionQueue = true;
+        var plannedWork = (autonomousTeacher || maintenance) && !exclusiveRecovery;
+        var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
+            selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
+        if (plannedWork || homeOnly)
+            compileRequest = WithPlannedDayClose(compileRequest, globalTeacher && !exclusiveRecovery &&
+                string.IsNullOrEmpty(effectiveCandidateKind) && string.IsNullOrEmpty(effectiveCandidateId) &&
+                (primaryCandidateIds is { Length: > 0 } ||
+                 primaryCandidateIds is null && ReadString(goalResolution, "status") == "no_actionable_direction"));
         if (prepareCompositionRequest is not null && !exclusiveRecovery && !priorityStoryEventInterrupt)
         {
             var prepared = prepareCompositionRequest(JsonSerializer.Deserialize<DailyPlanCompileRequest>(compileRequest, JsonOptions)!);
@@ -323,9 +350,12 @@ static partial class Program
         }
         var response = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/daily-plan/compile",
             primaryCandidateIds is null ? WithJointDailyCalendar(compileRequest, options)
-                : WithGlobalDailyPrimaryCandidates(compileRequest, primaryCandidateIds));
+                : WithGlobalDailyPrimaryCandidates(compileRequest, primaryCandidateIds,
+                    globalTeacher && ReadString(goalResolution, "direction_id") == "earn_money"));
         var plan = response["plan"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include plan");
         VerifyGlobalDailyPrimaryResponse(plan, primaryCandidateIds);
+        if (homeOnly && (autonomousTeacher || maintenance) && options.RequireNativeSaveBoundary)
+            ranking["global_primary_budget_recovery"] = new JsonObject { ["reason"] = "native_home_action_selected" };
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
@@ -354,7 +384,11 @@ static partial class Program
         }
         if (options.RequireNativeSaveBoundary)
         {
-            var recoveryReason = guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
+            var recoveryReason = plannedWork && (maintenance && selectedCandidates.Count > 0 ||
+                globalTeacher && ReadString(goalResolution, "status") == "no_actionable_direction") &&
+                IsPinnedEmptyDailyCompile(stateHash, plan, queue) && ExhaustedDay(plan)
+                    ? "no_feasible_goal_or_productive_work_before_return"
+                    : guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
                 ReadString(goalResolution, "status") == "no_actionable_direction" && selectedCandidates.Count == 0 &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
                     ? "no_goal_backed_trade_or_other_work_available"
@@ -446,6 +480,8 @@ static partial class Program
         var availabilityRequest = JsonSerializer.Serialize(new
         {
             state_hash = stateHash,
+            refresh_teacher_gift = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                selectedCandidate.OptionId is "social.gift_npc" or "quest.advance",
             candidates = new[]
             {
                 new
@@ -517,7 +553,10 @@ static partial class Program
         var response = await PostJsonStringAsync(
             http,
             options.BackendUrl + "/api/v1/planner/daily-plan/compile",
-            WithJointDailyCalendar(compileRequest, options));
+            WithJointDailyCalendar(QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                (selectedCandidate.OptionId != "recovery.stabilize_day" ||
+                 selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction))
+                    ? WithPlannedDayClose(compileRequest) : compileRequest, options));
         var plan = response["plan"]?.AsObject() ?? throw new InvalidOperationException(
             "selected queue candidate response did not include plan");
         var queue = response["action_queue"]?.AsObject() ?? throw new InvalidOperationException(

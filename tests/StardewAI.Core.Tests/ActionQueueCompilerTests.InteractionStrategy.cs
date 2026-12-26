@@ -758,33 +758,6 @@ public sealed partial class ActionQueueCompilerTests
         Assert.Empty(queue.Items[0].NormalizedCommand.StrategyPlan);
     }
 
-    private static SmallModelActionEnvelope Request(string stateHash, string optionId)
-    {
-        return new SmallModelActionEnvelope
-        {
-            ModelOutputId = "model-output.test",
-            SourceModel = "small-model.test",
-            StateHash = stateHash,
-            GoalId = "goal.test",
-            ExecutionMode = "training_singleplayer",
-            Actor = new ActionActorRef
-            {
-                ActorId = "training_farmer.main",
-                ActorType = "training_farmer",
-                ControlSurface = "training_sandbox"
-            },
-            Actions = new[]
-            {
-                new SmallModelAction
-                {
-                    ActionId = "action.test",
-                    OptionId = optionId,
-                    Rationale = "test"
-                }
-            }
-        };
-    }
-
     private static SmallModelActionEnvelope WaitRequest(string stateHash)
     {
         var request = Request(stateHash, "executor.wait_ticks");
@@ -823,7 +796,7 @@ public sealed partial class ActionQueueCompilerTests
             "tile_x": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "tile_y": {"value":10,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
             "energy": {"value":270,"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-            "inventory": {"value":[],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+            "inventory": {"value":[{"slot_index":0,"runtime_type":"StardewValley.Tools.Pickaxe","qualified_item_id":"(T)Pickaxe","stack":1}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
           },
           "current_location": {
             "objects": {"value":[{"tile_x":11,"tile_y":10,"qualified_item_id":"(O)343"}],"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
@@ -1071,19 +1044,4 @@ public sealed partial class ActionQueueCompilerTests
         .Replace("MENU_OPEN", menuOpen ? "true" : "false")
         .Replace("MENU_TYPE", menuType));
     }
-
-    private static SnapshotEnvelope Snapshot(string stateJson)
-    {
-        var state = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(stateJson, JsonOptions)!;
-        return new SnapshotEnvelope
-        {
-            SchemaVersion = "snapshot.v1",
-            StateHash = SnapshotHash.ComputeStateHash(state),
-            GameTick = 1,
-            RealTimestamp = "2026-07-05T00:00:00Z",
-            Completeness = "complete",
-            State = state
-        };
-    }
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);}
+}

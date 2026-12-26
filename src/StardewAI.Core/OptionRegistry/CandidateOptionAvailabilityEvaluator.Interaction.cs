@@ -55,8 +55,8 @@ namespace StardewAI.Core.OptionRegistry
                 expectedActionType = "OpenShop";
             }
 
-            // GameLocation.performAction rejects Buy from above its action tile.
-            var standTile = FindBestStandTile(snapshot, x, y, legacyBuy: expectedActionType == "Buy");
+            var standTile = FindBestStandTile(snapshot, x, y, expectedActionType,
+                parsedKind == "open_shop" ? ReadString(parsed, "required_direction") : null);
             var reasons = new List<string>();
             if (ActiveMenuOpenForCandidate(snapshot))
             {
@@ -281,9 +281,28 @@ namespace StardewAI.Core.OptionRegistry
             return distance <= 2 && npcY <= actionTileY;
         }
 
-        private static CandidateTile? FindBestStandTile(SnapshotEnvelope snapshot, int targetX, int targetY, bool legacyBuy = false)
+        // GameLocation.performAction tests the player's side of the action tile, not facing.
+        private static bool AllowsStandOffset(string? action, string? direction, int dx, int dy) =>
+            action switch
+            {
+                "Carpenter" or "AnimalShop" or "Blacksmith" or "Saloon" => dy > 0,
+                "Buy" => dy >= 0,
+                "OpenShop" => direction switch
+                {
+                    "down" => dy >= 0,
+                    "up" => dy <= 0,
+                    "left" => dx <= 0,
+                    "right" => dx >= 0,
+                    _ => true
+                },
+                _ => true
+            };
+
+        private static CandidateTile? FindBestStandTile(
+            SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null,
+            CurrentRouteDistanceIndex? routeIndex = null)
         {
-            var routeIndex = currentRouteDistanceBySnapshot.GetValue(
+            routeIndex ??= currentRouteDistanceBySnapshot.GetValue(
                 snapshot,
                 BuildCurrentRouteDistanceIndex);
             return new[]
@@ -293,7 +312,7 @@ namespace StardewAI.Core.OptionRegistry
                     new CandidateTile(targetX, targetY + 1),
                     new CandidateTile(targetX, targetY - 1)
                 }
-                .Where(tile => !legacyBuy || tile.Y >= targetY)
+                .Where(tile => AllowsStandOffset(action, direction, tile.X - targetX, tile.Y - targetY))
                 .Select(tile => routeIndex.TryGetDistance(
                         tile.X,
                         tile.Y,
@@ -482,7 +501,12 @@ namespace StardewAI.Core.OptionRegistry
                 return new[] { "close_menu_type_unknown" };
             }
 
-            if (IsSafeCloseMenuType(type))
+            if (type == "GameMenu" &&
+                ReadStateFieldValue(snapshot, "menus", "menu_specific_state") is { } gameMenu &&
+                ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
+                return new[] { "game_menu_not_ready_to_close" };
+
+            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
             {
                 return Array.Empty<string>();
             }
@@ -748,11 +772,6 @@ namespace StardewAI.Core.OptionRegistry
             return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
         }
 
-        private static bool IsSafeCloseMenuType(string type)
-        {
-            return type is "GameMenu" or "InventoryMenu" or "QuestLog" or "MapPage" or "ProfileMenu" or "ShopMenu";
-        }
-
         private static bool RouteActionBranchBlockedAtCandidateTile(SnapshotEnvelope snapshot, int targetX, int targetY)
         {
             var row = ReadRouteActionBranchCandidateRow(snapshot, targetX, targetY);
@@ -798,7 +817,7 @@ namespace StardewAI.Core.OptionRegistry
             return lookup.Blocks(x, y);
         }
 
-        private static int? CurrentRouteDistance(
+        internal static int? CurrentRouteDistance(
             SnapshotEnvelope snapshot,
             int x,
             int y)
@@ -813,6 +832,35 @@ namespace StardewAI.Core.OptionRegistry
 
         private static CurrentRouteDistanceIndex BuildCurrentRouteDistanceIndex(
             SnapshotEnvelope snapshot)
+            => BuildCurrentRouteDistanceIndex(snapshot, avoidCharacters: false);
+
+        // Per plan, keep only the last projected origin. Rejected alternatives
+        // share its flood fill without polluting the real player snapshot cache.
+        internal sealed class ProjectedStandRoutes
+        {
+            private (int X, int Y)? lastOrigin;
+            private CurrentRouteDistanceIndex? index;
+
+            internal (int X, int Y, int Distance)? Find(SnapshotEnvelope snapshot,
+                (int X, int Y) origin, int targetX, int targetY, (int X, int Y)? fixedStand)
+            {
+                if (origin != lastOrigin)
+                {
+                    index = origin == PlanTileProjection.PlayerTile(snapshot)
+                        ? currentRouteDistanceBySnapshot.GetValue(snapshot, BuildCurrentRouteDistanceIndex)
+                        : BuildCurrentRouteDistanceIndex(snapshot, avoidCharacters: false, origin);
+                    lastOrigin = origin;
+                }
+                if (fixedStand is { } tile)
+                    return index!.TryGetDistance(tile.X, tile.Y, out var distance)
+                        ? (tile.X, tile.Y, distance) : null;
+                var stand = FindBestStandTile(snapshot, targetX, targetY, routeIndex: index);
+                return stand is null ? null : (stand.X, stand.Y, stand.Distance);
+            }
+        }
+
+        private static CurrentRouteDistanceIndex BuildCurrentRouteDistanceIndex(
+            SnapshotEnvelope snapshot, bool avoidCharacters, (int X, int Y)? origin = null)
         {
             var grid = ReadStateFieldValue(
                 snapshot,
@@ -826,9 +874,11 @@ namespace StardewAI.Core.OptionRegistry
             var blocked = RouteGridPathfinder.ReadBlockedTiles(grid.Value);
             var unsupported =
                 RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+            if (avoidCharacters)
+                RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
             var distances = RouteGridPathfinder.DistancesFrom(
-                ReadStateFieldInt(snapshot, "player", "tile_x"),
-                ReadStateFieldInt(snapshot, "player", "tile_y"),
+                origin?.X ?? ReadStateFieldInt(snapshot, "player", "tile_x"),
+                origin?.Y ?? ReadStateFieldInt(snapshot, "player", "tile_y"),
                 width,
                 height,
                 blocked,

@@ -88,7 +88,7 @@ public sealed partial class ModEntry : Mod
 
         var active = activeDescendLadder;
         active.ElapsedTicks++;
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteDescendLadderBlocked(active, "descend_ladder_timeout");
             return;
@@ -342,7 +342,7 @@ public sealed partial class ModEntry : Mod
 
         var active = activeDescendShaft;
         active.ElapsedTicks++;
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteDescendShaftBlocked(active, "descend_shaft_timeout");
             return;
@@ -680,7 +680,7 @@ public sealed partial class ModEntry : Mod
 
         var active = activeExitMine;
         active.ElapsedTicks++;
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteExitMineBlocked(active, "exit_mine_timeout");
             return;
@@ -794,7 +794,7 @@ public sealed partial class ModEntry : Mod
         }
         active.PreMoveSettleTicks = 0;
 
-        if (ImmediateMiningThreat(active.MineBefore))
+        if (ImmediateMiningThreat(active.MineBefore) && HasReactiveMineWeapon())
         {
             StopAllMovement();
             active.CombatInterrupted = true;

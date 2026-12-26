@@ -51,7 +51,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var actionX = NullableReadInt(catalog.Value, "service_action_tile_x");
         var actionY = NullableReadInt(catalog.Value, "service_action_tile_y");
         var stand = actionX.HasValue && actionY.HasValue
-            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value)
+            ? FindBestStandTile(snapshot, actionX.Value, actionY.Value, ReadString(catalog.Value, "service_action_raw"))
             : null;
         var reasons = new List<string>();
         if (ReadString(catalog.Value, "projection_status") != "complete_live_native_home_renovation_catalog")

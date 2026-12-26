@@ -1,0 +1,217 @@
+{
+  "protocol": "offline_snapshot_replay",
+  "native_execution": false,
+  "training": false,
+  "src_count": 32,
+  "synthetic_single_field_changes": 11,
+  "explicit_return_replays": 4,
+  "scope": "Single-player baseline, maximum score, joint calendar and native save boundary. Each frame is independent. Compare planned step IDs, minutes and queue types/status. Screen only recognized, time-limited final doors at matching arrival tiles. Derived inputs leave world and NPC state unchanged. Return controls directly exercise the save boundary entry. Adjacent frames can describe the same event. No continuous runtime is implied.",
+  "runs": [
+    {
+      "revision": "f583bc8b3d7724d8e7bdfee7b8276dfd9f5ebb66",
+      "changed_original_plans": 0,
+      "queue_status_counts": {
+        "pending": 30,
+        "blocked": 2
+      },
+      "missed_final_door_original": 0,
+      "missed_final_door_controls": 0,
+      "scheduled_departure_flags_original": 2,
+      "prior_order_different_map_flags_original": 0,
+      "checks": {
+        "farm_around_old_boundary": false,
+        "emergency_return_budget": false,
+        "explicit_return": true,
+        "pause_for_control": true,
+        "resume_sleep": true,
+        "chest_menu_not_forced": true,
+        "late_mountain_safety": true,
+        "no_arcade_filler": false,
+        "farm_can_depart_or_work": false,
+        "ordinary_work_next_morning": true
+      }
+    },
+    {
+      "revision": "22f5b89392d5bcc4d5ea082de77a862b77c110ea",
+      "changed_original_plans": 25,
+      "queue_status_counts": {
+        "pending": 30,
+        "blocked": 2
+      },
+      "missed_final_door_original": 7,
+      "missed_final_door_controls": 4,
+      "scheduled_departure_flags_original": 12,
+      "prior_order_different_map_flags_original": 6,
+      "checks": {
+        "farm_around_old_boundary": true,
+        "emergency_return_budget": true,
+        "explicit_return": true,
+        "pause_for_control": true,
+        "resume_sleep": true,
+        "chest_menu_not_forced": true,
+        "late_mountain_safety": true,
+        "no_arcade_filler": true,
+        "farm_can_depart_or_work": true,
+        "ordinary_work_next_morning": true
+      }
+    },
+    {
+      "revision": "485a520b5bba75cb8daa6cc00223ad78d3743b21",
+      "changed_original_plans": 23,
+      "queue_status_counts": {
+        "pending": 30,
+        "blocked": 2
+      },
+      "missed_final_door_original": 0,
+      "missed_final_door_controls": 0,
+      "scheduled_departure_flags_original": 15,
+      "prior_order_different_map_flags_original": 6,
+      "checks": {
+        "farm_around_old_boundary": true,
+        "emergency_return_budget": true,
+        "explicit_return": true,
+        "pause_for_control": true,
+        "resume_sleep": true,
+        "chest_menu_not_forced": true,
+        "late_mountain_safety": true,
+        "no_arcade_filler": true,
+        "farm_can_depart_or_work": true,
+        "ordinary_work_next_morning": true
+      }
+    },
+    {
+      "revision": "5d03bdd2bc5a90c8a8eae09664c47f9287e509b3",
+      "changed_original_plans": 25,
+      "queue_status_counts": {
+        "pending": 30,
+        "blocked": 2
+      },
+      "missed_final_door_original": 0,
+      "missed_final_door_controls": 0,
+      "scheduled_departure_flags_original": 1,
+      "prior_order_different_map_flags_original": 15,
+      "checks": {
+        "farm_around_old_boundary": true,
+        "emergency_return_budget": true,
+        "explicit_return": true,
+        "pause_for_control": true,
+        "resume_sleep": true,
+        "chest_menu_not_forced": true,
+        "late_mountain_safety": true,
+        "no_arcade_filler": true,
+        "farm_can_depart_or_work": true,
+        "ordinary_work_next_morning": true
+      }
+    },
+    {
+      "revision": "7b25410913c334e18eebb8ae925f93a596969c4b",
+      "changed_original_plans": 25,
+      "queue_status_counts": {
+        "pending": 30,
+        "blocked": 2
+      },
+      "missed_final_door_original": 0,
+      "missed_final_door_controls": 0,
+      "scheduled_departure_flags_original": 0,
+      "prior_order_different_map_flags_original": 0,
+      "checks": {
+        "farm_around_old_boundary": true,
+        "emergency_return_budget": true,
+        "explicit_return": true,
+        "pause_for_control": true,
+        "resume_sleep": true,
+        "chest_menu_not_forced": true,
+        "late_mountain_safety": true,
+        "no_arcade_filler": true,
+        "farm_can_depart_or_work": true,
+        "ordinary_work_next_morning": true
+      }
+    }
+  ],
+  "examples": {
+    "D2-at-1900": {
+      "steps": [
+        "move_to_tile",
+        "clear_obstacle",
+        "harvest_tree_product",
+        "move_to_tile",
+        "clear_obstacle"
+      ],
+      "minutes": [
+        22,
+        27,
+        103,
+        82,
+        27
+      ],
+      "queue_status": "pending"
+    },
+    "return-D2-at-1900": {
+      "steps": [
+        "traverse_connector"
+      ],
+      "minutes": [
+        20
+      ],
+      "queue_status": "pending"
+    },
+    "return-D2-current": {
+      "steps": [
+        "sleep"
+      ],
+      "minutes": [
+        6
+      ],
+      "queue_status": "pending"
+    },
+    "alt-2330-farm": {
+      "steps": [
+        "move_to_tile",
+        "clear_obstacle"
+      ],
+      "minutes": [
+        22,
+        27
+      ],
+      "queue_status": "pending"
+    },
+    "alt-2330-mountain": {
+      "steps": [
+        "traverse_connector"
+      ],
+      "minutes": [
+        33
+      ],
+      "queue_status": "pending"
+    },
+    "alt-2450-farm": {
+      "steps": [
+        "traverse_connector"
+      ],
+      "minutes": [
+        20
+      ],
+      "queue_status": "pending"
+    },
+    "R1-167": {
+      "steps": [
+        "sleep"
+      ],
+      "minutes": [
+        3
+      ],
+      "queue_status": "pending"
+    },
+    "R1-169": {
+      "steps": [
+        "traverse_connector"
+      ],
+      "minutes": [
+        35
+      ],
+      "queue_status": "pending"
+    }
+  },
+  "schedule_screen": "Original frames only. For social travel to the observed NPC map, flag a loaded, followed, non-ignored schedule whose last instruction from capture up to projected map arrival targets another map. A conflict signals risk, not proven absence. Separately screen a prior destination different from the observed map with no later instruction before map arrival. No positive future position inferred.",
+  "harness_sha256": "1a2ac915ce3e53e9fe3782433e1d16f083aa451fd4f470758253fae30c0e07ac"
+}

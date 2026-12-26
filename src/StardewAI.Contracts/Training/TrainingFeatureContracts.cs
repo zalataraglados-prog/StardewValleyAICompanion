@@ -257,6 +257,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PrepareGrandpaPrerequisites { get; set; }
 
+        [JsonPropertyName("plan_day_close")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PlanDayClose { get; set; }
+
         [JsonPropertyName("priority_story_event_interrupt")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PriorityStoryEventInterrupt { get; set; }
@@ -272,6 +276,10 @@ namespace StardewAI.Contracts.Training
 
         [JsonPropertyName("training_report")]
         public BaselineTrainingReport? TrainingReport { get; set; }
+
+        [JsonPropertyName("experimental_student_id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ExperimentalStudentId { get; set; }
 
         [JsonPropertyName("policy_checkpoint_path")]
         public string? PolicyCheckpointPath { get; set; }
@@ -330,6 +338,18 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("primary_candidate_ids")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? PrimaryCandidateIds { get; set; }
+
+        [JsonPropertyName("compare_local_work_before_shipping")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CompareLocalWorkBeforeShipping { get; set; }
+
+        [JsonPropertyName("compare_optional_local_work")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CompareOptionalLocalWork { get; set; }
+
+        [JsonPropertyName("plan_day_close")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool PlanDayClose { get; set; }
 
         [JsonPropertyName("ranked_event_candidates")]
         public PolicyEventCandidatePrediction[] RankedEventCandidates { get; set; } = Array.Empty<PolicyEventCandidatePrediction>();

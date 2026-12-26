@@ -52,7 +52,7 @@ public sealed class PanningMainlineTests
         Assert.Contains("pan_ore_spot_side_effect_projection_drifted", queue.Items.Single().BlockingReasons);
     }
 
-    private static string StateJson(int miningDelta)
+    internal static string StateJson(int miningDelta)
     {
         var outputs = JsonSerializer.Serialize(new[]
         {

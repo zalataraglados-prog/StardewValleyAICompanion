@@ -303,6 +303,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("request_item_toolbar_slots_json")]
         public string RequestItemToolbarSlotsJson { get; set; } = string.Empty;
 
+        [JsonPropertyName("request_item_take_counts_json")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? RequestItemTakeCountsJson { get; set; }
+
         [JsonPropertyName("native_receipt_callbacks_status")]
         public string NativeReceiptCallbacksStatus { get; set; } = string.Empty;
 
@@ -512,6 +516,14 @@ namespace StardewAI.Contracts.Training
 
         [JsonPropertyName("rod_slot_index")]
         public int? RodSlotIndex { get; set; }
+
+        [JsonPropertyName("expected_rod_efficient")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ExpectedRodEfficient { get; set; }
+
+        [JsonPropertyName("expected_rod_qualified_item_id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ExpectedRodQualifiedItemId { get; set; }
 
         [JsonPropertyName("rule_key")]
         public string RuleKey { get; set; } = string.Empty;
@@ -995,6 +1007,9 @@ namespace StardewAI.Contracts.Training
 
         [JsonPropertyName("tool_upgrade_trade_available_before")]
         public int? ToolUpgradeTradeAvailableBefore { get; set; }
+
+        [JsonPropertyName("tool_upgrade_trade_stacks_json")]
+        public string ToolUpgradeTradeStacksJson { get; set; } = string.Empty;
 
         [JsonPropertyName("tool_upgrade_expected_days_left_after")]
         public int? ToolUpgradeExpectedDaysLeftAfter { get; set; }

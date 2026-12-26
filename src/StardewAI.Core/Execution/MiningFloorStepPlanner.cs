@@ -5,7 +5,9 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Execution
 {
@@ -24,7 +26,21 @@ namespace StardewAI.Core.Execution
             return Plan(snapshot, new MiningFloorObjective());
         }
 
-        public MiningFloorStepPlan Plan(SnapshotEnvelope snapshot, MiningFloorObjective objective)
+        public MiningFloorStepPlan Plan(SnapshotEnvelope snapshot, MiningFloorObjective objective,
+            StrategyCommitmentLedger? ledger = null)
+        {
+            bool CanSpend(JsonElement row) => ReservedSlotConsumption.AllowsUnit(snapshot, ledger,
+                ReadInt(row, "slot_index"), ReadString(row, "qualified_item_id"), ReadInt(row, "stack"));
+
+            var step = PlanFloor(snapshot, objective, CanSpend);
+            if (step.Status != "ready" || step.StepKind != MiningFloorStepKinds.MineStone)
+                return step;
+
+            return BudgetPickaxeStep(snapshot.State["mining"], objective, step, CanSpend);
+        }
+
+        private static MiningFloorStepPlan PlanFloor(SnapshotEnvelope snapshot, MiningFloorObjective objective,
+            Func<JsonElement, bool> canSpend)
         {
             if (!snapshot.State.TryGetValue("mining", out var mining) || mining.ValueKind != JsonValueKind.Object)
             {
@@ -58,7 +74,7 @@ namespace StardewAI.Core.Execution
                 ? inventory
                 : null;
             var movementTileDurationMs = hasResources ? ReadMovementTileDuration(resources) : null;
-            var bombFinisherAvailable = hasResources && HasAvailableBomb(resources);
+            var bombFinisherAvailable = hasResources && HasAvailableBomb(resources, canSpend);
             var mustKillAll = ReadBool(objectives, "must_kill_all_monsters_to_advance");
             var monsterDropCatalogs = objective.Kind == MiningObjectiveKinds.CollectMonsterDrop
                 ? ReadMonsterDropCatalogs(mining)
@@ -84,23 +100,6 @@ namespace StardewAI.Core.Execution
                     return SelectMineExit(tiles, search, grid, "skull_key_acquired_exit_ordinary_mines") ??
                         Blocked("skull_key_acquired_but_native_exit_unreachable");
                 }
-
-                if (currentDepth.Value == 120)
-                {
-                    if (!ReadBool(objectives, "skull_key_applicable"))
-                    {
-                        return Blocked("skull_key_floor_120_reward_not_applicable");
-                    }
-                    if (!objectives.TryGetProperty("skull_key_reward_chests", out var skullKeyRewardChests) ||
-                        skullKeyRewardChests.ValueKind != JsonValueKind.Array ||
-                        skullKeyRewardChests.GetArrayLength() == 0)
-                    {
-                        return Blocked("skull_key_reward_chest_unavailable");
-                    }
-
-                    var rewardStep = SelectSkullKeyChestStep(skullKeyRewardChests, search, grid);
-                    return rewardStep ?? Blocked("skull_key_reward_chest_unreachable");
-                }
             }
 
             var mandatoryRetreatReason = hasResources ? MandatoryRetreatReason(resources, objective, currentDepth) : string.Empty;
@@ -109,6 +108,18 @@ namespace StardewAI.Core.Execution
             {
                 var retreat = SelectMineExit(tiles, search, grid, mandatoryRetreatReason);
                 return retreat ?? Blocked("retreat_required_but_exit_unreachable:" + mandatoryRetreatReason);
+            }
+
+            if (hasResources && currentMineKind == "ordinary_mines" &&
+                objective.Kind is MiningObjectiveKinds.AcquireSkullKey or MiningObjectiveKinds.ReachDepth &&
+                monsters.ValueKind == JsonValueKind.Array && monsters.GetArrayLength() > 0 &&
+                resources.TryGetProperty("weapon_slots", out var weapons) &&
+                weapons.ValueKind == JsonValueKind.Array &&
+                !weapons.EnumerateArray().Any(w => w.ValueKind == JsonValueKind.Object && w.TryGetProperty("is_scythe", out var scythe) &&
+                    scythe.ValueKind == JsonValueKind.False))
+            {
+                return SelectMineExit(tiles, search, grid, "retreat_no_reactive_combat_weapon") ??
+                    Blocked("no_reactive_combat_weapon_and_exit_unreachable");
             }
 
             if (hasResources && NeedsHealing(
@@ -139,7 +150,7 @@ namespace StardewAI.Core.Execution
                     return immediateThreat;
                 }
 
-                var healing = SelectFood(
+                var healing = SelectFood(canSpend,
                     resources,
                     requiredHealth,
                     restoreSlot);
@@ -155,6 +166,25 @@ namespace StardewAI.Core.Execution
                 }
                 var retreat = SelectMineExit(tiles, search, grid, "retreat_unsafe_health_without_recovery_food");
                 return retreat ?? Blocked("unsafe_health_without_recovery_food_and_exit_unreachable");
+            }
+
+            // Floor 120 is not success without the key. Until it is claimed,
+            // reaching the chest is subject to the same retreat rules as floor 119.
+            if (objective.Kind == MiningObjectiveKinds.AcquireSkullKey && currentDepth == 120)
+            {
+                if (!ReadBool(objectives, "skull_key_applicable"))
+                {
+                    return Blocked("skull_key_floor_120_reward_not_applicable");
+                }
+                if (!objectives.TryGetProperty("skull_key_reward_chests", out var skullKeyRewardChests) ||
+                    skullKeyRewardChests.ValueKind != JsonValueKind.Array ||
+                    skullKeyRewardChests.GetArrayLength() == 0)
+                {
+                    return Blocked("skull_key_reward_chest_unavailable");
+                }
+
+                var rewardStep = SelectSkullKeyChestStep(skullKeyRewardChests, search, grid);
+                return rewardStep ?? Blocked("skull_key_reward_chest_unreachable");
             }
 
             if (objective.Kind == MiningObjectiveKinds.AcquireGoldenScythe)
@@ -308,7 +338,7 @@ namespace StardewAI.Core.Execution
 
             if (bombFinisherAvailable)
             {
-                var mummyFinisher = SelectMummyBombFinisher(
+                var mummyFinisher = SelectMummyBombFinisher(canSpend,
                     objects,
                     monsters,
                     resources,
@@ -507,7 +537,13 @@ namespace StardewAI.Core.Execution
             if (TryFieldValue(mining, "debris", out var opportunisticDebris) &&
                 SelectImmediateThreat(monsters, search, grid, start, objective.ThreatRadiusTiles, bombFinisherAvailable, movementTileDurationMs) is null)
             {
-                var pickup = SelectDebris(opportunisticDebris, search, grid, Array.Empty<string>(), restoreSlot, playerInventory, maximumDistance: 3);
+                // An incidental pickup must not displace progress when the queue
+                // would reject it. Explicit acquisition objectives keep their own policy.
+                var capacity = SnapshotValueReader.ReadStateFieldValue(snapshot, "player", "inventory_capacity");
+                var checkInventory = capacity is { ValueKind: JsonValueKind.Object };
+                var pickup = SelectDebris(opportunisticDebris, search, grid, Array.Empty<string>(), restoreSlot,
+                    playerInventory, maximumDistance: 3,
+                    canPickUp: checkInventory ? row => PickupInventoryCapacity.MayAcceptDebris(snapshot, row) : null);
                 if (pickup is not null)
                 {
                     pickup.Reason = "opportunistic_debris_within_three_tiles";
@@ -552,7 +588,7 @@ namespace StardewAI.Core.Execution
                     return staircaseThreat;
                 }
 
-                var staircasePlan = SelectStaircasePlacement(
+                var staircasePlan = SelectStaircasePlacement(canSpend,
                     tiles,
                     resources,
                     search,
@@ -566,7 +602,7 @@ namespace StardewAI.Core.Execution
 
             if (hasResources)
             {
-                var bombPlan = SelectBombCluster(objects, monsters, resources, search, grid, start, movementTileDurationMs);
+                var bombPlan = SelectBombCluster(canSpend, objects, monsters, resources, search, grid, start, movementTileDurationMs);
                 if (bombPlan is not null)
                 {
                     return bombPlan;
@@ -621,7 +657,7 @@ namespace StardewAI.Core.Execution
                 {
                     return Blocked("shaft_health_reserve_unreachable_at_max_health");
                 }
-                var healing = SelectFood(
+                var healing = SelectFood(canSpend,
                     resources,
                     shaftRequiredHealth,
                     restoreSlot);

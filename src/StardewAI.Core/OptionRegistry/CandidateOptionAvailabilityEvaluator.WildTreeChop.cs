@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
@@ -77,13 +78,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var estimatedTicks = Math.Max(
             60,
             distance * 60 + terminalActionTicks);
-        var energyCost = (int)Math.Ceiling(Math.Max(0d, ReadDouble(feature, "tree_chop_energy_cost")));
-        var playerEnergy = ReadStateFieldValue(snapshot, "player", "energy");
-        if (playerEnergy.HasValue && playerEnergy.Value.ValueKind == JsonValueKind.Number &&
-            playerEnergy.Value.TryGetDouble(out var availableEnergy) && availableEnergy < energyCost)
-        {
-            reasons.Add("insufficient_energy_for_wild_tree_chop");
-        }
+        var energyCost = ActionQueueCompiler.TreeClearanceEnergy(feature, acquisition: true) ?? -1;
         var currentTime = ReadStateFieldInt(snapshot, "time", "time");
         if (currentTime > 0 && WouldFinishAfterClock(currentTime, estimatedTicks, 2600))
         {

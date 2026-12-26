@@ -498,6 +498,40 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<EventCandidate>();
             }
 
+            if (optionId == "crafting.forge_item")
+                return ForgeCandidates(snapshot, parameters, commitmentLedger);
+            if (optionId == "tailoring.sew_item")
+                return TailoringCandidates(snapshot, parameters, commitmentLedger);
+            if (optionId == "farm.maintain_crops")
+                return FarmMaintenanceCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
+            if (optionId == "executor.plant_seed")
+                return PlantSeedCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
+
+            if (optionId == "mining.reach_depth")
+                return MiningReachDepthCandidates(snapshot, parameters, commitmentLedger);
+            if (optionId == "mining.acquire_golden_scythe")
+                return MiningGoldenScytheCandidateBuilder.Build(snapshot, parameters, commitmentLedger);
+            if (optionId == "mining.obtain_skull_key")
+                return MiningSkullKeyCandidateBuilder.Build(snapshot, parameters, commitmentLedger);
+
+            if (optionId == "fishing.collect_crab_pots")
+                return CrabPotCollectCandidates(snapshot, parameters, commitmentLedger);
+
+            if (optionId == "housing.advance_farmhouse")
+                return FarmhouseUpgradeCandidates(snapshot, commitmentLedger);
+
+            if (optionId == "skills.read_books")
+                return BookReadCandidates(snapshot, commitmentLedger);
+
+            if (optionId == "fishing.service_fish_ponds")
+                return FishPondServiceCandidates(snapshot, commitmentLedger);
+
+            if (optionId == "island.field_office_donate")
+                return FieldOfficeDonationCandidates(snapshot, commitmentLedger);
+
+            if (optionId == "community_center.donate_bundle_items")
+                return CommunityCenterDonationCandidates(snapshot, commitmentLedger);
+
             if (string.Equals(optionId, "museum.donate_items", StringComparison.Ordinal))
             {
                 return MuseumDonationCandidates(snapshot, commitmentLedger);
@@ -567,7 +601,19 @@ namespace StardewAI.Core.OptionRegistry
                 return SellItemStageCandidates(snapshot, parameters, ReadSaleStockBudget(snapshot, commitmentLedger));
             if (optionId == "inventory.transfer_item")
             {
+                OptionAvailabilityCandidate? mineSupply = null;
+                if (parameters.Any(p => p.Name == MineSupply))
+                {
+                    mineSupply = SkullKeyIngressRequest(snapshot, commitmentLedger);
+                    if (mineSupply?.OptionId != optionId || mineSupply.Parameters.Any(expected =>
+                        !parameters.Where(p => p.Name == expected.Name).Select(p => p.Value).SequenceEqual(new[] { expected.Value })))
+                        return new[] { BlockedMaterialTransferCandidate(parameters, "mine_supply_intent_changed") };
+                }
                 var rows = MaterialTransferCandidates(snapshot, parameters);
+                if (mineSupply is not null)
+                    foreach (var row in rows)
+                        row.Parameters = row.Parameters.Concat(mineSupply.Parameters.Where(p =>
+                            !row.Parameters.Any(original => original.Name == p.Name))).ToArray();
                 var reasons = CropSaleStockTransferPreflight.EvaluateCandidate(optionId, parameters, snapshot, commitmentLedger, out var bindings);
                 if (bindings is not null)
                     foreach (var row in rows)

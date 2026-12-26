@@ -152,7 +152,8 @@ namespace StardewAI.Core.OptionRegistry
                     intent.Status,
                     StrategyCommitmentStatuses.Active,
                     StringComparison.Ordinal))
-                .OrderBy(intent => intent.IntentId, StringComparer.Ordinal)
+                .OrderBy(intent => intent.InvestmentReadyMinute.HasValue || intent.ProcessedInputValue > 0)
+                .ThenBy(intent => intent.IntentId, StringComparer.Ordinal)
                 .ToArray() ?? Array.Empty<MachineSupportIntent>();
             if (activeIntents.Length == 0)
             {
@@ -187,6 +188,12 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var intent = activeIntents[0];
+            if (intent.InvestmentReadyMinute.HasValue || intent.ProcessedInputValue > 0)
+            {
+                var tasks = TaskMachineCapacityStartCandidates(snapshot, commitmentLedger);
+                if (tasks.Length > 0) return tasks;
+                return SupportedMachineInputCandidates(snapshot, commitmentLedger);
+            }
             if (!MachineSupportIntentProjection.IsValid(intent))
             {
                 return Array.Empty<EventCandidate>();
@@ -422,6 +429,7 @@ namespace StardewAI.Core.OptionRegistry
                         ? Math.Max(0, ReadInt(heldItem, "sale_price"))
                         : 0;
                     var outputTotalValue = outputSalePrice * outputStack;
+                    var outputStorePrice = ReadNullableInt(machine, "held_item_sell_to_store_price");
                     var outputContextTags = heldItem.ValueKind == JsonValueKind.Object
                         ? ReadStringArray(heldItem, "context_tags")
                         : Array.Empty<string>();
@@ -474,7 +482,7 @@ namespace StardewAI.Core.OptionRegistry
                         blockReasons.AddRange(standTile.BlockReasons);
                     }
 
-                    if (!InventoryMayAcceptItem(snapshot, outputQualifiedId, outputItemId, outputQuality))
+                    if (!PickupInventoryCapacity.MayAcceptItem(snapshot, outputQualifiedId, outputItemId, outputQuality))
                     {
                         blockReasons.Add("machine_output_inventory_cannot_accept_item");
                     }
@@ -547,6 +555,7 @@ namespace StardewAI.Core.OptionRegistry
                             ";output_stack=" + outputStack +
                             ";output_sale_price=" + outputSalePrice +
                             ";output_total_value=" + outputTotalValue +
+                            (outputStorePrice is >= 0 ? ";output_store_price=" + outputStorePrice.Value : string.Empty) +
                             ";machine_value_basis=held_item_sale_price_times_stack" +
                             ";authoritative_route_sources_json=" + JsonSerializer.Serialize(
                                 ReadArray(machine, "output_authoritative_route_sources")) +

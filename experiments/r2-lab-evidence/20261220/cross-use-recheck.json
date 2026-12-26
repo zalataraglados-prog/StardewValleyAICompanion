@@ -1,0 +1,60 @@
+{
+  "schema": "lab.cross-use.recheck.v1",
+  "revision": "55848a74688fd491f18d5808dc7d5b8c939e0107",
+  "baseline": "cross-use.json",
+  "original": 89,
+  "new_storage_checks": 7,
+  "passed": 96,
+  "failed": 0,
+  "recovered": [
+    "CrossUseCooking(storage: \"built\", stack: 1)",
+    "CrossUseCooking(storage: \"mini\", stack: 1)",
+    "CrossUseCooking(storage: \"player\", stack: 1)",
+    "CrossUseDeposit(stack: 1)",
+    "CrossUseGift(stack: 1, sale: False, ready: False)",
+    "CrossUseSell(stack: 1)",
+    "CrossUseSell(stack: 2)"
+  ],
+  "demo": {
+    "snapshots": 169,
+    "effects": 169,
+    "counts": {
+      "explicit_single": 100,
+      "candidate_only": 22,
+      "autonomous_single": 16,
+      "no_match": 4,
+      "compile_blocked": 27
+    },
+    "eligible_for_training": false
+  },
+  "recompiled_single_items": 143,
+  "reconstructed_chain_identical": true,
+  "modified_frame_numbers": {
+    "ranked": [],
+    "direct": [],
+    "board": [],
+    "extra": [
+      1,
+      76,
+      169
+    ]
+  },
+  "probe": {
+    "rows": 24,
+    "default_storage_events": 0,
+    "explicit_craft_pending_after_synthetic_merge": true,
+    "explicit_place_pending_with_test_ledger": true,
+    "player_location_matches_candidate": false,
+    "confirmed_autonomous_space_recovery": false,
+    "native_run": false
+  },
+  "private_sha256": {
+    "fixture": "6544190c224c0f4e533a59793d07ae70a8e38a40d1bbb7087652b34db945c07f",
+    "results": "ed6c5e3dab4a687d7e0eed8d26d4527451ddba11fba6f1c0a444022e0b942a77",
+    "demo_chain": "6998e22a80e39d2fec7f4ee80b73b4f7a29a2055e3fa1506d4df4e5e3ee88e29",
+    "single_requests": "de8d9d2017c2e0e5a1f01729d74347c2b17e3a035159932a0f54a22d22055056",
+    "storage_probe": "8da0d7e4e18fc5a7a8aa5ed557f02fa7f7564a373ab0a7600b4a4c57e0aab7d9",
+    "storage_probe_code": "c4459fbd0f72a04a29f68e28c0e107d39b3753a5656651f51c074c5361bd2567",
+    "verification": "1f36e49f2428079fa974ecf561b6ce7803f1856150a875df92a9f8874091a008"
+  }
+}

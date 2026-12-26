@@ -131,7 +131,7 @@ public sealed class RainTotemMainlineTests
         Assert.Contains("$env:SDL_AUDIODRIVER = \"dummy\"", smoke, StringComparison.Ordinal);
     }
 
-    private static SmallModelActionEnvelope Request(
+    internal static SmallModelActionEnvelope Request(
         SnapshotEnvelope snapshot,
         string location,
         string sourceContext,
@@ -188,7 +188,7 @@ public sealed class RainTotemMainlineTests
         }
     };
 
-    private static SnapshotEnvelope Snapshot(
+    internal static SnapshotEnvelope Snapshot(
         string location,
         string sourceContext,
         string configuredAffectedContext,

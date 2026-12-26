@@ -73,11 +73,12 @@ namespace StardewAI.Core.Execution
                         ? terrainFeature
                         : default;
                 if (target.ValueKind == JsonValueKind.Object &&
-                    ReadString(target, "type").EndsWith(".Tree", StringComparison.Ordinal))
+                    (ReadString(target, "type") == "Tree" || ReadString(target, "type").EndsWith(".Tree", StringComparison.Ordinal)))
                 {
                     if (string.Equals(ReadParameter(action, "clear_completion_mode"), "wild_tree_removed", StringComparison.Ordinal))
                     {
                         reasons.AddRange(ValidateWildTreeChopPlan(action, snapshot, target));
+                        ValidateTreeWorkEnergy(action, snapshot, target, reasons, acquisition: true);
                     }
                     else if (string.Equals(ReadParameter(action, "clear_completion_mode"), "tree_moss_removed", StringComparison.Ordinal))
                     {
@@ -90,6 +91,8 @@ namespace StardewAI.Core.Execution
                         {
                             reasons.Add(string.IsNullOrWhiteSpace(status) ? "tree_clear_projection_unavailable" : status);
                         }
+                        ValidateTreeWorkEnergy(action, snapshot, target, reasons, acquisition: false);
+                        ValidateTreeClearanceAxe(action, snapshot, target, reasons);
                         var expectedHits = NullableReadInt(target, "expected_axe_hits_to_clear");
                         var maximumHits = ReadIntParameter(action, "max_tool_swings");
                         if (!expectedHits.HasValue)
@@ -598,6 +601,11 @@ namespace StardewAI.Core.Execution
                 reasons.Add("plant_seed_seed_id_required");
             }
 
+            var inventorySlot = ReadIntParameter(action, "inventory_slot_index");
+            var legacySlot = ReadIntParameter(action, "slot_index");
+            if (inventorySlot.HasValue && legacySlot.HasValue && inventorySlot != legacySlot)
+                reasons.Add("plant_seed_inventory_slot_mismatch");
+
             if (ActionSeesActiveMenuOpen(action, snapshot))
             {
                 reasons.Add("plant_seed_menu_must_be_clear");
@@ -606,7 +614,8 @@ namespace StardewAI.Core.Execution
             if (targetX.HasValue &&
                 targetY.HasValue &&
                 !string.IsNullOrWhiteSpace(seedId) &&
-                !PlantingContextAllows(snapshot, targetX.Value, targetY.Value, seedId))
+                !PlantingContextAllows(snapshot, targetX.Value, targetY.Value, seedId,
+                    inventorySlot ?? legacySlot))
             {
                 reasons.Add("plant_seed_not_allowed_by_transparent_context");
             }
@@ -614,7 +623,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateHarvestCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        internal static string[] ValidateHarvestCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
         {
             if (action.OptionId != "executor.harvest_crop")
             {
@@ -642,16 +651,15 @@ namespace StardewAI.Core.Execution
                 reasons.Add("harvest_crop_target_location_mismatch");
             }
 
-            if (targetX.HasValue &&
-                targetY.HasValue &&
-                !HarvestCropReadyAt(snapshot, targetX.Value, targetY.Value))
+            var crop = targetX.HasValue && targetY.HasValue
+                ? HarvestCropAt(snapshot, targetX.Value, targetY.Value)
+                : null;
+            if (targetX.HasValue && targetY.HasValue &&
+                (!crop.HasValue || ReadBool(crop.Value, "ready_for_harvest") != true))
             {
                 reasons.Add("harvest_crop_not_ready_by_transparent_farm_state");
             }
 
-            var crop = targetX.HasValue && targetY.HasValue
-                ? HarvestCropAt(snapshot, targetX.Value, targetY.Value)
-                : null;
             var expectedQualifiedItemId = ReadParameter(action, "harvest_item_qualified_id");
             if (crop.HasValue &&
                 !string.IsNullOrWhiteSpace(expectedQualifiedItemId) &&
@@ -693,10 +701,14 @@ namespace StardewAI.Core.Execution
                 reasons.Add("harvest_crop_forage_identity_drifted");
             }
 
-            if (targetX.HasValue &&
-                targetY.HasValue &&
-                HarvestCropUsesGrab(action, snapshot, targetX.Value, targetY.Value) &&
-                !InventoryMayAcceptHarvestYield(snapshot, targetX.Value, targetY.Value))
+            var method = ReadParameter(action, "harvest_method");
+            if (crop.HasValue && string.IsNullOrWhiteSpace(method))
+                method = ReadString(crop.Value, "harvest_method");
+            var grab = string.Equals(method, "Grab", StringComparison.OrdinalIgnoreCase);
+            if (crop.HasValue && (grab && expectedItemProjectionStatus == SpringOnionHarvestPolicy.Projection &&
+                !IsSpringOnionGrab(crop.Value) || !grab && IsSpringOnionGrab(crop.Value)))
+                reasons.Add("harvest_crop_spring_onion_identity_drifted");
+            if (grab && (!crop.HasValue || !InventoryMayAcceptHarvestYield(snapshot, crop.Value)))
             {
                 reasons.Add("harvest_crop_inventory_cannot_accept_grab_yield");
             }
@@ -834,7 +846,7 @@ namespace StardewAI.Core.Execution
             }
 
             if (targetDebris.HasValue &&
-                !InventoryMayAcceptDebrisItem(snapshot, targetDebris.Value))
+                !PickupInventoryCapacity.MayAcceptDebris(snapshot, targetDebris.Value))
             {
                 reasons.Add("pickup_debris_inventory_cannot_accept_item");
             }
@@ -1089,60 +1101,6 @@ namespace StardewAI.Core.Execution
             return false;
         }
 
-        private static bool InventoryMayAcceptDebrisItem(SnapshotEnvelope snapshot, JsonElement debris)
-        {
-            var qualifiedItemId = ReadString(debris, "qualified_item_id");
-            var itemId = ReadString(debris, "item_id");
-            var normalizedQualifiedId = !string.IsNullOrWhiteSpace(qualifiedItemId)
-                ? qualifiedItemId
-                : string.IsNullOrWhiteSpace(itemId)
-                    ? string.Empty
-                    : itemId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? itemId : "(O)" + itemId;
-            if (string.IsNullOrWhiteSpace(normalizedQualifiedId))
-            {
-                return false;
-            }
-
-            var capacity = ReadStateFieldValue(snapshot, "player", "inventory_capacity");
-            if (capacity.HasValue && capacity.Value.ValueKind == JsonValueKind.Object)
-            {
-                if (ReadBool(capacity.Value, "has_empty_slot") == true ||
-                    ReadInt(capacity.Value, "empty_slots") > 0)
-                {
-                    return true;
-                }
-            }
-
-            var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
-            if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
-
-            var quality = ReadInt(debris, "item_quality");
-            foreach (var item in inventory.Value.EnumerateArray())
-            {
-                if (item.ValueKind != JsonValueKind.Object)
-                {
-                    continue;
-                }
-
-                if (ReadBool(item, "is_empty") == true || string.IsNullOrWhiteSpace(ReadString(item, "qualified_item_id")))
-                {
-                    return true;
-                }
-
-                if (string.Equals(ReadString(item, "qualified_item_id"), normalizedQualifiedId, StringComparison.OrdinalIgnoreCase) &&
-                    ReadInt(item, "quality") == quality &&
-                    ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static string[] ValidateCollectMachineOutputPlan(SmallModelAction action, SnapshotEnvelope snapshot)
         {
             if (action.OptionId != "executor.collect_machine_output")
@@ -1214,6 +1172,10 @@ namespace StardewAI.Core.Execution
                         reasons.Add("collect_machine_output_item_mismatch");
                     }
 
+                    if (ReadIntParameter(action, "output_store_price") is int quoted &&
+                        (quoted != NullableReadInt(machine.Value, "held_item_sell_to_store_price") ||
+                         ReadIntParameter(action, "output_stack") != NullableReadInt(heldItem, "stack")))
+                        reasons.Add("collect_machine_output_store_quote_drifted");
                     if (!InventoryMayAcceptMachineOutput(snapshot, heldItem))
                     {
                         reasons.Add("collect_machine_output_inventory_cannot_accept_item");
@@ -1315,11 +1277,11 @@ namespace StardewAI.Core.Execution
             return false;
         }
 
-        private static string[] ValidateLoadMachineInputPlan(
+        internal string[] ValidateLoadMachineInputPlan(
             SmallModelAction action,
             SnapshotEnvelope snapshot,
             StardewAI.Contracts.Strategy.StrategyCommitmentLedger?
-                commitmentLedger)
+                commitmentLedger, MachineLoadBudget machineLoads)
         {
             if (action.OptionId != "executor.load_machine_input")
             {
@@ -1333,12 +1295,9 @@ namespace StardewAI.Core.Execution
                 StringComparison.OrdinalIgnoreCase) &&
                 !string.IsNullOrWhiteSpace(
                     ReadParameter(action, "quest_candidate_id"));
-            if (taskMachineSource &&
-                commitmentLedger?.MaterialReservations.Any(reservation =>
-                    string.Equals(
-                        reservation.Status,
-                        StardewAI.Contracts.Strategy.StrategyCommitmentStatuses.Active,
-                        StringComparison.Ordinal)) == true &&
+            var activeReservations = commitmentLedger?.MaterialReservations.Any(reservation =>
+                reservation.Status == StardewAI.Contracts.Strategy.StrategyCommitmentStatuses.Active) == true;
+            if (taskMachineSource && activeReservations &&
                 !(string.Equals(
                       ReadParameter(
                           action,
@@ -1514,7 +1473,13 @@ namespace StardewAI.Core.Execution
             if (machine.HasValue && selectedInput.HasValue &&
                 targetX.HasValue && targetY.HasValue)
             {
-                var supportIntent =
+                if (!CandidateOptionAvailabilityEvaluator.MachineLoadQuoteMatches(snapshot, machine.Value,
+                    selectedInput.Value, ReadIntParameter(action, "machine_input_required_count"),
+                    ReadIntParameter(action, "input_sale_price"), ReadIntParameter(action, "machine_input_opportunity_cost"),
+                    ReadIntParameter(action, "predicted_output_net_value"),
+                    ReadIntParameter(action, "machine_additional_consumed_total_value")))
+                    reasons.Add("load_machine_input_batch_quote_drifted");
+                var targetIntent =
                     MachineSupportIntentProjection.SelectForLoad(
                         commitmentLedger,
                         ReadString(
@@ -1523,13 +1488,16 @@ namespace StardewAI.Core.Execution
                         targetLocation ?? string.Empty,
                         targetX.Value,
                         targetY.Value);
-                var supportContinuation =
-                    MachineSupportIntentProjection.Load(
-                        supportIntent,
-                        MachineSupportIntentProjection
-                            .CurrentInputNetValue(
-                                machine.Value,
-                                selectedInput.Value));
+                var supportIntent = MachineSupportIntentProjection.ForInput(targetIntent, snapshot, selectedInput.Value);
+                var storeNet = MachineSupportIntentProjection.CurrentInputNetValue(
+                    machine.Value, selectedInput.Value, useStorePrices: true);
+                if (ReadIntParameter(action, "machine_input_store_net_value") is int quotedNet && quotedNet != storeNet)
+                    reasons.Add("load_machine_input_store_quote_drifted");
+                var viableSlots = MachineInvestmentWindow.ViableSlots(supportIntent, snapshot, commitmentLedger, machine.Value);
+                var supportContinuation = MachineSupportIntentProjection.Load(supportIntent, storeNet,
+                    viableSlots is null || viableSlots.Contains(inputSlot!.Value));
+                if (supportContinuation.Status == "blocked_investment_window")
+                    reasons.Add(supportContinuation.Reason);
                 if ((supportIntent is not null ||
                      !string.IsNullOrWhiteSpace(ReadParameter(
                          action,
@@ -1541,10 +1509,13 @@ namespace StardewAI.Core.Execution
                     reasons.Add(
                         "load_machine_input_support_intent_drifted");
                 }
-                if (supportIntent is not null && commitmentLedger is not null)
+                var stamped = !string.IsNullOrEmpty(ReadParameter(action, "material_reservation_guard_status"));
+                if (stamped && commitmentLedger is null)
+                    reasons.Add("load_machine_input_material_reservation_projection_drifted");
+                var requiredCount = MachineSupportIntentProjection.RequiredInputCount(selectedInput.Value);
+                var available = ReadInt(selectedInput.Value, "stack");
+                if (commitmentLedger is not null && (supportIntent is not null || stamped || activeReservations))
                 {
-                    var requiredCount = MachineSupportIntentProjection
-                        .RequiredInputCount(selectedInput.Value);
                     var reservationGuard =
                         new MachineInputMaterialReservationGuard()
                             .Evaluate(
@@ -1554,7 +1525,8 @@ namespace StardewAI.Core.Execution
                                 ReadString(
                                     selectedInput.Value,
                                     "qualified_item_id"),
-                                requiredCount);
+                                requiredCount, AcquisitionMachineInput);
+                    if (reservationGuard.AvailableQuantity is int free) available = Math.Min(available, free);
                     if (!reservationGuard.Ready)
                     {
                         reasons.AddRange(
@@ -1563,12 +1535,20 @@ namespace StardewAI.Core.Execution
                     if (!MachineInputReservationMatches(
                             action,
                             reservationGuard,
-                            requiredCount))
+                            supportIntent is not null || activeReservations || requiredCount > 0 ? requiredCount : null))
                     {
                         reasons.Add(
                             "load_machine_input_material_reservation_projection_drifted");
                     }
                 }
+                var extraError = CandidateOptionAvailabilityEvaluator.MachineExtras(snapshot, commitmentLedger,
+                    machine.Value.TryGetProperty("machine_data", out var data) ? data : default,
+                    selectedInput.Value, out var supply, out var extras);
+                if (extraError is not null) reasons.Add(extraError);
+                if (reasons.Count == 0 && requiredCount > 0 &&
+                    !machineLoads.TrySpend(inputSlot!.Value, ReadString(selectedInput.Value, "qualified_item_id"),
+                        requiredCount, available, extras, supply))
+                    reasons.Add("load_machine_input_batch_supply_exhausted");
             }
 
             return reasons.Distinct(StringComparer.Ordinal).ToArray();

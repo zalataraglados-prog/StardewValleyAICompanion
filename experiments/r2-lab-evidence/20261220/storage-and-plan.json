@@ -1,0 +1,89 @@
+{
+  "schema": "lab.storage-and-plan.v1",
+  "recorded_at": "2026-12-20T05:02:49+08:00",
+  "executor_commit": "57b371ed74337b905bfbc894b8f4450145bf8868",
+  "teacher_commit": "c89fdc4c4a75cc07525e50b5be564dd4f37da222",
+  "common_base": "62369371b814e68058d00899b764c0da8ce7b91a",
+  "joint_test_tree": "bdea4c57ef5dd22c33b116749345428f18a33c4c",
+  "scope": "isolated native executor and offline joint regression only",
+  "joint_suites": {
+    "core": {
+      "passed": 397,
+      "sha256": "87974d9c1595d7b2df7efc06a35cc4d74c8efcf45f99e86547733308b7cc3cca",
+      "classes": {
+        "DailyPlanPrimaryGoalTests": 62,
+        "LiveTrainingLoopQueueReplanFilterTests": 85,
+        "CandidateOptionAvailabilityEvaluatorTests": 218,
+        "WildTreeChopAcquisitionMainlineTests": 8,
+        "StoragePlacementMainlineTests": 6,
+        "StorageCraftingMainlineTests": 6,
+        "DailyPlanCatchCapacityTests": 6,
+        "GlobalTeacherTradeTests": 4,
+        "MachineCraftingMaterialReservationGuardTests": 2
+      }
+    },
+    "backend": {
+      "passed": 15,
+      "sha256": "d31e63978c93ed629f4d7cf6a61352501d8da973f1bd76907a4d8b9c9698076b",
+      "classes": {
+        "RuntimeMachineCraftingExecutorTests": 11,
+        "GlobalTeacherTradeTests": 4
+      }
+    }
+  },
+  "repeated_test_names": 4,
+  "native": {
+    "source_commit": "57b371ed74337b905bfbc894b8f4450145bf8868",
+    "game": "1.6.15",
+    "platform": "Windows",
+    "initial_occupied_slots": 12,
+    "capacity": 12,
+    "existing_output_stack": false,
+    "recipe": "Chest",
+    "wood_cost": 50,
+    "cases": [
+      {
+        "wood_stacks_before": [
+          54
+        ],
+        "wood_after": 54,
+        "crafted": 0,
+        "result": "blocked",
+        "menu_closed": true
+      },
+      {
+        "wood_stacks_before": [
+          30,
+          24
+        ],
+        "wood_after": 4,
+        "crafted": 1,
+        "result": "applied",
+        "menu_closed": true
+      },
+      {
+        "wood_stacks_before": [
+          24,
+          30
+        ],
+        "wood_after": 4,
+        "crafted": 1,
+        "result": "applied",
+        "menu_closed": true
+      }
+    ],
+    "raw_sha256": "ea47c7148e59538e04e17fda7b833cddf1be78aa1ffaf4d628e9494a64303af6",
+    "prior_verification_sha256": "cf1da597d93c043a0a85a28751d9b1267b7da944d3c5118ffa6ce87b5dfdff25"
+  },
+  "demo": {
+    "snapshots": 169,
+    "target_changes": 169,
+    "default_single_pending": 16,
+    "explicit_single_pending": 100,
+    "budget_blocked": 27,
+    "candidate_only": 22,
+    "unmatched": 4,
+    "full_day_verified": false,
+    "admitted_for_training": false
+  }
+}

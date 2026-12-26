@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
@@ -98,7 +99,7 @@ namespace StardewAI.Core.OptionRegistry
                         QualifiedItemId = qualifiedItemId,
                         Quantity = totalQuantity,
                         ExpectedEffect = effect,
-                        EstimatedTicks = Math.Max(30, distance * 60 + 30),
+                        EstimatedTicks = CollectionApproachBudget.Ticks(distance, harvest: false),
                         EnergyCost = 0,
                         AvailabilityClass = "transparent_spawned_object_native_pickup",
                         BlockReasons = blockReasons.Distinct(StringComparer.Ordinal).ToArray(),

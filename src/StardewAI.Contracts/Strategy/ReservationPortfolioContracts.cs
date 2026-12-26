@@ -4,8 +4,18 @@ using StardewAI.Contracts.Execution;
 
 namespace StardewAI.Contracts.Strategy;
 
+public sealed record SeedPurchaseBinding(
+    [property: JsonPropertyName("commitment_id")] string CommitmentId,
+    [property: JsonPropertyName("qualified_item_id")] string QualifiedItemId,
+    [property: JsonPropertyName("shop_id")] string ShopId,
+    [property: JsonPropertyName("max_unit_price")] int MaxUnitPrice);
+
 public sealed class ReservationPortfolioCommitRequest
 {
+    [JsonPropertyName("seed_purchase")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SeedPurchaseBinding? SeedPurchase { get; set; }
+
     [JsonPropertyName("inventory_consumption_preparation")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public InventoryConsumptionPreparationRequest? InventoryConsumptionPreparation { get; set; }

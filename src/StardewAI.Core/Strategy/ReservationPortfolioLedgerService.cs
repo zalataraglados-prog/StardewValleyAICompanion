@@ -35,6 +35,12 @@ public sealed partial class ReservationPortfolioLedgerService
         var markerOnly = request.ReleaseReservationIds.Length == 0 &&
             request.MaterialClaims.Length == 0 &&
             request.CurrencyClaims.Length == 0;
+        if (request.SeedPurchase is { } seed &&
+            (!markerOnly || request.SourceDecisionId != request.PortfolioId || request.GoalId != "earn_money" ||
+             request.MachineSupportIntent is not null || request.InventoryConsumptionPreparation is not null ||
+             request.MaterialTransferPreparation is not null || request.MaterialConsumption is not null ||
+             !Infrastructure.PurchaseBudget.FundedSeed(current, seed)))
+            return Rejected(current, request, ["seed_purchase_reservation_required"]);
         StrategyCommitmentLedger? staged = markerOnly
             ? StrategyCommitmentLedgerSupport.CloneOrCreate(
                 current,
@@ -112,6 +118,7 @@ public sealed partial class ReservationPortfolioLedgerService
             "reservation_portfolio_commit",
             updatedAt,
             string.Empty);
+        committed.History[^1].SeedPurchase = request.SeedPurchase;
 
         if (request.MaterialConsumption is not null)
         {

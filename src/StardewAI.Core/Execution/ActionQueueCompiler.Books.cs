@@ -4,6 +4,8 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution
@@ -33,7 +35,8 @@ namespace StardewAI.Core.Execution
             };
         }
 
-        private static string[] ValidateReadBookPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        internal static string[] ValidateReadBookPlan(SmallModelAction action, SnapshotEnvelope? snapshot,
+            StrategyCommitmentLedger? ledger)
         {
             if (action.OptionId != "executor.read_book")
             {
@@ -47,6 +50,12 @@ namespace StardewAI.Core.Execution
             {
                 return new[] { "read_book_inventory_identity_required" };
             }
+
+            if (!DonationMaterialSupply.Allows(snapshot, ledger, slot, qualifiedItemId,
+                ReadIntParameter(action, "book_stack_before"), 1))
+                reasons.Add("read_book_inventory_reserved");
+            // Ledger-only callers can check a pending quote, not re-evaluate book effects.
+            if (snapshot is null) return reasons.ToArray();
 
             var candidate = BookCandidateAt(snapshot, slot.Value);
             if (!candidate.HasValue)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 
@@ -9,6 +10,73 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class DailyPlanCompiler
     {
+        // Current requests have a bound snapshot. Older frozen requests and callers of the
+        // scalar-budget overloads cannot infer inventory capacity from a state hash alone.
+        public SmallModelPlanEnvelope CompileJointRequest(
+            DailyPlanCompileRequest request, SnapshotEnvelope snapshot, int currentTime,
+            int? availableMinutes, int? energyBudget, StardewAI.Contracts.Strategy.StrategyCommitmentLedger? plannedLedger = null,
+            Strategy.StrategyCommitmentRead? currentRead = null)
+        {
+            if (!request.UseJointCalendar || request.PriorityStoryEventInterrupt ||
+                string.IsNullOrWhiteSpace(request.StateHash) || request.StateHash != snapshot.StateHash)
+                throw new ArgumentException("Joint plan requires its source snapshot.");
+            var rows = request.RankedEventCandidates;
+            var required = RequiredCandidateSet(rows, request.RequiredCandidateIds ?? Array.Empty<string>());
+            var primary = request.PrimaryCandidateIds is null ? null : PrimaryCandidateSet(rows, request.PrimaryCandidateIds);
+            var empty = DailyPlanResourceBudget.KnownEmptySlots(snapshot);
+            var close = request.PlanDayClose ? new PlannedDayClose(snapshot, currentTime, plannedLedger) : null;
+            if (close is not null)
+            {
+                var cap = PlannedDayClose.AvailableMinutes(currentTime, rows);
+                availableMinutes = Math.Min(availableMinutes ?? cap, cap);
+            }
+            var comparison = request.CompareOptionalLocalWork && close is not null && primary is null &&
+                required.Count == 0 && energyBudget.HasValue && availableMinutes.HasValue &&
+                request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
+                StardewAI.Contracts.Goals.GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId)
+                ? CompareLocalWork(rows, snapshot, close, plannedLedger, currentRead,
+                    availableMinutes.Value, energyBudget.Value) : null;
+            var refreshExtras = request.CompareOptionalLocalWork && close is not null && primary is { Count: > 0 } &&
+                request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer;
+            SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
+                PolicyEventCandidatePrediction? localWork = null, bool probePair = false) => CompileCore(rows, request.StateHash,
+                string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
+                string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
+                request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
+                new JointCalendarBudget(currentTime), required, primary,
+                emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
+                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair);
+
+            var original = Schedule(null);
+            if (required.Count != 0 || primary is not { Count: > 0 } ||
+                original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
+                original.GoalId != "goal.economy.earn_money")
+                return original;
+
+            if (request.CompareLocalWorkBeforeShipping && empty > 0 && availableMinutes.HasValue && energyBudget.HasValue)
+            {
+                // The reverse-order proof needs the old two-job counterfactual.
+                // Never dispatch that probe, even when the reversal fails.
+                var baseline = refreshExtras &&
+                    original.Steps is [{ Kind: "move_to_tile" }, { Kind: "ship_inventory_item_to_bin" }] &&
+                    original.CandidateAudit.Any(a => a.Reasons.Contains("optional_local_recheck_after_work")) &&
+                    rows.Any(r => primary.Contains(r.CandidateId) && r.AvailableStack > 1)
+                    ? Schedule(null, probePair: true) : original;
+                if (LocalWorkBeforeShipping(snapshot, rows, baseline, primary) is { } local)
+                {
+                    var alternative = Schedule(null, local);
+                    if (PreservesPairAndSavesTime(baseline, alternative)) return alternative;
+                }
+            }
+            if (empty != 0 ||
+                StorageBeforeShipping(snapshot, rows, original, primary, currentTime) is not { } preparation)
+                return original;
+
+            var prepared = Schedule(preparation);
+            return prepared.CandidateAudit.Any(a => a.CandidateId == preparation.CandidateId && a.Decision == "accepted")
+                ? prepared : original;
+        }
+
         public SmallModelPlanEnvelope CompileWithJointCalendar(
             IEnumerable<PolicyEventCandidatePrediction> candidates,
             string stateHash,
@@ -49,6 +117,19 @@ namespace StardewAI.Core.Training
             return required;
         }
 
+        private static int AdmissionRouteMinutes(PolicyEventCandidatePrediction candidate, int first)
+        {
+            if (candidate.Kind != "route_connector_tile" || candidate.OptionId == "recovery.stabilize_day")
+                return first;
+            // Frozen social inputs use their original name. Both fields describe
+            // the same unpaid legs, never two separate reservations.
+            var suffix = Math.Max(0, CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FollowupMinutes)
+                ?? CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes) ?? 0);
+            var projected = (int)Math.Min(int.MaxValue, (long)first + suffix);
+            // The fishing window already prices the whole route plus its terminal reserve.
+            return Math.Max(projected, CandidateInt(candidate, "master_angler_time_budget_required_minutes") ?? 0);
+        }
+
         private sealed class JointCalendarBudget
         {
             private readonly int sourceTime;
@@ -61,10 +142,10 @@ namespace StardewAI.Core.Training
                 this.sourceTime = sourceTime;
             }
 
-            internal int RemainingWaitTicks(PolicyEventCandidatePrediction candidate)
+            internal int RemainingWaitTicks(PolicyEventCandidatePrediction candidate, int? departAt = null)
             {
                 var original = candidate.ScheduledWaitCost ?? 0;
-                var opens = candidate.ScheduledStartTime ?? candidate.NextOpenTime ?? candidate.EffectiveOpenTime;
+                var opens = departAt ?? candidate.ScheduledStartTime ?? candidate.NextOpenTime ?? candidate.EffectiveOpenTime;
                 if (candidate.TimelineStatus != "deferred" || !opens.HasValue || !ValidClock(opens.Value))
                     return original;
                 var start = GameClockBudgetPolicy.AddClockMinutes(sourceTime, elapsedMinutes);
@@ -74,7 +155,8 @@ namespace StardewAI.Core.Training
                     GameClockBudgetPolicy.RealMillisecondsPerGameMinute / 1000);
             }
 
-            internal string? BlockReason(PolicyEventCandidatePrediction candidate, int minutes, bool rollingWait)
+            internal string? BlockReason(PolicyEventCandidatePrediction candidate, int minutes, bool rollingWait,
+                int? departAt = null, int? routeMinutes = null)
             {
                 var start = GameClockBudgetPolicy.AddClockMinutes(sourceTime, elapsedMinutes);
                 var finish = GameClockBudgetPolicy.AddClockMinutes(start, minutes);
@@ -86,10 +168,48 @@ namespace StardewAI.Core.Training
                     return "aggregate_calendar_window_invalid";
                 // A bounded wait observes a new source; it does not execute the deferred interaction.
                 if (rollingWait) return null;
-                if (opens.HasValue && start < opens.Value)
+                if (candidate.Kind == "route_connector_tile")
+                {
+                    var at = GameClockBudgetPolicy.ClockMinutesBetween(0, finish);
+                    if (at < CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish) ||
+                        at > CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish))
+                        return "aggregate_route_gate_window_missed";
+                }
+                if (opens.HasValue && start < (departAt ?? opens.Value))
                     return "aggregate_calendar_window_not_open";
-                return candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value
+                if (candidate.ClosesAt.HasValue && finish > candidate.ClosesAt.Value)
+                    return "aggregate_calendar_window_missed";
+                if (routeMinutes is not int trip || trip <= minutes) return null;
+                if (trip > GameClockBudgetPolicy.ClockMinutesBetween(start, GameClockBudgetPolicy.DayEndTime))
+                    return "aggregate_calendar_day_end_exceeded";
+                // A gate on the first map only needs to be crossed by its own deadline.
+                // A destination service must still be open after the remaining transit.
+                var destinationClose = DestinationClose(candidate);
+                if (destinationClose.HasValue && !ValidClock(destinationClose.Value))
+                    return "aggregate_calendar_window_invalid";
+                return destinationClose.HasValue && trip > GameClockBudgetPolicy.ClockMinutesBetween(start, destinationClose.Value)
                     ? "aggregate_calendar_window_missed" : null;
+            }
+
+            private static int? DestinationClose(PolicyEventCandidatePrediction candidate) =>
+                CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.ServiceClosesAt) ??
+                (candidate.ClosesAt != CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FirstClosesAt)
+                    ? candidate.ClosesAt : null);
+
+            internal int ProjectedFinishMinute(int minutes) =>
+                GameClockBudgetPolicy.ClockMinutesBetween(0, sourceTime) + elapsedMinutes + minutes;
+
+            internal static (int? Earliest, int Latest) FirstFinishWindow(
+                PolicyEventCandidatePrediction row, int onward, bool rollingWait)
+            {
+                var route = !rollingWait && row.Kind == "route_connector_tile";
+                var cutoff = GameClockBudgetPolicy.ClockMinutesBetween(0, rollingWait
+                    ? GameClockBudgetPolicy.DayEndTime : row.ClosesAt ?? GameClockBudgetPolicy.DayEndTime);
+                if (route && CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish) is int gate)
+                    cutoff = Math.Min(cutoff, gate);
+                if (!rollingWait && onward > 0 && DestinationClose(row) is int service)
+                    cutoff = Math.Min(cutoff, GameClockBudgetPolicy.ClockMinutesBetween(0, service) - onward);
+                return (route ? CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish) : null, cutoff);
             }
 
             internal SmallModelPlanStep Annotate(SmallModelPlanStep step, int candidateMinutes)

@@ -62,6 +62,7 @@ public sealed partial class ModEntry : Mod
 
         StopAllMovement();
         activeEmergencyCombatFood = new ActiveEmergencyCombatFood(
+            activeCombatMonster?.Pending ?? activeVolcanoCombat?.Pending,
             location,
             food.Index,
             food.Item.QualifiedItemId,
@@ -129,14 +130,14 @@ public sealed partial class ModEntry : Mod
                 "location_changed");
             return;
         }
-        if (active.ElapsedTicks > 900)
+        if (active.ElapsedTicks > NativeCombatBudget.FoodTicks)
         {
             if (EmergencyCombatFoodWasConsumed(active))
             {
                 RecoverEmergencyCombatFoodAnimation();
                 FinishEmergencyCombatFood(
                     active,
-                    "native_food_consumed_animation_recovered");
+                    "native_food_consumed_animation_recovered", consumed: true);
             }
             else
             {
@@ -233,22 +234,14 @@ public sealed partial class ModEntry : Mod
                 {
                     return;
                 }
-                if (!TryApplySmapiButtonOverride(
-                        SButton.Y,
-                        pressed: true,
-                        out var confirmReason))
+                if (!EmergencyCombatFoodSlotMatches(active) ||
+                    !TryConfirmNativeEatPrompt(prompt, active.SlotIndex))
                 {
                     FinishEmergencyCombatFood(
                         active,
-                        "confirm_press_failed:" + confirmReason);
+                        "eat_prompt_or_slot_drift");
                     return;
                 }
-                active.ConfirmationButtonHeld = true;
-                active.Stage = ConsumeFoodStage.ReleaseConfirmation;
-                return;
-
-            case ConsumeFoodStage.ReleaseConfirmation:
-                ReleaseEmergencyCombatFoodConfirmationButton(active);
                 active.Stage = ConsumeFoodStage.WaitForPromptClose;
                 return;
 
@@ -287,7 +280,7 @@ public sealed partial class ModEntry : Mod
                         RecoverEmergencyCombatFoodAnimation();
                         FinishEmergencyCombatFood(
                             active,
-                            "native_food_consumed_animation_recovered");
+                            "native_food_consumed_animation_recovered", consumed: true);
                     }
                     return;
                 }
@@ -298,7 +291,7 @@ public sealed partial class ModEntry : Mod
 
                 FinishEmergencyCombatFood(
                     active,
-                    "native_food_consumed");
+                    "native_food_consumed", consumed: true);
                 return;
         }
     }
@@ -335,10 +328,10 @@ public sealed partial class ModEntry : Mod
 
     private void FinishEmergencyCombatFood(
         ActiveEmergencyCombatFood active,
-        string status)
+        string status,
+        bool consumed = false)
     {
         ReleaseEmergencyCombatFoodRightButton(active);
-        ReleaseEmergencyCombatFoodConfirmationButton(active);
         if (!Game1.player.UsingTool &&
             active.RestoreSlotIndex >= 0 &&
             active.RestoreSlotIndex < Game1.player.Items.Count)
@@ -355,12 +348,21 @@ public sealed partial class ModEntry : Mod
                 "->" +
                 Game1.player.health +
                 ".",
-            status.StartsWith(
-                "native_food_consumed",
-                StringComparison.Ordinal)
-                ? LogLevel.Info
-                : LogLevel.Warn);
+            consumed ? LogLevel.Info : LogLevel.Warn);
         activeEmergencyCombatFood = null;
+        // A failed meal must settle its own action, not re-enter it with an open menu.
+        if (consumed || active.CombatOwner is null)
+        {
+            return;
+        }
+        if (activeCombatMonster is { } mine && ReferenceEquals(mine.Pending, active.CombatOwner))
+        {
+            CompleteCombatMonsterBlocked(mine, "combat_food_" + status);
+        }
+        else if (activeVolcanoCombat is { } volcano && ReferenceEquals(volcano.Pending, active.CombatOwner))
+        {
+            CompleteVolcanoCombatBlocked(volcano, "volcano_combat_food_" + status);
+        }
     }
 
     private void ReleaseEmergencyCombatFoodRightButton(
@@ -372,19 +374,5 @@ public sealed partial class ModEntry : Mod
         }
         TryApplySmapiRightButtonOverride(pressed: false, out _);
         active.RightButtonHeld = false;
-    }
-
-    private void ReleaseEmergencyCombatFoodConfirmationButton(
-        ActiveEmergencyCombatFood active)
-    {
-        if (!active.ConfirmationButtonHeld)
-        {
-            return;
-        }
-        TryApplySmapiButtonOverride(
-            SButton.Y,
-            pressed: false,
-            out _);
-        active.ConfirmationButtonHeld = false;
     }
 }

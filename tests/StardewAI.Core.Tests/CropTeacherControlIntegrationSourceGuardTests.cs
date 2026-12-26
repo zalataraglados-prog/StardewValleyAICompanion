@@ -29,8 +29,10 @@ public sealed partial class CropTeacherControlIntegrationSourceGuardTests
         var reset = source[handoff..nextAttempt];
         Assert.Contains("activeCropTeacherRunPlan = null", reset, StringComparison.Ordinal);
         Assert.Contains("activeCropTeacherTransitionLedger = null", reset, StringComparison.Ordinal);
-        Assert.Contains("leasedDecisionCompiledQueuePath = string.Empty", reset, StringComparison.Ordinal);
-        Assert.Contains("leasedSelectedQueueIndex = -1", reset, StringComparison.Ordinal);
+        Assert.Contains("ReleaseDecisionLease();", reset, StringComparison.Ordinal);
+        var release = source.Split("void ReleaseDecisionLease()", StringSplitOptions.None)[1].Split('}')[0];
+        Assert.Contains("leasedDecisionCompiledQueuePath = string.Empty", release, StringComparison.Ordinal);
+        Assert.Contains("leasedSelectedQueueIndex = -1", release, StringComparison.Ordinal);
         Assert.Contains("crop_teacher_managed_terminal_settlement_requires_semantic_save_fresh_head_closeout", source, StringComparison.Ordinal);
     }
 

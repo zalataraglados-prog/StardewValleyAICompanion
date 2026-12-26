@@ -44,7 +44,8 @@ internal static class ActionQueueDispatchReadinessEndpoints
             !store.Snapshots.TryGetValue(stateHash, out var snapshot))
             return Results.UnprocessableEntity(new { detail = "state_hash does not match an ingested snapshot" });
 
-        var result = service.Evaluate(queue, item, repository.Get(snapshot), snapshot.StateHash);
+        var read = new StardewAI.Core.Strategy.StrategyCommitmentRead(snapshot, repository.Get);
+        var result = service.Evaluate(queue, item, read.Ledger, snapshot.StateHash, snapshot, read);
         store.AppendAudit(
             result.Ready ? "ActionQueueDispatchReady" : "ActionQueueDispatchBlocked",
             snapshot.GameTick, snapshot.StateHash);

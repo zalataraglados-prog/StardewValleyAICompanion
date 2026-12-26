@@ -8,6 +8,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -93,9 +94,14 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             string[] candidateOptionIds,
             StrategyCommitmentLedger? commitmentLedger = null,
-            bool prepareSkullKey = false)
+            bool prepareSkullKey = false,
+            bool prepareStorage = false,
+            bool protectProductionStock = false,
+            StrategyCommitmentRead? commitmentRead = null,
+            bool prepareLocalPlanting = false,
+            bool planDayClose = false)
         {
-            if (RequiresExclusiveRecovery(snapshot))
+            if (RequiresExclusiveRecovery(snapshot, planDayClose))
             {
                 return Evaluate(
                     snapshot,
@@ -108,13 +114,31 @@ namespace StardewAI.Core.OptionRegistry
                 return Evaluate(snapshot, candidateOptionIds, commitmentLedger: commitmentLedger);
             }
 
-            var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot) : null;
+            var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot, commitmentLedger) : null;
             var candidates = DefaultAutonomousRuntimeOptionIds()
                 .Select(optionId => ingress?.OptionId == optionId
                     ? ingress
                     : new OptionAvailabilityCandidate { OptionId = optionId })
                 .ToArray();
-            return Evaluate(snapshot, candidates, commitmentLedger: commitmentLedger);
+            var storage = (prepareStorage || protectProductionStock) && commitmentLedger is not null
+                ? StorageExpansionDemandProjection.Evaluate(snapshot) : null;
+            var trade = protectProductionStock
+                ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage, commitmentRead) : null;
+            var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            // The control plane still owns menu, dialogue and animation recovery.
+            // Only suppress the clock-generated ordinary trip, including its repair prefix.
+            if (planDayClose)
+                foreach (var recovery in availability.Options.Where(row => row.OptionId == "recovery.stabilize_day"))
+                    recovery.EventCandidates = recovery.EventCandidates
+                        .Where(row => row.CandidateId != "recovery:return_home").ToArray();
+            if (protectProductionStock)
+                availability.TeacherTradeReplacementGold = trade?.ReplacementGold ?? new(StringComparer.Ordinal);
+            if (prepareStorage && commitmentLedger is not null && storage is not null)
+                AddTeacherStorageSupport(snapshot, commitmentLedger, availability, storage);
+            if (prepareLocalPlanting && commitmentLedger is not null &&
+                (commitmentRead?.Matches(snapshot, commitmentLedger) ?? (commitmentLedger.SourceStateHash == snapshot.StateHash)))
+                AddLocalPlanting(snapshot, commitmentLedger, availability);
+            return availability;
         }
 
         public string[] DefaultAutonomousRuntimeOptionIds()
@@ -127,10 +151,11 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
         }
 
-        public static bool RequiresExclusiveRecovery(SnapshotEnvelope snapshot)
+        public static bool RequiresExclusiveRecovery(SnapshotEnvelope snapshot, bool planDayClose = false)
         {
             var time = ReadStateFieldInt(snapshot, "time", "time");
-            return GameClockBudgetPolicy.RecoveryWindowStarted(time) ||
+            return (planDayClose ? time >= 2400 : GameClockBudgetPolicy.RecoveryWindowStarted(time)) ||
+                OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) ||
                 Infrastructure.SleepPromptResumeProjection.IsAvailable(snapshot);
         }
 
@@ -143,11 +168,26 @@ namespace StardewAI.Core.OptionRegistry
             var effectiveCandidates = candidates.Length > 0
                 ? candidates
                 : DefaultCandidates(includeExecutorCalibrationOptions);
+            return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null);
+        }
+
+        public OptionAvailabilityEnvelope RefreshTeacherGift(SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate candidate, StrategyCommitmentRead read)
+        {
+            if (candidate.OptionId is not ("social.gift_npc" or "quest.advance"))
+                throw new ArgumentException("Expected a gift-capable option.", nameof(candidate));
+            return EvaluateCandidates(snapshot, [candidate], read.Ledger,
+                TeacherProductionTradeBudget.Create(snapshot, read.Ledger, null, read));
+        }
+
+        private OptionAvailabilityEnvelope EvaluateCandidates(SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate[] candidates, StrategyCommitmentLedger? ledger, TeacherProductionTradeBudget? trade)
+        {
             return new OptionAvailabilityEnvelope
             {
                 StateHash = snapshot.StateHash,
                 CurrentTime = ReadStateFieldInt(snapshot, "time", "time"),
-                Options = effectiveCandidates.Select(candidate => EvaluateOne(snapshot, candidate, commitmentLedger)).ToArray()
+                Options = candidates.Select(candidate => EvaluateOne(snapshot, candidate, ledger, trade: trade)).ToArray()
             };
         }
 
@@ -165,7 +205,9 @@ namespace StardewAI.Core.OptionRegistry
         private OptionAvailability EvaluateOne(
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger,
+            EventCandidate[]? scopedEvents = null,
+            TeacherProductionTradeBudget? trade = null)
         {
             if (candidate.AllowCropSaleStockPreparationPreview)
                 return EvaluateSaleStockPreparationPreview(snapshot, candidate, commitmentLedger);
@@ -195,7 +237,12 @@ namespace StardewAI.Core.OptionRegistry
                 candidate.Parameters.Any(row => CropSaleStockMaterialTransferBinding.IsControlParameter(row.Name))
                     ? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger) : null;
             var compilerProbe = stockCandidates is not null
-                ? ProbeSaleStockDailyPlan(snapshot, commitmentLedger!, stockCandidates)
+                ? ProbeDailyPlan(snapshot, commitmentLedger!, option.OptionId, commitmentLedger!.PreparedMaterialTransfer!.GoalId, stockCandidates)
+                : scopedEvents is not null
+                ? safety.MissingStateFactors.Length == 0 && scopedEvents.Any(row => row.Available)
+                    ? ProbeDailyPlan(snapshot, commitmentLedger!, option.OptionId, "grandpa.maximum_21",
+                        scopedEvents.Where(row => row.Available).ToArray())
+                    : new CompilerProbeResult()
                 : IsUnboundSocialCandidate(candidate) ||
                 IsSocialContinuationCandidate(candidate) ||
                 IsMasterAnglerIntentCandidate(candidate) ||
@@ -206,13 +253,34 @@ namespace StardewAI.Core.OptionRegistry
                 : ProbeCompiler(snapshot, candidate, commitmentLedger);
             var compilerReasons = compilerProbe.BlockingReasons;
             var safetyPolicy = SafetyPolicyGate.Evaluate(option, candidate, useNativeSinglePlayerScope ? snapshot : null);
-            var eventCandidates = stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            var eventCandidates = scopedEvents is not null
+                ? safety.MissingStateFactors.Length == 0 ? scopedEvents : Array.Empty<EventCandidate>()
+                : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            // Includes the walnut prerequisite producer as well as direct geode processing.
+            if (commitmentLedger?.MaterialReservations.Length > 0)
+                foreach (var row in eventCandidates.Where(c => c.Available && c.Kind == "crack_geode"))
+                    if (!ReservedSlotConsumption.Allows(snapshot, commitmentLedger, "executor.crack_geode", row.Parameters))
+                    {
+                        row.Available = false;
+                        row.AllowedNow = row.AllowedToday = false;
+                        row.BlockReasons = row.BlockReasons.Append(ReservedSlotConsumption.Conflict).ToArray();
+                    }
             var economicCandidates = EconomicCandidates(
                 snapshot,
                 option.OptionId,
                 candidate.Parameters,
                 commitmentLedger);
-            var socialCandidates = SocialCandidatesWithSaleStock(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+            if (commitmentLedger?.CurrencyReservations.Length > 0 ||
+                economicCandidates.Any(c => c.Kind == "buy_shop_item" && c.Available) ||
+                eventCandidates.Any(c => c.Kind == "buy_shop_item" && (c.Available || c.AllowedToday == true)))
+                CheckPurchaseFunds(snapshot, commitmentLedger, eventCandidates, economicCandidates);
+            if (option.OptionId is "economy.sell_items" or "economy.ship_items")
+                trade?.Apply(option.OptionId, eventCandidates, economicCandidates, notes);
+            if (trade is not null && option.OptionId == "quest.advance")
+                foreach (var row in eventCandidates.Where(row => ReadParameter(row.Parameters, "quest_interaction_kind") == "gift"))
+                    trade.GuardBundleGift(row);
+            var socialCandidates = SocialCandidatesCore(snapshot, option.OptionId, safety.MissingStateFactors,
+                candidate.Parameters, commitmentLedger, trade);
             var valueReasons = safety.MissingStateFactors.Length == 0
                 ? ValueGateBlockingReasons(
                     snapshot,

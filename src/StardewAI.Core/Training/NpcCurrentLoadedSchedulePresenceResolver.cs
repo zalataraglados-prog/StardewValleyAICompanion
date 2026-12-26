@@ -151,13 +151,7 @@ namespace StardewAI.Core.Training
 
             var schedule = matches[0];
             var scheduleKey = ReadString(schedule, "schedule_key");
-            if (ReadBool(schedule, "follow_schedule") != true ||
-                ReadBool(schedule, "ignore_schedule_today") != false ||
-                ReadBool(schedule, "schedule_loaded") != true ||
-                scheduleKey.Length == 0 ||
-                !schedule.TryGetProperty("entries", out var entries) ||
-                entries.ValueKind != JsonValueKind.Array ||
-                entries.GetArrayLength() == 0)
+            if (!TryActiveEntries(schedule, out var entries))
             {
                 return Blocked("current_loaded_native_schedule_not_active");
             }
@@ -290,7 +284,18 @@ namespace StardewAI.Core.Training
         private static bool IsCurrentDayTime(int value) =>
             value >= 600 && value <= 2600 && value % 100 < 60;
 
-        private static bool IsNativeScheduleTime(int value) =>
+        internal static bool TryActiveEntries(JsonElement schedule, out JsonElement entries)
+        {
+            entries = default;
+            return ReadBool(schedule, "follow_schedule") == true &&
+                ReadBool(schedule, "ignore_schedule_today") == false &&
+                ReadBool(schedule, "schedule_loaded") == true &&
+                ReadString(schedule, "schedule_key").Length > 0 &&
+                schedule.TryGetProperty("entries", out entries) &&
+                entries.ValueKind == JsonValueKind.Array && entries.GetArrayLength() > 0;
+        }
+
+        internal static bool IsNativeScheduleTime(int value) =>
             value >= 0 && value <= 2800 && value % 100 < 60;
 
         private static int ToMinutes(int time) =>

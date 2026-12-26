@@ -4,6 +4,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -11,7 +12,8 @@ namespace StardewAI.Core.OptionRegistry
 {
     public static class MiningSkullKeyCandidateBuilder
     {
-        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters)
+        public static EventCandidate[] Build(SnapshotEnvelope snapshot, SmallModelActionParameter[] parameters,
+            StrategyCommitmentLedger? ledger = null)
         {
             var missing = MiningReachDepthCandidateBuilder.MissingMiningGroups(snapshot);
             if (missing.Length > 0)
@@ -26,7 +28,7 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var blocks = ValidateCurrentMine(currentMine.Value).ToList();
-            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, Objective(parameters));
+            var floorStep = new MiningFloorStepPlanner().Plan(snapshot, Objective(parameters), ledger);
             var executionOptionId = MiningFloorStepCompiler.ExecutionOptionId(floorStep);
             if (!string.Equals(floorStep.Status, "ready", StringComparison.Ordinal))
             {
@@ -38,6 +40,7 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var available = blocks.Count == 0;
+            var retreat = executionOptionId == "executor.exit_mine" && floorStep.Reason != "skull_key_acquired_exit_ordinary_mines";
             return new[]
             {
                 new EventCandidate
@@ -46,9 +49,10 @@ namespace StardewAI.Core.OptionRegistry
                     Kind = "mining_obtain_skull_key_plan_envelope",
                     Available = available,
                     LocationId = ReadString(currentMine.Value, "location_id"),
-                    ExpectedEffect = "player.has_skull_key=true;target_depth=120;rolling_floor_step=" + floorStep.StepKind + ";execution_option_id=" + executionOptionId,
+                    ExpectedEffect = (retreat ? "skull_key_objective_incomplete=true" : "player.has_skull_key=true") +
+                        ";target_depth=120;rolling_floor_step=" + floorStep.StepKind + ";execution_option_id=" + executionOptionId,
                     EstimatedTicks = -1,
-                    EnergyCost = -1,
+                    EnergyCost = floorStep.EnergyCost,
                     AvailabilityClass = available ? "available_rolling_horizon_floor_step" : "blocked_current_floor_step",
                     BlockReasons = blocks.Distinct(StringComparer.Ordinal).ToArray(),
                     Parameters = parameters.Concat(new[]

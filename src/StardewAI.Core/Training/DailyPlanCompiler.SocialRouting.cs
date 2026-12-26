@@ -148,6 +148,7 @@ namespace StardewAI.Core.Training
                 "machine_route.snapshot_policy",
                 "storage_route.remaining_connector_count",
                 "storage_route.snapshot_policy",
+                StardewAI.Core.Infrastructure.ToolUpgradeSupply.RouteStage,
                 "purchase_route.remaining_connector_count",
                 "purchase_route.snapshot_policy",
                 "sale_route.remaining_connector_count",

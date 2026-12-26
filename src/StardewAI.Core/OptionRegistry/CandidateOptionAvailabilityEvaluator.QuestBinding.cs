@@ -7,6 +7,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
@@ -71,7 +72,7 @@ namespace StardewAI.Core.OptionRegistry
                 case "fish_for_item":
                     return BindExactFishingCandidate(snapshot, candidate);
                 case "slay_monsters":
-                    return BindOrdinarySlayCandidates(snapshot, candidate, quest);
+                    return BindOrdinarySlayCandidates(snapshot, candidate, quest, commitmentLedger);
                 case "harvest_items":
                     return BindOrdinaryItemHarvestCandidates(snapshot, candidate);
                 case "collect_resources":
@@ -87,7 +88,8 @@ namespace StardewAI.Core.OptionRegistry
                         BindBasicQuestLocationEventRoute(snapshot, candidate)
                     };
                 case "deliver_to_npc":
-                    return new[] { BindQuestNpcCandidate(snapshot, candidate, candidate.RequiredTargetNpc, "offer_item", candidate.RequiredItemId, null, candidate.RequiredTargetCount) };
+                    return new[] { BindQuestNpcCandidate(snapshot, candidate, candidate.RequiredTargetNpc, "offer_item",
+                        candidate.RequiredItemId, null, candidate.RequiredTargetCount, commitmentLedger) };
                 case "return_to_npc":
                     return new[] { BindQuestNpcCandidate(snapshot, candidate, candidate.RequiredTargetNpc, "report", string.Empty, null) };
                 case "return_lost_item_to_npc":
@@ -188,7 +190,7 @@ namespace StardewAI.Core.OptionRegistry
                             "offer_item",
                             string.Empty,
                             fields.AcceptableContextTagSets,
-                            Math.Max(1, candidate.RequiredTargetCount - candidate.CurrentProgressCount))
+                            Math.Max(1, candidate.RequiredTargetCount - candidate.CurrentProgressCount), commitmentLedger)
                     };
                 case "CollectObjective":
                     return BindSpecialOrderCollectCandidates(
@@ -199,7 +201,7 @@ namespace StardewAI.Core.OptionRegistry
                 case "DonateObjective":
                     return new[]
                     {
-                        BindSpecialOrderDropBoxCandidate(snapshot, candidate, order, fields)
+                        BindSpecialOrderDropBoxCandidate(snapshot, candidate, order, fields, commitmentLedger)
                     };
                 case "FishObjective":
                     return BindSpecialOrderFishingCandidates(snapshot, candidate, fields.AcceptableContextTagSets);
@@ -210,9 +212,9 @@ namespace StardewAI.Core.OptionRegistry
                 case "ShipObjective":
                     return BindSpecialOrderShippingCandidates(snapshot, candidate, fields.AcceptableContextTagSets);
                 case "ReachMineFloorObjective":
-                    return BindSpecialOrderMineDepthCandidates(snapshot, candidate, fields.SkullCave);
+                    return BindSpecialOrderMineDepthCandidates(snapshot, candidate, fields.SkullCave, commitmentLedger);
                 case "SlayObjective":
-                    return BindSpecialOrderSlayCandidates(snapshot, candidate, fields);
+                    return BindSpecialOrderSlayCandidates(snapshot, candidate, fields, commitmentLedger);
                 default:
                     return new[]
                     {
@@ -660,7 +662,8 @@ namespace StardewAI.Core.OptionRegistry
             string interactionKind,
             string exactItemId,
             string[]? contextTagSets,
-            int requiredStack = 1)
+            int requiredStack = 1,
+            StrategyCommitmentLedger? ledger = null)
         {
             if (string.IsNullOrWhiteSpace(npcName))
             {
@@ -670,7 +673,8 @@ namespace StardewAI.Core.OptionRegistry
             JsonElement? inventoryItem = null;
             if (interactionKind == "offer_item")
             {
-                inventoryItem = FindQuestInventoryItem(snapshot, exactItemId, contextTagSets, requiredStack);
+                inventoryItem = FindQuestInventoryItem(snapshot, exactItemId, contextTagSets, requiredStack,
+                    canConsume: item => CanDeliver(snapshot, ledger, item, requiredStack));
                 if (!inventoryItem.HasValue)
                 {
                     return BlockedQuestCandidate(snapshot, quest, "quest_matching_inventory_item_not_available");
@@ -710,6 +714,7 @@ namespace StardewAI.Core.OptionRegistry
                 {
                     extra.Add(Parameter("continuation.slot_index", ReadInt(inventoryItem.Value, "slot_index").ToString(CultureInfo.InvariantCulture)));
                     extra.Add(Parameter("continuation.qualified_item_id", ReadString(inventoryItem.Value, "qualified_item_id")));
+                    extra.Add(Parameter("continuation.item_stack_before", ReadInt(inventoryItem.Value, "stack").ToString(CultureInfo.InvariantCulture)));
                 }
             }
 
@@ -766,7 +771,8 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
             SpecialOrderProgressRef order,
-            PerTypeObjectiveFields fields)
+            PerTypeObjectiveFields fields,
+            StrategyCommitmentLedger? ledger)
         {
             if (string.IsNullOrWhiteSpace(fields.DropBox))
             {
@@ -786,7 +792,8 @@ namespace StardewAI.Core.OptionRegistry
                 string.Empty,
                 fields.AcceptableContextTagSets,
                 1,
-                QuestContextTagMatcher.MatchesDonateObjective);
+                QuestContextTagMatcher.MatchesDonateObjective,
+                item => CanDeliver(snapshot, ledger, item, QuestContextTagMatcher.AcceptedDonationCount(order, item)));
             if (!inventoryItem.HasValue)
             {
                 return BlockedQuestCandidate(snapshot, quest, "special_order_drop_box_matching_inventory_item_not_available");
@@ -795,15 +802,7 @@ namespace StardewAI.Core.OptionRegistry
             var slotIndex = ReadInt(inventoryItem.Value, "slot_index");
             var qualifiedItemId = ReadString(inventoryItem.Value, "qualified_item_id");
             var itemStack = ReadInt(inventoryItem.Value, "stack");
-            var acceptedCapacity = order.Objectives
-                .Where(objective =>
-                    string.Equals(objective.RuntimeType, "DonateObjective", StringComparison.Ordinal) &&
-                    objective.PerTypeFields.Available &&
-                    QuestContextTagMatcher.MatchesDonateObjective(
-                        inventoryItem.Value,
-                        objective.PerTypeFields.AcceptableContextTagSets))
-                .Sum(objective => Math.Max(0, objective.MaxCount - objective.CurrentCount));
-            var expectedAcceptedCount = Math.Min(itemStack, acceptedCapacity);
+            var expectedAcceptedCount = QuestContextTagMatcher.AcceptedDonationCount(order, inventoryItem.Value);
             if (expectedAcceptedCount <= 0)
             {
                 return BlockedQuestCandidate(snapshot, quest, "special_order_drop_box_native_accept_capacity_zero");
@@ -831,6 +830,8 @@ namespace StardewAI.Core.OptionRegistry
                         Parameter("continuation.target_location", targetLocation),
                         Parameter("continuation.slot_index", slotIndex.ToString(CultureInfo.InvariantCulture)),
                         Parameter("continuation.qualified_item_id", qualifiedItemId),
+                        Parameter("continuation.item_stack_before", itemStack.ToString(CultureInfo.InvariantCulture)),
+                        Parameter("quest_drop_box_expected_accepted_count", expectedAcceptedCount.ToString(CultureInfo.InvariantCulture)),
                         Parameter("quest_drop_box_id", fields.DropBox),
                         Parameter("quest_drop_box_target_location", targetLocation),
                         Parameter("quest_route_remaining_connector_count", route.Path.Length.ToString(CultureInfo.InvariantCulture))
@@ -939,7 +940,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindSpecialOrderMineDepthCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            bool skullCave)
+            bool skullCave,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             var parameters = new[]
             {
@@ -948,7 +950,7 @@ namespace StardewAI.Core.OptionRegistry
                 Parameter("latest_exit_time", "2400"),
                 Parameter("minimum_reserve_health", "1")
             };
-            var candidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters)
+            var candidates = MiningReachDepthCandidateBuilder.Build(snapshot, parameters, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0
@@ -959,7 +961,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindOrdinarySlayCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            QuestProgressRef liveQuest)
+            QuestProgressRef liveQuest,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             var targetName = liveQuest.PerTypeFields?.MonsterName ?? string.Empty;
             if (string.IsNullOrWhiteSpace(targetName))
@@ -972,7 +975,7 @@ namespace StardewAI.Core.OptionRegistry
                     new[] { targetName },
                     "ordinary_mines",
                     matchAnySlimeName: string.Equals(liveQuest.Id, "15", StringComparison.Ordinal),
-                    ignoreFarmMonsters: liveQuest.PerTypeFields?.IgnoreFarmMonsters ?? true)
+                    ignoreFarmMonsters: liveQuest.PerTypeFields?.IgnoreFarmMonsters ?? true, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0
@@ -983,7 +986,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<EventCandidate> BindSpecialOrderSlayCandidates(
             SnapshotEnvelope snapshot,
             QuestCandidateRef quest,
-            PerTypeObjectiveFields fields)
+            PerTypeObjectiveFields fields,
+            StrategyCommitmentLedger? commitmentLedger)
         {
             if (fields.TargetNames.Length == 0)
             {
@@ -1007,7 +1011,7 @@ namespace StardewAI.Core.OptionRegistry
                     fields.TargetNames,
                     targetFamily,
                     matchAnySlimeName: false,
-                    ignoreFarmMonsters: fields.IgnoreFarmMonsters)
+                    ignoreFarmMonsters: fields.IgnoreFarmMonsters, commitmentLedger)
                 .Select(candidate => AttachQuest(candidate, quest))
                 .ToArray();
             return candidates.Length > 0
@@ -1015,12 +1019,17 @@ namespace StardewAI.Core.OptionRegistry
                 : new[] { BlockedQuestCandidate(snapshot, quest, "special_order_slay_mining_state_not_available") };
         }
 
+        private static bool CanDeliver(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement item, int quantity) =>
+            DonationMaterialSupply.Allows(snapshot, ledger, NullableReadInt(item, "slot_index"),
+                ReadString(item, "qualified_item_id"), NullableReadInt(item, "stack"), quantity, NullableReadInt(item, "quality"));
+
         private static JsonElement? FindQuestInventoryItem(
             SnapshotEnvelope snapshot,
             string exactItemId,
             string[]? contextTagSets,
             int requiredStack,
-            Func<JsonElement, string[], bool>? contextTagMatcher = null)
+            Func<JsonElement, string[], bool>? contextTagMatcher = null,
+            Func<JsonElement, bool>? canConsume = null)
         {
             var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
             if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
@@ -1037,13 +1046,11 @@ namespace StardewAI.Core.OptionRegistry
                     continue;
                 }
 
-                if (!string.IsNullOrWhiteSpace(exactItemId) &&
-                    ItemIdentityMatches(ReadString(item, "item_id"), ReadString(item, "qualified_item_id"), exactItemId))
-                {
-                    return item.Clone();
-                }
-                if (contextTagSets is { Length: > 0 } &&
-                    (contextTagMatcher ?? QuestContextTagMatcher.Matches)(item, contextTagSets))
+                var matches = !string.IsNullOrWhiteSpace(exactItemId) &&
+                    ItemIdentityMatches(ReadString(item, "item_id"), ReadString(item, "qualified_item_id"), exactItemId) ||
+                    contextTagSets is { Length: > 0 } &&
+                    (contextTagMatcher ?? QuestContextTagMatcher.Matches)(item, contextTagSets);
+                if (matches && (canConsume is null || canConsume(item)))
                 {
                     return item.Clone();
                 }
@@ -1194,6 +1201,7 @@ namespace StardewAI.Core.OptionRegistry
                 GateReasons = source.GateReasons,
                 BlockReasons = blockReasons ?? source.BlockReasons,
                 Parameters = parameters ?? source.Parameters,
+                CanShip = source.CanShip,
                 FullShipmentKnown = source.FullShipmentKnown,
                 FullShipmentEligible = source.FullShipmentEligible,
                 FullShipmentCurrentShippedCount = source.FullShipmentCurrentShippedCount,

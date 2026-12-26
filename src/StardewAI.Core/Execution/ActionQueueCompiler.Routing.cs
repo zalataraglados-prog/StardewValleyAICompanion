@@ -357,14 +357,19 @@ namespace StardewAI.Core.Execution
             };
         }
 
-        private static string[] ValidateConnectorPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static string[] ValidateConnectorPlan(SmallModelAction action, SnapshotEnvelope snapshot,
+            (int X, int Y)? origin, out int? pathTiles)
         {
+            pathTiles = null;
             if (action.OptionId != "executor.traverse_connector")
             {
                 return Array.Empty<string>();
             }
 
             var errors = new List<string>();
+            if (ReadParameter(action, "continuation.option_id") == "mining.reach_depth")
+                errors.AddRange(MiningReachDepthCandidateBuilder.IngressLimits(snapshot,
+                    name => ReadIntParameter(action, "continuation." + name)));
             if (!ReadIntParameter(action, "target_tile_x").HasValue || !ReadIntParameter(action, "target_tile_y").HasValue)
             {
                 errors.Add("connector_target_tile_required");
@@ -414,7 +419,8 @@ namespace StardewAI.Core.Execution
                 errors.Add(gateBlock.Replace("recovery_current_connector_", "connector_", StringComparison.Ordinal));
             }
 
-            if (!RecoveryConnectorPathTiles(snapshot, edge, connector.Value).HasValue)
+            pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin);
+            if (!pathTiles.HasValue)
             {
                 errors.Add("connector_start_segment_unreachable");
             }
@@ -773,7 +779,8 @@ namespace StardewAI.Core.Execution
         private static RecoveryRoutePlanResult BuildReachableRoutePlan(
             SnapshotEnvelope snapshot,
             string currentLocation,
-            string targetLocation)
+            string targetLocation,
+            (int X, int Y)? origin = null)
         {
 
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
@@ -833,7 +840,7 @@ namespace StardewAI.Core.Execution
                     continue;
                 }
 
-                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value);
+                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin);
                 if (!pathTiles.HasValue)
                 {
                     observedBlocks.Add("recovery_current_connector_start_segment_unreachable");
@@ -1035,10 +1042,11 @@ namespace StardewAI.Core.Execution
             return null;
         }
 
-        private static int? RecoveryConnectorPathTiles(SnapshotEnvelope snapshot, RouteGraphEdge edge, JsonElement connector)
+        private static int? RecoveryConnectorPathTiles(SnapshotEnvelope snapshot, RouteGraphEdge edge, JsonElement connector,
+            (int X, int Y)? origin = null)
         {
-            var startX = ReadStateFieldIntOptional(snapshot, "player", "tile_x");
-            var startY = ReadStateFieldIntOptional(snapshot, "player", "tile_y");
+            var startX = origin?.X ?? ReadStateFieldIntOptional(snapshot, "player", "tile_x");
+            var startY = origin?.Y ?? ReadStateFieldIntOptional(snapshot, "player", "tile_y");
             var grid = ReadStateFieldValue(snapshot, "locations", "collision_grid");
             if (!startX.HasValue || !startY.HasValue || !grid.HasValue || grid.Value.ValueKind != JsonValueKind.Object)
             {

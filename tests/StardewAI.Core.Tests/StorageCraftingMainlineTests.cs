@@ -13,6 +13,41 @@ namespace StardewAI.Core.Tests;
 public sealed class StorageCraftingMainlineTests
 {
     [Fact]
+    public void TeacherOnlyOffersOrdinaryCraftThroughTheDefaultPlanAndRechecksAfterwards()
+    {
+        var snapshot = Snapshot();
+        var ledger = new StrategyCommitmentLedger { LedgerId = "storage", Revision = 2 };
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var ordinary = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, [], ledger);
+        Assert.DoesNotContain(ordinary.Options, o => o.OptionId == "farm.process_machines");
+        var scoped = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, ["inventory.transfer_item"], ledger,
+            prepareStorage: true);
+        Assert.Equal("inventory.transfer_item", Assert.Single(scoped.Options).OptionId);
+        var availability = evaluator.EvaluateForAutonomousRuntimePlanning(snapshot, [], ledger, prepareStorage: true);
+        var storage = Assert.Single(availability.Options.Where(o => o.OptionId == "farm.process_machines"));
+        Assert.True(storage.Available, string.Join(";", storage.BlockingReasons));
+        Assert.Equal("craft_storage_item", Assert.Single(storage.EventCandidates).Kind);
+        var ranked = new EventCandidateRanker().Rank(new(), availability, "grandpa.maximum_21");
+        var full = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, StateHash = snapshot.StateHash, GoalId = "grandpa.maximum_21",
+            RankedEventCandidates = ranked
+        }, snapshot, 900, 300, 100);
+        Assert.Equal("craft_storage_item", Assert.Single(full.Steps).Kind);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(full, snapshot, ledger).Status);
+        var craft = Assert.Single(ranked.Where(c => c.Kind == "craft_storage_item"));
+        Assert.Contains(craft.Parameters, p => p.Name == "grandpa_storage_support");
+        var alternative = JsonSerializer.Deserialize<PolicyEventCandidatePrediction>(JsonSerializer.Serialize(craft))!;
+        alternative.CandidateId += ":alternate";
+        var plan = new DailyPlanCompiler().CompileWithJointCalendar([craft, alternative], snapshot.StateHash, 900);
+        Assert.Equal("craft_storage_item", Assert.Single(plan.Steps).Kind);
+        Assert.Contains("rolling_horizon_fresh_replan_barrier", plan.CandidateAudit[1].Reasons);
+        var item = Assert.Single(new ActionQueueCompiler().Compile(plan, snapshot, ledger).Items);
+        Assert.Equal("pending", item.Status);
+        Assert.DoesNotContain(item.NormalizedCommand.Parameters, p => p.Name == "grandpa_storage_support");
+    }
+
+    [Fact]
     public void NoOrdinaryStorageFlowsThroughNativeCraftingChain()
     {
         var snapshot = Snapshot();
@@ -64,6 +99,93 @@ public sealed class StorageCraftingMainlineTests
             "craft_storage_item",
             Assert.Single(
                 item.NormalizedCommand.Steps).StepType);
+    }
+
+    [Theory]
+    [InlineData("blocked_insufficient_player_inventory_materials", "storage_recipe_materials_insufficient")]
+    [InlineData("blocked_output_cannot_fit_after_material_consumption", "storage_recipe_output_cannot_fit_after_material_consumption")]
+    [InlineData("unknown", "storage_recipe_not_ready")]
+    public void StorageRechecksNativeOutputAfterSpaceChanges(string status, string expected)
+    {
+        var before = Mutate(Snapshot(), root =>
+        {
+            var player = root["player"]!;
+            var recipe = player["storage_crafting"]!["value"]!["rows"]![0]!;
+            var shortOfWood = status == "blocked_insufficient_player_inventory_materials";
+            recipe["craft_candidate_status"] = status;
+            recipe["has_ingredients_for_one"] = !shortOfWood;
+            recipe["output_inventory_acceptance_after_material_consumption"] = false;
+            recipe["craftable_count_from_player_inventory"] = shortOfWood ? 0 : 1;
+            if (shortOfWood) recipe["ingredient_rows"] = new JsonArray();
+            else recipe["ingredient_rows"]![0]!["available_count_before_this_ingredient"] = 54;
+            player["inventory"]!["value"]![0]!["stack"] = shortOfWood ? 49 : 54;
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 0;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = false;
+        });
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var blocked = evaluator.Evaluate(before, ["farm.process_machines"], true);
+        var candidate = Assert.Single(blocked.Options[0].EventCandidates.Where(c => c.Kind == "craft_storage_item"));
+        Assert.False(candidate.Available);
+        Assert.Equal(expected, Assert.Single(candidate.BlockReasons));
+        if (status != "blocked_output_cannot_fit_after_material_consumption") return;
+        var fresh = Mutate(before, root =>
+        {
+            var player = root["player"]!;
+            var recipe = player["storage_crafting"]!["value"]!["rows"]![0]!;
+            recipe["craft_candidate_status"] = "ready_for_native_personal_crafting_menu";
+            recipe["output_inventory_acceptance_after_material_consumption"] = true;
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 1;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = true;
+        });
+        Assert.True(Assert.Single(evaluator.Evaluate(fresh, ["farm.process_machines"], true)
+            .Options[0].EventCandidates.Where(c => c.Kind == "craft_storage_item")).Available);
+        Assert.False(candidate.Available);
+    }
+
+    [Theory]
+    [InlineData(30, 24, 0, true)]
+    [InlineData(30, 24, 1, false)]
+    [InlineData(24, 30, 0, true)]
+    [InlineData(24, 30, 1, false)]
+    public void StorageUsesProjectedReverseSlotDebitsNotTotalWood(int first, int last, int reservedSlot, bool ready)
+    {
+        var snapshot = Mutate(Snapshot(), root =>
+        {
+            var player = root["player"]!;
+            var inventory = player["inventory"]!["value"]!.AsArray();
+            inventory[0]!["stack"] = first;
+            var second = inventory[0]!.DeepClone();
+            second["slot_index"] = 1;
+            second["stack"] = last;
+            inventory.Add(second);
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 0;
+            player["inventory_capacity"]!["value"]!["has_empty_slot"] = false;
+            var input = player["storage_crafting"]!["value"]!["rows"]![0]!["ingredient_rows"]![0]!;
+            input["available_count_before_this_ingredient"] = first + last;
+            input["reverse_slot_consumption_plan"] = JsonSerializer.SerializeToNode(new[]
+            {
+                new { slot_index = 1, qualified_item_id = "(O)388", amount = last },
+                new { slot_index = 0, qualified_item_id = "(O)388", amount = 50 - last }
+            });
+            var graph = root["farm"]!["material_inventory_graph"]!["value"]!;
+            graph["inventory_nodes"] = JsonSerializer.SerializeToNode(new[]
+            {
+                new { node_id = "player:123", inventory_kind = "player_inventory", owner_player_id = 123,
+                    actor_use_authorized = true, supply_state = "available", slots = inventory }
+            });
+        });
+        var ledger = new StrategyCommitmentLedger
+        {
+            LedgerId = "storage", PlayerId = "123", SourceStateHash = snapshot.StateHash,
+            MaterialReservations = [new() { ReservationId = "other", NodeId = "player:123",
+                SlotIndex = reservedSlot, QualifiedItemId = "(O)388", Quantity = 4, OwnerPlayerId = 123 }]
+        };
+        var option = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, ["farm.process_machines"], true, ledger).Options[0];
+        var craft = Assert.Single(option.EventCandidates.Where(c => c.Kind == "craft_storage_item"));
+        Assert.Equal(ready, craft.Available);
+        if (!ready) Assert.Contains("machine_recipe_material_reserved_for_other_goal:player:123#1", craft.BlockReasons);
+        Assert.Equal(4, Assert.Single(ledger.MaterialReservations).Quantity);
     }
 
     [Fact]
@@ -121,6 +243,9 @@ public sealed class StorageCraftingMainlineTests
             "ordinary_storage_capacity_available",
             demand.DemandClass);
         Assert.False(demand.AcquisitionRequired);
+        var teacher = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+            snapshot, [], new StrategyCommitmentLedger { LedgerId = "storage" }, prepareStorage: true);
+        Assert.DoesNotContain(teacher.Options, o => o.OptionId == "farm.process_machines");
         Assert.Equal(
             35,
             demand.ImmediatelyUsableOrdinaryFreeStackSlotCount);
@@ -244,7 +369,7 @@ public sealed class StorageCraftingMainlineTests
         Assert.Equal("ready", readiness.Status);
     }
 
-    private static SnapshotEnvelope Snapshot()
+    internal static SnapshotEnvelope Snapshot()
     {
         var stateJson = """
         {

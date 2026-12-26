@@ -45,6 +45,7 @@ namespace StardewAI.Core.Execution
 
             var time = ReadStateFieldInt(snapshot, "time", "time");
             if (!GameClockBudgetPolicy.RecoveryWindowStarted(time) &&
+                !OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot) &&
                 !NativeSaveBoundaryRecoveryRequested(action))
             {
                 return Array.Empty<string>();
@@ -137,7 +138,12 @@ namespace StardewAI.Core.Execution
                 return ValidateMineElevatorMenuPlan(action, snapshot);
             }
 
-            if (IsSafeCloseMenuType(type))
+            if (type == "GameMenu" &&
+                ReadStateFieldValue(snapshot, "menus", "menu_specific_state") is { } gameMenu &&
+                ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
+                return new[] { "game_menu_not_ready_to_close" };
+
+            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
             {
                 return Array.Empty<string>();
             }
@@ -387,7 +393,8 @@ namespace StardewAI.Core.Execution
             return null;
         }
 
-        private static string[] ValidateBuyShopItemPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static string[] ValidateBuyShopItemPlan(SmallModelAction action, SnapshotEnvelope snapshot,
+            Infrastructure.PurchaseBudget payments)
         {
             if (action.OptionId != "executor.buy_shop_item")
             {
@@ -411,6 +418,8 @@ namespace StardewAI.Core.Execution
             {
                 if (HasRuntimeShopStockRecheckParameters(action))
                 {
+                    if (payments.HasClaims || ReadParameter(action, "continuation.seed_purchase_marker") is not null)
+                        reasons.Add("payment_currency_quote_unavailable");
                     return reasons.Distinct(StringComparer.Ordinal).ToArray();
                 }
 
@@ -469,6 +478,8 @@ namespace StardewAI.Core.Execution
 
             var maxUnitPrice = ReadIntParameter(action, "max_unit_price");
             var price = ReadInt(candidate.Value, "price");
+            if (payments.Shop(shopStock.Value, candidate.Value, quantity, action.Parameters, debit: true) is string paymentBlock)
+                reasons.Add(paymentBlock);
             if (maxUnitPrice.HasValue && price > maxUnitPrice.Value)
             {
                 reasons.Add("purchase_price_exceeds_request_limit");

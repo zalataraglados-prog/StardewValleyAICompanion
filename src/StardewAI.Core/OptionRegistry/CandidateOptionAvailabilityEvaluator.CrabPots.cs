@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -14,9 +15,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private EventCandidate[] CrabPotCollectCandidates(
         SnapshotEnvelope snapshot,
-        SmallModelActionParameter[] boundParameters)
+        SmallModelActionParameter[] boundParameters, StrategyCommitmentLedger? ledger)
     {
-        var candidates = CrabPotLifecycleCandidates(snapshot);
+        var candidates = CrabPotLifecycleCandidates(snapshot, ledger);
         if (!HasMasterAnglerIntentParameters(boundParameters))
             return candidates;
 

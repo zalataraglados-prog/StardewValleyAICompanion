@@ -83,10 +83,11 @@ function Invoke-RuntimeMaterialTransferDirection {
     $steps = @($result.Execution.step_results | Where-Object option_id -CEQ 'executor.transfer_material')
     if ($steps.Count -ne 1) { throw "$Name needs one native transfer receipt." }
     $receipt = $steps[0]
+    $expectedClicks = if ($Quantity -eq $receipt.material_transfer_source_stack_before) { 1 } else { $Quantity }
     if ($receipt.status -cne 'applied' -or $receipt.primitive_verification_status -cne 'verified' -or
         $receipt.material_transfer_native_menu_opened -ne $true -or
         $receipt.material_transfer_native_lock_released -ne $true -or
-        $receipt.material_transfer_click_count -ne $Quantity) { throw "$Name native transfer/menu lifecycle failed." }
+        $receipt.material_transfer_click_count -ne $expectedClicks) { throw "$Name native transfer/menu lifecycle failed." }
     $beforeGraph = Read-StateValue $result.Before 'farm' 'material_inventory_graph'
     $afterGraph = Read-StateValue $result.After 'farm' 'material_inventory_graph'
     Assert-RuntimeMaterialNativeLineage -BeforeGraph $beforeGraph -AfterGraph $afterGraph `

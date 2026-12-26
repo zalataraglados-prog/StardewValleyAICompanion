@@ -105,3 +105,15 @@ Codex 自行设计基准、采样方式和具体性能阈值，并在模型定�
 最终 Companion 需要在统一 `StrategicPolicy` 内按需调用可替换、可禁用的 Teacher Provider，复核明确声明需要额外证明的关键决策；不得创建第二套候选合法性、规划或执行链。必须验证：已证明的唯一 strict-Pareto 解不被 Teacher 的软偏好覆盖，也不因 Teacher 未运行而降级；额外证明不足时，启用/禁用、超时、错误或互相矛盾的 Teacher 结果均不得静默放行；发现状态或证明漂移须失败关闭并 fresh replan。教师意见只有在既有硬约束和同一候选身份下才能成为有界复核证据。
 
 本节属于**发布版产品能力与运行时验收**，不提升或阻塞 Stage 1 的 `19/19`、`11/11`、Provider 模型选择、formal training manifest 及训练数据准入；具体触发阈值、调用策略、性能实现由产品阶段设计和原生验证确定，当前不宣称已实现。
+
+<a id="student-protocol-20261219"></a>
+
+## 2026-12-19T19:19:28+08:00 实验排序接口（待合入）
+
+基线 `d1fd8fbe`。本节记录[后端实现](../src/StardewAI.Backend/ExperimentalStudents.cs)，仅用于[可替换引擎预实验](LABORATORY_PREEXPERIMENT_PLAN_CN.md#student-switch-20261219)。它不改变上文对正式 Provider 的要求。
+
+1. 只在可信本机启动后端，设置 `ExperimentalStudents__Registry` 指向本机 JSON 数组文件。留空表示关闭。每项含 `id`、`version`、`executable`（绝对路径）、`arguments`（字符串数组）、`timeoutSeconds`（1 至 300）。路径和参数仅由主机配置，模型以主机用户权限运行，只接入可信程序。更换配置后重启后端。
+2. `GET /api/v1/planner/students` 列出注册标识、版本与已加载项。向 `POST /api/v1/planner/baseline/rank-options` 传入最新 `state_hash`、目标、候选范围和 `experimental_student_id`。省略该字段保持原行为。显式传 `default` 先卸载再按原参数排序，原基线仍需训练报告或数据集。只卸载用 `POST /api/v1/planner/students/release`。实验引擎不能与检查点混用或代替必选检查点。
+3. 每次打分通过标准输入输出传一行 UTF-8 JSON。请求有 `request`、`engine`、`version`、`goal`（已解析）和 `actions`（1 到 1024 项，字段见[投影](../src/StardewAI.Core/Training/StructuredPolicyFeatureEncoder.cs)）。原样返回前三项，附 `scores` 数组，每项形如 `{"index":0,"value":0.25}`，下标从零起，逐项覆盖且分数有限。没有可评分候选时不调用。超范围返回前三项和 `"error":"unsupported"`。日志写标准错误。输入结束应释放资源并退出。
+4. 错误配置或冲突请求拒绝，过期快照返回 409，超范围返回 422，错误回包返回 502，超时返回 504。不会改投其他模型。确定性核心保留动作准入、存档边界、剧情打断、强制恢复和编译执行权。
+5. [千问适配器](../tools/StardewAI.ExperimentalStudent/worker.py)使用 Python 3.11、NumPy 和 llama-cpp-python 0.3.37。参数为 `["-B","-u","<worker.py绝对路径>","<配置文件绝对路径>"]`。配置含同一 `id`、`version`、`model`、`modelSha256`、`head`、`headSha256`、`architecture`（qwen3 或 qwen3moe）、`layers`（GPU 层数，0 表示 CPU）。可选 `pythonPaths` 和 Windows `dllPaths` 为本机依赖目录数组。GGUF 必须与经过验证的 NPZ 评分头配套。评分头提供 `columns`、`nscale`、`hscale`、`hybrid`，只读取隐藏向量与结构化数值，不生成回答。仓库不含权重。对应身份见[机器记录](../experiments/r2-lab-evidence/20261219/student-switch-probe.json)。

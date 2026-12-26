@@ -1,0 +1,210 @@
+{
+  "base": "90aa9f45",
+  "production": "caa7d2f1",
+  "mode": "offline; no dispatch, actual trade, model ranking change or training",
+  "cohort": {
+    "days": 1,
+    "frames": 169,
+    "filter": "grandpa.maximum_21, sell/ship available + ready_now + AllowedNow true + no block reasons; earn_money Bind",
+    "fresh_check": "available id and no block reasons",
+    "orders": [
+      "mixed",
+      "mixed reversed",
+      "ship only"
+    ],
+    "local_ship": {
+      "frames": 60,
+      "ready": 265,
+      "bound": 265
+    },
+    "cross_map_ship": {
+      "frames": [
+        59,
+        61
+      ],
+      "ready": 14,
+      "bound": 0,
+      "sale_ready": 12,
+      "sale_bound": 12,
+      "reason": "preparation_candidate_not_bound_to_current_native_surface"
+    }
+  },
+  "segment_controls": {
+    "unit": "budget minutes; later maps diagnostic only, projected arrival tile, no chain dispatch or guaranteed service",
+    "deadline": "19:00 normal plan",
+    "below_by_one": "rejected",
+    "exact": "pending",
+    "town_to_mountain": {
+      "frames": [
+        98,
+        102,
+        115,
+        129
+      ],
+      "start": [
+        0,
+        90
+      ],
+      "minutes": 265
+    },
+    "mountain_to_public_door": {
+      "frames": [
+        139,
+        144
+      ],
+      "start": [
+        15,
+        40
+      ],
+      "minutes": 48
+    },
+    "farm_to_bin": {
+      "frames": [
+        66,
+        67
+      ],
+      "start": [
+        41,
+        64
+      ],
+      "minutes": 115
+    },
+    "town_inventory_control": {
+      "frame": 98,
+      "inventory_values_from": 59,
+      "seed_shop_entry": 132,
+      "carpenter_next_hop": 265
+    }
+  },
+  "first_hop_controls": [
+    {
+      "frame": "059",
+      "recovery_control": false,
+      "budget": 420,
+      "clay_quote_each": 20,
+      "rank_sell": 59,
+      "rank_ship": 43,
+      "base_first_town": 182,
+      "add_ship_first_farm": 168,
+      "via_town_to_carpenter_door": 495,
+      "via_farm_to_bin": 283
+    },
+    {
+      "frame": "061",
+      "recovery_control": false,
+      "budget": 400,
+      "clay_quote_each": 20,
+      "rank_sell": 33,
+      "rank_ship": 16,
+      "base_first_town": 112,
+      "add_ship_first_farm": 98,
+      "via_town_to_carpenter_door": 425,
+      "via_farm_to_bin": 213
+    },
+    {
+      "frame": "S55",
+      "recovery_control": true,
+      "budget": 440,
+      "clay_quote_each": 20,
+      "rank_sell": 98,
+      "rank_ship": 49,
+      "base_first_town": 212,
+      "add_ship_first_farm": 198,
+      "via_town_to_carpenter_door": 525,
+      "via_farm_to_bin": 313,
+      "all_onions": 9,
+      "enlarged_limit": 10,
+      "all_then_town": 256,
+      "all_then_farm": 242,
+      "all_then_bin": 357,
+      "first_up_to_three_then_farm": 220
+    },
+    {
+      "frame": "S56",
+      "recovery_control": true,
+      "budget": 430,
+      "clay_quote_each": 20,
+      "rank_sell": 65,
+      "rank_ship": 49,
+      "base_first_town": 202,
+      "add_ship_first_farm": 188,
+      "via_town_to_carpenter_door": 515,
+      "via_farm_to_bin": 303,
+      "all_onions": 8,
+      "enlarged_limit": 9,
+      "all_then_town": 228,
+      "all_then_farm": 214,
+      "all_then_bin": 329,
+      "first_up_to_three_then_farm": 193
+    },
+    {
+      "frame": "S57",
+      "recovery_control": true,
+      "budget": 430,
+      "clay_quote_each": 20,
+      "rank_sell": 63,
+      "rank_ship": 47,
+      "base_first_town": 200,
+      "add_ship_first_farm": 186,
+      "via_town_to_carpenter_door": 513,
+      "via_farm_to_bin": 301,
+      "all_onions": 6,
+      "enlarged_limit": 7,
+      "all_then_town": 220,
+      "all_then_farm": 206,
+      "all_then_bin": 321,
+      "first_up_to_three_then_farm": 192
+    },
+    {
+      "frame": "S58",
+      "recovery_control": true,
+      "budget": 430,
+      "clay_quote_each": 20,
+      "rank_sell": 59,
+      "rank_ship": 43,
+      "base_first_town": 199,
+      "add_ship_first_farm": 185,
+      "via_town_to_carpenter_door": 512,
+      "via_farm_to_bin": 300,
+      "all_onions": 2,
+      "enlarged_limit": 3,
+      "all_then_town": 205,
+      "all_then_farm": 191,
+      "all_then_bin": 306,
+      "first_up_to_three_then_farm": 191
+    }
+  ],
+  "conditional_contracts": {
+    "assessor": "experiments/teacher_efficiency/efficiency.py",
+    "assumptions": "diagnostic concatenation only; if the deposit is realized spend one clay for 20 pending; no cash change; controls are not receipts or supervision",
+    "normal_budget_rows": 6,
+    "carpenter_public_door": "missed_window",
+    "pending_plus_20": "met",
+    "cash_500_to_520": "unfinished",
+    "keep_only_clay_while_shipping": "overdraw_or_reserved",
+    "onions_then_pending_controls": 4
+  },
+  "observed_separately": {
+    "wood_in_pack_frames_66_74_75": [
+      20,
+      54,
+      4
+    ],
+    "empty_slots_frames_66_90": [
+      0,
+      6
+    ],
+    "frame90": {
+      "gold": 500,
+      "pending": 0,
+      "chest_subset": {
+        "spring_onion": 9,
+        "wood": 4,
+        "clay": 1,
+        "wild_horseradish": 1
+      }
+    },
+    "frame59_next_axe_quote": "not observed",
+    "frame59_storage_recipe_status": "blocked_requires_machine_training_machine_or_full_profile"
+  }
+}

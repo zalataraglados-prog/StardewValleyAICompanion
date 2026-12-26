@@ -55,7 +55,7 @@ public sealed partial class ModEntry : Mod
                 allowIncubatorBirthMessage))
         {
             if (menu is not null &&
-                IsSafeCloseMenuType(menu.GetType().Name) &&
+                StardewAI.Contracts.Execution.NativeMenuClosePolicy.IsSafeCloseMenuType(menu.GetType().Name) &&
                 !menu.readyToClose())
             {
                 if (activeMenuClose is not null)

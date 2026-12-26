@@ -1,5 +1,6 @@
 using System.Text.Json;
 using StardewAI.Contracts.Capabilities;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -141,6 +142,134 @@ public sealed class SpringOnionHarvestMainlineTests
         Assert.Contains("harvest_crop_item_identity_drifted", item.BlockingReasons);
         Assert.Contains("harvest_crop_item_projection_drifted", item.BlockingReasons);
         Assert.Contains("harvest_crop_forage_identity_drifted", item.BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData(-1, 0, true, true)]
+    [InlineData(0, 0, false, false)]
+    [InlineData(1, 0, true, false)]
+    [InlineData(0, 0, false, false, 1)]
+    [InlineData(0, 0, false, false, 2)]
+    [InlineData(0, 1, false, true)]
+    [InlineData(0, 999, false, false)]
+    [InlineData(1, 999, true, false)]
+    [InlineData(999, 1, false, true)]
+    [InlineData(1, 1, true, true)]
+    public void GrabChecksTheActualYieldAtSelectionRecompileAndDispatch(
+        int normal, int iridium, bool noviceFits, bool botanistFits, int otherQuality = 0)
+    {
+        const string option = "foraging.harvest_spring_onions";
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var compiler = new ActionQueueCompiler();
+        var dispatch = new ActionQueueDispatchReadinessService();
+        foreach (var botanist in new[] { false, true })
+        {
+            var expected = botanist ? botanistFits : noviceFits;
+            var fresh = WithInventory(normal, iridium, otherQuality, botanist);
+            var selected = Snapshot(SpringOnionCrop(), fresh.StateHash);
+            var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(
+                new BaselineTrainingReport(), evaluator.Evaluate(selected, [option])), selected.StateHash);
+            var oldQueue = compiler.Compile(plan, selected);
+            var oldItem = Assert.Single(oldQueue.Items);
+            Assert.Equal("pending", oldQueue.Status);
+
+            var available = evaluator.Evaluate(fresh, [option]);
+            var candidate = Assert.Single(Assert.Single(available.Options).EventCandidates);
+            var rebuilt = compiler.Compile(plan, fresh);
+            var check = dispatch.Evaluate(oldQueue, oldItem, new(), fresh.StateHash, fresh);
+            Assert.Equal((expected, expected, expected),
+                (candidate.Available, rebuilt.Status == "pending", check.Ready));
+            if (expected)
+            {
+                var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), available);
+                var queue = compiler.Compile(new DailyPlanCompiler().Compile(ranked, fresh.StateHash), fresh);
+                var item = Assert.Single(queue.Items);
+                Assert.Equal("pending", queue.Status);
+                Assert.True(dispatch.Evaluate(queue, item, new(), fresh.StateHash, fresh).Ready);
+            }
+            else
+            {
+                const string blocked = "harvest_crop_inventory_cannot_accept_grab_yield";
+                Assert.Contains(blocked, candidate.BlockReasons);
+                Assert.Contains(blocked, Assert.Single(rebuilt.Items).BlockingReasons);
+            }
+        }
+    }
+
+    [Fact]
+    public void UncertainQualityNeedsSpaceWithoutDrawingOrAssumingANormalRoll()
+    {
+        bool Available(SnapshotEnvelope snapshot) => Assert.Single(Assert.Single(
+            new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["foraging.harvest_spring_onions"])
+                .Options).EventCandidates).Available;
+        Assert.False(Available(WithInventory(1, 0, 1, false, 5)));
+        Assert.True(Available(WithInventory(-1, 0, 0, false, 5)));
+        var full = WithInventory(1, 0, 0, false);
+        var player = JsonSerializer.SerializeToNode(full.State["player"])!;
+        player.AsObject().Remove("skills_detail");
+        full.State["player"] = JsonSerializer.SerializeToElement(player);
+        full.StateHash = SnapshotHash.ComputeStateHash(full.State);
+        Assert.False(Available(full));
+        Assert.True(SpringOnionHarvestPolicy.CanAccept(false, 5, q => q is 0 or 1 or 2));
+        Assert.False(SpringOnionHarvestPolicy.CanAccept(false, 5, q => q is 0 or 1));
+    }
+
+    [Fact]
+    public void FreshReadIsRequiredOnlyForTheForageHarvest()
+    {
+        var s = WithInventory(0, 1, 0, true);
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["foraging.harvest_spring_onions"]);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), availability), s.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, s);
+        var item = Assert.Single(queue.Items);
+        var dispatch = new ActionQueueDispatchReadinessService();
+        Assert.False(dispatch.Evaluate(queue, item, new(), s.StateHash).Ready);
+        var changed = WithInventory(0, 2, 0, true);
+        Assert.False(dispatch.Evaluate(queue, item, new(), changed.StateHash, changed).Ready);
+        Assert.False(ActionQueueDispatchReadinessService.RequiresHarvestCheck("executor.harvest_crop", _ => ""));
+        Assert.False(ActionQueueDispatchReadinessService.RequiresHarvestCheck("executor.harvest_crop",
+            name => name == "harvest_method" ? "Scythe" : SpringOnionHarvestPolicy.Projection));
+        Assert.False(ActionQueueDispatchReadinessService.RequiresHarvestCheck("executor.collect_spawned_object",
+            _ => SpringOnionHarvestPolicy.Projection));
+    }
+
+    private static SnapshotEnvelope WithInventory(int normal, int iridium, int otherQuality, bool botanist, int level = 0)
+    {
+        var snapshot = Snapshot(SpringOnionCrop());
+        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
+        var items = Enumerable.Range(0, 12).Select(slot =>
+        {
+            var (quantity, quality) = slot switch
+            {
+                0 => (normal, 0),
+                1 => (iridium, 4),
+                2 when otherQuality > 0 => (1, otherQuality),
+                _ => (0, 0)
+            };
+            return new
+            {
+                slot_index = slot, is_empty = quantity < 0, quality,
+                qualified_item_id = quantity > 0 ? "(O)399" : quantity < 0 ? "" : "(O)388",
+                stack = quantity == 0 ? 999 : Math.Max(0, quantity), maximum_stack_size = 999
+            };
+        });
+        player["inventory"]!["value"] = JsonSerializer.SerializeToNode(items);
+        player["inventory_capacity"]!["value"] = JsonSerializer.SerializeToNode(new
+        {
+            has_empty_slot = normal < 0, empty_slots = normal < 0 ? 1 : 0
+        });
+        player["skills_detail"] = JsonSerializer.SerializeToNode(new
+        {
+            status = "available",
+            value = new
+            {
+                profession_ids = botanist ? new[] { 13, 16 } : Array.Empty<int>(),
+                skills = new[] { new { skill_id = "foraging", skill_index = 2, effective_level = botanist ? 10 : level } }
+            }
+        });
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        return snapshot;
     }
 
     private static SnapshotEnvelope Snapshot(string crops, string? stateHash = null)

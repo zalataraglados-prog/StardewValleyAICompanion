@@ -1,0 +1,263 @@
+{
+  "revision": "83754ca9",
+  "day_count": 1,
+  "source_frames": 169,
+  "method": "independent offline snapshots, empty matching ledger, grandpa.maximum_21, original ranking and joint compilation, no execution or income",
+  "recheck": {
+    "route_ship": [
+      14,
+      14
+    ],
+    "route_sell_same_frames": [
+      12,
+      12
+    ],
+    "local_ship": [
+      265,
+      265
+    ],
+    "orders": [
+      "mixed",
+      "reversed",
+      "ship alone"
+    ],
+    "core_tests": 319
+  },
+  "local": {
+    "frames": 56,
+    "queue_items": 190,
+    "resource_items": 137,
+    "tag": "category_building_resources",
+    "counts_by_item": {
+      "771": 46,
+      "390": 51,
+      "92": 33,
+      "330": 40,
+      "16": 10,
+      "399": 10
+    },
+    "uses_last_in_bag": {
+      "390": 2,
+      "330": 40,
+      "771": 1
+    }
+  },
+  "controls": [
+    {
+      "frame": "059",
+      "step": "first hop only",
+      "base": [
+        "330"
+      ],
+      "swap_6_10": [
+        "771"
+      ],
+      "two_clay": [
+        "330"
+      ],
+      "demand_one": [
+        "399"
+      ],
+      "demand_one_held_two": [
+        "330"
+      ],
+      "protect_clay": [
+        "399"
+      ],
+      "retain_resources": [
+        "399"
+      ],
+      "retain_resources_swap_5_11": [
+        "16"
+      ]
+    },
+    {
+      "frame": "061",
+      "step": "first hop only",
+      "base": [
+        "330"
+      ],
+      "swap_6_10": [
+        "771"
+      ],
+      "two_clay": [
+        "330"
+      ],
+      "demand_one": [
+        "399"
+      ],
+      "demand_one_held_two": [
+        "330"
+      ],
+      "protect_clay": [
+        "399"
+      ],
+      "retain_resources": [
+        "399"
+      ],
+      "retain_resources_swap_5_11": [
+        "16"
+      ]
+    },
+    {
+      "frame": "066",
+      "step": "local queue",
+      "base": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "swap_6_10": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "two_clay": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "demand_one": [
+        "16",
+        "399",
+        "390",
+        "92"
+      ],
+      "demand_one_held_two": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "protect_clay": [
+        "16",
+        "399",
+        "390",
+        "92"
+      ],
+      "retain_resources": [
+        "16",
+        "399",
+        "92"
+      ],
+      "retain_resources_swap_5_11": [
+        "16",
+        "399",
+        "92"
+      ]
+    },
+    {
+      "frame": "067",
+      "step": "local queue",
+      "base": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "swap_6_10": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "two_clay": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "demand_one": [
+        "16",
+        "399",
+        "390",
+        "92"
+      ],
+      "demand_one_held_two": [
+        "16",
+        "330",
+        "399",
+        "390"
+      ],
+      "protect_clay": [
+        "16",
+        "399",
+        "390",
+        "92"
+      ],
+      "retain_resources": [
+        "16",
+        "399",
+        "92"
+      ],
+      "retain_resources_swap_5_11": [
+        "16",
+        "399",
+        "92"
+      ]
+    }
+  ],
+  "interpretation": "IDs of shipping selections only. Synthetic outstanding demand is a sensitivity check, not an actual recipe or a target label. When holding two and needing one, all four frames retain the single shipment but remove whole-stack shop sale. In the last pair deposits quote one unit each, 399 at 8 and 16 at 50. Pending is not sold.",
+  "exit_controls": [
+    {
+      "control": "021-all",
+      "goal": "goal.economy.earn_money",
+      "reason": "crop_production_teacher_handoff_required",
+      "accepted": [],
+      "queue_status": "blocked"
+    },
+    {
+      "control": "021-materials",
+      "goal": "goal.economy.earn_money",
+      "reason": "current_snapshot_and_candidate_binding_ready",
+      "accepted": [
+        "economy.ship_items",
+        "foraging.chop_wild_tree"
+      ],
+      "queue_status": "pending"
+    },
+    {
+      "control": "059-all",
+      "goal": "goal.social.raise_friendships",
+      "reason": "current_snapshot_and_candidate_binding_ready",
+      "accepted": [
+        "social.talk_npc"
+      ],
+      "queue_status": "pending"
+    },
+    {
+      "control": "059-materials",
+      "goal": "goal.economy.earn_money",
+      "reason": "current_snapshot_and_candidate_binding_ready",
+      "accepted": [
+        "economy.ship_items"
+      ],
+      "queue_status": "pending"
+    },
+    {
+      "control": "066-all",
+      "goal": "grandpa.maximum_21",
+      "reason": "no_current_direction_has_exact_ready_candidate_binding",
+      "accepted": [
+        "minigame.play_prairie_king"
+      ],
+      "queue_status": "pending"
+    },
+    {
+      "control": "066-materials",
+      "goal": "goal.economy.earn_money",
+      "reason": "current_snapshot_and_candidate_binding_ready",
+      "accepted": [
+        "economy.ship_items",
+        "economy.ship_items",
+        "economy.ship_items",
+        "minigame.play_prairie_king"
+      ],
+      "queue_status": "pending"
+    }
+  ],
+  "exit_method": "Synthetic auto-sell protection, building resources only or every shippable item. No dispatch. Frame 21 starts with 15 seeds and queues 330,390,92,771 before controls. Handoff does not mean planting."
+}

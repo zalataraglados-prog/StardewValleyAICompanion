@@ -414,6 +414,114 @@ public sealed partial class SocialTransparentPlanningTests
         Assert.Equal("executor.close_menu", Assert.Single(queue.Items).OptionId);
     }
 
+    [Theory]
+    [InlineData(830)]
+    [InlineData(930)]
+    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite(int departure)
+    {
+        var npc = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
+            .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
+        var schedule = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"].GetProperty("schedules").GetRawText())!;
+        schedule["value"]![0]!["entries"] = new JsonArray(new JsonObject
+            { ["time"] = departure, ["target_location_name"] = "OtherMap" });
+        SmallModelPlanEnvelope Plan(bool local, bool planned)
+        {
+            npc[0]!["location_id"] = local ? "Town" : "Destination";
+            var snapshot = CompleteSocialSnapshot(socialInteractionValue: npc.ToJsonString(), scheduleField: schedule.ToJsonString(),
+                routeConnectorsValue: """{"location_id":"Town","connectors":[{"kind":"warp","tile_x":12,"tile_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true}]}""",
+                routeGraphValue: """
+                    {"edges":[
+                      {"kind":"warp","from_location":"Town","from_x":12,"from_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true},
+                      {"kind":"building_door","from_location":"Hall","from_x":6,"from_y":5,"target_location":"Destination","target_x":3,"target_y":9,"resolved":true}]}
+                    """);
+            var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["social.talk_npc"]);
+            var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability, "grandpa.maximum_21");
+            return new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
+            {
+                StateHash = snapshot.StateHash, UseJointCalendar = true, PlanDayClose = planned, RankedEventCandidates = ranked
+            }, snapshot, 900, 480, 270);
+        }
+        Assert.Equal("traverse_connector", Assert.Single(Plan(false, false).Steps).Kind);
+        var conflict = Plan(false, true);
+        Assert.Empty(conflict.Steps);
+        Assert.Contains("projected_social_schedule_conflict", Assert.Single(conflict.CandidateAudit).Reasons);
+        Assert.Contains(Plan(true, true).Steps, step => step.Kind == "social_interact");
+    }
+
+    [Fact]
+    public void ProjectedDoorUsesFirstLiveGateAndOnlyItsVerifiedTimeOverride()
+    {
+        var social = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
+            .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
+        social[0]!["location_id"] = "Destination";
+        PolicyEventCandidatePrediction Rank(bool unrestricted)
+        {
+            var source = CompleteSocialSnapshot(socialInteractionValue: social.ToJsonString(),
+                routeConnectorsValue: """{"location_id":"Town","connectors":[{"kind":"locked_door_warp","tile_x":11,"tile_y":10,"target_location":"Destination","target_x":3,"target_y":9,"resolved":true}]}""",
+                routeGraphValue: """{"edges":[{"kind":"locked_door_warp","from_location":"Town","from_x":11,"from_y":10,"target_location":"Destination","target_x":3,"target_y":9,"resolved":true}]}""",
+                routeGateContextValue: JsonSerializer.Serialize(new { location_id = "Town", has_town_key = true, action_gates = new[]
+                {
+                    new { kind = "locked_door_warp", tile_x = 11, tile_y = 10, target_location = "Destination",
+                        open_time = 900, close_time = 1200, effective_close_time = 1000, allowed_now = true,
+                        allowed_on_capture_date = true, time_unrestricted_on_capture_date = unrestricted }
+                }}));
+            var option = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(source, ["social.talk_npc"]).Options);
+            return ToPrediction(Assert.Single(option.SocialCandidates), "social.talk_npc");
+        }
+        SmallModelPlanEnvelope Plan(int start, PolicyEventCandidatePrediction row) =>
+            new DailyPlanCompiler().CompileWithJointCalendar([row], "source", start, availableMinutes: 300);
+        var gate = Rank(false);
+        var cost = Assert.Single(Plan(900, gate).CandidateAudit).CandidateMinutes;
+        var cutoff = 60 - cost;
+        Assert.InRange(cutoff, 1, 59);
+        Assert.Single(Plan(900 + cutoff - 1, gate).Steps);
+        Assert.Empty(Plan(900 + cutoff, gate).Steps);
+        Assert.Single(Plan(900 + cutoff, Rank(true)).Steps);
+    }
+
+    [Fact]
+    public void ProjectedDoorChecksEverySocialHopAtPassageNotAtTripEnd()
+    {
+        var social = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
+            .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
+        social[0]!["location_id"] = "Destination";
+        var graph = JsonNode.Parse("""
+            {"edges":[
+              {"kind":"warp","from_location":"Town","from_x":12,"from_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true},
+              {"kind":"locked_door_warp","from_location":"Hall","from_x":6,"from_y":5,"target_location":"Lobby","target_x":3,"target_y":9,"resolved":true},
+              {"kind":"locked_door_warp","from_location":"Lobby","from_x":4,"from_y":9,"target_location":"Destination","target_x":2,"target_y":3,"resolved":true}]}
+            """)!;
+        var edges = graph["edges"]!.AsArray();
+        SmallModelPlanEnvelope Plan()
+        {
+            var source = CompleteSocialSnapshot(socialInteractionValue: social.ToJsonString(),
+                routeConnectorsValue: """{"location_id":"Town","connectors":[{"kind":"warp","tile_x":12,"tile_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true}]}""",
+                routeGraphValue: graph.ToJsonString());
+            var option = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(source, ["social.talk_npc"]).Options);
+            var route = ToPrediction(Assert.Single(option.SocialCandidates), "social.talk_npc");
+            return new DailyPlanCompiler().CompileWithJointCalendar([route], source.StateHash, 900, availableMinutes: 600);
+        }
+        var first = Assert.Single(Plan().CandidateAudit).CandidateMinutes;
+        // To Hall's exit: 9 Manhattan tiles, less one stand tile and plus detour allowance.
+        var second = first + GameClockBudgetPolicy.TicksToGameMinutes(ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(8));
+        int At(int offset) => GameClockBudgetPolicy.AddClockMinutes(900, offset);
+        JsonNode Door(int open, int close, bool unrestricted = false) => new JsonObject
+        {
+            ["effective_open_time"] = open, ["close_time"] = close, ["allowed_on_capture_date"] = true,
+            ["allowed_now"] = unrestricted || open <= 900, ["time_unrestricted_on_capture_date"] = unrestricted
+        };
+        edges[1]!["gate"] = Door(At(second), At(second + 1));
+        Assert.Single(Plan().Steps);
+        edges[1]!["gate"] = Door(At(second + 1), 2100);
+        Assert.Empty(Plan().Steps);
+        edges[1]!["gate"] = Door(900, At(second));
+        Assert.Empty(Plan().Steps);
+        edges[1]!["gate"] = Door(900, At(second), unrestricted: true);
+        Assert.Single(Plan().Steps);
+        edges[2]!["gate"] = Door(900, At(second + 1));
+        Assert.Empty(Plan().Steps);
+    }
+
     [Fact]
     public void RemoteTalkPrefersExecutableFirstConnectorOverShorterUnavailableRoute()
     {

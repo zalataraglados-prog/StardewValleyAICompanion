@@ -232,7 +232,7 @@ namespace StardewAI.Core.OptionRegistry
                 return candidates.ToArray();
             }
 
-            if (GameClockBudgetPolicy.RecoveryWindowStarted(time))
+            if (GameClockBudgetPolicy.RecoveryWindowStarted(time) || OrdinaryMineReadiness.NeedsSurfaceRecovery(snapshot))
             {
                 var homeContext = ReadStateFieldValue(snapshot, "current_location", "home_context");
                 var homeLocation = homeContext.HasValue ? ReadString(homeContext.Value, "home_location_id") : string.Empty;
@@ -506,7 +506,9 @@ namespace StardewAI.Core.OptionRegistry
                 }
             }
 
-            var direct = FindResolvedRoutePlan(snapshot, currentLocation, homeLocation, connectors);
+            // Emergency ingress owns its rolling return budget, independent of discretionary trips.
+            var direct = FindResolvedRoutePlans(snapshot, currentLocation, homeLocation, connectors,
+                followupParameter: null).FirstOrDefault();
             var first = direct?.FirstActionCandidate;
             if (nativeSaveParameters is not null && direct is { Path.Length: 1 } && first is { Available: false })
                 return FindAlternateHomeIngress(snapshot, currentLocation, first, connectors) ?? first;

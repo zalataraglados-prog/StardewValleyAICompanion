@@ -33,6 +33,7 @@ internal static class MachineSupportIntentProjection
     {
         return ledger?.MachineSupportIntents
             .Where(IsValid)
+            .Where(row => row.InvestmentReadyMinute is null && row.ProcessedInputValue == 0)
             .Where(row => string.Equals(
                 row.QualifiedItemId,
                 qualifiedItemId,
@@ -86,6 +87,21 @@ internal static class MachineSupportIntentProjection
             .FirstOrDefault();
     }
 
+    // Called only on validated support intents. Ordinary collection bindings
+    // use their own quest checks and do not require the special-order projection.
+    internal static string[] SpecialOrderSources(MachineSupportIntent? intent) =>
+        intent?.DemandClass == "priority_task_requirement" &&
+        ExplicitGoalSupportProjection.TryReadExactCollectionTaskSources(intent.TaskSourcesJson, out var sources, true)
+            ? sources.Where(source => source.StartsWith("special_order:", StringComparison.Ordinal)).ToArray()
+            : [];
+
+    internal static MachineSupportIntent? ForInput(MachineSupportIntent? target, SnapshotEnvelope snapshot, JsonElement input)
+    {
+        var sources = SpecialOrderSources(target);
+        return sources.Length == 0 || MachineDemandProjectionEvaluator.MatchesSpecialCollectionInput(snapshot, sources, input)
+            ? target : null;
+    }
+
     public static MachineSupportContinuation Placement(
         MachineSupportIntent? intent)
     {
@@ -119,7 +135,8 @@ internal static class MachineSupportIntentProjection
 
     public static MachineSupportContinuation Load(
         MachineSupportIntent? intent,
-        int? currentInputNetBenefit)
+        int? currentInputNetBenefit,
+        bool investmentFeasible)
     {
         if (intent is null)
         {
@@ -168,11 +185,11 @@ internal static class MachineSupportIntentProjection
                 "exact_acquisition_route_owns_input_value_tradeoff");
         }
 
-        if (!currentInputNetBenefit.HasValue ||
-            currentInputNetBenefit <= 0)
+        var positive = currentInputNetBenefit > 0;
+        if (!positive || !investmentFeasible)
         {
             return new(
-                "blocked_current_input_not_positive",
+                positive ? "blocked_investment_window" : "blocked_current_input_not_positive",
                 "load_supported_machine",
                 intent.IntentId,
                 intent.Revision,
@@ -184,7 +201,7 @@ internal static class MachineSupportIntentProjection
                 intent.NetBenefit,
                 currentInputNetBenefit ?? 0,
                 0,
-                "continuation_requires_fresh_positive_input_net_value");
+                positive ? "machine_support_investment_requires_replan" : "continuation_requires_fresh_positive_input_net_value");
         }
 
         return new(
@@ -198,18 +215,20 @@ internal static class MachineSupportIntentProjection
             intent.DemandClass,
             intent.SupportSourcesJson,
             intent.NetBenefit,
-            currentInputNetBenefit.Value,
+            currentInputNetBenefit.GetValueOrDefault(),
             intent.SupportScore,
             "fresh_positive_input_continues_committed_machine_capacity");
     }
 
     public static int? CurrentInputNetValue(
         JsonElement machine,
-        JsonElement input)
+        JsonElement input,
+        bool useStorePrices = false)
     {
+        var priceKey = useStorePrices ? "sell_to_store_price" : "sale_price";
         if (!TryReadInt(
                 input,
-                "sale_price",
+                priceKey,
                 out var inputSalePrice) ||
             inputSalePrice < 0 ||
             !input.TryGetProperty(
@@ -218,7 +237,7 @@ internal static class MachineSupportIntentProjection
             output.ValueKind != JsonValueKind.Object ||
             !TryReadInt(
                 output,
-                "sale_price",
+                priceKey,
                 out var outputSalePrice) ||
             outputSalePrice < 0 ||
             !TryReadInt(output, "stack", out var outputStack) ||
@@ -249,6 +268,7 @@ internal static class MachineSupportIntentProjection
         }
 
         var requiredCount = RequiredInputCount(input);
+        if (requiredCount <= 0 || TryReadInt(input, "stack", out var stack) && stack < requiredCount) return null;
         var value =
             (long)outputSalePrice * outputStack -
             (long)inputSalePrice * requiredCount;
@@ -269,7 +289,7 @@ internal static class MachineSupportIntentProjection
                 out var projectedRequiredCount) &&
             projectedRequiredCount > 0
                 ? projectedRequiredCount
-                : 1;
+                : 0;
     }
 
     public static string ExpectedEffectSuffix(
@@ -449,30 +469,8 @@ internal static class MachineSupportIntentProjection
             return false;
         }
 
-        try
-        {
-            var sources = JsonSerializer.Deserialize<string[]>(
-                row.TaskSourcesJson) ?? Array.Empty<string>();
-            var canonical = sources
-                .Where(source => !string.IsNullOrWhiteSpace(source))
-                .Distinct(StringComparer.Ordinal)
-                .OrderBy(source => source, StringComparer.Ordinal)
-                .ToArray();
-            return sources.Length > 0 &&
-                sources.Length == canonical.Length &&
-                sources.SequenceEqual(canonical, StringComparer.Ordinal) &&
-                sources.All(source =>
-                    source.StartsWith(
-                        "ordinary_quest:ResourceCollectionQuest:",
-                        StringComparison.Ordinal) ||
-                    source.StartsWith(
-                        "special_order:",
-                        StringComparison.Ordinal));
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        return ExplicitGoalSupportProjection.TryReadExactCollectionTaskSources(
+            row.TaskSourcesJson, out _, requireCanonical: true);
     }
 
     internal static bool AcquisitionRouteIntentIsValid(

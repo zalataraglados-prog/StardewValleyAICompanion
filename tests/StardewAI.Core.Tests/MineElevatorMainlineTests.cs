@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -154,6 +155,188 @@ public sealed class MineElevatorMainlineTests
         Assert.DoesNotContain("Game1.enterMine", source, StringComparison.Ordinal);
         Assert.DoesNotContain("Game1.warpFarmer", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ridingMineElevator =", source, StringComparison.Ordinal);
+    }
+
+    internal static SnapshotEnvelope Floor(int depth, bool open, string risk = "", Action<JsonNode>? change = null)
+    {
+        var root = JsonSerializer.SerializeToNode(Snapshot("ordinary_mines", 35).State)!;
+        JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { value, status = "available" })!;
+        var location = depth == 0 ? "Mine" : $"UndergroundMine{depth}";
+        var player = root["player"]!;
+        player["location_id"]!["value"] = location;
+        player["current_mine_level"]!["value"] = depth;
+        player["facing_direction"] = Field(0);
+        var mine = root["mining"]!;
+        var current = mine["current_mine"]!["value"]!;
+        current["location_id"] = location;
+        current["mine_level"] = depth;
+        if (depth == 0) mine.AsObject().Remove("current_mine");
+        var resources = mine["player_resources"]!["value"]!;
+        resources["current_time"] = risk == "time" ? 2400 : 1200;
+        root["time"]!["time"]!["value"] = resources["current_time"]!.DeepClone();
+        resources["energy"] = risk == "energy" ? 10 : 220;
+        resources["health"] = risk == "health" ? 10 : 100;
+        var tiles = mine["tiles"]!["value"]!;
+        tiles["exits"] = JsonSerializer.SerializeToNode(new[] { new { tile_x = 5, tile_y = 5, tile_index = 115,
+            expected_destination = new { location_id = "Mine", tile_x = 23, tile_y = 8 } } });
+        tiles["ladders"] = JsonSerializer.SerializeToNode(new[] { new { tile_x = 3, tile_y = 5, tile_index = 173 } });
+        root["locations"]!["collision_grid"]!["value"] = tiles["collision_context"]!.DeepClone();
+        root["locations"]!["route_action_branch_coverage"] = Field(new { rows = depth == 0
+            ? new object[] { new { tile_x = 4, tile_y = 4, branch = "MineElevator", source_property = "Buildings.Action",
+                raw_action = "MineElevator", route_training_blocked = true } }
+            : Array.Empty<object>() });
+        root["current_location"]!["map"] = Field(new { width = 12, height = 12 });
+        root["current_location"]!["route_context"] = Field(new { location_id = location });
+        root["current_location"]!["mine_elevator_action_tiles"] = Field(new[] { new
+        {
+            tile_x = 4, tile_y = 4, action_type = "MineElevator", lowest_level_reached = 40, menu_available = true,
+            action = depth == 0 ? "MineElevator" : null, mine_tile_index = depth == 0 ? (int?)null : 112,
+            native_dispatch = depth == 0 ? "GameLocation.performAction Action=MineElevator" :
+                "MineShaft.checkAction Buildings/mine tile index 112"
+        } });
+        var menus = root["menus"]!;
+        menus["active_menu"] = Field(new { is_open = open, type = open ? "MineElevatorMenu" : "" });
+        var menu = menus["menu_specific_state"]!["value"]!;
+        menu["current_mine_level"] = depth;
+        menu["is_current_location_mineshaft"] = depth > 0;
+        menu["entries"]![1]!["floor"] = 35;
+        if (!open) menus["menu_specific_state"] = Field(new { });
+        change?.Invoke(root);
+        var state = root.Deserialize<Dictionary<string, JsonElement>>()!;
+        return new SnapshotEnvelope { State = state, StateHash = SnapshotHash.ComputeStateHash(state) };
+    }
+
+    private static SmallModelPlanEnvelope ElevatorPlan(SnapshotEnvelope snapshot, bool reach)
+    {
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[]
+        {
+            new OptionAvailabilityCandidate
+            {
+                OptionId = reach ? "mining.reach_depth" : "mining.use_elevator",
+                Parameters =
+                [
+                    new() { Name = "target_depth", Value = reach ? "37" : "35" },
+                    new() { Name = "target_location_family", Value = "ordinary_mines" },
+                    new() { Name = "latest_exit_time", Value = "2400" },
+                    new() { Name = "minimum_reserve_energy", Value = "10" },
+                    new() { Name = "minimum_reserve_health", Value = "20" }
+                ]
+            }
+        }, true);
+        return new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), snapshot.StateHash);
+    }
+
+    private static ActionQueueItem CheckedCommand(SnapshotEnvelope snapshot, bool reach)
+    {
+        var plan = ElevatorPlan(snapshot, reach);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        var item = Assert.Single(queue.Items);
+        Assert.True(queue.Status == "pending", string.Join(";", item.BlockingReasons));
+        Assert.True(new ActionQueueDispatchReadinessService().Evaluate(queue, item, new(), snapshot.StateHash, snapshot).Ready);
+        return item;
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(10, false)]
+    [InlineData(25, false)]
+    [InlineData(10, true)]
+    [InlineData(25, true)]
+    public void OpensProjectedNativeEndpointThroughDailyQueue(int depth, bool reach)
+    {
+        var item = CheckedCommand(Floor(depth, false), reach);
+        Assert.Equal("executor.interact", item.OptionId);
+        Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "expected_action_type" && p.Value == "MineElevator");
+    }
+
+    [Theory]
+    [InlineData(10, "time")]
+    [InlineData(25, "time")]
+    [InlineData(10, "energy")]
+    [InlineData(25, "energy")]
+    [InlineData(10, "health")]
+    [InlineData(25, "health")]
+    public void ElevatorNeverConvertsARetreatIntoDescent(int depth, string risk)
+    {
+        Assert.Equal("executor.exit_mine", CheckedCommand(Floor(depth, false, risk), true).OptionId);
+        var selection = CheckedCommand(Floor(depth, true, risk), true);
+        Assert.Equal("executor.close_menu", selection.OptionId);
+        Assert.Contains(selection.NormalizedCommand.Parameters, p => p.Name == "expected_mine_level_after" && p.Value == "0");
+        Assert.DoesNotContain(selection.NormalizedCommand.Parameters, p => p.Name == "continuation.target_depth");
+    }
+
+    [Fact]
+    public void OrdinaryDescentKeepsTheOriginalObjectiveAndLimits()
+    {
+        var item = CheckedCommand(Floor(10, true), true);
+        var parameters = item.NormalizedCommand.Parameters;
+        Assert.Contains(parameters, p => p.Name == "expected_mine_level_after" && p.Value == "35");
+        Assert.Contains(parameters, p => p.Name == "continuation.target_depth" && p.Value == "37");
+        Assert.Contains(parameters, p => p.Name == "continuation.minimum_reserve_energy" && p.Value == "10");
+        Assert.Contains(parameters, p => p.Name == "continuation.minimum_reserve_health" && p.Value == "20");
+        Assert.Contains(parameters, p => p.Name == "continuation.latest_exit_time" && p.Value == "2400");
+    }
+
+    [Theory]
+    [InlineData(0, "coverage")]
+    [InlineData(0, "branch")]
+    [InlineData(0, "touch")]
+    [InlineData(10, "wrong_index")]
+    [InlineData(10, "no_endpoint")]
+    [InlineData(10, "position")]
+    [InlineData(10, "other_region")]
+    [InlineData(10, "different_floor")]
+    [InlineData(10, "unlock")]
+    [InlineData(10, "menu")]
+    [InlineData(10, "locked_menu")]
+    [InlineData(10, "identity")]
+    [InlineData(10, "time")]
+    public void ReplanningAndDispatchRejectChangedElevatorEvidence(int depth, string change)
+    {
+        var open = change is "locked_menu" or "identity" or "time";
+        var original = Floor(depth, open);
+        var plan = ElevatorPlan(original, depth > 0);
+        var compiler = new ActionQueueCompiler();
+        var queue = compiler.Compile(plan, original);
+        var item = Assert.Single(queue.Items);
+        Assert.Equal("pending", queue.Status);
+        var updated = Floor(depth, open, change, root =>
+        {
+            var endpoints = root["current_location"]!["mine_elevator_action_tiles"]!;
+            var endpoint = endpoints["value"]![0]!;
+            var menu = root["menus"]!["menu_specific_state"]!["value"]!;
+            switch (change)
+            {
+                case "coverage": root["locations"]!["route_action_branch_coverage"]!["value"]!["rows"]![0]!["branch"] = "Unknown"; break;
+                case "branch": endpoint["action"] = "Unknown"; break;
+                case "touch": root["locations"]!["route_action_branch_coverage"]!["value"]!["rows"]![0]!["source_property"] = "Back.TouchAction"; break;
+                case "wrong_index": endpoint["mine_tile_index"] = 115; break;
+                case "no_endpoint": endpoints["value"] = new JsonArray(); break;
+                case "position": endpoint["tile_x"] = 7; break;
+                case "other_region": root["mining"]!["current_mine"]!["value"]!["mine_kind"] = "skull_cavern"; break;
+                case "different_floor": root["player"]!["current_mine_level"]!["value"] = 25; break;
+                case "unlock": endpoint["lowest_level_reached"] = 30; break;
+                case "menu": root["menus"]!["active_menu"]!["value"] = new JsonObject { ["is_open"] = true, ["type"] = "GameMenu" }; break;
+                case "locked_menu": menu["entries"]![1]!["selectable"] = false; break;
+                case "identity": menu["menu_identity_sha256"] = "changed"; break;
+            }
+        });
+        // Isolate semantic drift from the generic stale-state guard.
+        plan.StateHash = updated.StateHash;
+        Assert.NotEqual("pending", compiler.Compile(plan, updated).Status);
+        item.NormalizedCommand.StateHash = updated.StateHash;
+        var guard = new ActionQueueDispatchReadinessService();
+        Assert.False(guard.Evaluate(queue, item, new(), updated.StateHash, updated).Ready);
+    }
+
+    [Fact]
+    public void StandApproachDoesNotAuthorizeOpeningBeforeReplanning()
+    {
+        var snapshot = Floor(10, false, change: root => root["player"]!["tile_y"]!["value"] = 8);
+        var approach = CheckedCommand(snapshot, false);
+        Assert.Equal("executor.move_to_tile", approach.OptionId);
+        Assert.Contains(approach.NormalizedCommand.Parameters, p => p.Name == "elevator_action_tile_x");
+        Assert.Equal("executor.interact", CheckedCommand(Floor(10, false), false).OptionId);
     }
 
     private static SnapshotEnvelope Snapshot(string requestedFamily, int target)

@@ -310,6 +310,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
                                 "machine_build_window_open=true;" +
                                 "required_additional_machine_count=1;" +
                                 "machine_economic_value_status=bounded_current_backlog_positive;" +
+                                "machine_store_value_status=bounded_current_backlog_positive;" +
+                                "machine_store_increment=400;machine_store_material_cost=60;" +
+                                "machine_store_material_cost_status=complete_exact_native_consumption_sale_value;" +
                                 "machine_capacity_deficit_processing_net_value=400;" +
                                 "machine_craft_material_opportunity_cost_status=" +
                                 "complete_exact_native_consumption_sale_value;" +

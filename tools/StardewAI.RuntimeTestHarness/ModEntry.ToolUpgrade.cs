@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Internal;
@@ -166,6 +167,7 @@ public sealed partial class ModEntry
             reasons.Add("tool_upgrade_source_axe_slot_drifted");
         }
         if (Game1.player.Money != request.ToolUpgradeMoneyBefore ||
+            !ToolTradeStacksMatch(request) ||
             Game1.player.Money < request.ToolUpgradePriceGold ||
             CountInventoryItems(request.ToolUpgradeTradeQualifiedItemId) !=
                 request.ToolUpgradeTradeAvailableBefore ||
@@ -176,12 +178,17 @@ public sealed partial class ModEntry
         if (!Game1.toolData.TryGetValue(
                 request.ToolUpgradeTargetItemId,
                 out var targetData) ||
-            targetData.ConventionalUpgradeFrom != request.ToolUpgradeSourceItemId ||
+            !ToolUpgradeIdentity.Matches(targetData.ConventionalUpgradeFrom,
+                request.ToolUpgradeSourceItemId, request.ToolUpgradeSourceQualifiedItemId) ||
             ItemRegistry.Create(
                 request.ToolUpgradeTargetQualifiedItemId,
                 allowNull: true) is not Axe targetAxe ||
+            targetAxe.ItemId != request.ToolUpgradeTargetItemId ||
+            targetAxe.QualifiedItemId != request.ToolUpgradeTargetQualifiedItemId ||
             targetAxe.UpgradeLevel != request.ToolUpgradeTargetLevel ||
             ShopBuilder.GetToolUpgradeData(targetData, Game1.player) is not { } upgrade ||
+            !ToolUpgradeIdentity.Matches(upgrade.RequireToolId,
+                request.ToolUpgradeSourceItemId, request.ToolUpgradeSourceQualifiedItemId) ||
             upgrade.Price != request.ToolUpgradePriceGold ||
             upgrade.TradeItemAmount != request.ToolUpgradeTradeAmount ||
             ItemRegistry.QualifyItemId(upgrade.TradeItemId) !=
@@ -286,6 +293,11 @@ public sealed partial class ModEntry
         AdvanceToolUpgradeReceiptSettlement(active);
     }
 
+    private static bool ToolTradeStacksMatch(TrainingExecutionRequest request) =>
+        string.IsNullOrEmpty(request.ToolUpgradeTradeStacksJson) ||
+        System.Text.Json.JsonSerializer.Serialize(SharedNative.NativeToolUpgradeProjection.TradeStacks(
+            Game1.player, request.ToolUpgradeTradeQualifiedItemId)) == request.ToolUpgradeTradeStacksJson;
+
     private static bool TryClickToolUpgradeRow(
         ActiveToolUpgrade active,
         ShopMenu menu,
@@ -321,6 +333,11 @@ public sealed partial class ModEntry
         }
         if (menu.safetyTimer > 0)
             return false;
+        if (Game1.player.Money != request.ToolUpgradeMoneyBefore || !ToolTradeStacksMatch(request))
+        {
+            failure = "tool_upgrade_money_or_trade_material_drifted";
+            return false;
+        }
         if (index < menu.currentItemIndex)
         {
             menu.receiveLeftClick(

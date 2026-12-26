@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
+using StardewAI.RuntimePrimitives;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -377,26 +378,31 @@ public sealed partial class ModEntry : Mod
             CompleteBreakContainerBlocked(active, "break_container_location_changed");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteBreakContainerBlocked(active, "break_container_timeout");
             return;
         }
 
         var targetVector = new Vector2(active.Target.X, active.Target.Y);
-        if (!active.Mine.objects.TryGetValue(targetVector, out var obj))
-        {
-            active.HeavyHitterAction.RecordRemoval();
-            CompleteBreakContainer(active);
-            return;
-        }
-        if (!ReferenceEquals(obj, active.Container) || obj is not BreakableContainer container)
+        var present = active.Mine.objects.TryGetValue(targetVector, out var obj);
+        if (present && (!ReferenceEquals(obj, active.Container) || obj is not BreakableContainer))
         {
             CompleteBreakContainerBlocked(active, "break_container_runtime_target_drift");
             return;
         }
 
-        if (!active.HeavyHitterAction.ButtonHeld && ImmediateMiningThreat(active.Mine))
+        if (!present || active.HeavyHitterAction.Progress.ActionIssued)
+        {
+            var decision = PollNativeHeavyHitterAction(active.HeavyHitterAction, present ? active.Container : null);
+            if (decision.Command == NativeToolActionCommand.Block)
+                CompleteBreakContainerBlocked(active, "break_container_" + decision.Reason);
+            else if (!present && decision.Command == NativeToolActionCommand.CycleCompleted)
+                CompleteBreakContainer(active);
+            return;
+        }
+
+        if (ImmediateMiningThreat(active.Mine))
         {
             StopAllMovement();
             active.CombatInterrupted = true;
@@ -449,7 +455,6 @@ public sealed partial class ModEntry : Mod
         if (!TryTickNativeHeavyHitterAction(
                 active.HeavyHitterAction,
                 active.Target,
-                ReadBreakableContainerHealth(container),
                 out var heavyHitterReason))
         {
             CompleteBreakContainerBlocked(active, "break_container_" + heavyHitterReason);
@@ -497,9 +502,8 @@ public sealed partial class ModEntry : Mod
 
     private void CompleteBreakContainerBlocked(ActiveBreakContainer active, string reason)
     {
-        ReleaseNativeHeavyHitterAction(active.HeavyHitterAction);
         StopAllMovement();
-        RestoreSlot(active.RestoreSlotIndex);
+        CancelNativeHeavyHitterAction(active.HeavyHitterAction, active.RestoreSlotIndex);
         activeBreakContainer = null;
         var result = BlockedWithPrimitive(
             active.Pending.Request,

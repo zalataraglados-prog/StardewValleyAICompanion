@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -13,7 +14,7 @@ namespace StardewAI.Core.OptionRegistry;
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private EventCandidate[] CrabPotPlacementCandidates(
-        SnapshotEnvelope snapshot)
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
     {
         if (!MasterAnglerWindowIntentValidator.TryReadExactMissingSpecies(
                 snapshot,
@@ -60,6 +61,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             if (inventory.ValueKind != JsonValueKind.Object ||
                 ReadString(inventory, "qualified_item_id") != "(O)710" ||
                 ReadInt(inventory, "stack") <= 0 ||
+                !ReservedSlotConsumption.AllowsPotInput(snapshot, ledger, inventory) ||
                 !inventory.TryGetProperty("locations", out var locations) ||
                 locations.ValueKind != JsonValueKind.Array)
             {

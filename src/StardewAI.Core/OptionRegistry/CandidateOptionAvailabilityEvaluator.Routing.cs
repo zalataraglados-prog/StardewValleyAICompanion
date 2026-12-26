@@ -241,16 +241,13 @@ namespace StardewAI.Core.OptionRegistry
                 return null;
             }
 
-            var allowedNow = ReadBool(gate, "allowed_now");
+            var guildNotice = ReadBool(gate, "adventure_guild_notice") == true;
+            var allowedNow = guildNotice ? false : ReadBool(gate, "allowed_now");
             var effectiveOpenTime = ReadNullableInt(gate, "effective_open_time") ?? ReadNullableInt(gate, "open_time");
-            var closeTime = ReadNullableInt(gate, "close_time");
+            var closeTime = ReadNullableInt(gate, "effective_close_time") ?? ReadNullableInt(gate, "close_time");
             var currentTime = ReadStateFieldInt(snapshot, "time", "time");
             var greenRainOverride = ReadBool(gate, "green_rain_override") == true;
-            var hardGateOpen = ReadBool(gate, "festival_closed") != true &&
-                ReadBool(gate, "seed_shop_wednesday_closed") != true &&
-                ReadBool(gate, "fish_shop_gone_fishing_closed") != true &&
-                (ReadBool(gate, "friendship_allowed") != false || greenRainOverride) &&
-                string.IsNullOrWhiteSpace(ReadString(gate, "unresolved_reason"));
+            var hardGateOpen = RouteDatePermitsEntry(gate);
             // Published open/close values are nominal when the native gate has
             // an explicit time override. Keep those values in the snapshot only.
             if (allowedNow == true && hardGateOpen &&
@@ -288,6 +285,10 @@ namespace StardewAI.Core.OptionRegistry
                 if (ReadBool(gate, "fish_shop_gone_fishing_closed") == true)
                 {
                     reasons.Add("route_gate_fish_shop_gone_fishing_closed");
+                }
+                if (guildNotice)
+                {
+                    reasons.Add("route_gate_adventure_guild_notice");
                 }
                 if (ReadBool(gate, "friendship_allowed") == false && !greenRainOverride)
                 {

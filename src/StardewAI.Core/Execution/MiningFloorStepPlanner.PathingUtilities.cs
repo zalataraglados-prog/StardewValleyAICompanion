@@ -35,7 +35,9 @@ namespace StardewAI.Core.Execution
                 ? monsters.EnumerateArray().Select(monster => ReadInt(monster, "damage_to_farmer") ?? 0).DefaultIfEmpty(0).Max()
                 : 0;
             var floor = Math.Max(
-                objective.MinimumReserveHealth,
+                objective.Kind == MiningObjectiveKinds.AcquireSkullKey
+                    ? Math.Max(OrdinaryMineReadiness.RevivalHealth, objective.MinimumReserveHealth)
+                    : objective.MinimumReserveHealth,
                 maximumMonsterDamage * 2);
             reason = health <= floor ? "health_below_two_hit_or_configured_reserve" : string.Empty;
             requiredHealth = Math.Min(
@@ -45,34 +47,35 @@ namespace StardewAI.Core.Execution
         }
 
         private static MiningFloorStepPlan? SelectFood(
+            Func<JsonElement, bool> canSpend,
             JsonElement resources,
-            int requiredHealth,
-            int? restoreSlot)
+            int requiredAmount,
+            int? restoreSlot,
+            bool forEnergy = false)
         {
             if (!resources.TryGetProperty("food_slots", out var foods) || foods.ValueKind != JsonValueKind.Array)
             {
                 return null;
             }
-            var health = ReadInt(resources, "health") ?? 0;
+            var recoveryField = forEnergy ? "energy_recovery" : "health_recovery";
+            var current = forEnergy ? (int)Math.Floor(ReadDouble(resources, "energy") ?? 0) : ReadInt(resources, "health") ?? 0;
             return foods.EnumerateArray()
+                .Where(canSpend)
                 .Where(food => (ReadInt(food, "health_recovery") ?? 0) > 0)
+                .Where(food => (ReadInt(food, recoveryField) ?? 0) > 0)
                 .Select(food => new
                 {
                     Food = food,
-                    Recovery = ReadInt(food, "health_recovery") ?? 0,
-                    ResultingHealth = health +
-                        (ReadInt(food, "health_recovery") ?? 0)
+                    Result = current + (ReadInt(food, recoveryField) ?? 0)
                 })
-                .OrderBy(row => row.ResultingHealth >= requiredHealth ? 0 : 1)
-                .ThenBy(row => row.ResultingHealth >= requiredHealth
-                    ? row.ResultingHealth - requiredHealth
-                    : requiredHealth - row.ResultingHealth)
+                .OrderBy(row => row.Result >= requiredAmount ? 0 : 1)
+                .ThenBy(row => Math.Abs(row.Result - requiredAmount))
                 .ThenBy(row => ReadInt(row.Food, "sell_price") ?? int.MaxValue)
                 .Select(row => new MiningFloorStepPlan
                 {
                     Status = "ready",
                     StepKind = MiningFloorStepKinds.ConsumeFood,
-                    Reason = "health_recovery_required",
+                    Reason = forEnergy ? PickaxeEnergyPolicy.RecoveryReason : "health_recovery_required",
                     FoodSlotIndex = ReadInt(row.Food, "slot_index"),
                     RestoreSlotIndex = restoreSlot,
                     TargetQualifiedItemId = ReadString(

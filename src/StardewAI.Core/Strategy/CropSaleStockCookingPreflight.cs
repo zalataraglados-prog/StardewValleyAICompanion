@@ -27,18 +27,24 @@ public static class CropSaleStockCookingPreflight
         return matches.Length == 1 ? matches[0].Clone() : null;
     }
 
-    internal static bool AppliesTo(StrategyCommitmentLedger? ledger) => ledger is not null &&
-        ledger.MaterialReservations.Any(row => row.Status == StrategyCommitmentStatuses.Active &&
-            CropSaleStockReservationContract.TryRead(row, out _));
+    internal static bool AppliesTo(StrategyCommitmentLedger? ledger) =>
+        ledger?.MaterialReservations?.Any(row => row.Status == StrategyCommitmentStatuses.Active) == true;
 
     public static string[] Evaluate(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement? recipe)
     {
         if (!AppliesTo(ledger)) return Array.Empty<string>();
+        var active = ledger!.MaterialReservations.Where(r => r.Status == StrategyCommitmentStatuses.Active).ToArray();
+        var cropStock = active.Any(r => CropSaleStockReservationContract.TryRead(r, out _));
         var reasons = Resolve(snapshot, ledger!, recipe, out _, out var mapped);
         if (reasons.Length > 0 || mapped.Length == 0) return reasons;
+        // Kitchen aliases are not ledger identities. Compare actual nodes
+        // and slots only after resolving both ingredients and seasoning.
+        if (!cropStock && !mapped.Any(m => active.Any(r => r.NodeId == m.NodeId && r.SlotIndex == m.SlotIndex)))
+            return Array.Empty<string>();
         var normalized = JsonSerializer.SerializeToElement(new[] { new { native_consumption_plan = mapped } });
         var result = new MachineCraftingMaterialReservationGuard().Evaluate(snapshot, normalized, usesWorkbench: true, ledger: ledger);
-        return result.Ready ? Array.Empty<string>() : new[] { "crop_sale_stock_cooking_material_reserved" }
+        var blocked = cropStock ? "crop_sale_stock_cooking_material_reserved" : "cooking_material_reserved_for_other_goal";
+        return result.Ready ? Array.Empty<string>() : new[] { blocked }
             .Concat(result.BlockingReasons).Distinct(StringComparer.Ordinal).ToArray();
     }
 

@@ -12,8 +12,6 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private const int StageOneGrandpaDeadlineTotalDayExclusive = 224;
-
     private static bool TrySelectCrabPotInfrastructureNeed(
         SnapshotEnvelope snapshot,
         out CrabPotInfrastructureNeed need)
@@ -258,7 +256,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             totalDays.Value.TryGetInt32(out var currentTotalDays)
                 ? Math.Max(
                     0,
-                    StageOneGrandpaDeadlineTotalDayExclusive -
+                    Contracts.Goals.GrandpaEvaluationGoalDefinition.InitialEvaluationTotalDayExclusive -
                     currentTotalDays - 1)
                 : 0;
     }

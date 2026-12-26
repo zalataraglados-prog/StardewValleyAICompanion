@@ -1,0 +1,757 @@
+{
+  "commit": "ee04d1660fbec00cf6bbc48f8a1eec4f36dc719a",
+  "prior": "5d66c17847e76d217444bc6151ccf204b83987d5",
+  "lab_merge": "14fc7e995c8c922a942b0eb5fa9f7caa4e97542e",
+  "scope": "Independent synthetic snapshots. Earning goal. Native game execution and realized sales not measured. Craft tests isolate the craft action. For first load, placement is reconstructed, then all ranked candidates in each route enter plan compilation and dispatch readiness.",
+  "tests": {
+    "local_release": {
+      "Core": 154,
+      "Backend": 71
+    },
+    "ci": {
+      "run": 51811227238,
+      "passed_steps": 45,
+      "Core": 4250,
+      "Backend": 4476
+    }
+  },
+  "setup": {
+    "cost": 390,
+    "coffee": [
+      5,
+      15,
+      150,
+      120
+    ],
+    "wheat": [
+      1,
+      25,
+      200,
+      1750
+    ],
+    "hops": [
+      1,
+      25,
+      300,
+      2250
+    ],
+    "columns": [
+      "required",
+      "input_unit_store",
+      "output_store",
+      "minutes"
+    ],
+    "first_arrival_beans": 4,
+    "regrowth_days": 2,
+    "machine_minutes_daily": 1600,
+    "manual_starts": "[06:00,26:00) every ten minutes, instantaneous, overnight processing only",
+    "range_format": "HHMM, 2400 = midnight. Inclusive endpoints. Each input is evaluated independently."
+  },
+  "uniform": {
+    "cases": 1560,
+    "other_controls": 36,
+    "timing_kit_sha256": "1b58822e55a550b74c454581709163e0847487cb2950ca30d6f8376296fe37f1",
+    "missed_groups": [
+      7,
+      0
+    ],
+    "nonpositive_orders": 0,
+    "valuation_mismatches": 0,
+    "series": [
+      {
+        "kegs": 0,
+        "beans": 25,
+        "busy_at_0600": 0,
+        "positive": [],
+        "old": [],
+        "queued": []
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1450,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 0,
+        "beans": 35,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1250,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 0,
+        "beans": 50,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [
+          [
+            1140,
+            1240
+          ]
+        ],
+        "queued": [
+          [
+            650,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 1,
+        "beans": 80,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [
+          [
+            1540,
+            1550
+          ]
+        ],
+        "queued": [
+          [
+            1050,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 2,
+        "beans": 90,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            1400,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1450,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 3,
+        "beans": 120,
+        "busy_at_0600": 0,
+        "positive": [
+          [
+            1400,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1450,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 0,
+        "positive": [],
+        "old": [],
+        "queued": []
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 600,
+        "positive": [],
+        "old": [],
+        "queued": []
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 710,
+        "positive": [],
+        "old": [],
+        "queued": []
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 720,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1450,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 730,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            1450,
+            1550
+          ]
+        ]
+      },
+      {
+        "kegs": 1,
+        "beans": 50,
+        "busy_at_0600": 1200,
+        "positive": [
+          [
+            600,
+            1550
+          ]
+        ],
+        "old": [],
+        "queued": [
+          [
+            650,
+            1550
+          ]
+        ]
+      }
+    ]
+  },
+  "mixed": {
+    "raw_sha256": {
+      "mixed": "eabf1628ca27430e2167f3ef94538592d2455eff4f2683d81688f0f7bd94b316",
+      "pair": "0aee7ed37000a6acb4f3185ec79488dbd57626505679dd4167c02fc73c3ed0b7",
+      "chain": "a9dab18f19d787cf57c8309c69530a118da02c5bf4444cc13f771d8e227c7600"
+    },
+    "inputs": "30 coffee beans in slot 4. Add one wheat (262) or hops (304) in slot 5, both static rules always present. Protected = reserved by another goal. Next morning: 120 ticks per variant. Controls: days -1 means no crop deadline. Two days: 06:00, 08:50, 14:50 x 0/1/2 kegs x coffee alone, wheat, hops, both, both reversed. Independent exhaustive search over assignments, order and overnight idle time.",
+    "placement": "14:50 coffee-only investment (+60), repository reload with same bound intent, reconstructed empty keg at 15:00. Wheat appears only now in slot 0 or 5, arrays forward or reverse. Controls per route: absent, reserved, reserved in slot 0 with reverse order. Net is value per completed batch, not profit by deadline.",
+    "next_morning": [
+      {
+        "input": "plain",
+        "reserved": 0,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 30,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "262",
+        "reserved": 0,
+        "queued": [],
+        "at_1450": {
+          "units": 31,
+          "minutes": 1750,
+          "extra": 0,
+          "value": 450,
+          "reason": "deferred_existing_fleet_clears_backlog_within_horizon"
+        }
+      },
+      {
+        "input": "262-protected",
+        "reserved": 1,
+        "queued": [],
+        "at_1450": {
+          "units": 30,
+          "minutes": 1750,
+          "extra": 0,
+          "value": 450,
+          "reason": "deferred_existing_fleet_clears_backlog_within_horizon"
+        }
+      },
+      {
+        "input": "262-reverse",
+        "reserved": 0,
+        "queued": [],
+        "at_1450": {
+          "units": 31,
+          "minutes": 1750,
+          "extra": 0,
+          "value": 450,
+          "reason": "deferred_existing_fleet_clears_backlog_within_horizon"
+        }
+      },
+      {
+        "input": "304",
+        "reserved": 0,
+        "queued": [],
+        "at_1450": {
+          "units": 31,
+          "minutes": 2250,
+          "extra": 0,
+          "value": 450,
+          "reason": "deferred_existing_fleet_clears_backlog_within_horizon"
+        }
+      },
+      {
+        "input": "304-protected",
+        "reserved": 1,
+        "queued": [],
+        "at_1450": {
+          "units": 30,
+          "minutes": 2250,
+          "extra": 0,
+          "value": 450,
+          "reason": "deferred_existing_fleet_clears_backlog_within_horizon"
+        }
+      }
+    ],
+    "controls": [
+      {
+        "kegs": 0,
+        "beans": 25,
+        "days": 1,
+        "probes": 30,
+        "queued": 0
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "days": -1,
+        "probes": 30,
+        "queued": 30
+      },
+      {
+        "kegs": 1,
+        "beans": 80,
+        "days": 1,
+        "probes": 30,
+        "queued": 3
+      },
+      {
+        "kegs": 0,
+        "beans": 35,
+        "days": 1,
+        "probes": 30,
+        "queued": 3
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "days": 2,
+        "probes": 30,
+        "queued": 24
+      }
+    ],
+    "two_days": {
+      "n": 45,
+      "capacity_mismatches": 36,
+      "price_mismatches": 0,
+      "example_0600": [
+        {
+          "kegs": 0,
+          "needed": 2,
+          "reported": 8,
+          "marginal": 725,
+          "observed": 725,
+          "order": true
+        },
+        {
+          "kegs": 1,
+          "needed": 1,
+          "reported": 7,
+          "marginal": 175,
+          "observed": 175,
+          "order": false
+        },
+        {
+          "kegs": 2,
+          "needed": 0,
+          "reported": 6,
+          "marginal": 0,
+          "observed": 0,
+          "order": false
+        }
+      ]
+    },
+    "first_input": [
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "free",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)262",
+        "net": "175",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      },
+      {
+        "name": "free",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)262",
+        "net": "175",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      }
+    ]
+  },
+  "followup": {
+    "commit": "2a572984b5404b111e81cc61a44120e53d8ecde2",
+    "scope": "Independent verification of the construction step only. Replayed identical code for all five sets. First input counterexamples remain.",
+    "local_release": {
+      "Core": 168,
+      "Backend": 76
+    },
+    "uniform": {
+      "cases": 1560,
+      "controls": 36,
+      "missed": 0,
+      "nonpositive_orders": 0,
+      "price_mismatches": 0
+    },
+    "mixed_replay_sha256": "6bd3f10036fb1692468defa727c6af6cb3e19edb16b7659a41379bd600dfd4c9",
+    "raw_sha256": {
+      "clock": "53c885b3fffa5aa23a7e98ef6161310ebd0c1126c49380d9d359e736a517432f",
+      "fleet": "65a985cee49c112304dd5b7bf0d7a2655b95b34f118ec60c596dbb4a2e5fcc77",
+      "mixed": "9275d77d9a99f0659ead12450a3af6e3a636e92d1c4fdcb6a507efae6397436f",
+      "pair": "c48c5fbfcaec8fb407bc2e848d3a4d57d6a06f56271e08261dfba3ebae076628",
+      "chain": "a9dab18f19d787cf57c8309c69530a118da02c5bf4444cc13f771d8e227c7600"
+    },
+    "next_morning": [
+      {
+        "input": "plain",
+        "reserved": 0,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 30,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "262",
+        "reserved": 0,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 31,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "262-protected",
+        "reserved": 1,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 30,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "262-reverse",
+        "reserved": 0,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 31,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "304",
+        "reserved": 0,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 31,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      },
+      {
+        "input": "304-protected",
+        "reserved": 1,
+        "queued": [
+          1450,
+          1500,
+          1510,
+          1520,
+          1530,
+          1540,
+          1550
+        ],
+        "at_1450": {
+          "units": 30,
+          "minutes": 120,
+          "extra": 1,
+          "value": 450,
+          "reason": "open_latest_build_window_reached"
+        }
+      }
+    ],
+    "controls": [
+      {
+        "kegs": 0,
+        "beans": 25,
+        "days": 1,
+        "probes": 30,
+        "queued": 0
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "days": -1,
+        "probes": 30,
+        "queued": 30
+      },
+      {
+        "kegs": 1,
+        "beans": 80,
+        "days": 1,
+        "probes": 30,
+        "queued": 15
+      },
+      {
+        "kegs": 0,
+        "beans": 35,
+        "days": 1,
+        "probes": 30,
+        "queued": 15
+      },
+      {
+        "kegs": 0,
+        "beans": 30,
+        "days": 2,
+        "probes": 30,
+        "queued": 10
+      }
+    ],
+    "two_days": {
+      "n": 45,
+      "capacity_mismatches": 0,
+      "price_mismatches": 0,
+      "example_0600": [
+        {
+          "kegs": 0,
+          "needed": 2,
+          "reported": 2,
+          "marginal": 725,
+          "observed": 725,
+          "order": true
+        },
+        {
+          "kegs": 1,
+          "needed": 1,
+          "reported": 1,
+          "marginal": 175,
+          "observed": 175,
+          "order": false
+        },
+        {
+          "kegs": 2,
+          "needed": 0,
+          "reported": 0,
+          "marginal": 0,
+          "observed": 0,
+          "order": false
+        }
+      ]
+    },
+    "first_input": [
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "absent_or_reserved",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)433",
+        "net": "75",
+        "pending": true,
+        "ready": true,
+        "n": 3
+      },
+      {
+        "name": "free",
+        "route": "farm.load_supported_machine_input",
+        "first": "(O)262",
+        "net": "175",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      },
+      {
+        "name": "free",
+        "route": "farm.establish_supported_machine_capacity",
+        "first": "(O)262",
+        "net": "175",
+        "pending": true,
+        "ready": true,
+        "n": 4
+      }
+    ],
+    "continuation": {
+      "setup": "15 beans and one wheat present during both craft and load. Deadline in two mornings. Independent optimum after forcing each first input. All times are game clocks. For each row vary two routes, wheat slot 0 or 5, input order forward/reversed. Clock advances by ten minutes to reconstructed empty placed keg. Each batch is started before 02:00. Values are upper bounds net of 390, not cash receipts.",
+      "raw_sha256": "71da67dfd62794977d0f67378261f682a9883be2f78a477ac9c6ae82b3240510",
+      "rows": [
+        {
+          "craft": 1910,
+          "first_load": 1920,
+          "coffee_net": 10,
+          "wheat_net": 10,
+          "observed_ready": {
+            "(O)262": 8
+          }
+        },
+        {
+          "craft": 1920,
+          "first_load": 1930,
+          "coffee_net": 10,
+          "wheat_net": -65,
+          "observed_ready": {
+            "(O)262": 8
+          }
+        },
+        {
+          "craft": 1930,
+          "first_load": 1940,
+          "coffee_net": 10,
+          "wheat_net": -65,
+          "observed_ready": {
+            "(O)262": 8
+          }
+        },
+        {
+          "craft": 1940,
+          "first_load": 1950,
+          "coffee_net": 10,
+          "wheat_net": -65,
+          "observed_ready": {
+            "(O)262": 8
+          }
+        }
+      ]
+    }
+  }
+}

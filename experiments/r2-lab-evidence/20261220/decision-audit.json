@@ -1,0 +1,91 @@
+{
+  "recorded_at": "2026-12-20T21:32:42+08:00",
+  "source_commit": "c800e7ff5efe68ddfda343e94d407a283043333a",
+  "scope": "Offline audit only. Same-day observations are correlated. Counterfactuals are never dispatched or admitted to training.",
+  "farm_setup": "See explicit-pickup.json for observations. Limit 4. D=deposit, S=one shipment, P=pickup. rank: move pickup to first by ordinal only, preserve other relative order. one: retain just first original primary shipment in primary IDs, leave all rows intact. both: both changes. Moving rank can also remove the storage preparation condition.",
+  "farm": [
+    {"observation":"room","raw_rank":4,"base":"D","rank":"SSSS","one":"SSPS","both":"SPSS"},
+    {"observation":"reset","raw_rank":4,"base":"D","rank":"SSSS","one":"SSPS","both":"SPSS"},
+    {"observation":"C01-after","raw_rank":3,"base":"SSSS","rank":"SSSS","one":"SSPS","both":"SPSS"},
+    {"observation":"C01-step1","raw_rank":6,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"C01-step2","raw_rank":6,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"C01-step3","raw_rank":6,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"C01-step4","raw_rank":6,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"C01-step5","raw_rank":6,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"C01-prestack","raw_rank":1,"base":"SSSS","rank":"SSSS","one":"SPSS","both":"SPSS"},
+    {"observation":"D01-step3","raw_rank":7,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"D01-step4","raw_rank":7,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"D01-step5","raw_rank":7,"base":"SSSS","rank":"SSSS","one":"SSSS","both":"SPSS"},
+    {"observation":"D01-prestack","raw_rank":1,"base":"SSSS","rank":"SSSS","one":"SPSS","both":"SPSS"}
+  ],
+  "forest_setup": "Original frames replayed with a fresh test ledger. For 54-58 only, copy with player_can_move_now and route_timing_ready_now true, recompute hash. 59/61 unchanged. In these seven planning inputs caps 4/6 both schedule only departure. Requiring the first local target schedules that then the same departure. local_primary_probe replaces primary IDs with that target for compiler diagnosis only. No cost or sale claim.",
+  "forest": [
+    {"frame":54,"source_sha256":"dda0945df091c04e34ede8bc1b3af1db6e5ac7f6540761633419a45cb780457a","observed_onion_candidates":9,"raw_first":"recovery_native_control_settle","control_fields_changed":true,"local_kind":"harvest_crop_tile","first_local_rank":62,"departure_rank":55,"local_primary_probe":["harvest_crop_tile","clear_obstacle_tile","collect_spawned_object","clear_obstacle_tile"]},
+    {"frame":55,"source_sha256":"3cebb7338e0b38ba818fb73211269eaffba6b4209ce5838f7f03e13e7a13d1bd","observed_onion_candidates":9,"raw_first":"recovery_native_control_settle","control_fields_changed":true,"local_kind":"harvest_crop_tile","first_local_rank":1,"departure_rank":98,"local_primary_probe":["harvest_crop_tile","harvest_crop_tile","harvest_crop_tile","harvest_crop_tile"]},
+    {"frame":56,"source_sha256":"59f282601d1f79084e2c8422e3e61715bd32262371545c1480d1312f575b2e72","observed_onion_candidates":8,"raw_first":"recovery_native_control_settle","control_fields_changed":true,"local_kind":"harvest_crop_tile","first_local_rank":1,"departure_rank":65,"local_primary_probe":["harvest_crop_tile","harvest_crop_tile","harvest_crop_tile","harvest_crop_tile"]},
+    {"frame":57,"source_sha256":"6d6e6b8b98f54451dc70b6a9371ca24ab3beaefe2a896f7b5e08e068225aa2df","observed_onion_candidates":6,"raw_first":"recovery_native_control_settle","control_fields_changed":true,"local_kind":"harvest_crop_tile","first_local_rank":1,"departure_rank":63,"local_primary_probe":["harvest_crop_tile","harvest_crop_tile","harvest_crop_tile","harvest_crop_tile"]},
+    {"frame":58,"source_sha256":"5b344a2e4f673a0659d7e88f32f058b7909875d07ecb210c17f00918ddee0ccb","observed_onion_candidates":2,"raw_first":"recovery_native_control_settle","control_fields_changed":true,"local_kind":"harvest_crop_tile","first_local_rank":1,"departure_rank":59,"local_primary_probe":["harvest_crop_tile","harvest_crop_tile","social_talk_current","social_talk_current"]},
+    {"frame":59,"source_sha256":"91fccafe3d35c13c0d8adc81701182b184d5cbbd79b6a4ddf6a1c0744e5c5d65","observed_onion_candidates":0,"raw_first":"route_connector_tile","control_fields_changed":false,"local_kind":"collect_spawned_object","first_local_rank":37,"departure_rank":59,"local_primary_probe":["collect_spawned_object","social_talk_current","clear_obstacle_tile","social_talk_current"]},
+    {"frame":61,"source_sha256":"c06857d5d2ca45bdc0980b26b1f8c18c8aa94ab760522f4e923cb08f4f5a1e9f","observed_onion_candidates":0,"raw_first":"route_connector_tile","control_fields_changed":false,"local_kind":"collect_spawned_object","first_local_rank":12,"departure_rank":33,"local_primary_probe":["collect_spawned_object","social_talk_current","clear_obstacle_tile","clear_obstacle_tile"]}
+  ],
+  "quotes_setup": "Change only ordinary wood buy price and one-unit total in Carpenter stock preview. 10 is original. Recompute hash. For each frame, ordered candidate IDs, ranks, scores and accepted IDs identical at all three prices. Deltas are hypothetical, not proceeds.",
+  "quotes": [
+    {"frame":59,"price":1,"store_delta":20,"ship_delta":1,"ranked_count":104,"source_sha256":"91fccafe3d35c13c0d8adc81701182b184d5cbbd79b6a4ddf6a1c0744e5c5d65"},
+    {"frame":59,"price":10,"store_delta":-160,"ship_delta":-8,"ranked_count":104,"source_sha256":"91fccafe3d35c13c0d8adc81701182b184d5cbbd79b6a4ddf6a1c0744e5c5d65"},
+    {"frame":59,"price":50,"store_delta":-960,"ship_delta":-48,"ranked_count":104,"source_sha256":"91fccafe3d35c13c0d8adc81701182b184d5cbbd79b6a4ddf6a1c0744e5c5d65"},
+    {"frame":77,"price":1,"store_delta":4,"ship_delta":1,"ranked_count":85,"source_sha256":"37b7cb622c836ac5948c43978f71ce5f1ad4344ecccc0b378fcce8e726bedccc"},
+    {"frame":77,"price":10,"store_delta":-32,"ship_delta":-8,"ranked_count":85,"source_sha256":"37b7cb622c836ac5948c43978f71ce5f1ad4344ecccc0b378fcce8e726bedccc"},
+    {"frame":77,"price":50,"store_delta":-192,"ship_delta":-48,"ranked_count":85,"source_sha256":"37b7cb622c836ac5948c43978f71ce5f1ad4344ecccc0b378fcce8e726bedccc"},
+    {"frame":78,"price":1,"store_delta":4,"ship_delta":1,"ranked_count":118,"source_sha256":"ad5b04aad9d328fcb18e9a3f221dad7d042ceb03d980ac273678503d55bd62eb"},
+    {"frame":78,"price":10,"store_delta":-32,"ship_delta":-8,"ranked_count":118,"source_sha256":"ad5b04aad9d328fcb18e9a3f221dad7d042ceb03d980ac273678503d55bd62eb"},
+    {"frame":78,"price":50,"store_delta":-192,"ship_delta":-48,"ranked_count":118,"source_sha256":"ad5b04aad9d328fcb18e9a3f221dad7d042ceb03d980ac273678503d55bd62eb"}
+  ],
+  "tests": {
+    "main": {
+      "passed": 350,
+      "groups": {
+        "DailyPlanJointCalendarTests": 19,
+        "DailyPlanPrimaryGoalTests": 62,
+        "FullShipmentContributionTests": 48,
+        "LiveTrainingLoopQueueReplanFilterTests": 85,
+        "MachineCraftingMainlineTests": 30,
+        "MachineCraftingMaterialReservationGuardTests": 2,
+        "QuestBuildingConstructionMainlineTests": 5,
+        "StorageCraftingMainlineTests": 14,
+        "StoragePlacementMainlineTests": 22,
+        "TeacherProductionTradeTests": 25,
+        "TeacherStorageDepositTests": 23,
+        "TeacherWateringRouteReplayTests": 13,
+        "ToolUpgradeMainlineSourceGuardTests": 2
+      },
+      "trx_sha256": "4a2247586c7c0e8df3fe6d21b5b3e22ca51aff599932cb1dc2ee416ef1ec2a58"
+    },
+    "controls": {
+      "passed": 183,
+      "groups": {
+        "EventCandidateRankerTests": 48,
+        "LiveTrainingPolicyTrajectoryIntegrationTests": 5,
+        "NativeControlSettleRecoveryTests": 35,
+        "PolicyDecisionTrajectoryBuilderTests": 6,
+        "PolicyIndependentDecisionDatasetTests": 6,
+        "PolicyPairwiseSupervisionAdmissionTests": 21,
+        "PolicyTeacherReplayRegistryTests": 54,
+        "PolicyTrainingAdmissionFilterTests": 4,
+        "SpringOnionHarvestMainlineTests": 4
+      },
+      "trx_sha256": "05eb169adb407565177874db353e041e8f682d3c8a86b12fa99982cec343e341"
+    },
+    "goals": {
+      "passed": 296,
+      "groups": {
+        "DailyPlanCatchCapacityTests": 6,
+        "GrandpaDirectionDailyCandidateBindingTests": 283,
+        "PolicyTrajectoryDatasetBuilderTests": 7
+      },
+      "trx_sha256": "29b737c7f2f951593c36b87d786d937e673b9388fc77afc4ec43599c6a08b61e"
+    }
+  },
+  "farm_source": "explicit-pickup.json: room=998, reset=998-restored, C01=deposit, D01=direct. The two observations with rank 1 already have the target first.",
+  "test_scope": "Core.Tests Release, three non-overlapping test class sets. Counts include guard and negative tests. No game run.",
+  "verification_sha256": "9f637c291ae43a7b8059327e65cbcb485c7ff2e69a73bb5ddc6fcdd5ae654b57"
+}

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Execution;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
@@ -29,6 +30,8 @@ internal sealed class AcquisitionDailyTimeEnergySnapshotState
     public int TargetTotalDay { get; }
 
     public double? AvailableEnergy { get; }
+
+    public IReadOnlySet<(int Slot, string Id)> EfficientRods { get; private init; } = new HashSet<(int, string)>();
 
     public string[] EnergyBlockingReasons { get; }
 
@@ -110,7 +113,10 @@ internal sealed class AcquisitionDailyTimeEnergySnapshotState
             energy,
             reasons.ToArray(),
             emptyInventorySlots,
-            inventoryReasons.ToArray());
+            inventoryReasons.ToArray())
+        {
+            EfficientRods = FishingAttemptBudgetPolicy.ReadEfficientRods(state)
+        };
     }
 
     private static bool TryAvailableNumber(

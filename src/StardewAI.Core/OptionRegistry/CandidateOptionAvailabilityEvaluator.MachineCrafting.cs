@@ -195,6 +195,7 @@ namespace StardewAI.Core.OptionRegistry
                     materialOpportunityCost.Status +
                     ";machine_craft_material_opportunity_cost=" +
                     materialOpportunityCost.TotalSaleValue +
+                    MachineCraftMaterialOpportunityCostProjection.StoreEvidence(demand, ingredientRows, usesWorkbench) +
                     ";collection_path_required=" + demand.CollectionPathRequired.ToString().ToLowerInvariant() +
                     ";crafting_source=" + craftingSource +
                     ";native_contract=" + (usesWorkbench

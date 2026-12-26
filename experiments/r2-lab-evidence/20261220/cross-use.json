@@ -1,0 +1,134 @@
+{
+  "schema": "lab.cross-use.replay.v1",
+  "recorded_at": "2026-12-20T12:09:25+08:00",
+  "lab_commit": "d01b7a55ab5588d0b993faa4396e96154c3a8811",
+  "teacher_commit": "c89fdc4c4a75cc07525e50b5be564dd4f37da222",
+  "source_tree_before_test_overlay": "aa59abb45535644dcd9d060c047ad286c90efd17",
+  "scope": "Offline projected state, candidates, plan, queue and selected dispatch checks. No live execution, no training.",
+  "private_artifacts": {
+    "CrossUse.cs": "6544190c224c0f4e533a59793d07ae70a8e38a40d1bbb7087652b34db945c07f",
+    "checked.trx": "94f7a633bdd786ab48a8526f9830b0b37f4b423b4a7ed67a3aa8c40638a12c67"
+  },
+  "prior_tests": {
+    "passed": 63,
+    "failed": 0
+  },
+  "new_cases": {
+    "passed": 19,
+    "failed": 7,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "case": "CrossUseCooking(storage: \"built\", stack: 1)",
+      "outcome": "Failed",
+      "observation": "expected False, candidate True, queue pending"
+    },
+    {
+      "case": "CrossUseCooking(storage: \"built\", stack: 2)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseCooking(storage: \"mini\", stack: 1)",
+      "outcome": "Failed",
+      "observation": "expected False, candidate True, queue pending"
+    },
+    {
+      "case": "CrossUseCooking(storage: \"mini\", stack: 2)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseCooking(storage: \"player\", stack: 1)",
+      "outcome": "Failed",
+      "observation": "expected False, candidate True, queue pending"
+    },
+    {
+      "case": "CrossUseCooking(storage: \"player\", stack: 2)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseDeposit(stack: 1)",
+      "outcome": "Failed",
+      "observation": "free 0, candidate units 1, original request 1, recompile pending, after cancellation pending"
+    },
+    {
+      "case": "CrossUseDeposit(stack: 2)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseGift(stack: 1, sale: False, ready: False)",
+      "outcome": "Failed",
+      "observation": "expected False, candidate True, queue pending dispatch=not_applicable"
+    },
+    {
+      "case": "CrossUseGift(stack: 1, sale: True, ready: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseGift(stack: 2, sale: False, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseGift(stack: 2, sale: True, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseSaleAndShipping(shipFirst: False, sameSlot: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseSaleAndShipping(shipFirst: False, sameSlot: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseSaleAndShipping(shipFirst: True, sameSlot: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseSaleAndShipping(shipFirst: True, sameSlot: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseSell(stack: 1)",
+      "outcome": "Failed",
+      "observation": "free 0, candidate units 1, original request 1, recompile pending, after cancellation pending"
+    },
+    {
+      "case": "CrossUseSell(stack: 2)",
+      "outcome": "Failed",
+      "observation": "free 1, candidate units 2, original request 2, recompile pending, after cancellation pending"
+    },
+    {
+      "case": "CrossUseWood(a: 24, b: 30, slot: 0, quantity: 4, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 24, b: 30, slot: 1, quantity: 1, ready: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 30, b: 24, slot: 0, quantity: 4, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 30, b: 24, slot: 1, quantity: 1, ready: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 54, b: 0, slot: 0, quantity: 4, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 54, b: 0, slot: 0, quantity: 5, ready: False)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 60, b: 60, slot: 0, quantity: 20, ready: True)",
+      "outcome": "Passed"
+    },
+    {
+      "case": "CrossUseWood(a: 60, b: 60, slot: 1, quantity: 20, ready: False)",
+      "outcome": "Passed"
+    }
+  ]
+}

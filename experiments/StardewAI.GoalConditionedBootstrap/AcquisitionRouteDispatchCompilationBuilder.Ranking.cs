@@ -24,7 +24,7 @@ public static partial class AcquisitionRouteDispatchCompilationBuilder
         var lowered = LoweredRoute(lowering, requirement);
         var ledger = string.IsNullOrWhiteSpace(currentLedgerPath) ? context.LedgerState.Ledger :
             AcquisitionStrategyLedgerReader.Read(currentLedgerPath, context.Snapshot).Ledger;
-        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var evaluator = new CandidateOptionAvailabilityEvaluator { AcquisitionPayment = RoutePayment(ledger, control.GoalId, requirement) };
         var ranker = new EventCandidateRanker();
         var initial = evaluator.Evaluate(context.Snapshot, lowered.EndpointOptionIds,
             includeExecutorCalibrationOptions: true, commitmentLedger: ledger);

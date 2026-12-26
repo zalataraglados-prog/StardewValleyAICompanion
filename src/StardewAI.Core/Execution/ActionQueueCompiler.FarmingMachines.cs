@@ -44,7 +44,7 @@ namespace StardewAI.Core.Execution
             return null;
         }
 
-        private static bool PlantingContextAllows(SnapshotEnvelope snapshot, int targetX, int targetY, string seedId)
+        private static bool PlantingContextAllows(SnapshotEnvelope snapshot, int targetX, int targetY, string seedId, int? slot)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -69,91 +69,87 @@ namespace StardewAI.Core.Execution
 
                 foreach (var result in seedResults.EnumerateArray())
                 {
-                    if (result.ValueKind == JsonValueKind.Object &&
-                        string.Equals(ReadString(result, "seed_id"), seedId, StringComparison.OrdinalIgnoreCase) &&
-                        ReadBool(result, "hard_rule_allows_planting") == true)
+                    if (result.ValueKind != JsonValueKind.Object || ReadBool(result, "hard_rule_allows_planting") != true)
+                        continue;
+                    var resultSlot = NullableReadInt(result, "slot_index");
+                    if (resultSlot.HasValue && slot.HasValue && resultSlot != slot) continue;
+                    if (!resultSlot.HasValue && !MixedSeedOutcomes.IsMixed(seedId))
                     {
-                        return true;
+                        if (ReadString(result, "seed_id") == seedId) return true;
+                        continue;
                     }
+                    var packet = Infrastructure.PlantingPacket.Read(snapshot, result);
+                    if (packet.Id == seedId && packet.Stack > 0 && (!packet.Mixed || packet.Mature))
+                        return true;
                 }
             }
 
             return false;
         }
 
-        private static bool HarvestCropReadyAt(SnapshotEnvelope snapshot, int targetX, int targetY)
+        internal static bool IsSpringOnionGrab(JsonElement crop) =>
+            ReadBool(crop, "forage_crop") == true &&
+            ReadString(crop, "forage_crop_id") == "1" &&
+            ReadString(crop, "harvest_item_id") == "399" &&
+            ReadString(crop, "harvest_item_qualified_id") == SpringOnionHarvestPolicy.QualifiedItemId &&
+            ReadString(crop, "harvest_item_projection_status") == SpringOnionHarvestPolicy.Projection &&
+            ReadString(crop, "harvest_method") == "Grab";
+
+        internal static bool InventoryMayAcceptHarvestYield(SnapshotEnvelope snapshot, JsonElement crop)
         {
-            var crop = HarvestCropAt(snapshot, targetX, targetY);
-            return crop.HasValue && ReadBool(crop.Value, "ready_for_harvest") == true;
-        }
-
-        private static bool HarvestCropUsesGrab(SmallModelAction action, SnapshotEnvelope snapshot, int targetX, int targetY)
-        {
-            var actionMethod = ReadParameter(action, "harvest_method");
-            if (!string.IsNullOrWhiteSpace(actionMethod))
-            {
-                return string.Equals(actionMethod, "Grab", StringComparison.OrdinalIgnoreCase);
-            }
-
-            var crop = HarvestCropAt(snapshot, targetX, targetY);
-            return crop.HasValue &&
-                string.Equals(ReadString(crop.Value, "harvest_method"), "Grab", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool InventoryMayAcceptHarvestYield(SnapshotEnvelope snapshot, int targetX, int targetY)
-        {
-            var crop = HarvestCropAt(snapshot, targetX, targetY);
-            if (!crop.HasValue)
-            {
-                return false;
-            }
-
-            var harvestItemId = ReadString(crop.Value, "harvest_item_id");
-            if (string.IsNullOrWhiteSpace(harvestItemId))
-            {
-                return true;
-            }
+            var harvestItemId = ReadString(crop, "harvest_item_id");
+            if (string.IsNullOrWhiteSpace(harvestItemId)) return true;
 
             var capacity = ReadStateFieldValue(snapshot, "player", "inventory_capacity");
-            if (capacity.HasValue && capacity.Value.ValueKind == JsonValueKind.Object)
-            {
-                if (ReadBool(capacity.Value, "has_empty_slot") == true ||
-                    ReadInt(capacity.Value, "empty_slots") > 0)
-                {
-                    return true;
-                }
-            }
+            if (capacity is { ValueKind: JsonValueKind.Object } &&
+                (ReadBool(capacity.Value, "has_empty_slot") == true || ReadInt(capacity.Value, "empty_slots") > 0))
+                return true;
 
             var inventory = ReadStateFieldValue(snapshot, "player", "inventory");
-            if (!inventory.HasValue || inventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return false;
-            }
+            if (inventory is not { ValueKind: JsonValueKind.Array }) return false;
 
+            var springOnion = IsSpringOnionGrab(crop);
             var qualifiedHarvestId = harvestItemId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase)
                 ? harvestItemId
                 : "(O)" + harvestItemId;
-            foreach (var item in inventory.Value.EnumerateArray())
+            bool Fits(int quality)
             {
-                if (item.ValueKind != JsonValueKind.Object)
+                foreach (var item in inventory.Value.EnumerateArray())
                 {
-                    continue;
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var id = ReadString(item, "qualified_item_id");
+                    if (ReadBool(item, "is_empty") == true || !springOnion && string.IsNullOrWhiteSpace(id))
+                        return true;
+                    if (string.Equals(id, qualifiedHarvestId, StringComparison.OrdinalIgnoreCase) &&
+                        ReadInt(item, "quality", springOnion ? -1 : 0) == quality &&
+                        (!springOnion || ReadInt(item, "stack") > 0) &&
+                        ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
+                        return true;
                 }
-
-                if (ReadBool(item, "is_empty") == true || string.IsNullOrWhiteSpace(ReadString(item, "qualified_item_id")))
-                {
-                    return true;
-                }
-
-                if (string.Equals(ReadString(item, "qualified_item_id"), qualifiedHarvestId, StringComparison.OrdinalIgnoreCase) &&
-                    ReadInt(item, "quality") == 0 &&
-                    ReadInt(item, "stack") < ReadInt(item, "maximum_stack_size"))
-                {
-                    return true;
-                }
+                return false;
             }
 
-            return false;
+            if (!springOnion) return Fits(0);
+
+            bool? botanist = null;
+            int? level = null;
+            if (ReadableStatus(ReadStateFieldStatus(snapshot, "player", "skills_detail")) &&
+                ReadStateFieldValue(snapshot, "player", "skills_detail") is { ValueKind: JsonValueKind.Object } detail)
+            {
+                if (detail.TryGetProperty("profession_ids", out var ids) && ids.ValueKind == JsonValueKind.Array &&
+                    ids.EnumerateArray().All(id => id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out _)))
+                    botanist = ids.EnumerateArray().Any(id => id.GetInt32() == SpringOnionHarvestPolicy.Botanist);
+                if (detail.TryGetProperty("skills", out var skills) && skills.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var skill in skills.EnumerateArray())
+                    {
+                        if (skill.ValueKind != JsonValueKind.Object || ReadString(skill, "skill_id") != "foraging") continue;
+                        level = NullableReadInt(skill, "effective_level");
+                        break;
+                    }
+                }
+            }
+            return SpringOnionHarvestPolicy.CanAccept(botanist, level, Fits);
         }
 
         private static JsonElement? HarvestCropAt(SnapshotEnvelope snapshot, int targetX, int targetY)

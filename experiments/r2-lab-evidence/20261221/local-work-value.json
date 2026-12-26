@@ -1,0 +1,168 @@
+{
+  "protocol": "offline snapshot replay and isolated counterfactual inputs",
+  "revisions": [
+    "7b25410913c334e18eebb8ae925f93a596969c4b",
+    "7dd713f2cc5255609682a7cc8bffb9b2a1e0f57e",
+    "dc4797c5c9ba5862e9fa45a990d6a3d73574e6c4"
+  ],
+  "native_execution": false,
+  "training": false,
+  "inputs": {
+    "original": 32,
+    "prior_controls": 15,
+    "derived_after_A_B_AB_BA": 4,
+    "derived_after_E_EF": 2,
+    "same_request_subsets": 11,
+    "optional_work_subsets": 10
+  },
+  "scope": "Input groups overlap. Adjacent frames are not independent trials. Derived followups assume minimum pickup and preserve the original collision grid. NPCs and other world data do not evolve. Nothing here proves actual pickup or playtime saved.",
+  "comparison": {
+    "legacy_queue_minutes": [
+      49,
+      103,
+      109
+    ],
+    "legacy_mixed_rates_not_comparable": [
+      251,
+      238
+    ],
+    "same_walk_rate": {
+      "APC": {
+        "walk_tiles": 159,
+        "total": 316,
+        "with_cone": {
+          "reference": "met",
+          "proposal": "met",
+          "minutes_saved": 0,
+          "terminal_delta": {}
+        }
+      },
+      "ACP": {
+        "walk_tiles": 159,
+        "total": 316,
+        "with_cone": {
+          "reference": "met",
+          "proposal": "met",
+          "minutes_saved": 0,
+          "terminal_delta": {}
+        }
+      },
+      "AC": {
+        "walk_tiles": 127,
+        "total": 266,
+        "with_cone": {
+          "reference": "met",
+          "proposal": "unfinished",
+          "minutes_saved": null,
+          "terminal_delta": null
+        }
+      },
+      "AB": {
+        "walk_tiles": 47,
+        "total": 152,
+        "with_cone": {
+          "reference": "met",
+          "proposal": "unfinished",
+          "minutes_saved": null,
+          "terminal_delta": null
+        }
+      }
+    },
+    "order_control": {
+      "original_work_minutes": [
+        16,
+        52,
+        61,
+        66
+      ],
+      "swap_work_minutes": [
+        16,
+        52,
+        41,
+        66
+      ],
+      "home_tiles": [
+        17,
+        17
+      ],
+      "after_shipping_including_walk_home_tiles": [
+        83,
+        69
+      ]
+    }
+  },
+  "original": {
+    "queue_status": {
+      "pending": 30,
+      "blocked": 2
+    },
+    "changed_selection_or_estimate": 13,
+    "blocked": [
+      "R1-164",
+      "R1-165"
+    ],
+    "menu": "ItemGrabMenu"
+  },
+  "second_day": [
+    [
+      {
+        "id": "chop-wild-tree:Farm:67,27",
+        "minutes": 58,
+        "energy": 29
+      }
+    ],
+    [
+      {
+        "id": "chop-wild-tree:Farm:69,23",
+        "minutes": 33,
+        "energy": 29
+      }
+    ],
+    [
+      {
+        "action": "ship",
+        "minutes": 23
+      },
+      {
+        "action": "ship",
+        "minutes": 1
+      },
+      {
+        "action": "quest.accept_daily",
+        "minutes": 38
+      }
+    ]
+  ],
+  "first_day_shipping": {
+    "before": [
+      16,
+      52
+    ],
+    "intermediate": [
+      16,
+      52,
+      61,
+      66
+    ],
+    "after": [
+      16
+    ]
+  },
+  "controls": {
+    "no_local_filter_move_plus_chop": [
+      49,
+      36
+    ],
+    "no_local_filter_move_plus_shake": [
+      49,
+      90
+    ],
+    "optional_cone_only": [],
+    "cone_required_first": 103,
+    "both_chops_and_cone_required": [
+      49,
+      36,
+      93
+    ]
+  }
+}

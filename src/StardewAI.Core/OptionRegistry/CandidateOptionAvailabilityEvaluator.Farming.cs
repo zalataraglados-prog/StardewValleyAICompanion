@@ -6,6 +6,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -13,43 +14,25 @@ namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
-        private EventCandidate[] FarmMaintenanceCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] FarmMaintenanceCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply = null)
         {
             return WateringCandidates(snapshot)
                 .Concat(HarvestCropCandidates(snapshot))
                 .Concat(HarvestGiantCropCandidates(snapshot))
-                .Concat(ApplyFertilizerCandidates(snapshot))
-                .Concat(PlantSeedCandidates(snapshot).Select(candidate => new EventCandidate
-                {
-                    CandidateId = "farm-maintenance:" + candidate.CandidateId,
-                    Kind = candidate.Kind,
-                    Available = candidate.Available,
-                    LocationId = candidate.LocationId,
-                    TileX = candidate.TileX,
-                    TileY = candidate.TileY,
-                    ExpectedEffect = "farm_maintenance_plant_seed=true;" + candidate.ExpectedEffect,
-                    ItemId = candidate.ItemId,
-                    QualifiedItemId = candidate.QualifiedItemId,
-                    SlotIndex = candidate.SlotIndex,
-                    Quantity = candidate.Quantity,
-                    ShopId = candidate.ShopId,
-                    EstimatedTicks = candidate.EstimatedTicks,
-                    EnergyCost = candidate.EnergyCost,
-                    AvailabilityClass = candidate.AvailabilityClass,
-                    AllowedNow = candidate.AllowedNow,
-                    AllowedToday = candidate.AllowedToday,
-                    NextOpenTime = candidate.NextOpenTime,
-                    EffectiveOpenTime = candidate.EffectiveOpenTime,
-                    ClosesAt = candidate.ClosesAt,
-                    WaitCost = candidate.WaitCost,
-                    GateReasons = candidate.GateReasons,
-                    BlockReasons = candidate.BlockReasons,
-                    Parameters = candidate.Parameters
-                }))
+                .Concat(ApplyFertilizerCandidates(snapshot, supply))
+                .Concat(PlantSeedCandidates(snapshot, supply).Select(MaintenancePlanting))
                 .ToArray();
         }
 
-        private EventCandidate[] ApplyFertilizerCandidates(SnapshotEnvelope snapshot)
+        private static EventCandidate MaintenancePlanting(EventCandidate candidate)
+        {
+            // Both callers own a freshly projected planting candidate.
+            candidate.CandidateId = "farm-maintenance:" + candidate.CandidateId;
+            candidate.ExpectedEffect = "farm_maintenance_plant_seed=true;" + candidate.ExpectedEffect;
+            return candidate;
+        }
+
+        private EventCandidate[] ApplyFertilizerCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -68,6 +51,7 @@ namespace StardewAI.Core.OptionRegistry
                 .SelectMany(tile => tile.GetProperty("fertilizer_results").EnumerateArray()
                     .Where(result => result.ValueKind == JsonValueKind.Object)
                     .Select(result => FertilizerCandidate(snapshot, locationId, tile, result)))
+                .Select(candidate => supply?.Check(candidate) ?? candidate)
                 .OrderBy(candidate => candidate.TileY)
                 .ThenBy(candidate => candidate.TileX)
                 .ThenBy(candidate => candidate.QualifiedItemId, StringComparer.Ordinal)
@@ -128,12 +112,13 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = blockReasons.Distinct(StringComparer.Ordinal).ToArray(),
                 Parameters = new[]
                 {
-                    Parameter("fertilizer_apply_status", ReadString(result, "apply_status"))
+                    Parameter("fertilizer_apply_status", ReadString(result, "apply_status")),
+                    Parameter("fertilizer_stack_available", ReadInt(result, "stack").ToString())
                 }
             };
         }
 
-        private EventCandidate[] PlantSeedCandidates(SnapshotEnvelope snapshot)
+        private EventCandidate[] PlantSeedCandidates(SnapshotEnvelope snapshot, FarmInputSupply? supply)
         {
             var context = ReadStateFieldValue(snapshot, "current_location", "planting_context");
             if (!context.HasValue ||
@@ -150,14 +135,14 @@ namespace StardewAI.Core.OptionRegistry
                 locationId = ReadString(context.Value, "location_id");
             }
 
-            var seedStacks = SeedInventoryStacks(snapshot);
             var cropCatalog = CropCatalogBySeed(snapshot);
             var seedCosts = SeedUnitCosts(snapshot);
             return tiles.EnumerateArray()
                 .Where(tile => tile.ValueKind == JsonValueKind.Object && HasNumber(tile, "tile_x") && HasNumber(tile, "tile_y"))
-                .SelectMany(tile => PlantSeedCandidatesForTile(snapshot, tile, string.IsNullOrWhiteSpace(locationId) ? "current_location" : locationId, seedStacks, cropCatalog, seedCosts))
+                .SelectMany(tile => PlantSeedCandidatesForTile(snapshot, tile, string.IsNullOrWhiteSpace(locationId) ? "current_location" : locationId, cropCatalog, seedCosts))
+                .Select(candidate => supply?.Check(candidate) ?? candidate)
                 .GroupBy(candidate => candidate.CandidateId, StringComparer.Ordinal)
-                .Select(group => group.First())
+                .Select(group => group.FirstOrDefault(candidate => candidate.Available) ?? group.First())
                 .OrderBy(candidate => candidate.TileY)
                 .ThenBy(candidate => candidate.TileX)
                 .ThenBy(candidate => candidate.ItemId, StringComparer.Ordinal)
@@ -169,7 +154,6 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             JsonElement tile,
             string locationId,
-            IReadOnlyDictionary<string, int> seedStacks,
             IReadOnlyDictionary<string, CropCatalogEntry> cropCatalog,
             IReadOnlyDictionary<string, int> seedCosts)
         {
@@ -184,7 +168,8 @@ namespace StardewAI.Core.OptionRegistry
             var hasCrop = ReadBool(tile, "has_crop") == true;
             foreach (var result in seedResults.EnumerateArray().Where(result => result.ValueKind == JsonValueKind.Object))
             {
-                var seedId = ReadString(result, "seed_id");
+                var packet = PlantingPacket.Read(snapshot, result);
+                var seedId = packet.Id;
                 if (string.IsNullOrWhiteSpace(seedId))
                 {
                     continue;
@@ -201,13 +186,13 @@ namespace StardewAI.Core.OptionRegistry
                     blockReasons.Add("plant_seed_not_allowed_by_transparent_context");
                 }
 
-                var seedStack = seedStacks.TryGetValue(seedId, out var stack) ? stack : 0;
+                var seedStack = packet.Stack;
                 if (seedStack <= 0)
                 {
                     blockReasons.Add("plant_seed_inventory_seed_missing");
                 }
 
-                if (ReadBool(result, "can_mature_before_season_end_with_paddy_if_eligible") == false)
+                if (seedStack > 0 && !packet.Mature)
                 {
                     blockReasons.Add("seed_would_not_mature_before_season_end");
                 }
@@ -224,9 +209,10 @@ namespace StardewAI.Core.OptionRegistry
                 }));
 
                 var qualifiedItemId = "(O)" + seedId;
-                var adjustedGrowDays = NullableReadInt(result, "adjusted_grow_days_with_paddy_if_eligible");
+                var adjustedGrowDays = packet.Mixed ? null : NullableReadInt(result, "adjusted_grow_days_with_paddy_if_eligible");
                 var daysRemaining = NullableReadInt(result, "days_remaining_in_season");
-                cropCatalog.TryGetValue(seedId, out var crop);
+                CropCatalogEntry crop = default;
+                if (!packet.Mixed) cropCatalog.TryGetValue(seedId, out crop);
                 var expectedFirstHarvestValue = crop.HarvestUnitSalePrice > 0
                     ? crop.HarvestUnitSalePrice.Value * Math.Max(1, crop.HarvestMinStack ?? 1)
                     : (int?)null;
@@ -302,7 +288,11 @@ namespace StardewAI.Core.OptionRegistry
                     EstimatedTicks = CropMaintenanceBudgetPolicy.PlantTicksPerTile,
                     EnergyCost = 0,
                     AvailabilityClass = "transparent_planting_context",
-                    Parameters = new[]
+                    Parameters = packet.Mixed ? new[]
+                    {
+                        Parameter("seed_id", seedId),
+                        Parameter("inventory_slot_index", ReadInt(result, "slot_index", -1).ToString())
+                    } : new[]
                     {
                         Parameter("seed_id", seedId),
                         Parameter("harvest_source_seed_id", seedId),
@@ -318,24 +308,6 @@ namespace StardewAI.Core.OptionRegistry
                     BlockReasons = blockReasons.Distinct(StringComparer.Ordinal).ToArray()
                 };
             }
-        }
-
-        private static IReadOnlyDictionary<string, int> SeedInventoryStacks(SnapshotEnvelope snapshot)
-        {
-            var seedInventory = ReadStateFieldValue(snapshot, "player", "seed_inventory");
-            if (!seedInventory.HasValue || seedInventory.Value.ValueKind != JsonValueKind.Array)
-            {
-                return new Dictionary<string, int>(StringComparer.Ordinal);
-            }
-
-            return seedInventory.Value.EnumerateArray()
-                .Where(item => item.ValueKind == JsonValueKind.Object)
-                .GroupBy(item => ReadString(item, "item_id"), StringComparer.Ordinal)
-                .Where(group => !string.IsNullOrWhiteSpace(group.Key))
-                .ToDictionary(
-                    group => group.Key,
-                    group => group.Sum(item => Math.Max(0, ReadInt(item, "stack"))),
-                    StringComparer.Ordinal);
         }
 
         private static IReadOnlyDictionary<string, int> InventoryStacksByQualifiedId(SnapshotEnvelope snapshot)
@@ -598,12 +570,7 @@ namespace StardewAI.Core.OptionRegistry
         private static EventCandidate[] SpringOnionHarvestCandidates(SnapshotEnvelope snapshot)
         {
             return HarvestCropCandidates(snapshot, crop =>
-                ReadBool(crop, "forage_crop") == true &&
-                string.Equals(ReadString(crop, "forage_crop_id"), "1", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_id"), "399", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_qualified_id"), "(O)399", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_item_projection_status"), "exact_from_decompiled_native_spring_onion_branch", StringComparison.Ordinal) &&
-                string.Equals(ReadString(crop, "harvest_method"), "Grab", StringComparison.Ordinal) &&
+                ActionQueueCompiler.IsSpringOnionGrab(crop) &&
                 string.Equals(ReadString(crop, "harvest_experience_skill_id"), "foraging", StringComparison.Ordinal) &&
                 NullableReadInt(crop, "harvest_experience_on_success_min") == 3 &&
                 NullableReadInt(crop, "harvest_experience_on_success_max") == 3 &&
@@ -667,11 +634,14 @@ namespace StardewAI.Core.OptionRegistry
                         (!string.IsNullOrWhiteSpace(skillCondition) ? ";skill_experience_condition=" + skillCondition : string.Empty) +
                         (!string.IsNullOrWhiteSpace(skillStatus) ? ";skill_experience_projection_status=" + skillStatus : string.Empty) +
                         ";harvest_executor_status=runtime_verified";
+                    var canAccept = !ActionQueueCompiler.IsSpringOnionGrab(crop) ||
+                        ActionQueueCompiler.InventoryMayAcceptHarvestYield(snapshot, crop);
                     return new EventCandidate
                     {
                         CandidateId = "harvest:" + locationId + ":" + x + "," + y,
                         Kind = "harvest_crop_tile",
-                        Available = true,
+                        Available = canAccept,
+                        BlockReasons = canAccept ? [] : ["harvest_crop_inventory_cannot_accept_grab_yield"],
                         LocationId = locationId,
                         TileX = x,
                         TileY = y,
@@ -679,9 +649,7 @@ namespace StardewAI.Core.OptionRegistry
                         QualifiedItemId = harvestQualifiedItemId,
                         Quantity = Math.Max(1, ReadInt(crop, "harvest_min_stack")),
                         ExpectedEffect = effect,
-                        EstimatedTicks = Math.Max(
-                            60,
-                            routeDistanceTiles * 60 + 60),
+                        EstimatedTicks = CollectionApproachBudget.Ticks(routeDistanceTiles, harvest: true),
                         EnergyCost = 0,
                         AvailabilityClass = "transparent_ready_for_harvest_runtime_verified",
                         Parameters = new[]
@@ -1040,7 +1008,7 @@ namespace StardewAI.Core.OptionRegistry
                         blockReasons.Add("pickup_debris_item_id_unavailable");
                     }
 
-                    if (!InventoryMayAcceptItem(snapshot, qualifiedItemId, itemId, ReadInt(item, "item_quality")))
+                    if (!PickupInventoryCapacity.MayAcceptItem(snapshot, qualifiedItemId, itemId, ReadInt(item, "item_quality")))
                     {
                         blockReasons.Add("pickup_debris_inventory_cannot_accept_item");
                     }

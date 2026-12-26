@@ -42,11 +42,23 @@ namespace StardewAI.Core.Execution
                 string.Equals(item.OptionId, "recovery.stabilize_day", StringComparison.Ordinal) ||
                 item.OptionId == "executor.traverse_connector" &&
                 Parameter(item, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind);
-            var deadlineTime = recoveryQueue
+            var pending = queue.Items.Where(item => item.Status == "pending").ToArray();
+            var planned = pending.Length > 0 && pending.All(item =>
+                ParameterInt(item, Training.PlannedDayClose.ReserveParameter) is >= 0 and <= 1440 &&
+                ParameterInt(item, Training.PlannedDayClose.DispatchParameter) is >= 0 and <= 1560 &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked"));
+            var goingHome = planned && pending.All(item =>
+                item.OptionId == "executor.traverse_connector" &&
+                Parameter(item, "recovery_step_kind") == ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind ||
+                item.OptionId == "executor.sleep" && item.NormalizedCommand.Parameters.Any(p =>
+                    p.Name == "safety_constraint" && p.Value == "terminal_sleep_only_via_recovery_candidate"));
+            var deadlineTime = recoveryQueue || planned
                 ? GameClockBudgetPolicy.DayEndTime
                 : GameClockBudgetPolicy.AutonomousRecoveryStartTime;
-            var safetyBufferMinutes = recoveryQueue
-                ? GameClockBudgetPolicy.RecoverySafetyBufferMinutes
+            var safetyBufferMinutes = (recoveryQueue || planned) && !goingHome
+                ? GameClockBudgetPolicy.RecoverySafetyBufferMinutes +
+                    (planned ? ParameterInt(pending[^1], Training.PlannedDayClose.ReserveParameter)!.Value : 0)
                 : 0;
             var available = Math.Max(
                 0,
@@ -65,6 +77,11 @@ namespace StardewAI.Core.Execution
                 .Where(item => item.EstimatedMinutes >= 0)
                 .Sum(item => item.EstimatedMinutes);
             var blockReasons = new List<string>();
+            var now = GameClockBudgetPolicy.ClockMinutesBetween(0, currentTime);
+            var missedStart = planned && (now > ParameterInt(pending[0], Training.PlannedDayClose.DispatchParameter) ||
+                now < ParameterInt(pending[0], Training.PlannedDayClose.EarliestDispatchParameter));
+            if (missedStart)
+                blockReasons.Add("planned_dispatch_window_missed");
             var hasUnknownRequiredDuration = items.Any(item => item.ScheduleRole != "optional" && item.EstimatedMinutes < 0);
             var hasUnknownOptionalDuration = items.Any(item => item.ScheduleRole == "optional" && item.EstimatedMinutes < 0);
             if (hasUnknownRequiredDuration)
@@ -94,8 +111,8 @@ namespace StardewAI.Core.Execution
                 AvailableMinutes = available,
                 RequiredMinutes = required,
                 OptionalMinutes = optional,
-                FitsRequired = !hasUnknownRequiredDuration && required <= available,
-                FitsRequiredPlusOptional = !hasUnknownRequiredDuration && !hasUnknownOptionalDuration && required + optional <= available,
+                FitsRequired = !missedStart && !hasUnknownRequiredDuration && required <= available,
+                FitsRequiredPlusOptional = !missedStart && !hasUnknownRequiredDuration && !hasUnknownOptionalDuration && required + optional <= available,
                 ExecutionProfile = PerfectHumanProfile,
                 Items = items,
                 BlockReasons = blockReasons.ToArray()
@@ -168,6 +185,51 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
+            var stampedInteraction = item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+                "executor.fill_pet_bowl" or "executor.rummage_garbage" &&
+                Parameter(item, Infrastructure.AdjacentWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null;
+            var adjacentWork = stampedInteraction || item.OptionId is "executor.water_crop" or "executor.plant_seed" or
+                "executor.till_soil" or "executor.apply_fertilizer" or "executor.place_crab_pot" or
+                "executor.load_crab_pot_bait" or "executor.collect_crab_pot";
+            if ((adjacentWork || item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
+                "executor.fill_pet_bowl" or "executor.clear_obstacle" or "executor.select_safe_item_slot") &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                (!adjacentWork || Parameter(item, Infrastructure.AdjacentWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null) &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
+                    p.Value == "daily_plan_joint_calendar_checked"))
+            {
+                // These native steps expose only the tool/interaction cost.
+                // The plan also covers approach or settlement. Keep both floors.
+                if (item.NormalizedCommand.Steps is not [var step] || "executor." + step.StepType != item.OptionId ||
+                    Parameter(item, "plan_step_kind") != step.StepType ||
+                    ParameterInt(item, "estimated_minutes") is not int minutes || minutes <= 0 ||
+                    ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
+                    return Unknown("joint_plan_step.v1.duration_unknown");
+                if (adjacentWork)
+                {
+                    if (ParameterInt(item, Infrastructure.AdjacentWorkApproach.Tiles(step.StepType)) is not int walk ||
+                        walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
+                        return Unknown("joint_plan_step.v1.duration_unknown");
+                    var ticks = Infrastructure.AdjacentWorkApproach.Ticks(step.StepType, walk);
+                    if (step.StepType is "collect_crab_pot" or "rummage_garbage")
+                        return minutes >= TicksToMinutes(ticks) ? EstimateJointPlanStep(item)
+                            : Unknown("joint_plan_step.v1.duration_unknown");
+                    if (step.EstimatedTicks != ticks) return Unknown("joint_plan_step.v1.duration_unknown");
+                }
+                if (step.StepType == "select_safe_item_slot" &&
+                    (step.EstimatedTicks != 10 || ParameterInt(item, "safe_slot_index") is not int slot ||
+                     slot < 0 || step.Target != slot.ToString()))
+                    return Unknown("joint_plan_step.v1.duration_unknown");
+                return Fixed(Math.Max(minutes, TicksToMinutes(step.EstimatedTicks)), "joint_native_work.v1");
+            }
+            // These actions encode the already converted joint minutes as
+            // minutes * 60, not native update ticks. Don't convert them twice.
+            if (item.OptionId is "executor.harvest_tree_product" or "executor.harvest_fruit_tree" or
+                "executor.harvest_bush" or "executor.harvest_ginger" or "executor.rummage_garbage" &&
+                ParameterInt(item, "budget.accepted_candidate_index") is >= 0 &&
+                item.NormalizedCommand.Parameters.Any(p => p.Name == "safety_constraint" &&
+                    p.Value == "daily_plan_joint_calendar_checked"))
+                return EstimateJointPlanStep(item);
             switch (item.OptionId)
             {
                 case "farm.maintain_crops":
@@ -192,6 +254,9 @@ namespace StardewAI.Core.Execution
                 case "foraging.excavate_artifact_spots":
                 case "executor.clear_obstacle":
                     return EstimateCompiledSteps(item, "native_clear_obstacle_steps.v1");
+                case "executor.collect_spawned_object" when Parameter(item, CollectionApproachBudget.Tiles) is not null:
+                case "executor.harvest_crop" when Parameter(item, CollectionApproachBudget.Tiles) is not null:
+                    return EstimateJointPlanStep(item);
                 case "foraging.harvest_spring_onions":
                 case "executor.harvest_crop":
                     return EstimateCompiledSteps(item, "native_crop_harvest_steps.v1");
@@ -241,6 +306,18 @@ namespace StardewAI.Core.Execution
                     return EstimateRecovery(item);
                 case "executor.wait_ticks":
                     return EstimateWait(item);
+                case "executor.move_to_tile":
+                case "executor.social_interact":
+                case "executor.quest_npc_interact":
+                case "executor.quest_drop_box_donate":
+                    return EstimateJointPlanStep(item);
+                case "executor.ship_inventory_item_to_bin":
+                    // Travel is a separate queue item. At the bin, charge only the
+                    // compiled single-item deposit and retain its native tick floor.
+                    return item.NormalizedCommand.Steps is
+                        [{ StepType: "ship_inventory_item_to_bin", EstimatedTicks: >= ShippingSettlementBudgetPolicy.NativeSingleItemDepositTicks }]
+                        ? EstimateCompiledSteps(item, "native_shipping_deposit_steps.v1")
+                        : Unknown("native_shipping_deposit_steps.v1.duration_unknown");
                 case "executor.close_menu":
                     return Fixed(1, "native_close_menu_rule.v1");
                 case "executor.claim_fishing_item_grab_reward":
@@ -294,6 +371,38 @@ namespace StardewAI.Core.Execution
                         waitTicks.Value * Math.Clamp(waitMaxSlices, 1, 3)),
                     "bounded_wait_ticks.v2")
                 : EstimateCompiledSteps(item, "bounded_wait_compiled_steps.v1");
+        }
+
+        private static DurationEstimate EstimateJointPlanStep(ActionQueueItem item)
+        {
+            // Most primitives encode estimated_minutes * 60. Native harvest
+            // instead retains the operation ticks, exclusive of the approach.
+            var command = item.NormalizedCommand;
+            var harvest = item.OptionId == "executor.harvest_crop";
+            var collection = harvest || item.OptionId == "executor.collect_spawned_object";
+            if (command.OptionId != item.OptionId ||
+                !command.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked") ||
+                ParameterInt(item, "budget.accepted_candidate_index") is not >= 0)
+                return collection ? Unknown("joint_collection.v1.binding_unknown") : Fixed(120, "unknown_option_rule.v1");
+            if (command.Steps is not [var step] || "executor." + step.StepType != item.OptionId ||
+                Parameter(item, "plan_step_kind") != step.StepType ||
+                ParameterInt(item, "estimated_minutes") is not int minutes || minutes < 1 ||
+                ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes ||
+                step.EstimatedTicks != (harvest ? CropHarvestBudgetPolicy.HarvestTicksPerCrop : (long)minutes * 60))
+                return Unknown("joint_plan_step.v1.duration_unknown");
+            if (collection)
+            {
+                if (ParameterInt(item, CollectionApproachBudget.Tiles) is not int distance || distance < 0 ||
+                    ParameterInt(item, "max_movement_tiles") is not int cap || distance > cap ||
+                    cap is < 1 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+                    ParameterInt(item, "target_tile_x") is not int x || ParameterInt(item, "target_tile_y") is not int y ||
+                    !Infrastructure.PlanTileProjection.Adjacent(ParameterInt(item, "stand_tile_x"),
+                        ParameterInt(item, "stand_tile_y"), x, y) ||
+                    minutes < TicksToMinutes(CollectionApproachBudget.Ticks(distance, harvest)))
+                    return Unknown("joint_collection.v1.duration_unknown");
+                return Fixed(minutes, "joint_collection.v1");
+            }
+            return Fixed(minutes, "joint_plan_step.v1");
         }
 
         private static DurationEstimate EstimateConnector(ActionQueueItem item)

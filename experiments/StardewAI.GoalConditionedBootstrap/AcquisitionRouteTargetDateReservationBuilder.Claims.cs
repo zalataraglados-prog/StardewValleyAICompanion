@@ -109,7 +109,7 @@ public static partial class AcquisitionRouteTargetDateReservationBuilder
             row.Purpose == claim.Purpose);
     }
 
-    private static string ReservationId(
+    internal static string ReservationId(
         string routeOccurrenceId,
         string kind,
         int inputIndex,

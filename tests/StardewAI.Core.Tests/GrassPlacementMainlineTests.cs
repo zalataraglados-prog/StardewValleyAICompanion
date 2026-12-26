@@ -31,6 +31,7 @@ public sealed class GrassPlacementMainlineTests
         Assert.Equal($"Farm(12,10):slot2:{qualifiedItemId}", step.Target);
         Assert.Contains("grass_type=" + grassType, step.ExpectedEffect, StringComparison.Ordinal);
         Assert.Contains("number_of_weeds=4", step.ExpectedEffect, StringComparison.Ordinal);
+        WorkshopReservationTests.CheckPlacement(snapshot, Request(snapshot, itemId, qualifiedItemId, grassType));
     }
 
     [Theory]

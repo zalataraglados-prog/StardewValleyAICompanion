@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
+using StardewAI.Contracts.Execution;
 using StardewAI.RuntimePrimitives;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -228,7 +229,7 @@ public sealed partial class ModEntry : Mod
             return;
         }
 
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteMineStoneBlocked(active, "mine_stone_timeout");
             return;
@@ -254,6 +255,11 @@ public sealed partial class ModEntry : Mod
             ImmediateMiningThreat(mine))
         {
             StopAllMovement();
+            if (!HasReactiveMineWeapon())
+            {
+                CompleteMineStoneBlocked(active, "mine_stone_unarmed_threat_replan");
+                return;
+            }
             active.CombatInterrupted = true;
             active.CombatInterruptedTicks++;
             return;
@@ -333,7 +339,9 @@ public sealed partial class ModEntry : Mod
             return;
         }
 
-        if (Game1.player.Stamina <= 0f)
+        // Never abandon an already issued swing before its release and native receipt.
+        if (active.Lifecycle.Phase == NativeToolActionPhase.Ready &&
+            Game1.player.Stamina <= PickaxeEnergyPolicy.WholeEnergy(Game1.player.MiningLevel, active.Pickaxe.isEfficient.Value, 1))
         {
             CompleteMineStoneBlocked(active, "mine_stone_energy_exhausted");
             return;
@@ -827,7 +835,7 @@ public sealed partial class ModEntry : Mod
             CompleteResourceClumpBlocked(active, "resource_clump_location_changed_or_world_unavailable");
             return;
         }
-        if (active.ElapsedTicks - active.CombatInterruptedTicks > active.MaxTicks)
+        if (NativeCombatBudget.ParentTimedOut(active.ElapsedTicks, active.CombatInterruptedTicks, active.MaxTicks))
         {
             CompleteResourceClumpBlocked(active, "resource_clump_timeout");
             return;

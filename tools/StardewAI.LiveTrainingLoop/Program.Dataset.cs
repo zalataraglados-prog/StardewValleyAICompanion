@@ -258,6 +258,7 @@ static partial class Program
                 execution,
                 "material_transfer_projection"),
             MaterialTransferClickCount = execution["material_transfer_click_count"]?.GetValue<int>(),
+            MaterialTransferReceipts = ReadExecutionObject<TrainingExecutionResult[]>(execution, "material_transfer_receipts"),
             MaterialTransferSourceStackBefore = execution["material_transfer_source_stack_before"]?.GetValue<int>(),
             MaterialTransferSourceStackAfter = execution["material_transfer_source_stack_after"]?.GetValue<int>(),
             MaterialTransferSourceSlotAfter = execution["material_transfer_source_slot_after"]?.GetValue<int>(),

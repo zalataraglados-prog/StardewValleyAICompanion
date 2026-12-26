@@ -1,0 +1,820 @@
+{
+  "baseline": "ad74be3d30a17514d65085624b961abd4ba281cd",
+  "revision": "58520a8e4e2d1b89532c2fb374a2dc13a738a23a",
+  "scope": "Offline historical replays and synthetic schedule/queue inputs. Inventory.ReduceId was exercised in memory only. No game dispatch, settlement or training.",
+  "replay": {
+    "original": 32,
+    "existing_controls": 15,
+    "changed": 0,
+    "compared": [
+      "step ids",
+      "estimated minutes",
+      "queue action types"
+    ]
+  },
+  "economics": {
+    "source": "1.6.15",
+    "observations": {
+      "R1_023": {
+        "day_clock": [
+          1,
+          "spring",
+          1,
+          820
+        ],
+        "wet_empty": 17,
+        "owned_parsnip_seeds": 14,
+        "shop_quote": 20,
+        "normal_sale": 35,
+        "watered_days": 4,
+        "cash": 500
+      },
+      "D2_1900": {
+        "day_clock": [
+          1,
+          "spring",
+          2,
+          1900
+        ],
+        "cash": 887,
+        "copper_bars": 0,
+        "upgrade_gold": 2000,
+        "upgrade_bars": 5,
+        "door": [
+          900,
+          1600
+        ],
+        "town_key": false
+      }
+    },
+    "conditional": {
+      "gold_for_upgrade_and_new_seed_packs": [
+        2000,
+        2020,
+        2040,
+        2060
+      ],
+      "route_budget_minutes": {
+        "to_first_transition": 63,
+        "remaining_to_door": 265,
+        "extra_return_reserve": 144,
+        "estimated_door_arrival_at_1030": "15:58",
+        "estimated_door_arrival_at_1040": "16:08"
+      },
+      "tree_and_stump_swings": [
+        15,
+        12
+      ],
+      "tree_energy": [
+        28.5,
+        22.8
+      ],
+      "two_fresh_trees_capacity_basic_then_copper": [
+        {
+          "energy": 40,
+          "complete": [
+            1,
+            1
+          ]
+        },
+        {
+          "energy": 50,
+          "complete": [
+            1,
+            2
+          ]
+        },
+        {
+          "energy": 60,
+          "complete": [
+            2,
+            2
+          ]
+        }
+      ]
+    },
+    "limits": [
+      "Crop capacity is a screen, not a purchase requirement. Excludes shop travel, new drops, weather and actual crop receipts.",
+      "Door budget covers no counter interaction. Both trips re-use one origin for comparison. A new map and service check is required at each arrival.",
+      "Energy examples condition on enough post-travel time, no prior damage, no food and a positive remainder. No assignment of gold to energy."
+    ]
+  },
+  "native": {
+    "version": "1.6.15.24356",
+    "item": "(O)334",
+    "slots": [
+      2,
+      3
+    ],
+    "initial": [
+      1,
+      5
+    ],
+    "consume": 5,
+    "rows": [
+      {
+        "reinsert_first": false,
+        "sequence": [
+          2,
+          3
+        ],
+        "remaining": [
+          0,
+          1
+        ]
+      },
+      {
+        "reinsert_first": true,
+        "sequence": [
+          3,
+          2
+        ],
+        "remaining": [
+          1,
+          0
+        ]
+      }
+    ]
+  },
+  "budget": {
+    "checks": [
+      "candidate",
+      "queue",
+      "recompiled old plan with current reservations",
+      "joint calendar",
+      "joint calendar with planned close"
+    ],
+    "meaning": "Approval for submission. A hold in gold or metal belongs to another decision. Holds cancelled per row. Every check agreed within each row.",
+    "cases": [
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 0,
+        "metal": 0,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": true,
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 20,
+        "metal": 0,
+        "cancel": "none",
+        "free": 2000,
+        "units": 5,
+        "expected": true,
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 21,
+        "metal": 0,
+        "cancel": "none",
+        "free": 1999,
+        "units": 5,
+        "expected": false,
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 40,
+        "metal": 0,
+        "cancel": "none",
+        "free": 1980,
+        "units": 5,
+        "expected": false,
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 4,
+        "expected": false,
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 20,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2000,
+        "units": 5,
+        "expected": true,
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 20,
+        "metal": 1,
+        "cancel": "metal",
+        "free": 2000,
+        "units": 5,
+        "expected": true,
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 21,
+        "metal": 1,
+        "cancel": "gold",
+        "free": 2020,
+        "units": 4,
+        "expected": false,
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 21,
+        "metal": 1,
+        "cancel": "both",
+        "free": 2020,
+        "units": 5,
+        "expected": true,
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 21,
+        "metal": 1,
+        "cancel": "none",
+        "free": 1999,
+        "units": 4,
+        "expected": false,
+        "approved_before": true,
+        "approved_after": false
+      }
+    ],
+    "split": [
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": false,
+        "split": "unknown",
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 0,
+        "cancel": "none",
+        "free": 2020,
+        "units": 6,
+        "expected": true,
+        "split": "no_reservation",
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": true,
+        "split": "chest",
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": false,
+        "split": "reserved_first",
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": true,
+        "split": "reserved_last",
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": false,
+        "split": "bad_duplicate",
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": false,
+        "split": "bad_mismatch",
+        "approved_before": true,
+        "approved_after": false
+      },
+      {
+        "gold": 2020,
+        "bars": 6,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 5,
+        "expected": true,
+        "split": "safe_partial",
+        "approved_before": true,
+        "approved_after": true
+      },
+      {
+        "gold": 2020,
+        "bars": 5,
+        "hold": 0,
+        "metal": 1,
+        "cancel": "none",
+        "free": 2020,
+        "units": 4,
+        "expected": false,
+        "split": "unsafe_partial",
+        "approved_before": true,
+        "approved_after": false
+      }
+    ]
+  },
+  "routes": {
+    "modes": [
+      "ordinary compile",
+      "joint calendar",
+      "joint calendar with planned close"
+    ],
+    "meaning": "True means first travel leg or in-shop claim is queued. A synthetic key override allows late entry only when the separate time budget fits. No full trip asserted.",
+    "cases": [
+      {
+        "phase": "send",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1000,
+        "hold": 21,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 1,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1030,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1040,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1550,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1600,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "send",
+        "clock": 1900,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "key",
+        "clock": 1550,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "key",
+        "clock": 1900,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          false
+        ],
+        "after": [
+          true,
+          true,
+          false
+        ],
+        "expected": [
+          true,
+          true,
+          false
+        ]
+      },
+      {
+        "phase": "closed",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "wait",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          false,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "full",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          false,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "return",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "return",
+        "clock": 1000,
+        "hold": 21,
+        "metal": 1,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "return",
+        "clock": 1030,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "return",
+        "clock": 1040,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "return",
+        "clock": 1900,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          false,
+          false
+        ],
+        "after": [
+          false,
+          false,
+          false
+        ],
+        "expected": [
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "phase": "claim",
+        "clock": 1000,
+        "hold": 0,
+        "metal": 0,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "phase": "claim",
+        "clock": 1000,
+        "hold": 21,
+        "metal": 1,
+        "before": [
+          true,
+          true,
+          true
+        ],
+        "after": [
+          true,
+          true,
+          true
+        ],
+        "expected": [
+          true,
+          true,
+          true
+        ]
+      }
+    ]
+  }
+}

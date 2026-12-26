@@ -182,13 +182,20 @@ public sealed partial class ModEntry
         var projection = ProjectNativeWorkbenchIngredients(
             recipe,
             inventories,
-            chests.Select(row => row.NodeId).ToArray());
+            chests.Select(row => row.NodeId).ToArray(), HasStoreQuotes(request.IngredientRowsJson));
         if (!projection.Satisfied ||
             !JsonEquivalent(projection.RowsJson, request.IngredientRowsJson))
         {
             pending.Completion.SetResult(WorkbenchCraftBlocked(
                 request,
                 "workbench_craft_ingredient_projection_drifted"));
+            return;
+        }
+
+        if (!SharedNative.NativeCraftingProjection.OutputFits(Game1.player.Items, projection.PlayerRemaining, output))
+        {
+            pending.Completion.SetResult(WorkbenchCraftBlocked(
+                request, "workbench_craft_output_slot_unavailable_before_consumption"));
             return;
         }
 
@@ -215,6 +222,7 @@ public sealed partial class ModEntry
             chests,
             inventories,
             recipe,
+            output,
             projection,
             target,
             stand,
@@ -362,6 +370,22 @@ public sealed partial class ModEntry
             active.Chests.Any(row => !row.Chest.GetMutex().IsLockHeld()))
         {
             CompleteWorkbenchCraftBlocked(active, "workbench_craft_menu_or_lock_lost");
+            return;
+        }
+
+        // The approach and mutex wait span multiple ticks. Recheck under the actual locks.
+        var live = ProjectNativeWorkbenchIngredients(active.Recipe, active.Inventories,
+            active.Chests.Select(row => row.NodeId).ToArray(), HasStoreQuotes(request.IngredientRowsJson));
+        if (!live.Satisfied || !JsonEquivalent(live.RowsJson, request.IngredientRowsJson) ||
+            !Game1.player.craftingRecipes.TryGetValue(request.RecipeName, out var times) ||
+            times != request.TimesCraftedBefore)
+        {
+            CompleteWorkbenchCraftBlocked(active, "workbench_craft_projection_drifted_before_click");
+            return;
+        }
+        if (!SharedNative.NativeCraftingProjection.OutputFits(Game1.player.Items, live.PlayerRemaining, active.Output))
+        {
+            CompleteWorkbenchCraftBlocked(active, "workbench_craft_output_slot_unavailable_before_consumption");
             return;
         }
 
@@ -565,7 +589,8 @@ public sealed partial class ModEntry
     private static WorkbenchIngredientProjection ProjectNativeWorkbenchIngredients(
         CraftingRecipe recipe,
         IReadOnlyList<IInventory> containers,
-        IReadOnlyList<string> containerNodeIds)
+        IReadOnlyList<string> containerNodeIds,
+        bool quoteStore)
     {
         var playerRemaining = Game1.player.Items
             .Select(item => Math.Max(0, item?.Stack ?? 0))
@@ -600,7 +625,7 @@ public sealed partial class ModEntry
                 ref required,
                 "player:" + Game1.player.UniqueMultiplayerID,
                 consumed,
-                consumedBySourceAndId);
+                consumedBySourceAndId, quoteStore);
             for (var index = 0; index < containers.Count && required > 0; index++)
             {
                 ConsumeProjectedWorkbenchIngredient(
@@ -610,7 +635,7 @@ public sealed partial class ModEntry
                     ref required,
                     containerNodeIds[index],
                     consumed,
-                    consumedBySourceAndId);
+                    consumedBySourceAndId, quoteStore);
             }
             rows.Add(new
             {
@@ -625,7 +650,8 @@ public sealed partial class ModEntry
         return new WorkbenchIngredientProjection(
             JsonSerializer.Serialize(rows),
             consumedBySourceAndId,
-            satisfied);
+            satisfied,
+            playerRemaining);
     }
 
     private static int WorkbenchMatchingTotal(
@@ -652,7 +678,8 @@ public sealed partial class ModEntry
         ref int required,
         string sourceNodeId,
         ICollection<object> rows,
-        IDictionary<string, int> consumedBySourceAndId)
+        IDictionary<string, int> consumedBySourceAndId,
+        bool quoteStore)
     {
         for (var slot = inventory.Count - 1; slot >= 0 && required > 0; slot--)
         {
@@ -666,13 +693,8 @@ public sealed partial class ModEntry
             var amount = Math.Min(required, remaining[slot]);
             remaining[slot] -= amount;
             required -= amount;
-            rows.Add(new
-            {
-                source_node_id = sourceNodeId,
-                slot_index = slot,
-                qualified_item_id = item.QualifiedItemId,
-                amount
-            });
+            rows.Add(SharedNative.NativeCraftingProjection.Consumption(
+                sourceNodeId, slot, item, amount, quoteStore));
             var key = sourceNodeId + "|" + item.QualifiedItemId;
             consumedBySourceAndId[key] =
                 consumedBySourceAndId.TryGetValue(key, out var old)
@@ -725,7 +747,8 @@ public sealed partial class ModEntry
     private sealed record WorkbenchIngredientProjection(
         string RowsJson,
         Dictionary<string, int> ConsumedBySourceAndId,
-        bool Satisfied);
+        bool Satisfied,
+        int[] PlayerRemaining);
 
     private sealed class ActiveWorkbenchCraft
     {
@@ -736,6 +759,7 @@ public sealed partial class ModEntry
             WorkbenchChest[] chests,
             IInventory[] inventories,
             CraftingRecipe recipe,
+            Item output,
             WorkbenchIngredientProjection projection,
             Point target,
             Point stand,
@@ -747,6 +771,7 @@ public sealed partial class ModEntry
             Chests = chests;
             Inventories = inventories;
             Recipe = recipe;
+            Output = output;
             Projection = projection;
             Target = target;
             Stand = stand;
@@ -760,6 +785,7 @@ public sealed partial class ModEntry
         public WorkbenchChest[] Chests { get; }
         public IInventory[] Inventories { get; }
         public CraftingRecipe Recipe { get; }
+        public Item Output { get; }
         public WorkbenchIngredientProjection Projection { get; }
         public Point Target { get; }
         public Point Stand { get; }

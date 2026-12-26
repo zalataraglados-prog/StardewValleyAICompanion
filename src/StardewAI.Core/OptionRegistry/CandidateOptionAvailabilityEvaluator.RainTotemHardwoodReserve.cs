@@ -5,6 +5,8 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -12,6 +14,22 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
+    private static EventCandidate[] CheckToolUpgradeSpend(SnapshotEnvelope snapshot,
+        StrategyCommitmentLedger? ledger, EventCandidate[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (candidate.Kind != "submit_tool_upgrade" &&
+                ReadParameter(candidate.Parameters, ToolUpgradeSupply.RouteStage) != "route_to_blacksmith_tool_upgrade")
+                continue;
+            if (ToolUpgradeSupply.BlockReason(snapshot, ledger) is not string reason) continue;
+            candidate.Available = false;
+            candidate.AllowedNow = false;
+            candidate.BlockReasons = candidate.BlockReasons.Append(reason).ToArray();
+        }
+        return candidates;
+    }
+
     private EventCandidate[] RainTotemHardwoodReserveCandidates(
         SnapshotEnvelope snapshot,
         SmallModelActionParameter[] boundParameters,
@@ -97,14 +115,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         }
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         var targetLocation = ReadString(projection.Value, "location_id");
-        var route = FindResolvedRoutePlan(
-                snapshot,
-                currentLocation,
-                targetLocation,
-                RouteConnectorCandidates(snapshot, int.MaxValue)
-                    .Where(candidate => candidate.Kind == "route_connector_tile")
-                    .ToArray())
-            ?.FirstActionCandidate;
+        var route = ToolUpgradeRoutes(snapshot, currentLocation, targetLocation)
+            .FirstOrDefault(candidate => ToolRouteWithinWindow(snapshot, candidate, null));
         return route is null
             ? Array.Empty<EventCandidate>()
             :
@@ -113,11 +125,51 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     route,
                     candidateId: candidateIdPrefix + ":" +
                         lifecycleStage + ":" + currentLocation,
+                    parameters: route.Parameters.Append(Parameter(ToolUpgradeSupply.RouteStage, lifecycleStage)).ToArray(),
                     expectedEffect: route.ExpectedEffect +
                         ";" + continuationEffect +
                         ";fresh_snapshot_replan_required=true",
                     availabilityClass: availabilityClass)
             ];
+    }
+
+    private System.Collections.Generic.IEnumerable<EventCandidate> ToolUpgradeRoutes(
+        SnapshotEnvelope snapshot, string currentLocation, string targetLocation) =>
+        FindResolvedRoutePlans(snapshot, currentLocation, targetLocation,
+            RouteConnectorCandidates(snapshot, int.MaxValue)
+                .Where(candidate => candidate.Kind == "route_connector_tile").ToArray())
+            .Select(plan => plan.FirstActionCandidate).OfType<EventCandidate>();
+
+    private static bool ToolRouteWithinWindow(SnapshotEnvelope snapshot, EventCandidate connector, int? pathTiles)
+    {
+        var latest = ReadParameterInt(connector.Parameters, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish);
+        var earliest = ReadParameterInt(connector.Parameters, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish);
+        if (latest is null && earliest is null) return true;
+        var time = ReadStateFieldInt(snapshot, "time", "time", -1);
+        if (time < 0 || time > GameClockBudgetPolicy.DayEndTime || time % 100 >= 60) return false;
+        var ticks = pathTiles.HasValue ? ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(pathTiles.Value)
+            : connector.EstimatedTicks;
+        var finish = GameClockBudgetPolicy.ClockMinutesBetween(0, time) + GameClockBudgetPolicy.TicksToGameMinutes(ticks);
+        // ProjectedGateWindow already translated every downstream door to first-leg finish.
+        // A future opening is schedulable, but is not an immediate dispatch authorization.
+        return !(finish > latest || earliest > latest || pathTiles.HasValue && finish < earliest);
+    }
+
+    internal bool ToolUpgradeRouteMatches(SnapshotEnvelope snapshot, SmallModelAction action, string stage, int tiles)
+    {
+        var projection = ReadStateFieldValue(snapshot, "player", "tool_upgrade");
+        if (projection is not { ValueKind: JsonValueKind.Object } value ||
+            ReadString(value, "lifecycle_stage") != stage || ReadString(value, "location_id") != "Blacksmith" ||
+            ReadString(value, "projection_status") != "complete_live_native_contract") return false;
+        return ToolUpgradeRoutes(snapshot, ReadStateFieldString(snapshot, "player", "location_id"), "Blacksmith")
+            .Any(first => first.Available &&
+                first.TileX == ReadParameterInt(action.Parameters, "target_tile_x") &&
+                first.TileY == ReadParameterInt(action.Parameters, "target_tile_y") &&
+                ReadParameter(first.Parameters, "connector_kind") == ReadParameter(action.Parameters, "connector_kind") &&
+                ReadParameter(first.Parameters, "expected_target_location") == ReadParameter(action.Parameters, "expected_target_location") &&
+                ArrivalMatches(first.Parameters, ReadParameterInt(action.Parameters, "expected_arrival_tile_x"),
+                    ReadParameterInt(action.Parameters, "expected_arrival_tile_y")) &&
+                ToolRouteWithinWindow(snapshot, first, tiles));
     }
 
     private EventCandidate[] HardwoodToolUpgradeActionCandidates(
@@ -204,6 +256,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 Parameter("tool_upgrade_trade_available_before", ReadInt(detail, "trade_item_available").ToString(CultureInfo.InvariantCulture)),
                 Parameter("tool_upgrade_expected_days_left_after", "2")
             ]);
+            var stacks = ToolUpgradeSupply.TradeStacks(detail);
+            if (stacks.Length > 0) parameters.Add(Parameter(ToolUpgradeSupply.StackBinding, stacks));
         }
 
         return
