@@ -36,14 +36,17 @@ public sealed class RecorderShippingSettlementTests
     }
 
     [Fact]
-    public async Task StillOpenMenuIsObservedOnceInEachRecordingAndNeverOnAnEmptyDay()
+    public async Task StillOpenPageIsRecordedOncePerSessionButHasOneSettlementIdentity()
     {
         var root = Directory.CreateTempSubdirectory("recorder-reopen-");
         try
         {
             var menu = new Menu().Add(3, Bar, 120, 120);
             var counts = new List<int>();
-            foreach (var page in new Menu?[] { menu, menu, null })
+            var ids = new List<string>();
+            var repeats = new List<bool>();
+            var samePriceOtherPage = new Menu().Add(3, Bar, 120, 120);
+            foreach (var page in new Menu?[] { menu, menu, menu, null, samePriceOtherPage })
             {
                 var recording = new RecordingSession(root.FullName, "fixture", "synthetic");
                 for (int tick = 0; tick < 3; tick++)
@@ -53,10 +56,24 @@ public sealed class RecorderShippingSettlementTests
                         recording.Enqueue("shipping_settlement_observed", new { game_tick = tick, settlement });
                 }
                 await recording.FinalizeAsync("operator_stop");
-                counts.Add(File.ReadLines(recording.EventPath).Count(line =>
-                    JsonSerializer.Deserialize<JsonElement>(line).GetProperty("event_type").GetString() == "shipping_settlement_observed"));
+                var events = File.ReadLines(recording.EventPath)
+                    .Select(line => JsonSerializer.Deserialize<JsonElement>(line))
+                    .Where(row => row.GetProperty("event_type").GetString() == "shipping_settlement_observed")
+                    .ToArray();
+                counts.Add(events.Length);
+                foreach (var row in events)
+                {
+                    var summary = row.GetProperty("payload").GetProperty("settlement");
+                    ids.Add(summary.GetProperty("page_id").GetString()!);
+                    repeats.Add(summary.GetProperty("previously_observed").GetBoolean());
+                    Assert.Equal(120, summary.GetProperty("rows")[0].GetProperty("total_price").GetInt32());
+                }
             }
-            Assert.Equal(new[] { 1, 1, 0 }, counts);
+            Assert.Equal(new[] { 1, 1, 1, 0, 1 }, counts);
+            Assert.Equal(new[] { false, true, true, false }, repeats);
+            Assert.All(ids, id => Assert.False(string.IsNullOrWhiteSpace(id)));
+            Assert.Single(ids.Take(3).Distinct());
+            Assert.NotEqual(ids[0], ids[3]);
         }
         finally
         {
