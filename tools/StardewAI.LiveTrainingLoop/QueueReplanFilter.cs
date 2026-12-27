@@ -134,6 +134,17 @@ public static partial class QueueReplanFilter
             return false;
         }
 
+        // Leave an unanswered question on the normal bounded no-progress path.
+        // No other objective or snapshot can borrow this temporary hold.
+        if (ReadString(continuation, "kind") == "social" &&
+            ReadString(continuation, "option_id") is "social.talk_npc" or "social.gift_npc" &&
+            ranking?["objective_continuation_filter"] is JsonObject filter &&
+            JsonNode.DeepEquals(filter["objective"], continuation) &&
+            ReadString(filter, "npc_question_state_hash") is { Length: > 0 } hash &&
+            ranking["goal_resolution"] is JsonObject resolution &&
+            ReadString(resolution, "source_state_hash") == hash)
+            return false;
+
         return !IsMasterAnglerSourceBoundContinuation(continuation);
     }
 

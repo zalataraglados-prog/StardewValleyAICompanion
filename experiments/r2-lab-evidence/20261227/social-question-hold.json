@@ -1,0 +1,75 @@
+{
+  "verified": "d018b7211218644b40da8b452055cf6d3a655f5c",
+  "recorded_at": "2026-12-27T19:25:13+08:00",
+  "private_index": {
+    "artifacts": 140,
+    "sha256": "19540e3dfbe899edb2ab1ba9153b49d23c5e85d2d022dbb93ca4912acf25311a"
+  },
+  "base": "46e50e57e9a824456dc242fac99b650cc2be7777",
+  "method": "Offline paired queue builds and release checks with matching input state hashes. Real isolated snapshots and controlled variants. No automatic insertion or response.",
+  "observed": {
+    "menu_frames": 5,
+    "objectives_per_frame": 3,
+    "comparisons": 15,
+    "open_question_options": 5,
+    "changed_release_decisions": 1,
+    "protected_other_contact": "Caroline",
+    "speaker_already_talked": "Abigail",
+    "speaker_reissued": false
+  },
+  "matched_controls": {
+    "comparisons": 5,
+    "speaker": "Marnie",
+    "target": "Abigail",
+    "initial_time": 950,
+    "previous_retry_time": 930,
+    "previous_retries": 2,
+    "synthetic_response_counts": [
+      2,
+      5
+    ],
+    "pre_release": [
+      true,
+      true
+    ],
+    "post_release": [
+      false,
+      false
+    ],
+    "dispatched_during_question": 0,
+    "ordinary_close_retains_retries": 2,
+    "following_wait_updates_to": 3
+  },
+  "limits": {
+    "comparisons": 15,
+    "held_while_open": [
+      "valid",
+      "late"
+    ],
+    "unchanged_rejections": [
+      "giftMissing",
+      "absent",
+      "attemptsUsed",
+      "sameClock",
+      "eventOpen",
+      "noSpeaker",
+      "missingSpeaker"
+    ],
+    "late_time": 2550,
+    "after_late_menu": "exclusive recovery takes precedence, no social action"
+  },
+  "effect": {
+    "time": 1110,
+    "method": "replay the same archived snapshot without an active contact, with and without the earlier suppression entry",
+    "control_options": 25,
+    "with_suppression": 24,
+    "control_first": "Abigail",
+    "with_suppression_first": "Pierre",
+    "full_day_rerun": false
+  },
+  "tests": {
+    "Core": 7193,
+    "BackendWithHold": 105,
+    "hold_cases": 19
+  }
+}
