@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
@@ -287,18 +288,8 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
         SnapshotEnvelope snapshot,
         string section,
         string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is FieldStatus.Available or FieldStatus.Derived &&
-            envelope.TryGetProperty("value", out value);
-    }
+        out JsonElement value) =>
+        SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, section, field, out value);
 
     private static bool ReadableIdentity(
         FieldEnvelope<string?> field,
