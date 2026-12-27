@@ -2160,6 +2160,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `10c37670` 的 Core 全量 7,348 项、Backend 定向 517 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/construction-animal-payment.json) · Git LF 字节 SHA-256 `c67bd3d5fa8925efa61c737b735db59de360cad7f23a74f8b9c63816b92a1342`。
 
+<a id="geode-forge-payment-20261228"></a>
+### 4.95 2026-12-28T02:49:58+08:00 敲晶球与锻造前复查付款和用料（合入后生效）
+
+**时点。** 接续[第 4.94 节](#construction-animal-payment-20261228)。铁匠铺和锻造菜单都要分几步放入材料。打开菜单时的余额、物品和格位可能在最后一次点击前变化。保留原先的入口检查，并在交给原版游戏执行之前再核一次。
+
+**晶球。** [铁匠铺执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.GeodeProcessing.cs)在拿起整叠晶球前和点击铁砧前，复核菜单、物品、付款与掉落条件。[背包和费用判断](../tools/StardewAI.RuntimeTestHarness/NativeGeodePayment.cs)按拿起前的空格数计算，确认钱包与报价仍一致，能付 25 金。满包时最后一颗可以敲掉。若还有余量，整叠拿起后临时空出的格子要留给余量。原物仍在手中且原格仍为空时，复查失败可经原菜单放回。
+
+**锻造。** 新请求把[火山晶石格位和扣料顺序](../src/StardewAI.Core/Infrastructure/WorkshopMaterialSupply.cs)从候选带到计划、队列和执行请求。[执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.Forge.cs)在启动前复查菜单、左右两件材料、配方、费用、晶石数量和附魔计数。[付款判断](../tools/StardewAI.RuntimeTestHarness/NativeForgePayment.cs)在总量相同、明细已变时也会拦截。旧请求缺少明细，只能从执行开始时核对后续变化。拆解退料不要求扣料顺序。
+
+**验证。** 受控快照经候选、计划、队列和实际请求构造器后验证付款判断。晶球 280 组放行 28、拦截 252，另有 4 组满包多颗在候选阶段拦截。锻造携带明细的 90 组放行 10、拦截 80，旧请求的 90 组放行 20、拦截 70。核对编译后的执行器与原版 1.6.15 菜单，失败路径在最终点击前返回。原版敲击可能等服务器回调，锻造在动画更新中扣料，本次未验证点击后的变动或实机交易。
+
+修订 `b61d60d0` 的 Core 全量 7,357 项、Backend 定向 548 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/geode-forge-payment.json) · Git LF 字节 SHA-256 `0dfa379b54b79237ac5d131f19af4c8cd7386f9caae13acb1b7f296655eb622c`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

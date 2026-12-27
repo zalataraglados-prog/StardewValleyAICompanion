@@ -10,6 +10,15 @@ namespace StardewAI.Core.Infrastructure;
 
 internal static class WorkshopMaterialSupply
 {
+    internal const string ShardStackBinding = "forge_shard_stacks_json";
+
+    // Carry the same native ID index used to check reservations through the menu clicks.
+    internal static string? ForgeStackOrder(SnapshotEnvelope snapshot, JsonElement row) =>
+        ReadInt(row, "shard_cost") > 0 &&
+        ReadStateFieldValue(snapshot, "player", "forge") is { ValueKind: JsonValueKind.Object } forge &&
+        forge.TryGetProperty("shard_native_stacks", out var stacks) && stacks.ValueKind == JsonValueKind.Array
+            ? JsonSerializer.Serialize(stacks) : null;
+
     internal static bool Applies(string option) => option is "executor.tailor_item" or "executor.forge_item";
 
     internal static bool Allows(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement row)

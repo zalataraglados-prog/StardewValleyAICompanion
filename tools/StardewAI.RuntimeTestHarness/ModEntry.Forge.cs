@@ -55,10 +55,11 @@ public sealed partial class ModEntry
         }
         var left = RebindForgeItem(request.LeftSourceId);
         var right = string.IsNullOrWhiteSpace(request.RightSourceId) ? null : RebindForgeItem(request.RightSourceId);
+        var shardStacks = ForgeShardStacks(request);
         if (left is null || ForgeStateJson(left) != request.LeftStateJson ||
             (!string.IsNullOrWhiteSpace(request.RightSourceId) && (right is null || ForgeStateJson(right) != request.RightStateJson)) ||
-            Game1.player.Items.CountId("(O)848") != request.ForgeShardCountBefore ||
-            (long)Game1.stats.Get("timesEnchanted") != request.TimesEnchantedBefore)
+            !NativeForgePayment.Matches(request, request.ForgeShardCost.Value, Game1.player.Items.CountId("(O)848"),
+                Game1.stats.Get("timesEnchanted"), shardStacks, shardStacks))
         {
             pending.Completion.SetResult(ForgeBlocked(request, "forge_item_input_shard_or_stat_projection_drifted")); return;
         }
@@ -72,6 +73,7 @@ public sealed partial class ModEntry
         if (path is null) { pending.Completion.SetResult(ForgeBlocked(request, "forge_item_path_unavailable:" + pathReason)); return; }
         activeForge = new ActiveForge(pending, location, target, stand, path, left, right)
         {
+            ShardStacksJson = shardStacks,
             BeforeCounts = CaptureForgeCounts(),
             CombinedComponents = left is CombinedRing combined ? combined.combinedRings.Cast<Item>().ToArray() : Array.Empty<Item>()
         };
@@ -177,8 +179,20 @@ public sealed partial class ModEntry
     {
         var menu = active.Menu;
         if (menu is null || !ReferenceEquals(menu, Game1.activeClickableMenu)) { CompleteForgeBlocked(active, "forge_item_menu_lost_before_start"); return; }
-        var component = active.Pending.Request.ForgeOperation.StartsWith("unforge_", StringComparison.Ordinal)
-            ? menu.unforgeButton : menu.startTailoringButton;
+        var request = active.Pending.Request;
+        var unforge = request.ForgeOperation.StartsWith("unforge_", StringComparison.Ordinal);
+        // This is the last executor-controlled step before ForgeMenu.update spends the fee.
+        if (menu.IsBusy() || menu.heldItem is not null ||
+            !ReferenceEquals(menu.leftIngredientSpot.item, active.Left) ||
+            !ReferenceEquals(menu.rightIngredientSpot.item, active.Right) ||
+            ForgeStateJson(active.Left) != request.LeftStateJson ||
+            (active.Right is not null && ForgeStateJson(active.Right) != request.RightStateJson) ||
+            !ForgeNativePairValid(request.ForgeOperation, active.Left, active.Right) ||
+            !NativeForgePayment.Matches(request, unforge ? 0 : menu.GetForgeCost(active.Left, active.Right),
+                Game1.player.Items.CountId("(O)848"), Game1.stats.Get("timesEnchanted"),
+                active.ShardStacksJson, ForgeShardStacks(request)))
+        { CompleteForgeBlocked(active, "forge_item_inputs_or_payment_drifted_before_start"); return; }
+        var component = unforge ? menu.unforgeButton : menu.startTailoringButton;
         var point = component.bounds.Center;
         menu.receiveLeftClick(point.X, point.Y, playSound: false);
         if (!menu.IsBusy()) { CompleteForgeBlocked(active, "forge_item_native_start_rejected"); return; }
@@ -197,6 +211,9 @@ public sealed partial class ModEntry
     private void StoreForgeOutput(ActiveForge active)
     {
         var menu = active.Menu!;
+        if (!ReferenceEquals(menu, Game1.activeClickableMenu) || menu.IsBusy() ||
+            !ReferenceEquals(menu.heldItem, active.Result))
+        { CompleteForgeBlocked(active, "forge_item_menu_or_result_drifted_before_store"); return; }
         if (menu.heldItem is not null)
         {
             var slot = FindCraftedOutputInventorySlot(menu.heldItem);
@@ -317,6 +334,9 @@ public sealed partial class ModEntry
     private static bool ClickForgeItemSource(ActiveForge active, string sourceId, Item expected, out string reason)
     {
         var menu = active.Menu!;
+        if (!ReferenceEquals(menu, Game1.activeClickableMenu) || menu.IsBusy() || menu.heldItem is not null ||
+            !ReferenceEquals(RebindForgeItem(sourceId), expected))
+        { reason = "menu_or_source_drifted"; return false; }
         if (sourceId.StartsWith("inventory:", StringComparison.Ordinal) && int.TryParse(sourceId[10..], out var slot) && slot >= 0 && slot < menu.inventory.inventory.Count)
         { ClickForgeComponent(menu, menu.inventory.inventory[slot]); reason = "inventory_clicked"; return menu.heldItem == expected; }
         var index = sourceId == "equipped:left_ring" ? 0 : sourceId == "equipped:right_ring" ? 1 : -1;
@@ -326,6 +346,11 @@ public sealed partial class ModEntry
 
     private static void ClickForgeComponent(ForgeMenu menu, ClickableComponent component)
     { var point = component.bounds.Center; menu.receiveLeftClick(point.X, point.Y, playSound: false); }
+
+    private static string? ForgeShardStacks(TrainingExecutionRequest request) =>
+        request.ForgeShardCost > 0
+            ? JsonSerializer.Serialize(SharedNative.NativeToolUpgradeProjection.TradeStacks(Game1.player, "(O)848"))
+            : null;
 
     private static Dictionary<string, int> CaptureForgeCounts()
     {
@@ -352,7 +377,9 @@ public sealed partial class ModEntry
     private void CompleteForgeBlocked(ActiveForge active, params string[] reasons)
     {
         StopAllMovement(); TryApplySmapiRightButtonOverride(false, out _);
-        if (Game1.activeClickableMenu is ForgeMenu menu)
+        if (active.Menu is { } menu && ReferenceEquals(Game1.activeClickableMenu, menu) && !menu.IsBusy() &&
+            (menu.heldItem is null || ReferenceEquals(menu.heldItem, active.Left) ||
+             ReferenceEquals(menu.heldItem, active.Right) || ReferenceEquals(menu.heldItem, active.Result)))
         {
             if (menu.heldItem is not null) menu.emergencyShutDown(); else if (menu.readyToClose()) menu.exitThisMenuNoSound();
         }
@@ -379,6 +406,7 @@ public sealed partial class ModEntry
         public PendingExecution Pending { get; } public GameLocation Location { get; } public Point Target { get; } public Point Stand { get; }
         public List<Point> Path { get; } public Item Left { get; } public Item? Right { get; } public ForgeMenu? Menu { get; set; }
         public Item? Result { get; set; } public Item[] CombinedComponents { get; set; } = Array.Empty<Item>();
+        public string? ShardStacksJson { get; init; }
         public Dictionary<string, int> BeforeCounts { get; set; } = new(StringComparer.Ordinal);
         public HashSet<string> BeforeForgeTypes { get; }
         public string BeforeAppearance { get; }

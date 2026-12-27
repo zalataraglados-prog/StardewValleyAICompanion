@@ -57,11 +57,11 @@ public sealed partial class ModEntry
         request.StandTileX.HasValue && request.StandTileY.HasValue;
 
     private static string[] ValidateGeodeLiveState(GameLocation location, Point target, Point stand,
-        TrainingExecutionRequest request)
+        TrainingExecutionRequest request, Item? pickedUp = null)
     {
         var reasons = new List<string>();
         var slot = request.GeodeSlotIndex!.Value;
-        var item = slot < Game1.player.Items.Count ? Game1.player.Items[slot] : null;
+        var item = pickedUp ?? (slot < Game1.player.Items.Count ? Game1.player.Items[slot] : null);
         var clint = location.characters.FirstOrDefault(npc => npc.Name == "Clint");
         if (location.NameOrUniqueName != "Blacksmith" || request.LocationId != "Blacksmith" ||
             location.doesTileHaveProperty(target.X, target.Y, "Action", "Buildings") != request.GeodeActionRaw ||
@@ -71,13 +71,10 @@ public sealed partial class ModEntry
         if (clint is null) reasons.Add("geode_processing_clint_not_at_blacksmith");
         if (Game1.player.toolBeingUpgraded.Value is not null && Game1.player.daysLeftForToolUpgrade.Value <= 0)
             reasons.Add("geode_processing_completed_tool_upgrade_intercepts_counter");
-        if (item is null || item.QualifiedItemId != request.GeodeQualifiedItemId || item.Quality != request.GeodeInputQuality ||
-            item.Stack != request.GeodeStackBefore ||
+        if (item is null || !NativeGeodePayment.InputMatches(request, item.QualifiedItemId, item.Quality, item.Stack) ||
             !Utility.IsGeode(item) || !RuntimeLockedBaseGeodeIds.Contains(item.QualifiedItemId))
             reasons.Add("geode_processing_inventory_slot_or_input_drifted");
-        if (Game1.player.Money != request.GeodeMoneyBefore || request.GeodePriceGold != 25 || Game1.player.Money < 25 ||
-            Game1.player.freeSpotsInInventory() != request.GeodeFreeSlotsBefore ||
-            (Game1.player.freeSpotsInInventory() < 1 && request.GeodeStackBefore != 1))
+        if (!NativeGeodePayment.CanPay(request, Game1.player.Money, Game1.player.freeSpotsInInventory(), pickedUp is not null))
             reasons.Add("geode_processing_money_or_output_capacity_drifted");
         if (Game1.stats.GeodesCracked != request.GeodesCrackedBefore ||
             Game1.stats.Get("MysteryBoxesOpened") != request.MysteryBoxesOpenedBefore ||
@@ -147,8 +144,9 @@ public sealed partial class ModEntry
             }
             // The first native click may only finish the question's text reveal.
             if (ReferenceEquals(Game1.activeClickableMenu, dialogue)) return;
-            if (Game1.activeClickableMenu is not GeodeMenu || Game1.dialogueUp)
+            if (Game1.activeClickableMenu is not GeodeMenu opened || Game1.dialogueUp)
             { CompleteGeodeProcessing(active, false, "geode_processing_native_dialogue_lifecycle_not_closed"); return; }
+            active.Menu = opened;
             active.ProcessAnswered = true; active.StageTicks = 0; return;
         }
         if (Game1.activeClickableMenu is not GeodeMenu menu)
@@ -159,18 +157,35 @@ public sealed partial class ModEntry
                 CompleteGeodeProcessing(active, false, "geode_processing_menu_open_or_close_timeout");
             return;
         }
-        if (!active.InventoryClicked)
-        {
-            var slot = request.GeodeSlotIndex!.Value;
-            if (slot >= menu.inventory.inventory.Count) { CompleteGeodeProcessing(active, false, "geode_processing_native_inventory_slot_missing"); return; }
-            var point = menu.inventory.inventory[slot].bounds.Center;
-            menu.receiveLeftClick(point.X, point.Y);
-            if (menu.heldItem?.QualifiedItemId != request.GeodeQualifiedItemId)
-            { CompleteGeodeProcessing(active, false, "geode_processing_native_inventory_pickup_failed"); return; }
-            active.InventoryClicked = true; active.StageTicks = 0; return;
-        }
+        if (!ReferenceEquals(active.Menu, menu))
+        { CompleteGeodeProcessing(active, false, "geode_processing_menu_replaced"); return; }
         if (!active.GeodeSpotClicked)
         {
+            var slot = request.GeodeSlotIndex!.Value;
+            if (!ReferenceEquals(Game1.currentLocation, active.Location) || Game1.player.TilePoint != active.Stand ||
+                Game1.dialogueUp || Game1.eventUp || menu.geodeAnimationTimer > 0 || menu.waitingForServerResponse ||
+                menu.geodeSpot.item is not null || menu.geodeTreasure is not null ||
+                slot >= menu.inventory.inventory.Count || slot >= Game1.player.Items.Count ||
+                !ReferenceEquals(menu.heldItem, active.Input) || (active.InventoryClicked && Game1.player.Items[slot] is not null))
+            { CompleteGeodeProcessing(active, false, "geode_processing_menu_or_source_drifted"); return; }
+            var reasons = ValidateGeodeLiveState(active.Location, active.Target, active.Stand, request, active.Input);
+            var source = menu.inventory.inventory[slot].bounds.Center;
+            if (reasons.Length > 0)
+            {
+                // Only undo our own pickup, into the still-empty original slot.
+                if (active.InventoryClicked)
+                    menu.receiveLeftClick(source.X, source.Y);
+                CompleteGeodeProcessing(active, false, reasons);
+                return;
+            }
+            if (!active.InventoryClicked)
+            {
+                active.Input = Game1.player.Items[slot];
+                menu.receiveLeftClick(source.X, source.Y);
+                if (!ReferenceEquals(menu.heldItem, active.Input))
+                { CompleteGeodeProcessing(active, false, "geode_processing_native_inventory_pickup_failed"); return; }
+                active.InventoryClicked = true; active.StageTicks = 0; return;
+            }
             var point = menu.geodeSpot.bounds.Center; menu.receiveLeftClick(point.X, point.Y);
             active.GeodeSpotClicked = true; active.StageTicks = 0; return;
         }
@@ -183,6 +198,9 @@ public sealed partial class ModEntry
         if (menu.geodeAnimationTimer > 0 || menu.waitingForServerResponse || menu.geodeTreasure is not null || menu.geodeSpot.item is not null) return;
         if (!active.HeldStackReturned && menu.heldItem is not null)
         {
+            if (!ReferenceEquals(menu.heldItem, active.Input) || menu.heldItem.Stack != request.GeodeStackBefore - 1 ||
+                menu.heldItem.QualifiedItemId != request.GeodeQualifiedItemId || menu.heldItem.Quality != request.GeodeInputQuality)
+            { CompleteGeodeProcessing(active, false, "geode_processing_native_remainder_drifted"); return; }
             var returnSlot = -1;
             for (var index = 0; index < menu.inventory.inventory.Count && index < Game1.player.Items.Count; index++)
             {

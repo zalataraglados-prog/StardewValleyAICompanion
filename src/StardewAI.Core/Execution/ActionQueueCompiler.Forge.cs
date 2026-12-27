@@ -57,6 +57,9 @@ public sealed partial class ActionQueueCompiler
             ForgeLong(action, "times_enchanted_before") != ReadInt(row.Value, "times_enchanted_before") ||
             ForgeLong(action, "times_enchanted_after") != ReadInt(row.Value, "times_enchanted_after"))
             reasons.Add("forge_item_projection_drifted");
+        if (ReadParameter(action, WorkshopMaterialSupply.ShardStackBinding) !=
+            WorkshopMaterialSupply.ForgeStackOrder(snapshot, row.Value))
+            reasons.Add("forge_item_shard_order_drifted");
         if (!WorkshopMaterialSupply.Allows(snapshot, ledger, row.Value)) reasons.Add(ReservedSlotConsumption.Conflict);
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }

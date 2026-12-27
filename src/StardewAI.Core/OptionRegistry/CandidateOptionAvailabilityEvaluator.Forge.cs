@@ -77,6 +77,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             var stand = FindBestStandTile(snapshot, x, y);
             if (stand is null) continue;
             var parameters = ForgeExecutionParameters(row, reason, stand.X, stand.Y);
+            if (WorkshopMaterialSupply.ForgeStackOrder(snapshot, row) is { } stacks)
+                parameters = [.. parameters, Parameter(WorkshopMaterialSupply.ShardStackBinding, stacks)];
             var reasons = new List<string>();
             if (ReadString(row, "forge_candidate_status") != "ready_for_native_forge_menu") reasons.Add("forge_inputs_shards_or_output_capacity_not_ready");
             if (ActiveMenuOpenForCandidate(snapshot)) reasons.Add("forge_menu_must_be_clear");

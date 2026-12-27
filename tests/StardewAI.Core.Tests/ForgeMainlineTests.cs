@@ -6,11 +6,48 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed partial class ForgeMainlineTests
 {
+    [Fact]
+    public void ForgeCommitRequiresTheSameNativeFeeAndInventoryIndexAtBothBoundaries()
+    {
+        const string order = """[{"slot_index":2,"stack":10},{"slot_index":3,"stack":1}]""";
+        const string reversed = """[{"slot_index":3,"stack":1},{"slot_index":2,"stack":10}]""";
+        var request = new TrainingExecutionRequest
+        {
+            ForgeOperation = "gem_forge", ForgeShardCost = 10, ForgeShardCountBefore = 11,
+            TimesEnchantedBefore = 7, ForgeShardStacksJson = order
+        };
+        Assert.True(NativeForgePayment.Matches(request, 10, 11, 7, order, order));
+        Assert.False(NativeForgePayment.Matches(request, 10, 11, 7, order, reversed));
+        Assert.False(NativeForgePayment.Matches(request, 10, 11, 7, reversed, reversed));
+        Assert.False(NativeForgePayment.Matches(request, 10, 10, 7, order, order));
+        Assert.False(NativeForgePayment.Matches(request, 10, 12, 7, order, order));
+        Assert.False(NativeForgePayment.Matches(request, 10, 11, 8, order, order));
+        Assert.False(NativeForgePayment.Matches(request, 15, 11, 7, order, order));
+
+        request.ForgeShardStacksJson = null;
+        Assert.True(NativeForgePayment.Matches(request, 10, 11, 7, order, order));
+        Assert.False(NativeForgePayment.Matches(request, 10, 11, 7, order, reversed));
+    }
+
+    [Theory]
+    [InlineData("unforge_weapon")]
+    [InlineData("unforge_combined_ring")]
+    public void RefundDoesNotNeedASpendingOrder(string operation)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            ForgeOperation = operation, ForgeShardCost = 0, ForgeShardCountBefore = 0, TimesEnchantedBefore = 0
+        };
+        Assert.True(NativeForgePayment.Matches(request, 0, 0, 0, null, null));
+        Assert.False(NativeForgePayment.Matches(request, 0, 1, 0, null, null));
+    }
+
     [Fact]
     public void ExactForgeIntentFlowsThroughOneNativeForgePrimitive()
     {

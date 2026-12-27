@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training;
 
@@ -18,6 +19,8 @@ public sealed partial class DailyPlanCompiler
             "forge_shard_refund", "forge_shard_count_before", "times_enchanted_before", "times_enchanted_after",
             "forge_output_contract_kind", "expected_output_state_json", "random_outcome_contract_json", "max_movement_tiles"
         };
+        if (!string.IsNullOrEmpty(CandidateParameter(candidate, WorkshopMaterialSupply.ShardStackBinding)))
+            names = [.. names, WorkshopMaterialSupply.ShardStackBinding];
         return new[]
         {
             new SmallModelPlanStep

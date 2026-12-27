@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -42,6 +43,8 @@ public sealed partial class ModEntry
         public Point LastObservedTile { get; set; }
         public bool CounterActionIssued { get; set; }
         public bool ProcessAnswered { get; set; }
+        public GeodeMenu? Menu { get; set; }
+        public Item? Input { get; set; }
         public bool InventoryClicked { get; set; }
         public bool GeodeSpotClicked { get; set; }
         public bool AnimationStarted { get; set; }

@@ -1189,6 +1189,9 @@ static partial class Program
         executionRequest.ForgeShardCost = forgeShardCost;
         executionRequest.ForgeShardRefund = forgeShardRefund;
         executionRequest.ForgeShardCountBefore = forgeShardCountBefore;
+        if (executionRequest.OptionId == "executor.forge_item" &&
+            ReadQueueParameterString(item, "forge_shard_stacks_json") is { Length: > 0 } shardStacks)
+            executionRequest.ForgeShardStacksJson = shardStacks;
         executionRequest.TimesEnchantedBefore = timesEnchantedBefore;
         executionRequest.TimesEnchantedAfter = timesEnchantedAfter;
         executionRequest.ForgeOutputContractKind = forgeOutputContractKind;

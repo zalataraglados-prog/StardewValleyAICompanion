@@ -177,6 +177,8 @@ public sealed partial class BackendEndpointTests
             Add(2, "(O)848", 9);
             Add(3, "(O)848", 1);
             root["player"]!["forge"]!["value"]!["rows"]![0]!["shard_count_before"] = 10;
+            root["player"]!["forge"]!["value"]!["shard_native_stacks"] = JsonSerializer.SerializeToNode(
+                new[] { new { slot_index = 3, stack = 1 }, new { slot_index = 2, stack = 9 } });
         }
         root["farm"] = JsonSerializer.SerializeToNode(new { material_inventory_graph = new { status = "available",
             value = new { schema_version = "material_inventory_graph.v1", status = "available", player_id = 1234,
@@ -194,7 +196,12 @@ public sealed partial class BackendEndpointTests
         var typed = BuildSlotRequest(terminal);
         Assert.Equal("inventory:0", typed.LeftSourceId);
         Assert.Equal("inventory:1", typed.RightSourceId);
-        if (forge) Assert.Equal(10, typed.ForgeShardCost);
+        if (forge)
+        {
+            Assert.Equal(10, typed.ForgeShardCost);
+            Assert.Equal(root["player"]!["forge"]!["value"]!["shard_native_stacks"]!.ToJsonString(),
+                typed.ForgeShardStacksJson);
+        }
         else Assert.Equal(1, typed.TailoringSpendRightCount);
         await CheckMaterialDispatch(s, intent.OptionId, terminal.OptionId, slot, id, compiled: terminal);
     }
