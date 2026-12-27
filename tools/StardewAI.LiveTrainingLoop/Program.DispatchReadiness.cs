@@ -58,7 +58,8 @@ static partial class Program
         var concreteMachineLoad = optionId == "executor.load_machine_input" &&
             !string.IsNullOrWhiteSpace(ReadQueueParameterString(item, "input_slot_index"));
         if (!concreteMachineLoad &&
-            optionId is not ("rewards.claim_starter_gift" or "executor.transfer_material" or "inventory.transfer_item" or "executor.remove_machine") &&
+            optionId is not ("rewards.claim_starter_gift" or "executor.transfer_material" or "inventory.transfer_item" or
+                "executor.remove_machine" or "executor.water_crop") &&
             !ActionQueueDispatchReadinessService.RequiresMaterialGuard(optionId,
                 ReadQueueParameterString(item, "machine_support_intent_id"),
                 ReadQueueParameterString(item, "material_reservation_guard_status"),

@@ -864,7 +864,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateWaterCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        internal static string[] ValidateWaterCropPlan(SmallModelAction action, SnapshotEnvelope snapshot)
         {
             if (action.OptionId != "executor.water_crop")
             {
@@ -882,6 +882,8 @@ namespace StardewAI.Core.Execution
             {
                 reasons.Add("water_crop_menu_must_be_clear");
             }
+            if (CropMaintenanceCapacityEvaluator.WateringToolBlockReason(snapshot) is { } toolReason)
+                reasons.Add(toolReason);
             if (!TargetLocationMatchesCurrent(action, snapshot))
             {
                 reasons.Add("water_crop_target_location_mismatch");

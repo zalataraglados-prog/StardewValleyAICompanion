@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
 
@@ -35,6 +36,13 @@ public static class StageOneDailyMaintenancePreemptionPolicy
             crop["needs_watering"] is JsonValue value &&
             value.TryGetValue<bool>(out var needsWatering) &&
             needsWatering);
+        if (wateringCandidateCount > 0 &&
+            snapshot["state"]?["player"] is JsonObject player &&
+            player["watering_can_state"] is JsonObject field && field["value"] is JsonObject can &&
+            CropMaintenanceCapacityEvaluator.WateringToolBlockReason(
+                field["status"]?.ToString(), can["projection_status"]?.ToString()) is { } reason)
+            return new StageOneDailyMaintenancePreemptionDecision(false, reason, wateringCandidateCount);
+
         return new StageOneDailyMaintenancePreemptionDecision(
             wateringCandidateCount > 0,
             wateringCandidateCount > 0 ? PreemptionReason : string.Empty,

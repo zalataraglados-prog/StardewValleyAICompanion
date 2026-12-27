@@ -33,6 +33,10 @@ public sealed partial class DailyPlanCompiler
         public CandidateQuote Evaluate(PolicyEventCandidatePrediction candidate, SmallModelPlanStep[] work,
             int minutes, int? remainingMinutes, int? remainingEnergy, bool deferred, int? departAt)
         {
+            if (routeSnapshot is not null && work is [{ Kind: "water_crop" }] &&
+                CropMaintenanceCapacityEvaluator.WateringToolBlockReason(routeSnapshot) is { } reason)
+                return new([], minutes, reason);
+
             if (routeSnapshot is not null && work is [{ Kind: "fill_pet_bowl" } fill] &&
                 !AdjacentWorkApproach.CanFollowWatering(routeSnapshot, steps, fill))
                 return new([], minutes, "watering_can_recheck_required");

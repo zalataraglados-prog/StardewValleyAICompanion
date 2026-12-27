@@ -5,6 +5,31 @@ namespace StardewAI.Core.Tests;
 
 public sealed class StageOneDailyMaintenancePreemptionPolicyTests
 {
+    [Theory]
+    [InlineData("available", "watering_can_missing", false)]
+    [InlineData("derived", "watering_can_missing", false)]
+    [InlineData("unavailable", "watering_can_missing", true)]
+    [InlineData("available", "custom_watering_can_runtime", true)]
+    [InlineData("available", null, true)]
+    public void OnlyConfirmedToolAbsenceDefersTheOutstandingWatering(
+        string status, string? projection, bool preempt)
+    {
+        var snapshot = Snapshot("""[{"tile_x":1,"tile_y":2,"needs_watering":true}]""", "[]");
+        var can = new JsonObject { ["projection_status"] = projection };
+        snapshot["state"]!["player"] = new JsonObject
+        {
+            ["watering_can_state"] = new JsonObject { ["status"] = status, ["value"] = can }
+        };
+        var decision = StageOneDailyMaintenancePreemptionPolicy.Evaluate(snapshot);
+        Assert.Equal(preempt, decision.ShouldPreempt);
+        Assert.Equal(1, decision.WateringCandidateCount);
+        if (!preempt) Assert.Equal("watering_can_missing", decision.Reason);
+
+        can["projection_status"] = "exact_vanilla_power_zero";
+        can["water_left"] = 0;
+        Assert.True(StageOneDailyMaintenancePreemptionPolicy.Evaluate(snapshot).ShouldPreempt);
+    }
+
     [Fact]
     public void CurrentLocationWateringObligationPreemptsCollectionTeacher()
     {
