@@ -11,6 +11,13 @@ namespace StardewAI.Core.Infrastructure;
 
 internal static class NativeIdReductionSupply
 {
+    internal const string HouseStackBinding = "farmhouse_upgrade_material_stacks_json";
+
+    internal static string? HouseStacks(JsonElement upgrade) =>
+        ReadInt(upgrade, "required_item_count") > 0 &&
+        upgrade.TryGetProperty("required_item_native_stacks", out var rows) && rows.ValueKind == JsonValueKind.Array
+            ? JsonSerializer.Serialize(rows) : null;
+
     internal static string? HouseUpgrade(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, JsonElement upgrade)
     {
         if (ledger is null || ReadInt(upgrade, "required_item_count") <= 0) return null;

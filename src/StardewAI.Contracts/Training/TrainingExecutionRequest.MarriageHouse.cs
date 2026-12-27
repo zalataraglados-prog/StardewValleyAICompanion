@@ -15,5 +15,9 @@ namespace StardewAI.Contracts.Training
 
         [JsonPropertyName("expected_days_until_house_upgrade_after")]
         public int? ExpectedDaysUntilHouseUpgradeAfter { get; set; }
+
+        [JsonPropertyName("farmhouse_upgrade_material_stacks_json")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FarmhouseUpgradeMaterialStacksJson { get; set; }
     }
 }

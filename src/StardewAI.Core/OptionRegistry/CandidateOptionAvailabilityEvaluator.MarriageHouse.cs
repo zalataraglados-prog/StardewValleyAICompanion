@@ -160,6 +160,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             }.Concat(MachineInfrastructureProjectionEvaluator.ParameterValues(machineInfrastructure)
                 .Select(pair => Parameter(pair.Key, pair.Value)))
             .ToArray();
+        if (parameters.Length > 0 && NativeIdReductionSupply.HouseStacks(upgrade) is { } stacks)
+            parameters = [.. parameters, Parameter(NativeIdReductionSupply.HouseStackBinding, stacks)];
         var expectedEffect = "player.money=" + (money - price) +
             ";player.days_until_farmhouse_upgrade=" + constructionDays +
             (requiredCount > 0 ? ";inventory." + requiredItemId + "=" + (inventoryCount - requiredCount) : string.Empty) +

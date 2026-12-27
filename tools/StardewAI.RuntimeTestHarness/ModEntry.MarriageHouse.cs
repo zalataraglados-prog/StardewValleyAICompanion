@@ -193,6 +193,13 @@ public sealed partial class ModEntry
             CompleteFarmhouseUpgradeBlocked(active, "farmhouse_upgrade_question_key_drifted");
             return;
         }
+        // The final answer spends the money and materials, ticks after the counter opened.
+        if (active.UpgradeResponseChosen &&
+            !FarmhouseUpgradeLivePreconditionsMatch(request, active.House, active.ActionTile, out var paymentReason))
+        {
+            CompleteFarmhouseUpgradeBlocked(active, paymentReason);
+            return;
+        }
         var response = menu.responses?.FirstOrDefault(row => row.responseKey == responseKey);
         if (response is null || !active.House.answerDialogue(response))
         {
@@ -253,6 +260,9 @@ public sealed partial class ModEntry
         if (!FarmhouseUpgradeRequestExact(request) || Game1.player.HouseUpgradeLevel != request.ExpectedHouseUpgradeLevelBefore ||
             Game1.player.daysUntilHouseUpgrade.Value != request.ExpectedDaysUntilHouseUpgradeBefore ||
             Game1.player.Money != request.ExpectedMoneyBefore || Game1.player.Items.CountId(request.QualifiedItemId) != request.InventoryItemTotalBefore ||
+            (request.FarmhouseUpgradeMaterialStacksJson is { } order &&
+                System.Text.Json.JsonSerializer.Serialize(SharedNative.NativeToolUpgradeProjection.TradeStacks(
+                    Game1.player, request.QualifiedItemId)) != order) ||
             Game1.IsThereABuildingUnderConstruction() || robin is null || Vector2.Distance(robin.Tile, new Vector2(actionTile.X, actionTile.Y)) > 3f)
         {
             reason = "farmhouse_upgrade_live_preconditions_drifted";

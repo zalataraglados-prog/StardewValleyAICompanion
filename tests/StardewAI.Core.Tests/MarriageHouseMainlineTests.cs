@@ -10,6 +10,43 @@ namespace StardewAI.Core.Tests;
 
 public sealed partial class MarriageHouseMainlineTests
 {
+    [Theory]
+    [InlineData(0, 450)]
+    [InlineData(1, 100)]
+    public void FarmhouseUpgradeBindsNativeStacksEvenBeforeAnyReservation(int level, int cost)
+    {
+        var s = Supply(level, 3, cost, [5, 2]);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["housing.advance_farmhouse"], false);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), s.StateHash);
+        var compiler = new ActionQueueCompiler();
+        var queue = compiler.Compile(plan, s);
+        Assert.Equal("pending", queue.Status);
+        var item = Assert.Single(queue.Items);
+        const string key = "farmhouse_upgrade_material_stacks_json";
+        var order = Assert.Single(item.NormalizedCommand.Parameters, p => p.Name == key);
+        Assert.Equal(JsonSerializer.Serialize(new[] { new { slot_index = 5, stack = cost },
+            new { slot_index = 2, stack = 3 } }), order.Value);
+
+        var held = new MaterialReservationLedgerService().Upsert(null, s, new()
+        {
+            StateHash = s.StateHash, ExpectedLedgerRevision = 0, ReservationId = "held", SourceDecisionId = "other",
+            GoalId = "other", Purpose = "trade", NodeId = "player:123", SlotIndex = 2,
+            QualifiedItemId = level == 0 ? "(O)388" : "(O)709", Quantity = 2
+        }, s.RealTimestamp);
+        Assert.True(held.Accepted);
+        var service = new ActionQueueDispatchReadinessService();
+        Assert.True(service.Evaluate(queue, item, held.Ledger!, s.StateHash, s).Ready);
+        var step = Assert.Single(plan.Steps);
+        var binding = Assert.Single(step.Parameters, p => p.Name == key);
+        binding.Value = JsonSerializer.Serialize(new[] { new { slot_index = 2, stack = 3 },
+            new { slot_index = 5, stack = cost } });
+        order.Value = binding.Value;
+        Assert.False(service.Evaluate(queue, item, held.Ledger!, s.StateHash, s).Ready);
+        Assert.Equal("blocked", compiler.Compile(plan, s, held.Ledger).Status);
+        step.Parameters = step.Parameters.Where(p => p.Name != key).ToArray();
+        Assert.Equal("blocked", compiler.Compile(plan, s).Status);
+    }
+
     [Fact]
     public void FarmhouseUpgradeHasOnlyCandidateDailyPlanCompilationPath()
     {

@@ -869,6 +869,9 @@ static partial class Program
         executionRequest.ExpectedHouseUpgradeLevelAfterConstruction = expectedHouseUpgradeLevelAfterConstruction;
         executionRequest.ExpectedDaysUntilHouseUpgradeBefore = expectedDaysUntilHouseUpgradeBefore;
         executionRequest.ExpectedDaysUntilHouseUpgradeAfter = expectedDaysUntilHouseUpgradeAfter;
+        if (optionId == "executor.purchase_farmhouse_upgrade" &&
+            ReadQueueParameterString(item, "farmhouse_upgrade_material_stacks_json") is { Length: > 0 } houseStacks)
+            executionRequest.FarmhouseUpgradeMaterialStacksJson = houseStacks;
         executionRequest.ConstructionBuildingType = constructionBuildingType;
         executionRequest.ConstructionProjectKind = constructionProjectKind;
         executionRequest.ConstructionUpgradeFromBuildingType = constructionUpgradeFromBuildingType;
