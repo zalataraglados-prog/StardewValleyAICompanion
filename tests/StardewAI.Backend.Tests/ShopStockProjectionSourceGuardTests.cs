@@ -7,10 +7,15 @@ public sealed class ShopStockProjectionSourceGuardTests
     {
         var source = ShopAccessReadAdapterSources.All;
 
-        Assert.Contains("var liveRandom = Game1.random", source, StringComparison.Ordinal);
-        Assert.Contains("Game1.random = Utility.CreateDaySaveRandom()", source, StringComparison.Ordinal);
-        Assert.Contains("finally", source, StringComparison.Ordinal);
-        Assert.Contains("Game1.random = liveRandom", source, StringComparison.Ordinal);
+        var scope = File.ReadAllText(FindRepositoryFile("src", "SharedNative", "NativePreviewRandomScope.cs"));
+        Assert.Contains("readonly ref struct NativePreviewRandomScope", scope, StringComparison.Ordinal);
+        Assert.Contains("liveRandom = Game1.random", scope, StringComparison.Ordinal);
+        Assert.Contains("Dispose() => Game1.random = liveRandom", scope, StringComparison.Ordinal);
+        var start = source.IndexOf("using (new NativePreviewRandomScope())", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var scoped = source[start..source.IndexOf('}', start)];
+        Assert.Contains("Game1.random = Utility.CreateDaySaveRandom()", scoped, StringComparison.Ordinal);
+        Assert.Contains("return ReadShopSummaryWithIsolatedRandom(shopId, shopData)", scoped, StringComparison.Ordinal);
     }
 
     [Fact]

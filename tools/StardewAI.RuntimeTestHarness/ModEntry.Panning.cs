@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Xna.Framework;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewValley;
@@ -320,15 +321,10 @@ public sealed partial class ModEntry
             clone.experiencePoints[Farmer.foragingSkill] = 15000;
             var pointBefore = location.orePanPoint.Value;
             List<Item> outputs;
-            var liveRandom = Game1.random;
-            try
+            using (new NativePreviewRandomScope())
             {
                 Game1.random = new Random(0);
                 outputs = pan.getPanItems(location, clone);
-            }
-            finally
-            {
-                Game1.random = liveRandom;
             }
             foreach (var item in outputs)
             {

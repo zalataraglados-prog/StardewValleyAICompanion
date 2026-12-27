@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -362,39 +363,9 @@ public sealed partial class ModEntry : Mod
 
     private static int BombAffectedObjectCount(MineShaft mine, Point center, int radius)
     {
-        return BombAffectedTiles(center, radius).Count(tile =>
+        return NativeBombGeometry.AffectedTiles(center, radius).Count(tile =>
             mine.objects.TryGetValue(new Vector2(tile.X, tile.Y), out var obj) &&
             (obj.IsBreakableStone() || obj is BreakableContainer));
-    }
-
-    private static IEnumerable<Point> BombAffectedTiles(Point center, int radius)
-    {
-        var outline = Game1.getCircleOutlineGrid(radius);
-        var fill = 0;
-        for (var x = 0; x < radius * 2 + 1; x++)
-        {
-            for (var y = 0; y < radius * 2 + 1; y++)
-            {
-                var include = false;
-                if (x == 0 || y == 0 || x == radius * 2 || y == radius * 2)
-                {
-                    fill = outline[x, y] ? 1 : 0;
-                }
-                else if (outline[x, y])
-                {
-                    fill += y <= radius ? 1 : -1;
-                    include = fill <= 0;
-                }
-                if (fill >= 1)
-                {
-                    include = true;
-                }
-                if (include)
-                {
-                    yield return new Point(center.X + x - radius, center.Y + y - radius);
-                }
-            }
-        }
     }
 
     private static int BombStackAt(int slotIndex, string qualifiedItemId)

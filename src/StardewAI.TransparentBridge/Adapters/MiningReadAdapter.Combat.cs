@@ -7,6 +7,7 @@ using StardewValley.Monsters;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using StardewValley.Tools;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.State;
 using System.Reflection;
 
@@ -284,7 +285,7 @@ public sealed partial class MiningReadAdapter : ReadAdapterBase
         const int radius = 2;
         const int motionMargin = 1;
         var targetTile = target.TilePoint;
-        var currentMask = BombAffectedTiles(targetTile, radius).ToHashSet();
+        var currentMask = NativeBombGeometry.AffectedTiles(targetTile, radius).ToHashSet();
         var usefulObjectHits = mine.objects.Pairs.Count(pair =>
             currentMask.Contains(new Point((int)pair.Key.X, (int)pair.Key.Y)) &&
             (pair.Value.IsBreakableStone() || pair.Value is BreakableContainer));
@@ -307,7 +308,7 @@ public sealed partial class MiningReadAdapter : ReadAdapterBase
                 }
                 otherFarmerHits = Math.Max(otherFarmerHits, mine.farmers.Count(farmer =>
                     farmer != player && damageRectangle.Intersects(farmer.GetBoundingBox())));
-                var mask = BombAffectedTiles(possibleCenter, radius).ToHashSet();
+                var mask = NativeBombGeometry.AffectedTiles(possibleCenter, radius).ToHashSet();
                 protectedObjectHits = Math.Max(protectedObjectHits, mine.objects.Pairs.Count(pair =>
                     mask.Contains(new Point((int)pair.Key.X, (int)pair.Key.Y)) &&
                     !pair.Value.IsBreakableStone() &&
@@ -344,36 +345,6 @@ public sealed partial class MiningReadAdapter : ReadAdapterBase
             (center.Y - radius) * Game1.tileSize,
             (radius * 2 + 1) * Game1.tileSize,
             (radius * 2 + 1) * Game1.tileSize);
-    }
-
-    private static IEnumerable<Point> BombAffectedTiles(Point center, int radius)
-    {
-        var outline = Game1.getCircleOutlineGrid(radius);
-        var fill = 0;
-        for (var x = 0; x < radius * 2 + 1; x++)
-        {
-            for (var y = 0; y < radius * 2 + 1; y++)
-            {
-                var include = false;
-                if (x == 0 || y == 0 || x == radius * 2 || y == radius * 2)
-                {
-                    fill = outline[x, y] ? 1 : 0;
-                }
-                else if (outline[x, y])
-                {
-                    fill += y <= radius ? 1 : -1;
-                    include = fill <= 0;
-                }
-                if (fill >= 1)
-                {
-                    include = true;
-                }
-                if (include)
-                {
-                    yield return new Point(center.X + x - radius, center.Y + y - radius);
-                }
-            }
-        }
     }
 
     private static MeleeDamageDistribution BuildSlingshotDamageDistribution(

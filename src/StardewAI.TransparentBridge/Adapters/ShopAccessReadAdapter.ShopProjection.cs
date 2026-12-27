@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Xna.Framework;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Execution;
 using StardewModdingAPI;
 using StardewValley;
@@ -34,18 +35,13 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
 
     private static ShopAccessSummary ReadShopSummary(string shopId, ShopData shopData)
     {
-        var liveRandom = Game1.random;
-        try
+        using (new NativePreviewRandomScope())
         {
             // GameStateQuery RANDOM clauses use Game1.random even though
             // ShopBuilder uses a day/save RNG for item queries. Isolate the
             // native projection so a read cannot advance gameplay RNG.
             Game1.random = Utility.CreateDaySaveRandom();
             return ReadShopSummaryWithIsolatedRandom(shopId, shopData);
-        }
-        finally
-        {
-            Game1.random = liveRandom;
         }
     }
 
