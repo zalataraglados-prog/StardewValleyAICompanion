@@ -454,13 +454,12 @@ public static partial class QueueReplanFilter
                     candidate,
                     "continuation.qualified_item_id");
             }
-            var candidateSlotIndex = ReadString(candidate, "slot_index");
-            if (string.IsNullOrWhiteSpace(candidateSlotIndex))
-            {
-                candidateSlotIndex = ReadCandidateParameter(
-                    candidate,
-                    "continuation.slot_index");
-            }
+            // Broad menu rows expose the numeric slot directly, without a
+            // route continuation. A carried slot must agree if both exist.
+            var candidateSlotIndex = candidate["slot_index"]?.ToString();
+            var carriedSlot = ReadCandidateParameter(candidate, "continuation.slot_index");
+            if (string.IsNullOrWhiteSpace(candidateSlotIndex)) candidateSlotIndex = carriedSlot;
+            else if (carriedSlot.Length > 0 && candidateSlotIndex != carriedSlot) return false;
             return string.Equals(
                     candidateShopId,
                     ReadString(continuation, "shop_id"),

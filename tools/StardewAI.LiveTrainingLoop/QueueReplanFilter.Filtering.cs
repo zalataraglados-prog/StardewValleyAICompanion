@@ -113,6 +113,40 @@ public static partial class QueueReplanFilter
         return quest;
     }
 
+    // A released selection can be rebuilt from the broad ranking, without the
+    // bound shop evaluator. Recheck the actual quote, not just its shop/item key.
+    // Suppression still uses the original identity even if the offer has changed.
+    private static bool MatchesActiveShopQuote(JsonObject row, JsonObject order)
+    {
+        var kind = ReadString(order, "kind");
+        if (kind is not ("economy_sale" or "economy_purchase")) return true;
+        bool Exact(string field, string term)
+        {
+            var expected = ReadString(order, term);
+            if (expected.Length == 0) return true;
+            var carried = ReadCandidateParameter(row, "continuation." + term);
+            return TryReadInt(row, field, out var actual) && actual > 0 && actual.ToString() == expected &&
+                (carried.Length == 0 || carried == expected);
+        }
+
+        if (!Exact("quantity", "quantity")) return false;
+        if (kind == "economy_sale") return Exact("unit_price", "expected_unit_price");
+        if (ReadString(order, "max_unit_price").Length == 0) return true;
+        var quote = ReadCandidateParameter(row, "continuation.max_unit_price");
+        return TryReadInt(row, "unit_price", out var cost) && cost >= 0 &&
+            int.TryParse(quote, out var limit) && cost <= limit && PurchaseLimitMatches(order, quote);
+    }
+
+    private static bool PurchaseLimitMatches(JsonObject order, string limit)
+    {
+        var maximum = ReadString(order, "max_unit_price");
+        if (maximum.Length == 0) return true;
+        // Synced stock has an exact quote. Without a stock key, the original
+        // limit is still a ceiling, and a cheaper live offer is admissible.
+        return ReadString(order, "stock_id").Length > 0 ? limit == maximum :
+            int.TryParse(maximum, out var cap) && int.TryParse(limit, out var price) && price >= 0 && price <= cap;
+    }
+
     public static JsonArray FilterRankedCandidates(JsonArray rankedCandidates, JsonObject? continuation)
     {
         if (continuation is null)
@@ -122,7 +156,8 @@ public static partial class QueueReplanFilter
 
         var filtered = rankedCandidates
             .Select(node => node?.AsObject())
-            .Where(candidate => candidate is not null && MatchesContinuation(candidate, continuation))
+            .Where(candidate => candidate is not null && MatchesContinuation(candidate, continuation) &&
+                MatchesActiveShopQuote(candidate, continuation))
             .Select(candidate => JsonNode.Parse(candidate!.ToJsonString()))
             .ToArray();
         return new JsonArray(filtered);
@@ -576,16 +611,7 @@ public static partial class QueueReplanFilter
                         ReadParameter(queueItem, "expected_output_quality"),
                         ReadString(continuation, "output_quality"),
                         StringComparison.Ordinal)) &&
-                (string.IsNullOrWhiteSpace(ReadString(
-                        continuation,
-                        "max_unit_price")) ||
-                    string.IsNullOrWhiteSpace(ReadString(
-                        continuation,
-                        "stock_id")) ||
-                    string.Equals(
-                        ReadParameter(queueItem, "max_unit_price"),
-                        ReadString(continuation, "max_unit_price"),
-                        StringComparison.Ordinal));
+                PurchaseLimitMatches(continuation, ReadParameter(queueItem, "max_unit_price"));
         }
         if (string.Equals(
                 continuationKind,
