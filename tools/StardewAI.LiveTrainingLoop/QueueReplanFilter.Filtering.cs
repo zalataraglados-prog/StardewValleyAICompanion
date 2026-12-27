@@ -70,6 +70,49 @@ public static partial class QueueReplanFilter
         return new JsonArray(filtered);
     }
 
+    // After a lease expires, a new friendship direction binds the talk source,
+    // not its quest wrapper. Keep only that exact, freshly ranked introduction;
+    // the normal calendar and queue compiler still have to admit the route.
+    internal static JsonObject? BoundIntroductionRoute(JsonArray ranked, JsonArray bound,
+        JsonObject? resolution, string stateHash, JsonObject objective, IReadOnlyCollection<JsonObject> suppressed)
+    {
+        if (ReadString(objective, "kind") != "quest" || ReadString(objective, "option_id") != "quest.advance" ||
+            ReadString(resolution, "status") != "resolved" || ReadString(resolution, "source_state_hash") != stateHash ||
+            ReadString(resolution, "direction_id") != "raise_friendships" ||
+            ReadString(resolution, "effective_goal_id") != "goal.social.raise_friendships" ||
+            ReadString(objective, "slot_index") != "" || ReadString(objective, "qualified_item_id") != "" ||
+            ReadString(objective, "partnership_action_kind") != "")
+            return null;
+        var id = ReadString(objective, "quest_candidate_id");
+        var npc = ReadString(objective, "npc_name");
+        var map = ReadString(objective, "target_location");
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(npc) || string.IsNullOrWhiteSpace(map))
+            return null;
+
+        bool Ready(JsonObject row, string option) =>
+            ReadString(row, "option_id") == option && ReadString(row, "kind") == "route_connector_tile" &&
+            ReadString(row, "timeline_status") == "ready_now" && (bool?)row["available"] == true &&
+            (bool?)row["allowed_now"] == true && (bool?)row["allowed_today"] == true &&
+            ReadCandidateParameter(row, "continuation.option_id") == option &&
+            ReadCandidateParameter(row, "continuation.npc_name") == npc &&
+            ReadCandidateParameter(row, "continuation.target_location") == map &&
+            ReadCandidateParameter(row, "social_route.position_source") == "npcs.social_interaction.current_loaded_instance";
+
+        var contacts = bound.OfType<JsonObject>().Where(row => Ready(row, "social.talk_npc")).Take(2).ToArray();
+        if (contacts is not [var talk]) return null;
+        var sourceId = ReadString(talk, "candidate_id");
+        var matches = ranked.OfType<JsonObject>().Where(row =>
+            ReadString(row, "candidate_id") == id + ":bound:" + sourceId).Take(2).ToArray();
+        if (matches is not [var quest] || !Ready(quest, "quest.advance") ||
+            !MatchesContinuation(quest, objective) || suppressed.Any(other => MatchesContinuation(quest, other)) ||
+            ReadCandidateParameter(quest, "continuation.quest_candidate_id") != id ||
+            ReadCandidateParameter(quest, "quest_runtime_type") != "SocializeQuest" ||
+            ReadCandidateParameter(quest, "quest_next_action") != "greet_npcs" ||
+            ReadCandidateParameter(quest, "quest_interaction_kind") != "report" || !SharesDeparture(quest, talk))
+            return null;
+        return quest;
+    }
+
     public static JsonArray FilterRankedCandidates(JsonArray rankedCandidates, JsonObject? continuation)
     {
         if (continuation is null)

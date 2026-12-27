@@ -531,9 +531,14 @@ public sealed partial class SocialTransparentPlanningTests
     }
 
     [Theory]
-    [InlineData(830)]
-    [InlineData(930)]
-    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite(int departure)
+    [InlineData(830, null)]
+    [InlineData(930, null)]
+    [InlineData(830, "introduction")]
+    [InlineData(930, "introduction")]
+    [InlineData(930, "delivery")]
+    [InlineData(930, "report")]
+    [InlineData(930, "gift")]
+    public void ScheduledDepartureOnlyVetoesPlannedRemoteVisitNotContactOnSite(int departure, string? quest)
     {
         var npc = JsonNode.Parse(CompleteSocialSnapshot().State["npcs"]
             .GetProperty("social_interaction").GetProperty("value").GetRawText())!;
@@ -550,7 +555,8 @@ public sealed partial class SocialTransparentPlanningTests
                       {"kind":"warp","from_location":"Town","from_x":12,"from_y":10,"target_location":"Hall","target_x":4,"target_y":12,"resolved":true},
                       {"kind":"building_door","from_location":"Hall","from_x":6,"from_y":5,"target_location":"Destination","target_x":3,"target_y":9,"resolved":true}]}
                     """);
-            var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["social.talk_npc"]);
+            if (quest is not null) SetContactQuest(snapshot, quest);
+            var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, [quest is null ? "social.talk_npc" : "quest.advance"]);
             var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability, "grandpa.maximum_21");
             return new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
             {
@@ -561,7 +567,7 @@ public sealed partial class SocialTransparentPlanningTests
         var conflict = Plan(false, true);
         Assert.Empty(conflict.Steps);
         Assert.Contains("projected_social_schedule_conflict", Assert.Single(conflict.CandidateAudit).Reasons);
-        Assert.Contains(Plan(true, true).Steps, step => step.Kind == "social_interact");
+        Assert.Contains(Plan(true, true).Steps, step => step.Kind == (quest is null ? "social_interact" : "quest_npc_interact"));
     }
 
     [Fact]
