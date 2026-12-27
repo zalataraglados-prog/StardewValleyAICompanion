@@ -2199,6 +2199,23 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `0635cebe` 的 Core 全量 7,382 项、Backend 定向 749 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/bus-ticket-confirmation.json) · Git LF 字节 SHA-256 `1db4c1f879d32db52a4b9a87b85261420c2d89efee5dd6abca5da392331b1569`。
 
+<a id="boat-joja-movie-prize-20261228"></a>
+### 4.98 2026-12-28T03:30:43+08:00 修船、入会、观影与奖券的付款和结算（合入后生效）
+
+**时点。** 接续[第 4.97 节](#bus-ticket-confirmation-20261228)。只比较打开菜单和结算后的余额或数量，可能把中途少掉的东西算进本次消费。例如开窗时有 5 个电池组，确认前少 1 个，原版仍可能扣掉剩下的 4 个并登记修复。最终从 5 到 0，差额看起来仍是 5。
+
+**船务。** [执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.GingerIsland.cs)打开问框和确认前核对玩家、站位、解锁与修复阶段。[付款检查](../tools/StardewAI.RuntimeTestHarness/NativeBoatPayment.cs)按当前项目复查电池组、硬木或铱锭的数量与扣料顺序。三项捐齐后等修复邮件真正收到再购票，按原有 1,000 金票价与余额核算。通过原问框点击，等待原问题退出后再核验回执。
+
+**Joja。** [入会和项目购买](../tools/StardewAI.RuntimeTestHarness/ModEntry.Joja.cs)保留初次问候流程。确认时重读资格、项目和余额，核对原问题的回调归属。[项目检查](../tools/StardewAI.RuntimeTestHarness/NativeJojaConfirmation.cs)按点击位置命中的可付款按钮编号与报价验证，避免列表位置不变却支付另一项目，或一次点中多项。
+
+**电影。** 原版入场答复会尝试扣票，忽略扣减返回值后继续切图。旧执行器在丢失唯一电影票后仍可能把进入影院记成消费成功。[当前流程](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovieTheater.cs)先核对本次邀请和票数，确认后立即验证扣掉 1 张，再等进入原影院。小卖部按[编译报价](../src/StardewAI.Core/Execution/ActionQueueCompiler.MovieTheater.cs)核对商品、价格、同行人和购买回调。旧校准请求缺少报价时按执行开始时的原生菜单取价。
+
+**奖券。** [待领券与兑奖机](../tools/StardewAI.RuntimeTestHarness/ModEntry.PrizeTicketReward.cs)到达后都要检查交互条件。兑奖机在动画内先给奖再扣券，[结算检查](../tools/StardewAI.RuntimeTestHarness/NativePrizeSettlement.cs)记住已观察到的异常，核对下一件奖品、扣券量、已兑换次数及背包和掉落合计。动画开始后不能撤销原生发奖。两次读取之间发生又完全恢复的变化无法据此认定。
+
+**验证。** 对照原版 1.6.15 与编译后的执行器。用受控快照构造请求并复验船务 198 组、Joja 104 组、小卖部 54 组和奖券 104 组，另用问框替身和提取的执行方法复验影院入场 72 组。合计 532 组，包含应放行和应拦截的输入。没有运行游戏验证出航、切图、多人交互、动画或次日结算。
+
+修订 `b3b9e95a` 的 Core 全量 7,426 项、Backend 定向 749 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/boat-joja-movie-prize.json) · Git LF 字节 SHA-256 `f71e01a512d834daa7b276df3e98bbad1910386437e991a2df82732bc949ec3e`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
