@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using StardewAI.RuntimePrimitives;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -323,7 +324,7 @@ public sealed partial class ModEntry : Mod
                     }
                     return;
                 }
-                if (sleep.SummaryPhase != default)
+                if (sleep.SummaryClose.Phase != default)
                 {
                     ReleaseSmapiLeftButtonOverride();
                 }
@@ -776,47 +777,19 @@ public sealed partial class ModEntry : Mod
 
     private void TickShipSummaryClosePhase(ActiveSleep sleep, ShippingMenu shippingMenu)
     {
-        switch (sleep.SummaryPhase)
-        {
-            case ShipSummaryClosePhase.WaitReady:
-                {
-                    if (shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1)
-                    {
-                        sleep.SummaryPhase = ShipSummaryClosePhase.Press;
-                    }
-                }
-                break;
-
-            case ShipSummaryClosePhase.Press:
-                break;
-
-            case ShipSummaryClosePhase.WaitClose:
-                if (shippingMenu.CanReceiveInput() &&
-                    shippingMenu.currentPage == -1 &&
-                    sleep.ElapsedTicks - sleep.SummaryPhaseStartTick > 120)
-                {
-                    sleep.SummaryCloseRetries++;
-                    if (sleep.SummaryCloseRetries > 3)
-                    {
-                        CompleteBlockedSleep(sleep, "shipping_summary_close_not_observed_after_retries");
-                        return;
-                    }
-
-                    sleep.SummaryPhase = ShipSummaryClosePhase.WaitReady;
-                }
-                break;
-        }
+        if (sleep.SummaryClose.Phase != ShipSummaryClosePhase.Press &&
+            !sleep.SummaryClose.Observe(sleep.ElapsedTicks, shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1))
+            CompleteBlockedSleep(sleep, "shipping_summary_close_not_observed_after_retries");
     }
 
     private void ApplyShipSummaryInput(ActiveSleep sleep)
     {
         if (Game1.activeClickableMenu is not ShippingMenu shippingMenu) return;
 
-        if (sleep.SummaryPhase == ShipSummaryClosePhase.Press)
+        if (sleep.SummaryClose.Phase == ShipSummaryClosePhase.Press)
         {
             DispatchNativeShippingSummaryClose(shippingMenu);
-            sleep.SummaryPhase = ShipSummaryClosePhase.WaitClose;
-            sleep.SummaryPhaseStartTick = sleep.ElapsedTicks;
+            sleep.SummaryClose.Pressed(sleep.ElapsedTicks);
         }
     }
 

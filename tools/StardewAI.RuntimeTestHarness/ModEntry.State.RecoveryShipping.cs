@@ -99,16 +99,7 @@ public sealed partial class ModEntry : Mod
         public int MaxOverallTicks { get; }
         public string LastTransitionKey { get; set; } = string.Empty;
         public int TransitionTicks { get; set; }
-        public ShipSummaryClosePhase SummaryPhase { get; set; }
-        public int SummaryPhaseStartTick { get; set; }
-        public int SummaryCloseRetries { get; set; }
-    }
-
-    private enum ShipSummaryClosePhase
-    {
-        WaitReady,
-        Press,
-        WaitClose
+        public NativeShippingSummaryClose SummaryClose { get; } = new();
     }
 
     private enum PostSleepDialoguePhase
@@ -291,9 +282,7 @@ public sealed partial class ModEntry : Mod
         public string StartedAt { get; } = DateTimeOffset.UtcNow.ToString("O");
         public int ElapsedTicks { get; set; }
         public int MaxTicks { get; } = 1200;
-        public ShipSummaryClosePhase Phase { get; set; } = ShipSummaryClosePhase.WaitReady;
-        public int PhaseStartTick { get; set; }
-        public int CloseRetries { get; set; }
+        public NativeShippingSummaryClose SummaryClose { get; } = new();
     }
 
     private sealed class ActiveShipInventoryToBin

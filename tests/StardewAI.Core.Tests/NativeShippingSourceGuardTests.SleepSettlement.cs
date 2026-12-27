@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.RuntimePrimitives;
 using StardewAI.Contracts.Training;
 
 namespace StardewAI.Core.Tests;
@@ -8,11 +9,8 @@ public sealed partial class NativeShippingSourceGuardTests
     [Fact]
     public void SleepExecutorHasShipSummaryClosePhaseEnum()
     {
-        var source = RuntimeHarnessSource;
-        Assert.Contains("ShipSummaryClosePhase", source, StringComparison.Ordinal);
-        Assert.Contains("WaitReady", source, StringComparison.Ordinal);
-        Assert.Contains("Press", source, StringComparison.Ordinal);
-        Assert.Contains("WaitClose", source, StringComparison.Ordinal);
+        Assert.Equal(new[] { "WaitReady", "Press", "WaitClose" }, Enum.GetNames<ShipSummaryClosePhase>());
+        Assert.Contains("ShipSummaryClosePhase", RuntimeHarnessSource, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -20,9 +18,45 @@ public sealed partial class NativeShippingSourceGuardTests
     {
         var source = RuntimeHarnessSource;
         var summarySlice = Slice(source, "private void TickShipSummaryClosePhase", "private void ApplyShipSummaryInput");
-        Assert.Contains("case ShipSummaryClosePhase.WaitReady", summarySlice, StringComparison.Ordinal);
-        Assert.Contains("case ShipSummaryClosePhase.Press", summarySlice, StringComparison.Ordinal);
-        Assert.Contains("case ShipSummaryClosePhase.WaitClose", summarySlice, StringComparison.Ordinal);
+        Assert.Contains("sleep.SummaryClose.Observe(sleep.ElapsedTicks,", summarySlice, StringComparison.Ordinal);
+        Assert.Contains("sleep.SummaryClose.Phase != ShipSummaryClosePhase.Press", summarySlice, StringComparison.Ordinal);
+        var close = new NativeShippingSummaryClose();
+        Assert.Equal(ShipSummaryClosePhase.WaitReady, close.Phase);
+        Assert.True(close.Observe(0, false));
+        Assert.Equal(ShipSummaryClosePhase.WaitReady, close.Phase);
+        Assert.Throws<InvalidOperationException>(() => close.Pressed(0));
+        Assert.True(close.Observe(1, true));
+        Assert.True(close.Observe(2, false));
+        Assert.Equal(ShipSummaryClosePhase.Press, close.Phase);
+        close.Pressed(3);
+        Assert.Equal(ShipSummaryClosePhase.WaitClose, close.Phase);
+        Assert.Throws<InvalidOperationException>(() => close.Pressed(3));
+    }
+
+    [Fact]
+    public void SummaryTimeoutNeedsReadyMenuAndThreeRetriesWithFreshTicks()
+    {
+        var close = new NativeShippingSummaryClose();
+        var independent = new NativeShippingSummaryClose();
+        for (var retry = 0; retry <= 3; retry++)
+        {
+            var tick = 100 + retry * 150;
+            Assert.Equal(ShipSummaryClosePhase.WaitReady, close.Phase);
+            Assert.True(close.Observe(tick, true));
+            Assert.Equal(ShipSummaryClosePhase.Press, close.Phase);
+            close.Pressed(tick);
+            Assert.True(close.Observe(tick + 120, true));
+            Assert.Equal(ShipSummaryClosePhase.WaitClose, close.Phase);
+            Assert.Equal(retry < 3, close.Observe(tick + 121, true));
+            Assert.Equal(retry + 1, close.Retries);
+        }
+        Assert.Equal(ShipSummaryClosePhase.WaitClose, close.Phase);
+        Assert.Equal(0, independent.Retries);
+        Assert.True(independent.Observe(20, true));
+        independent.Pressed(21);
+        Assert.True(independent.Observe(900, false));
+        Assert.Equal(ShipSummaryClosePhase.WaitClose, independent.Phase);
+        Assert.Equal(0, independent.Retries);
     }
 
     [Fact]
@@ -64,7 +98,7 @@ public sealed partial class NativeShippingSourceGuardTests
         var summarySlice = Slice(source, "private void TickShipSummaryClosePhase", "private void ApplyShipSummaryInput");
         Assert.Contains("shippingMenu.CanReceiveInput()", summarySlice, StringComparison.Ordinal);
         Assert.Contains("shippingMenu.currentPage == -1", summarySlice, StringComparison.Ordinal);
-        Assert.Contains("sleep.SummaryPhase = ShipSummaryClosePhase.Press", summarySlice, StringComparison.Ordinal);
+        Assert.Contains("sleep.SummaryClose.Observe(sleep.ElapsedTicks, shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1)", summarySlice, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -83,7 +117,9 @@ public sealed partial class NativeShippingSourceGuardTests
         var source = RuntimeHarnessSource;
         var inputSlice = Slice(source, "private void ApplyShipSummaryInput", "private void CompleteSleep");
         Assert.Contains("ShipSummaryClosePhase.Press", inputSlice, StringComparison.Ordinal);
-        Assert.Contains("ShipSummaryClosePhase.WaitClose", inputSlice, StringComparison.Ordinal);
+        Assert.Contains("sleep.SummaryClose.Pressed(sleep.ElapsedTicks);", inputSlice, StringComparison.Ordinal);
+        Assert.True(inputSlice.IndexOf("DispatchNativeShippingSummaryClose(", StringComparison.Ordinal) <
+            inputSlice.IndexOf("sleep.SummaryClose.Pressed(", StringComparison.Ordinal));
         Assert.Contains("DispatchNativeShippingSummaryClose(shippingMenu);", inputSlice, StringComparison.Ordinal);
         Assert.DoesNotContain("TryApplySmapiButtonOverride", inputSlice, StringComparison.Ordinal);
     }
@@ -246,6 +282,11 @@ public sealed partial class NativeShippingSourceGuardTests
             "private void StartShippingSummaryClose",
             "private static TrainingExecutionResult ShippingSummaryCloseResult");
 
+        Assert.Contains("active.SummaryClose.Observe(active.ElapsedTicks, shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1)", recoverySlice, StringComparison.Ordinal);
+        Assert.Contains("active.SummaryClose.Phase != ShipSummaryClosePhase.Press", recoverySlice, StringComparison.Ordinal);
+        Assert.Contains("active.SummaryClose.Phase == ShipSummaryClosePhase.Press", recoverySlice, StringComparison.Ordinal);
+        Assert.Contains("active.SummaryClose.Pressed(active.ElapsedTicks);", recoverySlice, StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(Game1.activeClickableMenu, active.InitialMenu)", recoverySlice, StringComparison.Ordinal);
         Assert.Contains("shippingMenu.CanReceiveInput()", recoverySlice, StringComparison.Ordinal);
         Assert.Contains("shippingMenu.currentPage == -1", recoverySlice, StringComparison.Ordinal);
         Assert.Contains("DispatchNativeShippingSummaryClose(shippingMenu);", recoverySlice, StringComparison.Ordinal);
@@ -353,10 +394,11 @@ public sealed partial class NativeShippingSourceGuardTests
     public void SleepExecutorActiveSleepHasSummaryPhaseFields()
     {
         var source = RuntimeHarnessSource;
-        var sleepClassSlice = Slice(source, "private sealed class ActiveSleep", "private enum ShipSummaryClosePhase");
-        Assert.Contains("SummaryPhase", sleepClassSlice, StringComparison.Ordinal);
-        Assert.Contains("SummaryPhaseStartTick", sleepClassSlice, StringComparison.Ordinal);
-        Assert.Contains("SummaryCloseRetries", sleepClassSlice, StringComparison.Ordinal);
+        var sleepClassSlice = Slice(source, "private sealed class ActiveSleep", "private enum PostSleepDialoguePhase");
+        var recoverySlice = Slice(source, "private sealed class ActiveShippingSummaryClose", "private sealed class ActiveShipInventoryToBin");
+        const string instance = "public NativeShippingSummaryClose SummaryClose { get; } = new();";
+        Assert.Contains(instance, sleepClassSlice, StringComparison.Ordinal);
+        Assert.Contains(instance, recoverySlice, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string source, string value)
