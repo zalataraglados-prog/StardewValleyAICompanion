@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-12-28T05:20:38+08:00",
+  "proof": {
+    "parent": "30c2cbf5614da0c13f4bdad5a4b2310a4bd9e8ca",
+    "contact": {
+      "source": "6d2de45a402764e90de68e5fdd727149451f3ab8",
+      "core": 7484,
+      "backend": 218,
+      "unchanged_frames": 157,
+      "corrected": 12,
+      "positive_and_negative_controls": 120
+    },
+    "inventory": {
+      "source": "a52cbfc071c9472a777a2b1a657c84bd54d8a16d",
+      "backend": 313,
+      "original_steps_replayed": 2,
+      "original_steps_accepted_before": 1,
+      "original_steps_accepted_after": 2,
+      "negative_controls_full": 3,
+      "negative_controls_inventory": 4
+    },
+    "scope": "Independent offline checks per revision. Includes native snapshot and action evidence replay, controlled eligibility and ledger tests. Backend filters overlap. Does not certify live contact, full-day completion, route optimality or training readiness.",
+    "revision": "0b5437ac56fb588f8dfa5a56b4b806f19d4c4bcb",
+    "managed_planting": {
+      "source": "0b5437ac56fb588f8dfa5a56b4b806f19d4c4bcb",
+      "backend": 208,
+      "original_lookup_http": [
+        [
+          200
+        ],
+        [
+          200,
+          200
+        ],
+        [
+          404,
+          200,
+          200
+        ],
+        [
+          404,
+          404,
+          200,
+          200
+        ]
+      ],
+      "original_batches_interrupted_after_steps": [
+        2,
+        2
+      ],
+      "retained_frames": 2,
+      "full_dispatches": 8,
+      "changed_authority_dispatches": 2,
+      "settled_batches": [
+        3,
+        5
+      ]
+    }
+  },
+  "index_digest": "29a7f1fced6d9eb89e18ff1ca50145985c496fc0e6cf2603230f7eb3578fb337"
+}
