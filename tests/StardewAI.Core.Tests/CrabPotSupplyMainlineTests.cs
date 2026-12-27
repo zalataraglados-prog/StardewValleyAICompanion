@@ -143,6 +143,111 @@ public sealed partial class CrabPotSupplyMainlineTests
             queue.Items.Select(item => item.OptionId));
     }
 
+    [Theory]
+    [InlineData("one_left", false, 1)]
+    [InlineData("one_left", true, 1)]
+    [InlineData("two_left", false, 2)]
+    [InlineData("two_left", true, 2)]
+    [InlineData("one_slot", false, 1)]
+    [InlineData("one_slot", true, 1)]
+    [InlineData("can_stack", false, 2)]
+    [InlineData("can_stack", true, 2)]
+    [InlineData("full_stack", false, 1)]
+    [InlineData("full_stack", true, 1)]
+    [InlineData("other_quality", false, 1)]
+    [InlineData("other_quality", true, 1)]
+    [InlineData("two_per_purchase", false, 1)]
+    [InlineData("two_per_purchase", true, 1)]
+    [InlineData("short_by_one", false, 2)]
+    [InlineData("two_slots", false, 2)]
+    [InlineData("funded", false, 3)]
+    public void JointShopVisitPricesAcceptedLinesBeforeAnotherOrder(string scenario, bool reverse, int expected)
+    {
+        var finite = scenario is "one_left" or "two_left";
+        var independent = scenario is "short_by_one" or "two_slots" or "funded";
+        var baitStack = scenario switch
+        {
+            "can_stack" or "two_per_purchase" or "other_quality" => 998,
+            "full_stack" => 999,
+            _ => 0
+        };
+        var slots = finite || scenario == "two_slots" ? 2 : independent ? 3 : 1;
+        var balance = scenario == "short_by_one" ? 1754 : 5000;
+        var snapshot = VisitSnapshot("ready");
+        var state = JsonSerializer.SerializeToNode(snapshot.State)!;
+        var player = state["player"]!;
+        player["money"] = Field(balance);
+        player["location_id"] = Field("FishShop");
+        player["fishing_level"] = Field(3);
+        player["inventory_capacity"] = Field(JsonSerializer.SerializeToNode(new
+        {
+            empty_slots = slots, has_empty_slot = true, max_items = 12, occupied_item_stacks = 12 - slots
+        })!);
+        player["inventory"] = Field(JsonSerializer.SerializeToNode(Enumerable.Range(0, 12 - slots).Select(i => new
+        {
+            slot_index = i, quality = i == 0 && scenario == "other_quality" ? 1 : 0,
+            is_empty = false, maximum_stack_size = 999,
+            qualified_item_id = i == 0 && baitStack > 0 ? "(O)685" : "(O)390",
+            stack = i == 0 && baitStack > 0 ? baitStack : 999
+        }))!);
+        var stock = state["menus"]!["shop_stock"]!["value"]!;
+        var entries = stock["entries"]!.AsArray();
+        if (scenario == "two_per_purchase") entries[1]!["stack"] = 2;
+        if (finite)
+        {
+            // Two independent requests for the same unsynchronised finite row.
+            entries.RemoveAt(1);
+            entries[0]!["stock"] = scenario == "one_left" ? 1 : 2;
+            entries[0]!["infinite_stock"] = false;
+            entries[0]!["synced_key"] = null;
+            entries[0]!["limited_stock_mode"] = "None";
+        }
+        if (independent)
+        {
+            var other = entries[1]!.DeepClone();
+            other["item_id"] = "219";
+            other["qualified_item_id"] = "(O)219";
+            other["synced_key"] = "(O)219";
+            other["display_name"] = "Trout Soup";
+            other["price"] = 250;
+            other["total_price_for_one_purchase"] = 250;
+            entries.Add(other);
+        }
+        foreach (var row in entries) row!["currency_balance"] = balance;
+        stock["entry_count"] = entries.Count;
+        state["time"]!["season"] = Field("spring");
+        player["seed_inventory"] = Field(new JsonArray());
+        state["farm"] = new JsonObject { ["crop_catalog"] = Field(new JsonArray()) };
+        snapshot.State = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["economy.buy_supplies", CrabPotSupplyIdentity.OptionId], includeExecutorCalibrationOptions: false);
+        var ranked = new EventCandidateRanker().Rank(new(), options);
+        var first = Assert.Single(ranked, c => c.OptionId == "economy.buy_supplies" &&
+            c.QualifiedItemId == (independent ? "(O)219" : "(O)710"));
+        var second = Assert.Single(ranked, c => finite || independent
+            ? c.OptionId == CrabPotSupplyIdentity.OptionId
+            : c.OptionId == "economy.buy_supplies" && c.QualifiedItemId == "(O)685");
+        if (reverse) (first, second) = (second, first);
+        var plan = new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
+        {
+            StateHash = snapshot.StateHash, UseJointCalendar = true, RankedEventCandidates = [second, first],
+            RequiredCandidateIds = [first.CandidateId], PrimaryCandidateIds = [second.CandidateId]
+        }, snapshot, 1000, 60, 270);
+        var buys = plan.Steps.Where(s => s.Kind == "buy_shop_item").ToArray();
+        Assert.Equal(expected, buys.Length);
+        if (expected == 1)
+            Assert.Contains(finite ? "shop_batch_stock_exhausted" : "shop_batch_inventory_full",
+                plan.CandidateAudit.Single(a => a.CandidateId == second.CandidateId).Reasons);
+        Assert.Equal(Math.Min(expected, 2), plan.Steps.Count(s => s.Kind == "close_menu"));
+        AssertParameter(buys[0].Parameters, "qualified_item_id", first.QualifiedItemId);
+        if (expected > 1) AssertParameter(buys[1].Parameters, "qualified_item_id", second.QualifiedItemId);
+        if (expected == 3) AssertParameter(buys[2].Parameters, "visit.dependency", "first_use");
+        Assert.Equal(60 - plan.Steps.Length, plan.CandidateAudit.Last().RemainingMinutesAfter);
+        Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snapshot).Status);
+    }
+
     internal static SnapshotEnvelope VisitSnapshot(string scenario)
     {
         var snapshot = Snapshot("(O)710", false, true);

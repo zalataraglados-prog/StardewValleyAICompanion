@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training
 {
@@ -270,6 +273,58 @@ namespace StardewAI.Core.Training
                 Parameters = continuation
             });
             return steps;
+        }
+
+        // Independent orders retain separate payments. Only share stock and
+        // inventory constraints that can be proved from the current shop.
+        private static string? ShopBatchBlock(SnapshotEnvelope snapshot,
+            List<SmallModelPlanStep> accepted, SmallModelPlanStep[] work)
+        {
+            if (!accepted.Any(s => s.Kind == "buy_shop_item") ||
+                !ReadableStatus(ReadStateFieldStatus(snapshot, "menus", "shop_stock")) ||
+                ReadStateFieldValue(snapshot, "menus", "shop_stock") is not { ValueKind: JsonValueKind.Object } shop ||
+                !shop.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array)
+                return null;
+
+            var shopId = ReadString(shop, "shop_id");
+            var rows = entries.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object)
+                .ToLookup(row => ReadString(row, "qualified_item_id"), StringComparer.Ordinal);
+            var orders = accepted.Concat(work)
+                .Where(s => s.Kind == "buy_shop_item" && ReadParameter(s.Parameters, "expected_shop_id") == shopId)
+                .GroupBy(s => (Item: ReadParameter(s.Parameters, "qualified_item_id"),
+                    Stock: ReadParameter(s.Parameters, "expected_stock_id")));
+            var incoming = new Dictionary<(string Item, int Quality), long>();
+            foreach (var order in orders)
+            {
+                var (item, stock) = order.Key;
+                if (string.IsNullOrWhiteSpace(item)) continue;
+                var matches = rows[item].Where(row => string.IsNullOrEmpty(stock) ||
+                    ReadString(row, "synced_key") == stock).Take(2).ToArray();
+                if (matches is not [var row] || !ReadBool(row, "executor_purchase_enabled")) continue;
+
+                // Each native order buys once, even if it yields a stack or
+                // its parent objective still requests several more purchases.
+                if (!ReadBool(row, "infinite_stock", fallback: true) &&
+                    ReadNullableInt(row, "stock") is int left && left >= 0 && order.Count() > left)
+                    return "shop_batch_stock_exhausted";
+                if (ReadNullableInt(row, "stack") is not int stack || stack <= 0 ||
+                    ReadNullableInt(row, "quality") is not int grade || grade < 0 ||
+                    ReadBool(row, "is_recipe") || ReadBool(row, "action_when_purchased_may_discard_or_mutate")) continue;
+                var key = (item, grade);
+                incoming[key] = incoming.GetValueOrDefault(key) + (long)stack * order.Count();
+            }
+
+            if (DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not int slots) return null;
+            long used = 0;
+            foreach (var ((item, grade), quantity) in incoming)
+            {
+                if (new PickupStack(grade).ExistingRoom(snapshot, item) is not { } available || quantity <= available.Room)
+                    continue;
+                var (room, limit) = available;
+                used += limit is > 0 ? 1 + (quantity - room - 1) / limit.Value : 1;
+                if (used > slots) return "shop_batch_inventory_full";
+            }
+            return null;
         }
 
         private static PolicyEventCandidatePrediction? FirstUsePurchase(PolicyEventCandidatePrediction order)
