@@ -9,7 +9,8 @@ namespace StardewAI.Core.Infrastructure;
 internal readonly record struct PickupStack(
     int Quality, int? Limit = null, string Group = "", HashSet<int>? CompatibleSlots = null)
 {
-    public (long Room, int? Limit)? ExistingRoom(SnapshotEnvelope snapshot, string id)
+    public (long Room, int? Limit)? ExistingRoom(SnapshotEnvelope snapshot, string id,
+        List<(int Slot, int Space, string Group)>? piles = null)
     {
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "inventory_capacity")) ||
             ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
@@ -38,6 +39,7 @@ internal readonly record struct PickupStack(
                 ReadNullableInt(item, "maximum_stack_size") is not int max || max < stack ||
                 limit.HasValue && limit != max) return null;
             room += max - stack;
+            if (max > stack) piles?.Add((slot, max - stack, ReadString(item, "stack_group")));
             limit = max;
         }
         if (ReadNullableInt(capacity, "occupied_item_stacks") is int occupied && seen.Count != occupied)

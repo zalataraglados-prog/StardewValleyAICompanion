@@ -19,7 +19,8 @@ public sealed partial class DailyPlanCompiler
         private readonly Dictionary<(string Id, int Quality, string Group), long> accepted = new();
         public long NewSlots { get; private set; }
 
-        internal readonly record struct Projection((string Id, int Quality, string Group) Key, long Quantity, long SlotsAfter);
+        internal readonly record struct Projection((string Id, int Quality, string Group) Key, long Quantity,
+            long SlotsAfter, long RequiredSlots);
 
         public Projection? Project(SnapshotEnvelope snapshot, SmallModelPlanStep[] work)
         {
@@ -30,11 +31,13 @@ public sealed partial class DailyPlanCompiler
             var harvest = step.Kind == "harvest_crop";
             var id = ReadParameter(step.Parameters, harvest ? "harvest_item_qualified_id" : "qualified_item_id");
             var amount = harvest ? 1 : ReadIntParameter(step.Parameters, "quantity");
+            List<(int Slot, int Space, string Group)>? piles = step.Kind == "collect_crab_pot" &&
+                amount > 1 ? new() : null;
             if (string.IsNullOrWhiteSpace(id) ||
                 amount is not int quantity || quantity <= 0 ||
                 step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
                 BoundOutput(snapshot, step, id, quantity) is not { } output || output.Quality < 0 ||
-                output.ExistingRoom(snapshot, id) is not { } available)
+                output.ExistingRoom(snapshot, id, piles) is not { } available)
                 return null;
             var (room, limit) = available;
 
@@ -44,7 +47,26 @@ public sealed partial class DailyPlanCompiler
                 limit is > 0 ? 1 + (count - room - 1) / limit.Value : 1;
             var key = (id, output.Quality, output.Group);
             var prior = accepted.GetValueOrDefault(key);
-            return new(key, prior + quantity, NewSlots + Slots(prior + quantity) - Slots(prior));
+            var after = NewSlots + Slots(prior + quantity) - Slots(prior);
+
+            // CrabPot.checkForAction checks the double against a single pile or a free
+            // slot before adding it. Insertion itself may split, so don't charge that
+            // temporary slot to later work. Machine output has no such precondition.
+            // An unrelated pickup can take the last free slot even when prior is zero.
+            var needsEmpty = piles is not null && prior + quantity <= room &&
+                piles.All(p => p.Group.Length == 0) && !FitsOnePile(piles, prior, quantity);
+            return new(key, prior + quantity, after, needsEmpty ? NewSlots + 1 : after);
+        }
+
+        private static bool FitsOnePile(List<(int Slot, int Space, string Group)> piles, long prior, int quantity)
+        {
+            // Farmer.addItemToInventory fills earlier compatible inventory slots first.
+            foreach (var pile in piles.OrderBy(p => p.Slot))
+            {
+                if (pile.Space - prior >= quantity) return true;
+                prior = Math.Max(0, prior - pile.Space);
+            }
+            return false;
         }
 
         // Lowering can default missing projections to one ordinary item. Only

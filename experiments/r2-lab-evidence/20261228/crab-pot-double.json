@@ -1,0 +1,55 @@
+{
+  "recorded_at": "2026-12-28T01:38:51+08:00",
+  "proof": {
+    "revision": "1e060e90beb94723b19610f1179041af03dceb44",
+    "comparison_base": "6b71f9ab0221387531eaea6edd14469c3c1a41c0",
+    "intermediate": "5ef720b4f7a77ff16f30f0dd4b909da2c07a0fed",
+    "game": "1.6.15",
+    "scope": "Controlled joint calendar, selected identity and queue compilation. Historical frames replayed without executing new actions.",
+    "native_rules": [
+      "CrabPot.checkForAction",
+      "Farmer.couldInventoryAcceptThisItem(string, int, int)",
+      "Farmer.addItemToInventory",
+      "GameLocation.checkAction"
+    ],
+    "same_item": {
+      "ground": "(O)372",
+      "pot": "(O)372",
+      "states": 142,
+      "cases": 284,
+      "baseline_mismatches": 4,
+      "intermediate_mismatches": 2,
+      "final_mismatches": 0
+    },
+    "other_item": {
+      "ground": [
+        "(O)718",
+        "(O)719",
+        "(O)723"
+      ],
+      "pot": "(O)372",
+      "states": 48,
+      "cases": 96,
+      "intermediate_mismatches": 12,
+      "final_mismatches": 0
+    },
+    "retained": {
+      "both": 312,
+      "first_only": 68,
+      "primary_changed": 0
+    },
+    "comparison": {
+      "hand_pickup_unchanged": 38,
+      "historical_producer_frames": 48,
+      "historical_same_actions": 48,
+      "pending": 41,
+      "no_candidates": 7
+    },
+    "tests": {
+      "core": 7323,
+      "backend_focused": 475,
+      "included_pot_double": 11
+    }
+  },
+  "index_digest": "99aa8b5837ad158d366a134b04cf9474dd0a2cbd38620a663666b740a98719b7"
+}

@@ -2095,6 +2095,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 `cd482be7` 的 Core 全量 7,312 项、Backend 定向 439 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/hand-harvest.json) · Git LF 字节 SHA-256 `16fcbf9ac98a5eb92f53d1e1c83a6edc21d1dfc71efcc4ddeda1cedce6668c91`。
 
+<a id="crab-pot-double-20261228"></a>
+### 4.90 2026-12-28T01:38:51+08:00 蟹笼翻倍前的背包检查（合入后生效）
+
+**原生判据。** 在游戏 1.6.15 中，读过蟹笼书且本次翻倍判定命中时，`CrabPot.checkForAction` 还要调用 `Farmer.couldInventoryAcceptThisItem(string, int, int)`。对本次核对的海滩贝类，预检要求存在一个空格，或一堆同物同品质的物品能单独接收两件。实际入包时，游戏依次填入可合并的旧堆。因此通过预检所需的空格未必会被用掉。
+
+**顺序为何重要。** 背包满时，两堆普通蛤蜊依次为 997、998。先拾一件普通蛤蜊，旧堆变为 998、998，没有哪一堆能单独接下两件。调换两堆的位置后再拾一件，结果为 999、997，仍能翻倍。另一例中，两堆各有 998 件，背包另有一空格。先拾银星蛤蜊或其他贝类会占去最后一格，也得重新判断原先的双份计划。
+
+**修订与范围。** [联合日程](../src/StardewAI.Core/Training/DailyPlanCompiler.PickupCapacity.cs)按背包格位顺序估算前面拾取占用的空间。无法维持双份预期时保留首项，待重读后再决定是否收笼。执行前沿用[原生结果复核](../tools/StardewAI.RuntimeTestHarness/ModEntry.CrabPots.cs)。不把单堆条件套用到普通机器，不把翻倍所需的空格永久扣除。此处没有改变游戏翻倍概率。
+
+**验证。** 同物对照 142 个状态各指定两种首选，共 284 组。修前 4 组与原生判据不符。仅考虑先捡同品质物品的版本仍漏掉 2 组。另用海滩物品 718、719、723 做 96 组异物对照，中间版本漏掉 12 组。最终两批偏差均为零。共 312 组保留两项，68 组只保留首项。首选身份均保持一致。
+
+[第 4.89 节](#hand-harvest-20261228)的 38 组手摘与拾取对照结果不变。重放[第 4.63 节](#object-interaction-trap-20261227)的 48 份历史收货快照，41 组生成待执行队列，7 组没有候选，动作编号和顺序均与原记录相同。未新增实机收获。修订 `1e060e90` 的 Core 全量 7,323 项、Backend 定向 475 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/crab-pot-double.json) · Git LF 字节 SHA-256 `6e36740a30ad6547fc4dcb864f237749b79d200095af25fc1bac701b89f221f5`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
