@@ -536,12 +536,7 @@ namespace StardewAI.Core.OptionRegistry
                 };
                 if (routed.Kind == "route_connector_tile")
                 {
-                    extra.Add(Parameter("continuation.option_id", "quest.advance"));
                     extra.Add(Parameter("continuation.quest_candidate_id", quest.CandidateId));
-                    extra.Add(Parameter("continuation.npc_name", ReadParameter(socialGift.Parameters, "npc_name")));
-                    extra.Add(Parameter("continuation.target_location", socialGift.LocationId));
-                    extra.Add(Parameter("continuation.slot_index", ReadParameter(socialGift.Parameters, "slot_index")));
-                    extra.Add(Parameter("continuation.qualified_item_id", ReadParameter(socialGift.Parameters, "qualified_item_id")));
                 }
 
                 matches.Add(AttachQuest(
@@ -729,10 +724,10 @@ namespace StardewAI.Core.OptionRegistry
             }
             if (social.Kind == "route_connector_tile")
             {
+                // CopySocialRouteCandidate already bound the observed NPC and destination.
+                // LocationId now identifies the map containing the first connector.
                 extra.Add(Parameter("continuation.option_id", "quest.advance"));
                 extra.Add(Parameter("continuation.quest_candidate_id", quest.CandidateId));
-                extra.Add(Parameter("continuation.npc_name", npcName));
-                extra.Add(Parameter("continuation.target_location", social.LocationId));
                 if (inventoryItem.HasValue)
                 {
                     extra.Add(Parameter("continuation.slot_index", ReadInt(inventoryItem.Value, "slot_index").ToString(CultureInfo.InvariantCulture)));

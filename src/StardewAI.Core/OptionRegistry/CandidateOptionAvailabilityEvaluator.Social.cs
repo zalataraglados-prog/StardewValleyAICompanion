@@ -75,6 +75,8 @@ namespace StardewAI.Core.OptionRegistry
             string[] missingStateFactors, SmallModelActionParameter[] boundParameters, StrategyCommitmentLedger? ledger,
             TeacherProductionTradeBudget? trade = null)
         {
+            // Quest contacts are rebound from the live objective, not a standalone last-seen NPC.
+            if (optionId == "quest.advance") return Array.Empty<EventCandidate>();
             var candidates = missingStateFactors.Any(factor => factor != "npcs.schedules")
                 ? Array.Empty<EventCandidate>()
                 : SocialCandidateBuilder.Build(snapshot, optionId, int.MaxValue);

@@ -12,6 +12,122 @@ namespace StardewAI.Core.Tests;
 
 public sealed partial class SocialTransparentPlanningTests
 {
+    private static void SetContactQuest(SnapshotEnvelope snapshot, string kind = "introduction")
+    {
+        AddQuestFields(snapshot, "Loved");
+        if (kind == "gift")
+        {
+            var player = snapshot.State["player"].Deserialize<JsonObject>()!;
+            player["inventory"]!["value"]![0]!["context_tags"] = new JsonArray("category_gem");
+            snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        }
+        else
+        {
+            var log = snapshot.State["quests"].Deserialize<JsonObject>()!;
+            var (type, runtime) = kind switch
+            {
+                "delivery" => (3, "ItemDeliveryQuest"),
+                "report" => (4, "SlayMonsterQuest"),
+                _ => (5, "SocializeQuest")
+            };
+            log["special_orders"]!["value"] = new JsonArray();
+            log["active_quests"]!["value"] = JsonSerializer.SerializeToNode(new[] { new
+            {
+                id = "contact", quest_type = type, runtime_type = runtime, daily_quest = false,
+                accepted = false, destroy = false, completed = false, per_type_fields = kind switch
+                {
+                    "delivery" => (object)new { available = true, target_npc = "Abigail", item_id = "(O)66", target_count = 1 },
+                    "report" => new { available = true, target_npc = "Abigail", monster_name = "Green Slime",
+                        number_to_kill = 2, current_count = 2, target_count = 2 },
+                    _ => new { available = true, total_to_greet = 28, who_to_greet = new[] { "Abigail", "Lewis" } }
+                }
+            } });
+            snapshot.State["quests"] = JsonSerializer.SerializeToElement(log);
+        }
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+    }
+
+    private static SnapshotEnvelope QuestContactRoute(string kind, string? destination, string name = "Abigail")
+    {
+        var snapshot = CompleteSocialSnapshot(
+            collisionValue: """{"location_id":"Town","width":20,"height":20,"notable_tiles":[]}""",
+            routeConnectorsValue: """{"location_id":"Town","connectors":[{"kind":"warp","tile_x":12,"tile_y":10,"target_location":"Farm","target_x":4,"target_y":12,"resolved":true}]}""",
+            routeGraphValue: """
+            {"edges":[{"kind":"warp","from_location":"Town","from_x":12,"from_y":10,"target_location":"Farm","target_x":4,"target_y":12,"resolved":true},
+             {"kind":"building_door","from_location":"Farm","from_x":6,"from_y":5,"target_location":"SeedShop","target_x":3,"target_y":9,"resolved":true}]}
+            """);
+        var npcs = snapshot.State["npcs"].Deserialize<JsonObject>()!;
+        var rows = npcs["social_interaction"]!["value"]!.AsArray();
+        if (destination is null) rows.Clear();
+        else
+        {
+            rows[0]!["location_id"] = destination;
+            rows[0]!["name"] = name;
+        }
+        snapshot.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+        SetContactQuest(snapshot, kind);
+        return snapshot;
+    }
+
+    [Theory]
+    [InlineData("introduction")]
+    [InlineData("delivery")]
+    [InlineData("report")]
+    [InlineData("gift")]
+    public void QuestContactPreservesTheObservedDestinationBeyondTheNextHop(string kind)
+    {
+        var frame = QuestContactRoute(kind, "SeedShop");
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var normal = evaluator.Evaluate(frame, [kind == "gift" ? "social.gift_npc" : "social.talk_npc"]);
+        var contact = Assert.Single(normal.Options[0].SocialCandidates, c => c.Available);
+        Assert.Contains(contact.Parameters, p => p.Name == "continuation.target_location" && p.Value == "SeedShop");
+        var options = evaluator.Evaluate(frame, ["quest.advance"]);
+        var row = Assert.Single(options.Options[0].EventCandidates, c => c.Available);
+        Assert.Equal("Town", row.LocationId);
+        Assert.Contains(row.Parameters, p => p.Name == "target_location" && p.Value == "SeedShop");
+        Assert.Contains(row.Parameters, p => p.Name == "expected_target_location" && p.Value == "Farm");
+        Assert.Equal("SeedShop", Assert.Single(row.Parameters, p => p.Name == "continuation.target_location").Value);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), options), frame.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal("pending", queue.Status);
+        var step = Assert.Single(queue.Items);
+        Assert.Equal("executor.traverse_connector", step.OptionId);
+        string Bound(string key) => Assert.Single(step.NormalizedCommand.Parameters, p => p.Name == key).Value;
+        Assert.Equal("Farm", Bound("expected_target_location"));
+        Assert.Equal("SeedShop", Bound("continuation.target_location"));
+        Assert.Equal("quest.advance", Bound("continuation.option_id"));
+        Assert.Equal("Abigail", Bound("continuation.npc_name"));
+        Assert.Equal(Assert.Single(row.Parameters, p => p.Name == "quest_candidate_id").Value, Bound("continuation.quest_candidate_id"));
+        if (kind is "delivery" or "gift")
+        {
+            Assert.Equal("0", Bound("continuation.slot_index"));
+            Assert.Equal("(O)66", Bound("continuation.qualified_item_id"));
+        }
+    }
+
+    [Theory]
+    [InlineData("Farm", "Abigail", true)]
+    [InlineData("Farm", "Robin", false)]
+    [InlineData("Unreachable", "Abigail", false)]
+    [InlineData(null, "Abigail", false)]
+    public void BoundQuestContactMustNotSynthesizeAnUnownedRoute(string? location, string name, bool reachable)
+    {
+        var frame = QuestContactRoute("introduction", location, name);
+        var binding = new OptionAvailabilityCandidate { OptionId = "quest.advance", Parameters =
+        [
+            new() { Name = "continuation.option_id", Value = "quest.advance" },
+            new() { Name = "continuation.quest_candidate_id", Value = "quest:contact:SocializeQuest" },
+            new() { Name = "continuation.npc_name", Value = "Abigail" },
+            new() { Name = "continuation.target_location", Value = "SeedShop" }
+        ] };
+        var option = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(frame, [binding]).Options);
+        Assert.Empty(option.SocialCandidates);
+        Assert.Equal(reachable, option.EventCandidates.Any(c => c.Available));
+        if (reachable)
+            Assert.Contains(Assert.Single(option.EventCandidates).Parameters,
+                p => p.Name == "continuation.target_location" && p.Value == location);
+    }
+
     [Fact]
     public void RemoteNpcWithoutTransparentRouteIsBlockedForTalk()
     {
