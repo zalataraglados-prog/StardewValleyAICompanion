@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StardewAI.Contracts.State;
@@ -42,11 +43,7 @@ public sealed partial class BackendEndpointTests
     public async Task GlobalDailyResumesExactSocialObjectiveWithoutSelectionLease(string scenario, string? expected)
     {
         var repo = new InMemoryStrategyCommitmentRepository();
-        using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
-        {
-            services.RemoveAll<IStrategyCommitmentRepository>();
-            services.AddSingleton<IStrategyCommitmentRepository>(repo);
-        }));
+        using var app = SocialRecoveryApp(repo);
         using var http = app.CreateClient();
         var gift = scenario is "gift" or "giftRetry" or "giftRetryReserved" or "wrongSlot" or "wrongItem" or
             "missingGiftIdentity" or "held" or "reserved";
@@ -58,35 +55,11 @@ public sealed partial class BackendEndpointTests
         frame.State["player"] = JsonSerializer.SerializeToElement(player);
         if (scenario is "retry" or "giftRetry" or "giftRetryReserved" or "lateRetry" or "exhausted" or "stalled")
         {
-            var locations = frame.State["locations"].Deserialize<JsonObject>()!;
-            locations["collision_grid"]!["value"]!["notable_tiles"] = JsonSerializer.SerializeToNode(
-                new[] { (11, 6), (13, 6), (12, 5), (12, 7) }.Select(t =>
-                    new { tile_x = t.Item1, tile_y = t.Item2, collision_blocked = true }));
-            frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
-            var npcs = frame.State["npcs"].Deserialize<JsonObject>()!;
-            npcs["social_interaction"]!["value"]![0]!["tile_x"] = 12;
-            frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+            BlockSocialApproach(frame);
             target["retry_count"] = scenario == "exhausted" ? "12" : "1";
             target["retry_game_time"] = scenario == "stalled" ? "900" : "850";
         }
-        if (scenario == "menu")
-        {
-            var menus = frame.State["menus"].Deserialize<JsonObject>()!;
-            menus["active_menu"]!["value"] = JsonSerializer.SerializeToNode(new
-            {
-                is_open = true, type = "DialogueBox", event_up = false, is_sleep_prompt = false,
-                is_tent_sleep_prompt = false, dialogue_is_question = false, dialogue_response_count = 0,
-                dialogue_transitioning = false, dialogue_character_present = true, dialogue_speaker_name = "Lewis"
-            });
-            menus["sleep_prompt_context"] = JsonSerializer.SerializeToNode(new
-                { status = "available", value = new { prompt_open = false } });
-            menus["menu_specific_state"] = JsonSerializer.SerializeToNode(new
-                { status = "available", value = new { kind = "dialogue" } });
-            frame.State["menus"] = JsonSerializer.SerializeToElement(menus);
-            var current = frame.State["current_location"].Deserialize<JsonObject>()!;
-            current["home_context"] = JsonSerializer.SerializeToNode(new { status = "available", value = new { is_farmhouse = false } });
-            frame.State["current_location"] = JsonSerializer.SerializeToElement(current);
-        }
+        if (scenario == "menu") ShowSocialDialogue(frame);
         if (scenario == "wrongSlot") target["slot_index"] = "1";
         if (scenario == "wrongItem") target["qualified_item_id"] = "(O)18";
         if (scenario == "missingGiftIdentity") target["slot_index"] = "";
@@ -155,5 +128,133 @@ public sealed partial class BackendEndpointTests
         var interaction = Assert.Single(resumed.Queue["items"]!.AsArray());
         Assert.Equal("executor.social_interact", (string?)interaction!["option_id"]);
         Assert.Equal(selection.OptionId, SelectedQueueDecisionLease.Create(resumed.Queue, resumed.Ranking).CandidateAt(0).OptionId);
+    }
+
+    private WebApplicationFactory<Program> SocialRecoveryApp(InMemoryStrategyCommitmentRepository repo) =>
+        factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IStrategyCommitmentRepository>();
+            services.AddSingleton<IStrategyCommitmentRepository>(repo);
+        }));
+
+    private static void BlockSocialApproach(SnapshotEnvelope frame)
+    {
+        var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+        locations["collision_grid"]!["value"]!["notable_tiles"] = JsonSerializer.SerializeToNode(
+            new[] { (11, 6), (13, 6), (12, 5), (12, 7) }.Select(t =>
+                new { tile_x = t.Item1, tile_y = t.Item2, collision_blocked = true }));
+        frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var npcs = frame.State["npcs"].Deserialize<JsonObject>()!;
+        npcs["social_interaction"]!["value"]![0]!["tile_x"] = 12;
+        frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+    }
+
+    private static void ShowSocialDialogue(SnapshotEnvelope frame, bool question = false)
+    {
+        var menus = frame.State["menus"].Deserialize<JsonObject>()!;
+        menus["active_menu"]!["value"] = JsonSerializer.SerializeToNode(new
+        {
+            is_open = true, type = "DialogueBox", event_up = false, is_sleep_prompt = false,
+            is_tent_sleep_prompt = false, dialogue_is_question = question,
+            dialogue_response_count = question ? 2 : 0,
+            dialogue_transitioning = false, dialogue_character_present = true, dialogue_speaker_name = "Lewis"
+        });
+        menus["sleep_prompt_context"] = JsonSerializer.SerializeToNode(new
+            { status = "available", value = new { prompt_open = false } });
+        menus["menu_specific_state"] = JsonSerializer.SerializeToNode(new
+            { status = "available", value = new { kind = "dialogue" } });
+        frame.State["menus"] = JsonSerializer.SerializeToElement(menus);
+        var current = frame.State["current_location"].Deserialize<JsonObject>()!;
+        current["home_context"] = JsonSerializer.SerializeToNode(new { status = "available", value = new { is_farmhouse = false } });
+        frame.State["current_location"] = JsonSerializer.SerializeToElement(current);
+    }
+
+    [Theory]
+    [InlineData(false, 2, 920, 3)]
+    [InlineData(true, 2, 920, 3)]
+    [InlineData(false, 11, 920, 12)]
+    [InlineData(false, 12, 920, null)]
+    [InlineData(false, 2, 950, null)]
+    public async Task ClosingAnotherDialoguePreservesSocialRetryHistory(
+        bool gift, int attempts, int lastTime, int? expectedNext)
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        using var http = app.CreateClient();
+        var store = app.Services.GetRequiredService<StateStore>();
+
+        SnapshotEnvelope Observe(bool open)
+        {
+            var frame = ContactFrame(gift ? "gift" : "talk");
+            BlockSocialApproach(frame);
+            var clock = frame.State["time"].Deserialize<JsonObject>()!;
+            clock["time"]!["value"] = 950;
+            frame.State["time"] = JsonSerializer.SerializeToElement(clock);
+            if (open) ShowSocialDialogue(frame);
+            frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+            store.Snapshots[frame.StateHash] = frame;
+            return frame;
+        }
+
+        var target = SocialObjective(gift);
+        target["retry_count"] = attempts.ToString();
+        target["retry_game_time"] = lastTime.ToString();
+        var saved = target.DeepClone();
+        var recovery = await ContactPlan(http, Observe(true), target);
+        var close = Assert.Single(recovery.Queue["items"]!.AsArray())!.AsObject();
+        Assert.Equal("executor.close_menu", (string?)close["option_id"]);
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(close, target, "applied"));
+        var resumed = QueueReplanFilter.RefreshAppliedObjectiveContinuation(close, target);
+        Assert.True(JsonNode.DeepEquals(saved, resumed));
+
+        var next = await ContactPlan(http, Observe(false), resumed);
+        var items = next.Queue["items"]!.AsArray();
+        if (expectedNext is null)
+        {
+            Assert.Empty(items);
+            Assert.True(QueueReplanFilter.ShouldReleaseUnavailableContinuation(resumed, next.Ranking));
+            return;
+        }
+        var wait = Assert.Single(items)!.AsObject();
+        Assert.Equal("executor.wait_ticks", (string?)wait["option_id"]);
+        var updated = QueueReplanFilter.RefreshAppliedObjectiveContinuation(wait, resumed);
+        Assert.Equal(expectedNext.Value.ToString(), (string?)updated["retry_count"]);
+        Assert.Equal("950", (string?)updated["retry_game_time"]);
+        foreach (var field in new[] { "npc_name", "option_id", "slot_index", "qualified_item_id" })
+            Assert.Equal((string?)saved[field], (string?)updated[field]);
+    }
+
+    [Fact]
+    public async Task QuestionCannotBeClosedToResumeAnotherContact()
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        using var http = app.CreateClient();
+        var store = app.Services.GetRequiredService<StateStore>();
+        var original = SocialObjective(false);
+        var frame = ContactFrame("talk");
+        ShowSocialDialogue(frame, question: true);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        store.Snapshots[frame.StateHash] = frame;
+        var ask = await ContactPlan(http, frame, original);
+        Assert.DoesNotContain(ask.Queue["items"]!.AsArray(), i =>
+            (string?)i!["option_id"] is "executor.close_menu" or "executor.advance_dialogue" or "executor.social_interact");
+    }
+
+    [Fact]
+    public async Task AppliedConversationOnlyCompletesTheMatchingPerson()
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        using var http = app.CreateClient();
+        var store = app.Services.GetRequiredService<StateStore>();
+        var original = SocialObjective(false);
+        var free = ContactFrame("talk");
+        store.Snapshots[free.StateHash] = free;
+        var ordinary = await ContactPlan(http, free, original);
+        var talk = Assert.Single(ordinary.Queue["items"]!.AsArray())!.AsObject();
+        Assert.Equal("executor.social_interact", (string?)talk["option_id"]);
+        var other = original.DeepClone().AsObject();
+        other["npc_name"] = "Lewis";
+        Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(talk, original, "applied"));
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(talk, other, "applied"));
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(talk, original, "blocked"));
     }
 }
