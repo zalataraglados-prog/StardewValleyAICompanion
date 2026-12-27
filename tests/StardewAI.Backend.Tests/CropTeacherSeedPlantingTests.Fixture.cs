@@ -16,7 +16,7 @@ public sealed partial class CropTeacherSeedPlantingTests
     {
         private readonly string root = Path.Combine(Path.GetTempPath(), "owned-seed-planting-" + Guid.NewGuid().ToString("N"));
         private readonly CropTeacherSeedTransferTests.Fixture transfer;
-        internal SnapshotEnvelope Before { get; }
+        internal SnapshotEnvelope Before { get; private set; }
         internal StrategyCommitmentLedger Ledger { get; private set; }
         internal string SourcePath => Path.Combine(root, "source.json");
         internal string LedgerPath => Path.Combine(root, "ledger.json");
@@ -81,6 +81,15 @@ public sealed partial class CropTeacherSeedPlantingTests
 
         internal CropTeacherSeedPlantingSupport Open() => CropTeacherSeedPlantingSupport.Open(RequestPath, SourcePath, LedgerPath,
             Id, "support.owned.planting.1");
+        internal CropTeacherSeedPlantingSupport ContinueAfterSettlement(StrategyCommitmentLedger settled)
+        {
+            Assert.Equal(After.StateHash, settled.SourceStateHash);
+            Before = After;
+            Ledger = settled;
+            Save(SourcePath, Before);
+            Save(LedgerPath, Ledger);
+            return CropTeacherSeedPlantingSupport.Open(RequestPath, SourcePath, LedgerPath, Id, "support.owned.planting.2");
+        }
         internal CropTeacherSeedPlantingMarker Mark(CropTeacherSeedPlantingSupport? scope = null)
         {
             scope ??= Open();

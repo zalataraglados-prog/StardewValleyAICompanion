@@ -49,8 +49,9 @@ public sealed class CropTeacherSeedPlantingRuntime : ICropTeacherSeedRuntime, IC
     public async Task ValidateBeforeDispatchAsync(int index, JsonObject item, JsonObject current, string currentSnapshotPath)
     {
         transaction.RequireExecutionLease();
-        // This read is explicitly the locked original authority, never a stale hash presented as current native state.
-        var authority = await transaction.ReadOriginalAuthorityAsync();
+        // The backend indexes the live ledger by a retained snapshot. Use the verified
+        // prefix boundary for lookup; validation still compares the entire original marker.
+        var authority = await transaction.ReadOriginalAuthorityAsync(prefix);
         prefix.ValidateBeforeDispatch(index, item.Deserialize<ActionQueueItem>(JsonOptions)!,
             current.Deserialize<SnapshotEnvelope>(JsonOptions)!, authority.Ledger);
         await write(Path.Combine(output, "prefix-dispatch-" + index.ToString("D2") + ".json"), JsonSerializer.Serialize(new
