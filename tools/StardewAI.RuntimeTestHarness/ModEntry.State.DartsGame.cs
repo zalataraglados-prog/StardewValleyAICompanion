@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Minigames;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -48,6 +49,9 @@ public sealed partial class ModEntry
         public string StartedAt { get; }
         public DartsGameStage Stage { get; set; }
         public Darts? Game { get; set; }
+        public DialogueBox? Question { get; set; }
+        public DialogueBox? Result { get; set; }
+        public string[] PrizePages { get; set; } = Array.Empty<string>();
         public Vector2 LastPosition { get; set; }
         public Point LastObservedTile { get; set; }
         public int PathIndex { get; set; }

@@ -57,6 +57,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeWizardShrine.cs" Link="NativeWizardShrine.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCraneSession.cs" Link="NativeCraneSession.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeGrangeTransfer.cs" Link="NativeGrangeTransfer.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMinigameDialogue.cs" Link="NativeMinigameDialogue.cs" />
   </ItemGroup>
 
   <ItemGroup>
