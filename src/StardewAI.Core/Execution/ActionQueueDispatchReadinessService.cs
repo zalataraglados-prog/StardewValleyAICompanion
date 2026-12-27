@@ -141,6 +141,8 @@ public sealed partial class ActionQueueDispatchReadinessService
                 ? ["dispatch_water_crop_state_drifted"]
                 : ActionQueueCompiler.ValidateWaterCropPlan(
                     new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters }, snapshot);
+            if (result.BlockingReasons.Length == 0 && !WateringRefill.FitsCurrentFrame(snapshot!, item))
+                result.BlockingReasons = ["watering_route_changed"];
             result.Ready = result.BlockingReasons.Length == 0;
             result.Status = result.Ready ? "ready" : "blocked";
             return result;

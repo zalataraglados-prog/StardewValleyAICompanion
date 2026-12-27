@@ -263,7 +263,12 @@ namespace StardewAI.Core.OptionRegistry
                 nextActionCategory = "trigger_location_event";
                 targetLocation = eventRoute.TargetLocation;
             }
-            else if (!quest.Accepted)
+            else if (quest.Destroy && QuestProgressRef.SupportsNativeLogProgress(quest.RuntimeType, quest.QuestType))
+            {
+                nextActionCategory = "inactive";
+                diagnostics.Add("quest_removed_from_log");
+            }
+            else if (!quest.Accepted && !quest.CanAdvanceInLog())
             {
                 nextActionCategory = "accept";
                 diagnostics.Add("quest_not_accepted");
@@ -286,9 +291,17 @@ namespace StardewAI.Core.OptionRegistry
                     nextActionCategory = "unsupported";
                     diagnostics.Add("quest_unsupported_subtype:" + fields.UnsupportedSubtype);
                 }
+                else if (quest.RuntimeType == "SocializeQuest" && (!fields.Available ||
+                    fields.WhoToGreet is not { Length: > 0 } || fields.TotalToGreet < fields.WhoToGreet.Length))
+                {
+                    nextActionCategory = "unknown";
+                    diagnostics.Add("quest_pending_introductions_unavailable");
+                }
                 else
                 {
-                    nextActionCategory = CategorizeOrdinaryNextAction(quest.QuestType, fields, diagnostics);
+                    nextActionCategory = quest.RuntimeType == "SecretLostItemQuest" && quest.QuestType == 9
+                        ? fields.ItemFound ? "return_secret_lost_item_to_npc" : "find_secret_lost_item"
+                        : CategorizeOrdinaryNextAction(quest.QuestType, fields, diagnostics);
                     targetNpc = string.IsNullOrWhiteSpace(fields.TargetNpc) ? fields.NpcName : fields.TargetNpc;
                     targetLocation = string.IsNullOrWhiteSpace(fields.TargetLocation) ? fields.LocationOfItem : fields.TargetLocation;
                     itemId = fields.ItemId;

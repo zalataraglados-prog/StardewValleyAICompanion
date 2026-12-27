@@ -13,6 +13,36 @@ namespace StardewAI.Core.Tests;
 public sealed partial class ProgressContractsTests
 {
     [Fact]
+    public void ActiveLogProgressSurvivesNativeMappingWithoutChangingAcceptance()
+    {
+        var introduction = new SocializeQuest();
+        introduction.total.Value = 28;
+        introduction.whoToGreet.Add("Abigail");
+        introduction.whoToGreet.Add("Marnie");
+        var build = new HaveBuildingQuest();
+        build.buildingType.Value = "Coop";
+        var craft = new CraftingQuest();
+        craft.questType.Value = 2;
+        craft.ItemId.Value = "(BC)8";
+        var mapper = new ReadQuestProgressMapper();
+        foreach (var (quest, id, expected) in new (Quest, string, string)[]
+                 { (introduction, "9", "greet_npcs"), (build, "7", "construct_building"), (craft, "8", "craft_item") })
+        {
+            quest.id.Value = id;
+            quest.accepted.Value = false;
+            var mapped = mapper.MapQuest(quest);
+            var row = JsonSerializer.Deserialize<QuestProgressRef>(JsonSerializer.Serialize(mapped))!;
+            Assert.False(row.Accepted);
+            var candidate = Assert.Single(QuestCandidateBuilder.BuildOrdinaryCandidates([row]));
+            Assert.Equal(expected, candidate.NextActionCategory);
+            if (quest == introduction) Assert.Equal(26, candidate.CurrentProgressCount);
+            quest.completed.Value = true;
+            Assert.True(Assert.Single(QuestCandidateBuilder.BuildOrdinaryCandidates([mapper.MapQuest(quest)])).IsComplete);
+            Assert.False(quest.accepted.Value);
+        }
+    }
+
+    [Fact]
     public void ReadQuestProgressMapperMapsBaseQuestWithoutGame1()
     {
         var quest = new Quest();

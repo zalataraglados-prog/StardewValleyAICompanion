@@ -1,0 +1,107 @@
+{
+  "verified": "b5352802b03e8f568ac6547f81188b5c121dd960",
+  "recorded_at": "2026-12-27T23:56:56+08:00",
+  "game": "1.6.15",
+  "controlled_target": [
+    64,
+    22
+  ],
+  "origin": [
+    63,
+    21
+  ],
+  "source_available_count": 201,
+  "old_calendar_minutes": 3,
+  "conditions": [
+    "old_map_water_one",
+    "old_map_empty",
+    "current_map_water_one",
+    "current_map_empty"
+  ],
+  "checks": [
+    {
+      "water": [
+        1,
+        0
+      ],
+      "refill_tiles": null,
+      "estimated_ticks": 115,
+      "observed_ticks": 59,
+      "observed_budget_minutes": 2,
+      "revised_calendar_minutes": 3,
+      "three_target_schedule": null
+    },
+    {
+      "water": [
+        0,
+        39
+      ],
+      "refill_tiles": null,
+      "estimated_ticks": 115,
+      "observed_ticks": 568,
+      "observed_budget_minutes": 14,
+      "revised_calendar_minutes": 230,
+      "three_target_schedule": null
+    },
+    {
+      "water": [
+        1,
+        0
+      ],
+      "refill_tiles": 201,
+      "estimated_ticks": 115,
+      "observed_ticks": 59,
+      "observed_budget_minutes": 2,
+      "revised_calendar_minutes": 3,
+      "three_target_schedule": [
+        3,
+        28,
+        3
+      ]
+    },
+    {
+      "water": [
+        0,
+        39
+      ],
+      "refill_tiles": 201,
+      "estimated_ticks": 1160,
+      "observed_ticks": 568,
+      "observed_budget_minutes": 14,
+      "revised_calendar_minutes": 28,
+      "three_target_schedule": [
+        28,
+        3,
+        3
+      ]
+    }
+  ],
+  "morning": {
+    "watered": 43,
+    "mature_unchanged": 7,
+    "batches": 11,
+    "starting_water": 32,
+    "ending_water": 29,
+    "refill_at": 33,
+    "refill_target": [
+      66,
+      22
+    ],
+    "refill_charged_minutes": 27,
+    "refill_estimated_ticks": 1100,
+    "refill_observed_ticks": 542,
+    "dispatch_count": 44,
+    "controlled_farm_replan": true
+  },
+  "legacy_fixture_plan_sizes": {
+    "raw": 1,
+    "source_projected": 2,
+    "source_unreachable": 0,
+    "direct": 2
+  },
+  "scope": "Isolated game, one controlled replan on entering Farm. Measured game updates, not wall time. No model training.",
+  "indices": [
+    "4039623f7179cbc5b9e0b5bcabf468d6f5e1142bd977cc43af671f0bf196f61f",
+    "d960761920af861ffc7084abef526165bfc0b94a04fb3287c2bfa2eda48fdb43"
+  ]
+}

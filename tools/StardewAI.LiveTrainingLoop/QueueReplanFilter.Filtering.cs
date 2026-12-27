@@ -654,7 +654,11 @@ public static partial class QueueReplanFilter
                 string.Equals(
                     ReadParameter(queueItem, "quest_candidate_id"),
                     ReadString(continuation, "quest_candidate_id"),
-                    StringComparison.Ordinal);
+                    StringComparison.Ordinal) &&
+                (ReadParameter(queueItem, "quest_runtime_type") != "SocializeQuest" ||
+                    string.IsNullOrWhiteSpace(ReadString(continuation, "npc_name")) ||
+                    string.Equals(ReadParameter(queueItem, "npc_name"), ReadString(continuation, "npc_name"),
+                        StringComparison.OrdinalIgnoreCase));
         }
 
         if (!string.Equals(optionId, "executor.social_interact", StringComparison.Ordinal))
@@ -730,6 +734,15 @@ public static partial class QueueReplanFilter
             return continuation;
         }
 
+        if (continuation["wait_introduction"] is JsonObject introduction)
+        {
+            if (ReadString(refreshed, "retry_count").Length == 0)
+            {
+                refreshed["retry_count"] = continuation["retry_count"]?.DeepClone();
+                refreshed["retry_game_time"] = continuation["retry_game_time"]?.DeepClone();
+            }
+            refreshed["wait_introduction"] = introduction.DeepClone();
+        }
         return refreshed;
     }
 

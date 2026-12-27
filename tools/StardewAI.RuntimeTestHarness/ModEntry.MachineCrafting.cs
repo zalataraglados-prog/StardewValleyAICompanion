@@ -626,7 +626,7 @@ public sealed partial class ModEntry
             : new CraftingQuestTerminalState(
                 true,
                 quest.completed.Value,
-                string.Equals(
+                SharedNative.NativeQuestProgress.IsActive(quest) && string.Equals(
                     quest.ItemId.Value,
                     request.OutputQualifiedItemId,
                     StringComparison.Ordinal));

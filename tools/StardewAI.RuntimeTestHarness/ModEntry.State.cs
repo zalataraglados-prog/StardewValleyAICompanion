@@ -183,7 +183,7 @@ public sealed partial class ModEntry : Mod
         public double StaminaBefore { get; }
         public int? WaterBefore { get; }
         public string StartedAt { get; }
-        public int EstimatedTicks { get; }
+        public int EstimatedTicks { get; private set; }
         public string RequestedEffect { get; }
         public bool? BeforeWatered { get; }
         public bool? BeforeHadHoeDirt { get; }
@@ -215,6 +215,7 @@ public sealed partial class ModEntry : Mod
 
         public void ContinueAfterWateringCanRefill(Point cropTarget, List<Point> cropPath)
         {
+            EstimatedTicks += EstimateWateringLegTicks(cropPath, cropTarget);
             Target = cropTarget;
             Path = cropPath;
             PathIndex = 0;

@@ -143,6 +143,43 @@ namespace StardewAI.Contracts.State
 
     public sealed class QuestProgressRef
     {
+        // A missing flag in an older projection is not evidence of an active, non-daily quest.
+        private bool? accepted, completed, dailyQuest, destroy;
+
+        public static bool SupportsNativeLogProgress(string? runtimeType, int type) =>
+            (runtimeType, type) is ("CraftingQuest", 2) or ("ItemDeliveryQuest", 3) or
+                ("SlayMonsterQuest", 4) or ("SocializeQuest", 5) or ("GoSomewhereQuest", 6) or
+                ("HaveBuildingQuest", 8) or ("ItemHarvestQuest" or "LostItemQuest" or "SecretLostItemQuest", 9);
+
+        public static bool IsActiveLogEntry(string? id, string runtimeType, int type, bool? accepted,
+            bool? completed, bool? destroy, bool? dailyQuest)
+        {
+            if (completed == true || destroy == true) return false;
+            if (accepted == true) return true;
+            // Farmer.NotifyQuests also advances these native objectives directly from the quest log.
+            return accepted == false && completed == false && destroy == false && dailyQuest == false &&
+                !string.IsNullOrWhiteSpace(id) && SupportsNativeLogProgress(runtimeType, type);
+        }
+
+        public bool CanAdvanceInLog()
+        {
+            if (!IsActiveLogEntry(Id, RuntimeType, QuestType, accepted, completed, destroy, dailyQuest)) return false;
+            if (Accepted) return true;
+            var fields = PerTypeFields;
+            if (fields is not { Available: true } || !string.IsNullOrWhiteSpace(fields.UnsupportedSubtype)) return false;
+            // Do not infer a different objective from an incomplete type-9 projection.
+            return RuntimeType switch
+            {
+                "ItemHarvestQuest" => !string.IsNullOrWhiteSpace(fields.ItemId) && fields.TargetCount > 0,
+                "LostItemQuest" or "SecretLostItemQuest" =>
+                    !string.IsNullOrWhiteSpace(fields.NpcName) && !string.IsNullOrWhiteSpace(fields.ItemId),
+                "ItemDeliveryQuest" => !string.IsNullOrWhiteSpace(fields.TargetNpc) &&
+                    !string.IsNullOrWhiteSpace(fields.ItemId) && fields.TargetCount > 0,
+                "SlayMonsterQuest" => !string.IsNullOrWhiteSpace(fields.MonsterName) && fields.NumberToKill > 0,
+                _ => true
+            };
+        }
+
         [JsonPropertyName("id")]
         public string? Id { get; set; }
 
@@ -168,16 +205,16 @@ namespace StardewAI.Contracts.State
         public int QuestType { get; set; }
 
         [JsonPropertyName("accepted")]
-        public bool Accepted { get; set; }
+        public bool Accepted { get => accepted ?? false; set => accepted = value; }
 
         [JsonPropertyName("completed")]
-        public bool Completed { get; set; }
+        public bool Completed { get => completed ?? false; set => completed = value; }
 
         [JsonPropertyName("hidden")]
         public bool Hidden { get; set; }
 
         [JsonPropertyName("daily_quest")]
-        public bool DailyQuest { get; set; }
+        public bool DailyQuest { get => dailyQuest ?? false; set => dailyQuest = value; }
 
         [JsonPropertyName("days_left")]
         public int DaysLeft { get; set; }
@@ -192,7 +229,7 @@ namespace StardewAI.Contracts.State
         public bool ShowNew { get; set; }
 
         [JsonPropertyName("destroy")]
-        public bool Destroy { get; set; }
+        public bool Destroy { get => destroy ?? false; set => destroy = value; }
 
         [JsonPropertyName("next_quests")]
         public string[] NextQuests { get; set; } = System.Array.Empty<string>();

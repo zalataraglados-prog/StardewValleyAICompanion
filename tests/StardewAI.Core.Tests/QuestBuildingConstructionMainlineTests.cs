@@ -22,10 +22,18 @@ public sealed class QuestBuildingConstructionMainlineTests
         Assert.Empty(TeacherProductionDemand.Read(Snapshot("construction_in_progress", 3), new(), null));
     }
 
-    [Fact]
-    public void ReadyHaveBuildingQuestCompilesToSoleNativeConstructionExecutor()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReadyHaveBuildingQuestCompilesToSoleNativeConstructionExecutor(bool accepted)
     {
         var snapshot = Snapshot("ready_for_native_carpenter_menu", 0);
+        var log = snapshot.State["quests"].Deserialize<JsonObject>()!;
+        var quest = log["active_quests"]!["value"]![0]!;
+        quest["accepted"] = accepted;
+        quest["daily_quest"] = false;
+        quest["destroy"] = false;
+        snapshot.State["quests"] = JsonSerializer.SerializeToElement(log);
         var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { "quest.advance" }, true);
         var candidate = Assert.Single(availability.Options[0].EventCandidates.Where(value => value.Kind == "construct_quest_building"));
         Assert.True(candidate.Available, string.Join(";", candidate.BlockReasons));

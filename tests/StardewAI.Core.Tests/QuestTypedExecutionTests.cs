@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Capabilities;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
@@ -12,6 +13,67 @@ namespace StardewAI.Core.Tests;
 
 public sealed class QuestTypedExecutionTests
 {
+    [Theory]
+    [InlineData("SocializeQuest", 5, "greet_npcs")]
+    [InlineData("HaveBuildingQuest", 8, "construct_building")]
+    [InlineData("CraftingQuest", 2, "craft_item")]
+    [InlineData("GoSomewhereQuest", 6, "go_to_location")]
+    [InlineData("SlayMonsterQuest", 4, "slay_monsters")]
+    [InlineData("ItemDeliveryQuest", 3, "deliver_to_npc")]
+    [InlineData("ItemHarvestQuest", 9, "harvest_items")]
+    [InlineData("LostItemQuest", 9, "find_lost_item")]
+    [InlineData("SecretLostItemQuest", 9, "find_secret_lost_item")]
+    public void NativeProgressRequiresLiveMatchingQuestLogEvidence(string runtime, int type, string category)
+    {
+        var quest = new QuestProgressRef
+        {
+            Id = "ordinary", RuntimeType = runtime, QuestType = type, Accepted = false,
+            Completed = false, Destroy = false, DailyQuest = false,
+            PerTypeFields = new()
+            {
+                Available = true, BuildingType = "Coop", ItemId = runtime == "CraftingQuest" ? "(BC)8" : "(O)24",
+                TargetLocation = "WizardHouse", TargetNpc = "Jodi", TargetCount = 1,
+                MonsterName = "Green Slime", NumberToKill = 2, TotalToGreet = 28, WhoToGreet = ["Robin", "Leah"],
+                NpcName = runtime is "LostItemQuest" or "SecretLostItemQuest" ? "Robin" : "",
+                LocationOfItem = runtime == "LostItemQuest" ? "Forest" : "",
+                FriendshipReward = runtime == "SecretLostItemQuest" ? 250 : 0
+            }
+        };
+        QuestCandidateRef Current() => Assert.Single(QuestCandidateBuilder.BuildOrdinaryCandidates([quest]));
+        Assert.Equal(category, Current().NextActionCategory);
+        Assert.True(Current().Available);
+        if (type == 5) Assert.Equal(26, Current().CurrentProgressCount);
+        Assert.False(quest.Accepted);
+        var state = JsonNode.Parse(DonationTestSources.NpcDelivery)!;
+        state["quests"]!["active_quests"]!["value"] = JsonSerializer.SerializeToNode(new[] { quest });
+        var snapshot = new SnapshotEnvelope
+        {
+            State = state.Deserialize<Dictionary<string, JsonElement>>()!, Completeness = "complete"
+        };
+        var bound = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { "quest.advance" }, true).Options[0].EventCandidates;
+        Assert.NotEmpty(bound);
+        Assert.All(bound, candidate => Assert.Contains(candidate.Parameters, p =>
+            p.Name == "quest_next_action" && p.Value == category));
+        quest.DailyQuest = true;
+        Assert.Equal("accept", Current().NextActionCategory);
+        quest.DailyQuest = false;
+        quest.Destroy = true;
+        Assert.NotEqual(category, Current().NextActionCategory);
+        quest.Destroy = false;
+        quest.Completed = true;
+        Assert.NotEqual(category, Current().NextActionCategory);
+        quest.Completed = false;
+        quest.PerTypeFields.Available = false;
+        Assert.NotEqual(category, Current().NextActionCategory);
+        quest.PerTypeFields.Available = true;
+        quest.RuntimeType = "UnrelatedQuest";
+        Assert.NotEqual(category, Current().NextActionCategory);
+        quest.RuntimeType = runtime;
+        quest.QuestType = 1;
+        Assert.Equal("accept", Current().NextActionCategory);
+    }
+
     [Fact]
     public void SocializeQuestCandidateUsesExactRemainingNpcProgress()
     {
@@ -297,10 +359,18 @@ public sealed class QuestTypedExecutionTests
 
 public sealed partial class CandidateOptionAvailabilityEvaluatorTests
 {
-    [Fact]
-    public void ItemDeliveryQuestBindsToTypedNpcTerminalInsteadOfBlanketBlocker()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ItemDeliveryQuestBindsToTypedNpcTerminalInsteadOfBlanketBlocker(bool accepted)
     {
         var snapshot = Snapshot(DonationTestSources.NpcDelivery);
+        var log = snapshot.State["quests"].Deserialize<JsonObject>()!;
+        var quest = log["active_quests"]!["value"]![0]!;
+        quest["accepted"] = accepted;
+        quest["daily_quest"] = false;
+        quest["destroy"] = false;
+        snapshot.State["quests"] = JsonSerializer.SerializeToElement(log);
 
         var option = new CandidateOptionAvailabilityEvaluator()
             .Evaluate(snapshot, new[] { "quest.advance" }, includeExecutorCalibrationOptions: true)

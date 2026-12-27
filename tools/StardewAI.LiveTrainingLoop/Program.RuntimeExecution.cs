@@ -161,13 +161,14 @@ static partial class Program
             selectedCandidateId,
             selectedQueueIndex);
 
+        WaitIntroduction? introduction = null;
         for (var itemIndex = 0; itemIndex < queueItems.Length && attemptedCount < options.MaxQueueItemAttempts; itemIndex++)
         {
             var item = queueItems[itemIndex];
             var itemSelectedQueueIndex = QueueReplanFilter.ReadAcceptedCandidateIndex(item);
             if (useDailyPlan &&
                 activeObjectiveContinuation is not null &&
-                itemSelectedQueueIndex != selectedQueueIndex)
+                itemSelectedQueueIndex != (introduction?.Contact.QueueIndex ?? selectedQueueIndex))
             {
                 finalExecution = SelectedQueueContinuationBoundaryRejectedExecution(
                     item,
@@ -315,6 +316,25 @@ static partial class Program
                     selectedCandidateId,
                     selectedQueueIndex);
             }
+            if (useDailyPlan && seedPrefix is null && introduction is null && activeObjectiveContinuation is not null &&
+                ReadString(item, "option_id") == "executor.wait_ticks" &&
+                selectedQueueDecision!.CandidateAt(selectedQueueIndex).OptionId == "social.talk_npc")
+            {
+                introduction = await ReviewSocialWaitAsync(http, options, item, activeObjectiveContinuation,
+                    currentBeforeSnapshot, currentBeforeSnapshotPath, currentStateHash, suppressedObjectiveContinuations,
+                    options.MaxQueueItemAttempts - attemptedCount, iteration);
+                if (introduction is not null)
+                {
+                    // Keep the original lease for the next iteration. Never dispatch the
+                    // displaced wait or its old suffix against the post-contact snapshot.
+                    activeObjectiveContinuation["wait_introduction"] = new JsonObject
+                    {
+                        ["candidate_id"] = introduction.Contact.CandidateId, ["start"] = introduction.Start
+                    };
+                    queueItems = [.. queueItems.Take(itemIndex), .. introduction.Items];
+                    item = queueItems[itemIndex];
+                }
+            }
             var itemQueueId = ReadString(item, "runtime_queue_id");
             if (string.IsNullOrWhiteSpace(itemQueueId))
             {
@@ -430,7 +450,7 @@ static partial class Program
                     "selected_queue_invalidated_at_dispatch_boundary");
                 finalExecution["policy_model_invoked"] = false;
                 finalExecution["selected_queue_redecision_required"] = true;
-                effectiveDecisionArtifacts.Stamp(finalExecution);
+                (introduction?.Artifacts ?? effectiveDecisionArtifacts).Stamp(finalExecution);
                 stepResults.Add(JsonNode.Parse(finalExecution.ToJsonString(JsonOptions)));
                 break;
             }
@@ -498,7 +518,7 @@ static partial class Program
                 options.UseTeacherPreferenceQueue;
             if (precompiledTransfer) execution["precompiled_transfer_state_rebound"] = true;
             execution["effective_before_snapshot_path"] = currentBeforeSnapshotPath;
-            effectiveDecisionArtifacts.Stamp(execution);
+            (introduction?.Artifacts ?? effectiveDecisionArtifacts).Stamp(execution);
             execution["mechanical_compiled_queue_path"] = ReadString(
                 item,
                 "mechanical_compiled_queue_path");
@@ -564,6 +584,28 @@ static partial class Program
                 failedSemanticKeys.Add(itemSemanticKey);
 
             var executionStatus = ReadString(execution, "status");
+            if (introduction is not null)
+            {
+                execution["wait_introduction_for_candidate_id"] = selectedCandidateId;
+                execution["selected_queue_lock_preserved"] = true;
+                execution["selected_queue_candidate_completed"] = false;
+                var verified = afterSnapshot.Fresh && QueueReplanFilter.IsTrainingVerifiedExecution(execution);
+                var arrived = verified && executionRequest.OptionId == "executor.move_to_tile"
+                    ? await ConfirmWaitIntroductionAsync(http, options, introduction, activeObjectiveContinuation!,
+                        beforeStepSnapshot, currentBeforeSnapshot, currentStateHash, suppressedObjectiveContinuations, iteration)
+                    : null;
+                execution["wait_introduction_contact_verified"] = verified && executionRequest.OptionId == "executor.social_interact";
+                await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
+                stepResults.Add(execution.DeepClone());
+                finalExecution = execution;
+                if (arrived is null)
+                {
+                    queueItems = queueItems.Take(itemIndex + 1).ToArray();
+                    break;
+                }
+                queueItems[itemIndex + 1] = arrived;
+                continue;
+            }
             if (seedPrefix is not null)
             {
                 execution["selected_queue_candidate_completed"] = executionStatus == "applied" &&
@@ -1073,6 +1115,7 @@ static partial class Program
         }
         aggregate["source"] = options.ExecutorFeedbackSource;
         aggregate["objective_continuation_completed"] = objectiveContinuationCompleted;
+        if (introduction is not null) aggregate["wait_introduction_attempted"] = true;
         aggregate["completed_objective_continuations"] = completedObjectiveContinuations;
         aggregate["objective_continuation_suppressed_until_day_change"] =
             completedObjectiveContinuations.Count > 0;

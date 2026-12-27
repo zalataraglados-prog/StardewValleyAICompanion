@@ -103,8 +103,18 @@ namespace StardewAI.Core.OptionRegistry
                 case "find_lost_item":
                     return new[] { BindLostItemCandidate(snapshot, candidate) };
                 case "greet_npcs":
-                    var targetNpc = quest.PerTypeFields?.WhoToGreet?.FirstOrDefault() ?? string.Empty;
-                    return new[] { BindQuestNpcCandidate(snapshot, candidate, targetNpc, "report", string.Empty, null) };
+                    // The remaining people are alternatives, not an ordered itinerary.
+                    var names = new HashSet<string>(quest.PerTypeFields.WhoToGreet, StringComparer.Ordinal);
+                    var greetings = SocialCandidates(snapshot, "social.talk_npc", Array.Empty<string>(),
+                            Array.Empty<SmallModelActionParameter>())
+                        .Where(row => names.Contains(ReadParameter(row.Parameters, "npc_name")))
+                        .Select(row => BindQuestNpcCandidate(snapshot, candidate,
+                            ReadParameter(row.Parameters, "npc_name"), "report", string.Empty, null, contact: row))
+                        .ToArray();
+                    return greetings.Length > 0 ? greetings : new[]
+                    {
+                        BlockedQuestCandidate(snapshot, candidate, "quest_target_npc_not_in_transparent_social_projection")
+                    };
                 default:
                     return new[] { BlockedQuestCandidate(snapshot, candidate, "quest_objective_binding_not_executable:" + candidate.NextActionCategory) };
             }
@@ -526,12 +536,7 @@ namespace StardewAI.Core.OptionRegistry
                 };
                 if (routed.Kind == "route_connector_tile")
                 {
-                    extra.Add(Parameter("continuation.option_id", "quest.advance"));
                     extra.Add(Parameter("continuation.quest_candidate_id", quest.CandidateId));
-                    extra.Add(Parameter("continuation.npc_name", ReadParameter(socialGift.Parameters, "npc_name")));
-                    extra.Add(Parameter("continuation.target_location", socialGift.LocationId));
-                    extra.Add(Parameter("continuation.slot_index", ReadParameter(socialGift.Parameters, "slot_index")));
-                    extra.Add(Parameter("continuation.qualified_item_id", ReadParameter(socialGift.Parameters, "qualified_item_id")));
                 }
 
                 matches.Add(AttachQuest(
@@ -675,7 +680,8 @@ namespace StardewAI.Core.OptionRegistry
             string exactItemId,
             string[]? contextTagSets,
             int requiredStack = 1,
-            StrategyCommitmentLedger? ledger = null)
+            StrategyCommitmentLedger? ledger = null,
+            EventCandidate? contact = null)
         {
             if (string.IsNullOrWhiteSpace(npcName))
             {
@@ -693,7 +699,7 @@ namespace StardewAI.Core.OptionRegistry
                 }
             }
 
-            var social = SocialCandidates(
+            var social = contact ?? SocialCandidates(
                     snapshot,
                     "social.talk_npc",
                     Array.Empty<string>(),
@@ -718,10 +724,10 @@ namespace StardewAI.Core.OptionRegistry
             }
             if (social.Kind == "route_connector_tile")
             {
+                // CopySocialRouteCandidate already bound the observed NPC and destination.
+                // LocationId now identifies the map containing the first connector.
                 extra.Add(Parameter("continuation.option_id", "quest.advance"));
                 extra.Add(Parameter("continuation.quest_candidate_id", quest.CandidateId));
-                extra.Add(Parameter("continuation.npc_name", npcName));
-                extra.Add(Parameter("continuation.target_location", social.LocationId));
                 if (inventoryItem.HasValue)
                 {
                     extra.Add(Parameter("continuation.slot_index", ReadInt(inventoryItem.Value, "slot_index").ToString(CultureInfo.InvariantCulture)));

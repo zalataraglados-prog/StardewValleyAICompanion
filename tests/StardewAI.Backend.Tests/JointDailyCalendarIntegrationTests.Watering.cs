@@ -175,5 +175,24 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.True(await Ready(WateringFrame(1040, 0)));
         await Build(WateringFrame(1050, 0, bottomless: true), water);
         Assert.False(await Ready(WateringFrame(1100, 40, dry: false)));
+        SnapshotEnvelope WithSources(int left, params int[] xs)
+        {
+            var frame = WateringFrame(1100, left);
+            var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+            var grid = locations["collision_grid"]!["value"]!;
+            grid["watering_can_refill_tile_indices"] = JsonSerializer.SerializeToNode(
+                xs.Select(x => 16 * (int)grid["width"]! + x));
+            frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+            frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+            return frame;
+        }
+        await Build(WithSources(0), ship);
+        await Build(WithSources(1), water);
+        var needsRefill = WithSources(0, 69);
+        Assert.False(await Ready(needsRefill));
+        original = await Build(needsRefill, water);
+        Assert.True(await Ready(needsRefill));
+        Assert.False(await Ready(WithSources(0, 76)));
+        Assert.False(await Ready(WithSources(0)));
     }
 }

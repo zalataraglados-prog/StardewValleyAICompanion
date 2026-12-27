@@ -82,13 +82,25 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     [Fact]
     public async Task ZeroCreditRefillKeepsBothSelectedCropTargetsUntilTheyAreActuallyWatered()
     {
-        using var f = new OwnedWateringFixture(water: 0, atRefillApproach: true, prepareSource: CompleteDailySelectionSurface);
+        using var f = new OwnedWateringFixture(water: 0, atRefillApproach: true, prepareSource: source =>
+        {
+            CompleteDailySelectionSurface(source);
+            ChangeState(source.Before, "locations", locations =>
+            {
+                // The owner specifies the stand (0,1), not the water. Supply the adjacent pond tile.
+                var grid = locations["collision_grid"]!["value"]!;
+                grid["watering_can_refill_tile_indices"] = new JsonArray(2 * grid["width"]!.GetValue<int>());
+                grid["notable_tiles"]!.AsArray().Add(new JsonObject
+                    { ["tile_x"] = 0, ["tile_y"] = 2, ["collision_blocked"] = true });
+            });
+        });
         await using var owner = await f.Shared.Files.Open();
         ConfigureJointSelection(f, 2);
         using var handler = new DailyCompositionRankingHandler(f.Shared.Runtime.Handler, ActualWaterSelectionCandidates(f));
         using var http = new HttpClient(handler, disposeHandler: false);
         var first = await ComposeSelection(f, owner, http, 1, f.Basis.Before);
         var selected = SelectionProperty<CropTeacherRunStep>(first, "Step")!;
+        Assert.Equal(2, selected.ActionBatch!.Tiles.Length);
         var lease = SelectionProperty<object>(first, "Selection")!;
         var operation = await InvokeLive<Task<CropTeacherManagedSeedOperation>>("PrepareCropTeacherOwnedWateringAsync",
             f.Shared.Runtime.Client, f.Shared.Runtime.LiveOptions, 1, selected, f.Shared.Inputs.Plan,
@@ -102,6 +114,29 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.Equal(1, handler.Ranks);
         Assert.Equal(1, handler.AvailabilityReads);
         Assert.Null(owner.Pending);
+    }
+
+    [Fact]
+    public void EmptyCanSelectionDistinguishesLegacyGridFromConfirmedAbsenceOfWater()
+    {
+        using var f = new OwnedWateringFixture(water: 0, atRefillApproach: true, prepareSource: CompleteDailySelectionSurface);
+        var before = f.Basis.Before;
+        var rows = ActualWaterSelectionCandidates(f).Where(row => row.TileX != 9).ToArray();
+        Assert.Equal(2, rows.Length);
+        SmallModelPlanEnvelope Compile() => new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
+        {
+            StateHash = before.StateHash, UseJointCalendar = true, RankedEventCandidates = rows, MaxCandidates = 2
+        }, before, 600, 600, 100);
+
+        var legacy = Compile();
+        var first = Assert.Single(legacy.Steps);
+        Assert.Equal("water_crop", first.Kind);
+        Assert.Contains(first.Parameters, p => p.Name == "budget.watering_end_recheck" && p.Value == "true");
+        Assert.Contains("route_origin_recheck_required", legacy.CandidateAudit.Last().Reasons);
+
+        ChangeState(before, "locations", locations =>
+            locations["collision_grid"]!["value"]!["watering_can_refill_tile_indices"] = new JsonArray());
+        Assert.Empty(Compile().Steps);
     }
 
     [Fact]

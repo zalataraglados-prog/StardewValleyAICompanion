@@ -92,7 +92,8 @@ namespace StardewAI.Core.Execution
             if (planSteps is not null)
                 for (var i = 0; i < planSteps.Length; i++)
                     if (AdjacentWorkApproach.Applies(planSteps[i]) &&
-                        planSteps[i].Parameters.Any(p => p.Name == AdjacentWorkApproach.Tiles(planSteps[i].Kind)) &&
+                        (planSteps[i].Parameters.Any(p => p.Name == AdjacentWorkApproach.Tiles(planSteps[i].Kind)) ||
+                         WateringRefill.RequiresQuote(snapshot, planSteps, i)) &&
                         !AdjacentWorkApproach.Matches(snapshot, planSteps, i))
                         diagnostics.Add(planSteps[i].Kind switch
                         {
@@ -126,7 +127,7 @@ namespace StardewAI.Core.Execution
                     if (AdjacentWorkApproach.Applies(planSteps[i]) && AdjacentWorkApproach.Read(planSteps[i]) is { } route &&
                         items[i].NormalizedCommand.Steps is [var work] && work.StepType == planSteps[i].Kind &&
                         work.StepType is not ("collect_crab_pot" or "rummage_garbage"))
-                        work.EstimatedTicks = AdjacentWorkApproach.Ticks(work.StepType, route.MovementTileCount);
+                        work.EstimatedTicks = AdjacentWorkApproach.Ticks(work.StepType, route.MovementTileCount, route.RefillWalkTiles);
             var blocked = diagnostics.Count > 0 || items.Any(item => item.Status == "blocked");
 
             return new ActionQueueEnvelope

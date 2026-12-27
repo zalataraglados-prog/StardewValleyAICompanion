@@ -20,7 +20,7 @@ public sealed partial class PlayerReadAdapter
 
         var quests = player.questLog
             .OfType<CraftingQuest>()
-            .Where(quest => quest.accepted.Value && !quest.completed.Value)
+            .Where(SharedNative.NativeQuestProgress.IsActive)
             .OrderBy(quest => quest.id.Value, StringComparer.Ordinal)
             .ToArray();
         if (quests.Length == 0)
@@ -157,7 +157,7 @@ public sealed partial class PlayerReadAdapter
             active_target_count = quests.Length,
             row_count = rows.Count,
             scan_scope =
-                "active_accepted_uncompleted_CraftingQuest_targets_only",
+                "active_quest_log_CraftingQuest_targets_only",
             rows = rows.ToArray()
         };
     }

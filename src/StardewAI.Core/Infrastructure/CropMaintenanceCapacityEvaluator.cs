@@ -61,6 +61,28 @@ public static class CropMaintenanceCapacityEvaluator
                 ReadString(can, "projection_status"))
             : null;
 
+    // Do not give an impossible refill exclusive ownership of the daily queue.
+    // Older snapshots do not certify the absence of a water source.
+    public static bool RefillPreventsMaintenance(SnapshotEnvelope snapshot)
+    {
+        if (!WateringRefill.ReadSupply(snapshot, out var left, out _) || left > 0 ||
+            !WateringRefill.HasSourcesProjection(snapshot) ||
+            PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
+            PlanTileProjection.PlayerTile(snapshot) is not { } start ||
+            ReadStateFieldValue(snapshot, "current_location", "crops") is not { ValueKind: JsonValueKind.Array } crops)
+            return false;
+        var dry = false;
+        foreach (var crop in crops.EnumerateArray())
+        {
+            if (crop.ValueKind != JsonValueKind.Object || !ReadBool(crop, "needs_watering")) continue;
+            dry = true;
+            if (NullableReadInt(crop, "tile_x") is not int x || NullableReadInt(crop, "tile_y") is not int y ||
+                WateringRefill.TryRoute(snapshot, grid, start, x, y, ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles, out _))
+                return false;
+        }
+        return dry;
+    }
+
     public static CropMaintenanceCapacityEvaluation Evaluate(
         SnapshotEnvelope snapshot,
         string locationId,
