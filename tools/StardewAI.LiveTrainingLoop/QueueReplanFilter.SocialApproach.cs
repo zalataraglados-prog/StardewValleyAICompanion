@@ -5,20 +5,78 @@ namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
+    private enum NpcApproach { None, Stationary, Moved, Unverified }
+
+    internal readonly record struct ContactReview(string? Reason, bool Stop = false, bool AllowCorrection = false);
+
     public static bool NeedsMovedNpcApproachRebind(
-        JsonObject move, JsonObject? next, JsonObject freshSnapshot)
+        JsonObject move, JsonObject? next, JsonObject freshSnapshot) =>
+        InspectNpcApproach(move, next, freshSnapshot) == NpcApproach.Moved;
+
+    private static NpcApproach InspectNpcApproach(JsonObject move, JsonObject? next, JsonObject freshSnapshot)
     {
+        if (ReadString(move, "option_id") != "executor.move_to_tile" ||
+            ReadString(next, "option_id") is not ("executor.social_interact" or "executor.quest_npc_interact"))
+            return NpcApproach.None;
+
         var selectedIndex = ReadAcceptedCandidateIndex(move);
         var candidateId = EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(move);
-        if (ReadString(move, "option_id") != "executor.move_to_tile" ||
-            ReadString(next, "option_id") != "executor.social_interact" ||
-            selectedIndex < 0 || selectedIndex != ReadAcceptedCandidateIndex(next) ||
+        if (selectedIndex < 0 || selectedIndex != ReadAcceptedCandidateIndex(next) ||
             string.IsNullOrWhiteSpace(candidateId) ||
-            candidateId != EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(next) ||
-            ReadParameter(next, "social_action_kind") != "talk" ||
+            candidateId != EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(next))
+            return NpcApproach.None;
+
+        return InspectContact(next!, freshSnapshot);
+    }
+
+    internal static ContactReview ReviewNpcApproach(JsonObject move, JsonObject contact, JsonObject before,
+        JsonObject after, JsonObject? objective, bool alreadyCorrected, bool confirmed)
+    {
+        var approach = InspectNpcApproach(move, contact, after);
+        if (approach == NpcApproach.None) return default;
+        if (approach == NpcApproach.Unverified || SnapshotDayKey(before) != SnapshotDayKey(after))
+            return new("npc_approach_unverified", Stop: true);
+        if (approach == NpcApproach.Moved && alreadyCorrected)
+            return new("npc_approach_changed_again", Stop: true);
+        if (!confirmed && ReadParameter(contact, "partnership_action_kind").Length > 0)
+            return new("npc_approach_partnership_confirmation_required", Stop: true);
+
+        // A cross-map quest lock may identify several possible NPCs or inventory slots.
+        if (objective is not null)
+        {
+            foreach (var key in new[] { "npc_name", "slot_index", "qualified_item_id", "partnership_action_kind", "quest_candidate_id" })
+                if (ReadString(objective, key) is { Length: > 0 } bound && ReadParameter(contact, key) != bound)
+                    return new("npc_approach_objective_drifted", Stop: true);
+        }
+
+        // Deliveries require the actual arrival hash. A correction must also end
+        // at a freshly verified terminal, not another walk.
+        if (approach == NpcApproach.Stationary && !alreadyCorrected && objective is null &&
+            ReadParameter(contact, "quest_interaction_kind") != "offer_item")
+            return default;
+        if (!SameContactItem(contact, before, after))
+            return new("npc_approach_item_drifted", Stop: true);
+        return approach == NpcApproach.Moved
+            ? new("npc_moved_before_interaction_dispatch", AllowCorrection: true)
+            : new("confirm_contact_at_arrival");
+    }
+
+    private static NpcApproach InspectContact(JsonObject next, JsonObject freshSnapshot)
+    {
+        var kind = ReadParameter(next, "social_action_kind");
+        var known = (ReadString(next, "option_id"), kind) switch
+        {
+            ("executor.quest_npc_interact", "gift" or "report" or "offer_item") =>
+                ReadParameter(next, "quest_interaction_kind") == kind && ReadParameter(next, "quest_candidate_id").Length > 0,
+            ("executor.social_interact", "talk" or "gift") => true,
+            ("executor.social_interact", "bouquet" or "propose_marriage" or "propose_roommate") =>
+                ReadParameter(next, "partnership_action_kind") == kind,
+            _ => false
+        };
+        if (!known ||
             !int.TryParse(ReadParameter(next, "npc_tile_x"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var x) ||
             !int.TryParse(ReadParameter(next, "npc_tile_y"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var y))
-            return false;
+            return NpcApproach.Unverified;
 
         var state = freshSnapshot["state"] as JsonObject;
         var location = ReadSnapshotField(state?["player"] as JsonObject, "location_id");
@@ -26,16 +84,66 @@ public static partial class QueueReplanFilter
         if (string.IsNullOrWhiteSpace(npcName) || string.IsNullOrWhiteSpace(location) ||
             location != ReadParameter(next, "target_location") ||
             state?["npcs"]?["social_interaction"]?["value"] is not JsonArray rows)
-            return false;
+            return NpcApproach.Unverified;
 
         var matches = rows.OfType<JsonObject>().Where(row =>
             ReadString(row, "name") == npcName && ReadString(row, "location_id") == location &&
             row["current_instance_loaded"] is JsonValue loaded && loaded.TryGetValue<bool>(out var isLoaded) && isLoaded)
             .Take(2).ToArray();
-        if (matches is not [var npc] || npc["tile_x"] is not JsonValue freshX || npc["tile_y"] is not JsonValue freshY ||
-            !freshX.TryGetValue<int>(out var xNow) || !freshY.TryGetValue<int>(out var yNow))
+        if (matches is not [var npc] || !TryReadInt(npc, "tile_x", out var xNow) || !TryReadInt(npc, "tile_y", out var yNow))
+            return NpcApproach.Unverified;
+
+        return x != xNow || y != yNow ? NpcApproach.Moved : NpcApproach.Stationary;
+    }
+
+    // A route lock can identify just the quest, and even a local gift ID omits quality.
+    // Only geometry may change here; never inherit the selection for another terminal.
+    internal static bool MatchesApproachedContact(JsonObject original, JsonObject[] replacement,
+        JsonObject after, bool allowCorrection)
+    {
+        if (replacement.Length is not (1 or 2) ||
+            replacement.Length == 2 && (!allowCorrection || ReadString(replacement[0], "option_id") != "executor.move_to_tile"))
+            return false;
+        var contact = replacement[^1];
+        if (ReadString(original, "option_id") != ReadString(contact, "option_id") ||
+            InspectContact(contact, after) != NpcApproach.Stationary)
             return false;
 
-        return x != xNow || y != yNow;
+        foreach (var key in new[] { "npc_name", "target_location", "social_action_kind", "partnership_action_kind",
+                     "slot_index", "qualified_item_id", "item_quality", "item_stack_before", "gift_taste",
+                     "quest_interaction_kind", "quest_candidate_id", "quest_family", "quest_id", "quest_key",
+                     "quest_runtime_type", "quest_objective_index", "quest_next_action",
+                     "quest_expected_current_count", "quest_expected_target_count",
+                     "quest_gift_minimum_like_level", "quest_gift_acceptable_context_tag_sets_json" })
+            if (ReadParameter(original, key) != ReadParameter(contact, key))
+                return false;
+        return true;
+    }
+
+    private static bool SameContactItem(JsonObject original, JsonObject before, JsonObject after)
+    {
+        if (ReadParameter(original, "social_action_kind") is "talk" or "report") return true;
+        var itemId = ReadParameter(original, "qualified_item_id");
+        if (!int.TryParse(ReadParameter(original, "slot_index"), out var slot) || slot < 0 ||
+            !int.TryParse(ReadParameter(original, "item_stack_before"), out var stack) || stack <= 0 ||
+            string.IsNullOrEmpty(itemId))
+            return false;
+
+        // Partnership and quest deliveries may not carry item_quality on the command.
+        int? Quality(JsonObject snapshot)
+        {
+            var field = snapshot["state"]?["player"]?["inventory"] as JsonObject;
+            if (ReadString(field, "status") != "available" || field?["value"] is not JsonArray inventory)
+                return null;
+            var rows = inventory.OfType<JsonObject>()
+                .Where(i => TryReadInt(i, "slot_index", out var index) && index == slot).Take(2).ToArray();
+            return rows is [var item] && ReadString(item, "qualified_item_id") == itemId &&
+                TryReadInt(item, "stack", out var count) && count == stack &&
+                TryReadInt(item, "quality", out var quality) && quality >= 0 ? quality : null;
+        }
+
+        var quoted = ReadParameter(original, "item_quality");
+        return Quality(before) is int bound && Quality(after) == bound &&
+            (quoted.Length == 0 || quoted == bound.ToString(CultureInfo.InvariantCulture));
     }
 }

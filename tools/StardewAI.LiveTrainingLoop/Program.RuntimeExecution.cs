@@ -110,6 +110,7 @@ static partial class Program
         var deferredShopTransaction = false;
         var dispatchGateReplanCount = 0;
         var attemptedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
+        var lastCorrectedNpcIndex = -1;
         var failedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
         var activeObjectiveContinuation = objectiveContinuation is null
             ? null
@@ -554,6 +555,7 @@ static partial class Program
                 execution,
                 afterSnapshot.Snapshot);
             execution["source"] = options.ExecutorFeedbackSource;
+            var beforeStepSnapshot = currentBeforeSnapshot;
             currentBeforeSnapshot = afterSnapshot.Snapshot;
             currentBeforeSnapshotPath = afterPath;
             currentStateHash = ReadString(afterSnapshot.Snapshot, "state_hash");
@@ -667,13 +669,17 @@ static partial class Program
                 queueItems = queueItems.Where((_, index) => index != itemIndex + 1).ToArray();
             }
 
-            var rebindMovedNpc = useDailyPlan && options.ContinueGlobalDailyPlanAfterCropTeacherRun &&
+            var contactReview = useDailyPlan && options.ContinueGlobalDailyPlanAfterCropTeacherRun &&
                 seedPrefix is null && string.IsNullOrWhiteSpace(options.ExecutorOptionId) &&
                 afterSnapshot.Fresh && QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
-                itemIndex + 1 < queueItems.Length && QueueReplanFilter.NeedsMovedNpcApproachRebind(
-                    item, queueItems[itemIndex + 1], currentBeforeSnapshot);
-            if (rebindMovedNpc)
-                execution["social_approach_rebind_reason"] = "npc_moved_before_interaction_dispatch";
+                itemIndex + 1 < queueItems.Length && ReadString(item, "option_id") == "executor.move_to_tile"
+                ? QueueReplanFilter.ReviewNpcApproach(item, queueItems[itemIndex + 1], beforeStepSnapshot,
+                    currentBeforeSnapshot, activeObjectiveContinuation ?? selectedQueueDecision!.CandidateAt(selectedQueueIndex).ObjectiveContinuation,
+                    lastCorrectedNpcIndex == selectedQueueIndex, options.DailyPlanExplicitConfirmationGranted)
+                : default;
+            var refreshContact = contactReview.Reason is not null;
+            if (refreshContact)
+                execution["social_approach_rebind_reason"] = contactReview.Reason;
 
             var continueShopResponse = useDailyPlan && afterSnapshot.Fresh &&
                 attemptedCount < options.MaxQueueItemAttempts &&
@@ -700,13 +706,14 @@ static partial class Program
                 !string.IsNullOrWhiteSpace(options.ExecutorOptionId),
                 afterSnapshot.Fresh,
                 attemptedCount < options.MaxQueueItemAttempts,
-                !continueShopResponse && (rebindMovedNpc || activeObjectiveContinuation is not null ||
+                !continueShopResponse && (refreshContact || activeObjectiveContinuation is not null ||
                     QueueReplanFilter.RequiresFreshSnapshotReplan(item)),
                 objectiveContinuationCompleted: completedContinuationThisStep,
                 hasPendingCounterSale: counterSale is not null);
 
             if (replanDecision.ShouldStop)
             {
+                if (contactReview.Stop) execution["selected_queue_redecision_required"] = true;
                 execution["queue_replan_applied"] = false;
                 execution["queue_replan_stop_reason"] = replanDecision.Reason;
                 await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
@@ -847,7 +854,13 @@ static partial class Program
                             "priority_story_event_interrupt_unavailable";
                     }
                 }
-                else if (activeObjectiveContinuation is null && !rebindMovedNpc && counterSale is null)
+                else if (contactReview.Stop)
+                {
+                    execution["queue_replan_applied"] = false;
+                    execution["selected_queue_redecision_required"] = true;
+                    execution["queue_replan_stop_reason"] = contactReview.Reason;
+                }
+                else if (activeObjectiveContinuation is null && !refreshContact && counterSale is null)
                 {
                     execution["queue_replan_applied"] = false;
                     if (!QueueReplanFilter.IsContinuableExecutionStatus(
@@ -887,9 +900,20 @@ static partial class Program
                     await File.WriteAllTextAsync(refreshEvidencePath, refresh.Evidence.ToJsonString(JsonOptions), Encoding.UTF8);
 
                     var refreshQueueId = ReadString(refresh.Queue, "queue_id");
-                    var refreshedItems = QueueReplanFilter.FilterContinuation(
-                        ExecutableQueueItems(refresh.Queue),
-                        attemptedSemanticKeys, failedSemanticKeys);
+                    var compiledItems = ExecutableQueueItems(refresh.Queue);
+                    var refreshedItems = QueueReplanFilter.FilterContinuation(compiledItems, attemptedSemanticKeys, failedSemanticKeys);
+                    if (refreshContact)
+                    {
+                        if (contactReview.AllowCorrection)
+                            lastCorrectedNpcIndex = selectedQueueIndex;
+                        // Never drop a repeated approach and execute its dependent interaction alone.
+                        var existingRecovery = activeObjectiveContinuation is not null && refreshedItems is [var only] &&
+                            ReadString(only, "option_id") is "executor.wait_ticks" or "executor.close_menu";
+                        if (ReadString(refresh.Queue, "status") != "pending" || refreshedItems.Length != compiledItems.Length ||
+                            !existingRecovery && !QueueReplanFilter.MatchesApproachedContact(
+                                queueItems[itemIndex + 1], refreshedItems, currentBeforeSnapshot, contactReview.AllowCorrection))
+                            refreshedItems = [];
+                    }
                     if (counterSale is not null)
                     {
                         var useCounter = ReadString(refresh.Queue, "status") == "pending" &&
@@ -939,10 +963,11 @@ static partial class Program
                     execution["queue_replan_response_path"] = refreshResponsePath;
                     execution["queue_replan_queue_path"] = refreshQueuePath;
                     execution["queue_replan_evidence_path"] = refreshEvidencePath;
-                    if (rebindMovedNpc && refreshedItems.Length == 0 && activeObjectiveContinuation is null)
+                    if (refreshContact && refreshedItems.Length == 0 &&
+                        (activeObjectiveContinuation is null || compiledItems.Length > 0))
                     {
                         execution["selected_queue_redecision_required"] = true;
-                        execution["queue_replan_stop_reason"] = "moved_npc_selected_talk_could_not_rebind";
+                        execution["queue_replan_stop_reason"] = "selected_npc_contact_could_not_rebind";
                     }
                     else if (QueueReplanFilter.ShouldResumeContinuationOnNextIteration(
                             activeObjectiveContinuation,
@@ -979,7 +1004,7 @@ static partial class Program
                         StringComparison.Ordinal) &&
                     itemIndex == originalPlannedItemCount - 1 &&
                     attemptedCount == originalPlannedItemCount
-                : !rebindMovedNpc && QueueReplanFilter.CompletesSelectedQueueCandidate(
+                : !refreshContact && QueueReplanFilter.CompletesSelectedQueueCandidate(
                     executionStatus,
                     activeObjectiveContinuation,
                     selectedCandidateId,
