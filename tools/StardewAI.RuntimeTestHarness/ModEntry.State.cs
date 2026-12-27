@@ -67,6 +67,7 @@ public sealed partial class ModEntry : Mod
                     StringComparison.OrdinalIgnoreCase))
             {
                 MaxTicks = Math.Max(MaxTicks, 2400);
+                NativeBusFare = Game1.currentLocation is BusStop stop ? stop.TicketPrice : 0;
             }
             StartedAt = DateTimeOffset.UtcNow.ToString("O");
             StartMoney = Game1.player.Money;
@@ -103,6 +104,8 @@ public sealed partial class ModEntry : Mod
         public Vector2 LastPosition { get; set; }
         public string StartedAt { get; }
         public int StartMoney { get; }
+        public int NativeBusFare { get; }
+        public DialogueBox? NativeBusQuestion { get; set; }
         public bool NativeBusResponseSelected { get; set; }
         public bool SewerOpenedAtStart { get; }
         public bool SewerUnlockObserved { get; set; }

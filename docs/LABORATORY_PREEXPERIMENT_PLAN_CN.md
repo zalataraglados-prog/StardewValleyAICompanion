@@ -2186,6 +2186,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `b688cf68` 的 Core 全量 7,370 项、Backend 定向 614 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/community-claims.json) · Git LF 字节 SHA-256 `d6fb5921e24369b4d02e96d2144a2c119f1ea5564dff43e48afa4598e4718055`。
 
+<a id="bus-ticket-confirmation-20261228"></a>
+### 4.97 2026-12-28T03:02:30+08:00 巴士票价、购票确认与对话退场（合入后生效）
+
+**时点。** 接续[第 4.96 节](#community-claims-20261228)。原版 1.6.15 在回答去程问题时按车站当前票价扣钱，对话框仍需时间收起。原先下一帧仍看见问框就会报错。原执行请求还可能丢失票价或取到购物价格，到站核账固定减去 500 金。
+
+**取价和核账。** [连接点编译](../src/StardewAI.Core/Execution/ActionQueueCompiler.Routing.cs)只从匹配的巴士行程读取票价。[执行请求](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecutionRequest.cs)将车票和后续购物报价分开。旧快照没提供报价时，按本次移动开始时的车站票价核对。确认前重查站位、门槛、原问题、余额和价格。[付款条件](../tools/StardewAI.RuntimeTestHarness/NativeBusTicket.cs)同时用于答复后和到站时的核账。回程免费。
+
+**只答一次。** [巴士执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.NativeBusTransport.cs)等原问题显示完毕再点击。确认后允许同一个问框处于收起动画，换成另一道问题、原框仍可操作或扣款不符都不能作为成功。保持到站位置与超时检查。
+
+**验证。** 修复前后各用同一批 66 组快照编译计划并构造执行请求，修复后 21 组入队、45 组拦截。另用原执行器的逐帧方法配合问框替身，对照 108 组，含默认 500 金、受控变价 750 金、免费回程和旧版无报价请求。专测正常退场的 6 组，修复前均误报，修复后均只点一次并通过。核对了原版扣款、退场和编译后的检查顺序，未运行游戏验证实际登车、切图和到站。
+
+修订 `0635cebe` 的 Core 全量 7,382 项、Backend 定向 749 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/bus-ticket-confirmation.json) · Git LF 字节 SHA-256 `1db4c1f879d32db52a4b9a87b85261420c2d89efee5dd6abca5da392331b1569`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

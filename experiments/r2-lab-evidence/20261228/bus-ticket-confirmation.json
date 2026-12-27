@@ -1,0 +1,24 @@
+{
+  "recorded_at": "2026-12-28T03:02:30+08:00",
+  "proof": {
+    "revision": "0635cebe63ca9ce3c79b1ecac431d5d397e69116",
+    "parent": "4939c374396849f7fedcc0a46bed2726c9ba4b4b",
+    "method": "offline_compiled_requests_before_after_and_extracted_tick_with_dialogue_doubles_and_IL",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7382,
+      "backend_focus": 749
+    },
+    "groups": 174,
+    "counts": {
+      "queued": 21,
+      "blocked": 45,
+      "frame_scenarios": 108,
+      "normal_outros": 6,
+      "before_false_failures_on_normal_outro": 6,
+      "after_false_failures_on_normal_outro": 0
+    },
+    "scope": "quoted fares, question and debit, excluding in-game boarding, warp and arrival"
+  },
+  "index_digest": "80f00bb49543dc6f290ff37130ad105f2c665dadfb87fbdc6c08c6378c10fe84"
+}

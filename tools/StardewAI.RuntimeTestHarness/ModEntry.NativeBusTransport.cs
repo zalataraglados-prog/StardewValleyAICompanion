@@ -15,6 +15,14 @@ public sealed partial class ModEntry
     {
         StopAllMovement();
         move.CurrentDirection = null;
+        var sourceBlock = ValidateConnectorTarget(move.Pending.Request, actionTile);
+        if (sourceBlock is not null || Game1.activeClickableMenu is not null ||
+            Game1.currentLocation is Desert { } source && source.IgnoreTouchActions() ||
+            !NativeBusConfirmationMatches(move))
+        {
+            CompleteBlockedMove(move, sourceBlock ?? "native_bus_preopen_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(
             Game1.player.TilePoint,
             actionTile));
@@ -29,7 +37,8 @@ public sealed partial class ModEntry
                     Game1.viewport.Width,
                     Game1.viewport.Height),
                 Game1.player);
-            if (!handled)
+            move.NativeBusQuestion = Game1.activeClickableMenu as DialogueBox;
+            if (!handled || move.NativeBusQuestion is null)
                 CompleteBlockedMove(move, "native_bus_ticket_action_not_handled");
             return;
         }
@@ -57,7 +66,8 @@ public sealed partial class ModEntry
             }
 
             desert.performTouchAction(parts, Game1.player.Position);
-            if (Game1.activeClickableMenu is not DialogueBox)
+            move.NativeBusQuestion = Game1.activeClickableMenu as DialogueBox;
+            if (move.NativeBusQuestion is null)
             {
                 CompleteBlockedMove(
                     move,
@@ -67,6 +77,15 @@ public sealed partial class ModEntry
         }
 
         CompleteBlockedMove(move, "native_bus_source_location_mismatch");
+    }
+
+    private static bool NativeBusConfirmationMatches(ActiveTileMove move)
+    {
+        var fare = Game1.currentLocation is BusStop stop ? stop.TicketPrice : 0;
+        return !Game1.eventUp && Game1.currentLocation.afterQuestion is null &&
+            Game1.player.TilePoint == move.TargetTile &&
+            NativeBusTicket.CanConfirm(move.Pending.Request.Price, move.NativeBusFare,
+                move.StartMoney, fare, Game1.player.Money);
     }
 
     private bool TickNativeBusTransport(ActiveTileMove move)
@@ -88,7 +107,8 @@ public sealed partial class ModEntry
         if (!move.NativeBusResponseSelected)
         {
             if (Game1.activeClickableMenu is not DialogueBox dialogue ||
-                !dialogue.isQuestion)
+                !ReferenceEquals(dialogue, move.NativeBusQuestion) ||
+                !dialogue.isQuestion || dialogue.characterDialogue is not null)
             {
                 CompleteBlockedMove(
                     move,
@@ -117,17 +137,26 @@ public sealed partial class ModEntry
                     response.responseKey,
                     "Yes",
                     StringComparison.Ordinal));
-            if (responseIndex < 0)
+            if (responseIndex != 0 || dialogue.responses is not { Length: 2 } ||
+                dialogue.responses[1].responseKey != (expectedKey == "Bus" ? "No" : "Not"))
             {
                 CompleteBlockedMove(move, "native_bus_yes_response_missing");
                 return true;
             }
             if (dialogue.transitioning ||
                 dialogue.safetyTimer > 0 ||
+                dialogue.characterIndexInDialogue < dialogue.getCurrentString().Length - 1 ||
                 dialogue.responseCC is null ||
                 responseIndex >= dialogue.responseCC.Count)
             {
                 return TickNativeBusWait(move, "native_bus_dialogue_readiness_timeout");
+            }
+
+            var sourceBlock = ValidateConnectorTarget(move.Pending.Request, move.ConnectorActionTile ?? move.TargetTile);
+            if (sourceBlock is not null || !NativeBusConfirmationMatches(move))
+            {
+                CompleteBlockedMove(move, sourceBlock ?? "native_bus_confirmation_drifted");
+                return true;
             }
 
             var bounds = dialogue.responseCC[responseIndex].bounds;
@@ -140,10 +169,17 @@ public sealed partial class ModEntry
 
             dialogue.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
             move.NativeBusResponseSelected = true;
+            if (!NativeBusTicket.MatchesPayment(move.NativeBusFare, move.StartMoney, Game1.player.Money))
+            {
+                CompleteBlockedMove(move, "native_bus_money_receipt_mismatch");
+                return true;
+            }
             return TickNativeBusWait(move, "native_bus_native_transition_timeout");
         }
 
-        if (Game1.activeClickableMenu is DialogueBox)
+        if (Game1.activeClickableMenu is DialogueBox remaining &&
+            !NativeBusTicket.IsClosingQuestion(move.NativeBusQuestion, remaining,
+                remaining.transitioning, remaining.transitioningBigger))
         {
             CompleteBlockedMove(move, "native_bus_dialogue_remained_open_after_yes");
             return true;

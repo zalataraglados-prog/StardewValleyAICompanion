@@ -1,8 +1,10 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -815,7 +817,27 @@ public sealed partial class ActionQueueCompilerTests
     public void CompileAcceptsAuditedNativeBusTransportConnector()
     {
         var snapshot = NativeBusConnectorSnapshot(allowedNow: true);
-        var plan = Plan(
+        var plan = NativeBusConnectorPlan(snapshot);
+
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+
+        Assert.True(
+            queue.Status == "pending",
+            string.Join("|", queue.Items.SelectMany(item => item.BlockingReasons)));
+        var item = Assert.Single(queue.Items);
+        Assert.Equal("executor.traverse_connector", item.OptionId);
+        Assert.Contains(item.NormalizedCommand.Parameters, parameter =>
+            parameter.Name == "connector_kind" &&
+            parameter.Value == "native_bus_transport");
+        var step = Assert.Single(item.NormalizedCommand.Steps);
+        Assert.Equal("traverse_connector", step.StepType);
+        Assert.Equal("current_location(12,10)", step.Target);
+        Assert.Equal("location=Desert;player.tile=16,24", step.ExpectedEffect);
+        Assert.DoesNotContain(item.NormalizedCommand.Parameters, p => p.Name == "native_bus_ticket_price");
+    }
+
+    private static SmallModelPlanEnvelope NativeBusConnectorPlan(SnapshotEnvelope snapshot) =>
+        Plan(
             snapshot.StateHash,
             new SmallModelPlanStep
             {
@@ -833,20 +855,67 @@ public sealed partial class ActionQueueCompilerTests
                 }
             });
 
-        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+    [Theory]
+    [InlineData(500)]
+    [InlineData(640)]
+    public void ConnectorUsesOnlyTheMatchedBusTicketPrice(int fare)
+    {
+        var root = JsonSerializer.SerializeToNode(NativeBusConnectorSnapshot(true).State)!;
+        var connectors = root["locations"]!["route_connectors"]!["value"]!["connectors"]!.AsArray();
+        var row = connectors[0]!;
+        row["ticket_price"] = fare;
+        var other = row.DeepClone();
+        other["tile_x"] = 13;
+        other["ticket_price"] = 1;
+        connectors.Insert(0, other);
+        var snapshot = Snapshot(root.ToJsonString());
+        var compiler = new ActionQueueCompiler();
+        var plan = NativeBusConnectorPlan(snapshot);
+        var queue = compiler.Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        var parameters = Assert.Single(queue.Items).NormalizedCommand.Parameters;
+        Assert.Equal(fare.ToString(), Assert.Single(parameters, p => p.Name == "native_bus_ticket_price").Value);
 
-        Assert.True(
-            queue.Status == "pending",
-            string.Join("|", queue.Items.SelectMany(item => item.BlockingReasons)));
-        var item = Assert.Single(queue.Items);
-        Assert.Equal("executor.traverse_connector", item.OptionId);
-        Assert.Contains(item.NormalizedCommand.Parameters, parameter =>
-            parameter.Name == "connector_kind" &&
-            parameter.Value == "native_bus_transport");
-        var step = Assert.Single(item.NormalizedCommand.Steps);
-        Assert.Equal("traverse_connector", step.StepType);
-        Assert.Equal("current_location(12,10)", step.Target);
-        Assert.Equal("location=Desert;player.tile=16,24", step.ExpectedEffect);
+        plan.Steps[0].Parameters = plan.Steps[0].Parameters.Append(
+            new SmallModelActionParameter { Name = "native_bus_ticket_price", Value = "1" }).ToArray();
+        var stale = compiler.Compile(plan, snapshot);
+        Assert.Contains("native_bus_ticket_price_drifted", Assert.Single(stale.Items).BlockingReasons);
+
+        row["ticket_price"] = -1;
+        var invalid = Snapshot(root.ToJsonString());
+        var blocked = compiler.Compile(NativeBusConnectorPlan(invalid), invalid);
+        Assert.Contains("native_bus_ticket_price_invalid", Assert.Single(blocked.Items).BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData(640, 640, 1000, 640, 1000, true)]
+    [InlineData(null, 500, 500, 500, 500, true)]
+    [InlineData(0, 0, 0, 0, 0, true)]
+    [InlineData(500, 501, 1000, 501, 1000, false)]
+    [InlineData(500, 500, 1000, 499, 1000, false)]
+    [InlineData(null, 500, 1000, 501, 1000, false)]
+    [InlineData(500, 500, 1000, 500, 999, false)]
+    [InlineData(500, 500, 1000, 500, 1001, false)]
+    [InlineData(500, 500, 499, 500, 499, false)]
+    public void NativeBusFareAndBalanceAreStableAtConfirmation(
+        int? quote, int startFare, int startMoney, int fare, int money, bool allowed)
+    {
+        Assert.Equal(allowed, NativeBusTicket.CanConfirm(quote, startFare, startMoney, fare, money));
+    }
+
+    [Fact]
+    public void NativeBusWaitsOnlyForTheConfirmedQuestionsOutroAndChecksTheExactDebit()
+    {
+        var question = new object();
+        Assert.True(NativeBusTicket.IsClosingQuestion(question, question, true, false));
+        Assert.False(NativeBusTicket.IsClosingQuestion(question, new object(), true, false));
+        Assert.False(NativeBusTicket.IsClosingQuestion(question, question, false, false));
+        Assert.False(NativeBusTicket.IsClosingQuestion(question, question, true, true));
+        Assert.True(NativeBusTicket.MatchesPayment(640, 1500, 860));
+        Assert.False(NativeBusTicket.MatchesPayment(640, 1500, 1000));
+        Assert.False(NativeBusTicket.MatchesPayment(640, 1500, 220));
+        Assert.True(NativeBusTicket.MatchesPayment(0, 120, 120));
+        Assert.False(NativeBusTicket.MatchesPayment(0, 120, 119));
     }
 
     [Fact]
