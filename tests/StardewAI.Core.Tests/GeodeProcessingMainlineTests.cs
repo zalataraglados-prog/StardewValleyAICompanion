@@ -9,6 +9,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -17,6 +18,39 @@ public sealed class GeodeProcessingMainlineTests
     private const string OptionId = "processing.crack_geode";
     private const string NativeContract =
         "shared_route->Blacksmith_checkAction->answerDialogue(Process)->GeodeMenu_inventory_click->GeodeMenu_geodeSpot_click->2700ms_native_animation->inventory_receipt";
+
+    [Theory]
+    [InlineData(1, 0, true)]
+    [InlineData(2, 0, false)]
+    [InlineData(2, 1, true)]
+    [InlineData(2, 5, true)]
+    public void AnvilChecksOriginalCapacityAndPriceAfterLiftingTheStack(int stack, int free, bool allowed)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            GeodeMoneyBefore = 1000, GeodePriceGold = 25, GeodeFreeSlotsBefore = free, GeodeStackBefore = stack
+        };
+        Assert.Equal(allowed, NativeGeodePayment.CanPay(request, 1000, free, pickedUp: false));
+        Assert.Equal(allowed, NativeGeodePayment.CanPay(request, 1000, free + 1, pickedUp: true));
+        Assert.False(NativeGeodePayment.CanPay(request, 1000, free, pickedUp: true));
+        Assert.False(NativeGeodePayment.CanPay(request, 999, free + 1, pickedUp: true));
+        Assert.False(NativeGeodePayment.CanPay(request, 1001, free + 1, pickedUp: true));
+        request.GeodePriceGold = 24;
+        Assert.False(NativeGeodePayment.CanPay(request, 1000, free + 1, pickedUp: true));
+    }
+
+    [Fact]
+    public void StagedGeodeMustStillMatchBeforeCrackingOne()
+    {
+        var request = new TrainingExecutionRequest
+        {
+            GeodeQualifiedItemId = "(O)535", GeodeInputQuality = 0, GeodeStackBefore = 2
+        };
+        Assert.True(NativeGeodePayment.InputMatches(request, "(O)535", 0, 2));
+        Assert.False(NativeGeodePayment.InputMatches(request, "(O)535", 0, 1));
+        Assert.False(NativeGeodePayment.InputMatches(request, "(O)535", 1, 2));
+        Assert.False(NativeGeodePayment.InputMatches(request, "(O)536", 0, 2));
+    }
 
     [Fact]
     public void TransparentInputFlowsThroughCandidatePlanAndFreshNativeQueue()
