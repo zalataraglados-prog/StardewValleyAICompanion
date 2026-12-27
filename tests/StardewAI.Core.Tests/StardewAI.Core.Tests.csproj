@@ -48,6 +48,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCommunityCenterClaim.cs" Link="NativeCommunityCenterClaim.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeBusTicket.cs" Link="NativeBusTicket.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeBoatPayment.cs" Link="NativeBoatPayment.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeJojaConfirmation.cs" Link="NativeJojaConfirmation.cs" />
   </ItemGroup>
 
   <ItemGroup>
