@@ -131,6 +131,12 @@ namespace StardewAI.Core.Execution
 
             if (!springOnion) return Fits(0);
 
+            var (profession, skillLevel) = SpringOnionSkills(snapshot);
+            return SpringOnionHarvestPolicy.CanAccept(profession, skillLevel, Fits);
+        }
+
+        internal static (bool? Botanist, int? Level) SpringOnionSkills(SnapshotEnvelope snapshot)
+        {
             bool? botanist = null;
             int? level = null;
             if (ReadableStatus(ReadStateFieldStatus(snapshot, "player", "skills_detail")) &&
@@ -149,7 +155,7 @@ namespace StardewAI.Core.Execution
                     }
                 }
             }
-            return SpringOnionHarvestPolicy.CanAccept(botanist, level, Fits);
+            return (botanist, level);
         }
 
         private static JsonElement? HarvestCropAt(SnapshotEnvelope snapshot, int targetX, int targetY)

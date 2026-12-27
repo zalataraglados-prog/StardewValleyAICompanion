@@ -233,7 +233,7 @@ public sealed class SpringOnionHarvestMainlineTests
             _ => SpringOnionHarvestPolicy.Projection));
     }
 
-    private static SnapshotEnvelope WithInventory(int normal, int iridium, int otherQuality, bool botanist, int level = 0)
+    internal static SnapshotEnvelope WithInventory(int normal, int iridium, int otherQuality, bool botanist, int level = 0)
     {
         var snapshot = Snapshot(SpringOnionCrop());
         var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;

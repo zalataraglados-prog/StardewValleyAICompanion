@@ -257,6 +257,90 @@ public sealed partial class DailyPlanCatchCapacityTests
         Assert.Equal(2, Compile(Request(rows), snapshot).Steps.Length);
     }
 
+    [Theory]
+    [InlineData("last_slot", 1)]
+    [InlineData("two_slots", 2)]
+    [InlineData("ground_stacks", 2)]
+    [InlineData("botanist_stacks", 2)]
+    [InlineData("wrong_quality", 1)]
+    [InlineData("two_grabs", 2)]
+    [InlineData("one_left_in_stack", 1)]
+    [InlineData("two_left_in_stack", 2)]
+    [InlineData("random_quality", 2)]
+    [InlineData("skills_unavailable", 2)]
+    public void ConfirmedHandHarvestAndPickupShareRoomInEitherOrder(string scenario, int expected)
+    {
+        var botanist = scenario is "botanist_stacks" or "wrong_quality";
+        var grade = botanist ? 4 : 0;
+        var free = scenario switch
+        {
+            "two_slots" => 2,
+            "one_left_in_stack" or "two_left_in_stack" => 0,
+            _ => 1
+        };
+        var existing = scenario switch
+        {
+            "two_left_in_stack" => 997,
+            "one_left_in_stack" or "ground_stacks" or "botanist_stacks" or "wrong_quality" => 998,
+            _ => 0
+        };
+        var (bag, _) = Forage(free, existing, "16", grade);
+        var snapshot = SpringOnionHarvestMainlineTests.WithInventory(0, 0, 0, botanist,
+            scenario == "random_quality" ? 5 : 0);
+        var state = JsonSerializer.SerializeToNode(snapshot.State)!;
+        var player = state["player"]!;
+        foreach (var field in new[] { "inventory", "inventory_capacity" })
+            player[field] = JsonSerializer.SerializeToNode(bag.State["player"].GetProperty(field));
+        if (existing > 0 && scenario != "ground_stacks")
+        {
+            var stack = player["inventory"]!["value"]![0]!;
+            stack["qualified_item_id"] = SpringOnionHarvestPolicy.QualifiedItemId;
+            if (scenario == "wrong_quality") stack["quality"] = 1;
+        }
+        if (scenario == "skills_unavailable") player["skills_detail"]!["status"] = "unavailable";
+        var location = state["current_location"]!;
+        if (scenario == "two_grabs" || free == 0)
+        {
+            var crops = location["crops"]!["value"]!.AsArray();
+            var second = crops[0]!.DeepClone();
+            second["tile_x"] = 10;
+            second["tile_y"] = 11;
+            crops.Add(second);
+        }
+        else
+        {
+            var objects = bag.State["current_location"].GetProperty("objects").Deserialize<JsonObject>()!;
+            var rows = objects["value"]!.AsArray();
+            rows.RemoveAt(1);
+            rows[0]!["tile_x"] = 10;
+            rows[0]!["tile_y"] = 11;
+            location["objects"] = objects;
+        }
+        snapshot.State = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        const string goal = "goal.skills.raise_skill_levels";
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["foraging.harvest_spring_onions", "foraging.collect_spawned_objects"],
+            includeExecutorCalibrationOptions: false);
+        var ranked = new EventCandidateRanker().Rank(new(), available, goal);
+        Assert.Equal(2, ranked.Length);
+        Assert.All(ranked, c => Assert.True(c.Available));
+        foreach (var first in ranked)
+        {
+            var request = Request(ranked);
+            request.GoalId = goal;
+            request.StateHash = snapshot.StateHash;
+            request.PrimaryCandidateIds = [first.CandidateId];
+            var plan = Compile(request, snapshot);
+            Assert.Equal(first.CandidateId, plan.CandidateAudit.First(a => a.Decision == "accepted").CandidateId);
+            var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal(expected, queue.Items.Length);
+            if (expected == 1)
+                Assert.Contains("inventory_recheck_after_pickup", plan.CandidateAudit.Single(a => a.Decision == "skipped").Reasons);
+        }
+    }
+
     private static (SnapshotEnvelope, PolicyEventCandidatePrediction[]) Forage(int free, int existing, string other,
         int quality = 0, int otherQuality = 0, int quantity = 1)
     {
