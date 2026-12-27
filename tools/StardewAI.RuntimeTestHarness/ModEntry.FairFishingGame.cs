@@ -63,6 +63,7 @@ public sealed partial class ModEntry
         public int MaxTicks => 12000;
         public string StartedAt { get; }
         public FairFishingStage Stage { get; set; }
+        public DialogueBox? Question { get; set; }
         public FishingGame? Game { get; set; }
         public Vector2 LastPosition { get; set; }
         public Point LastObservedTile { get; set; }
@@ -209,6 +210,13 @@ public sealed partial class ModEntry
 
     private void OpenFairFishingDialogue(ActiveFairFishingGame active)
     {
+        if (Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "fishingGame"))
+        {
+            BlockFairFishingGame(active, "fair_fishing_game_entry_context_changed");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (!active.Festival.checkAction(
                 new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
@@ -218,6 +226,7 @@ public sealed partial class ModEntry
             BlockFairFishingGame(active, "fair_fishing_game_native_check_action_rejected");
             return;
         }
+        active.Question = Game1.activeClickableMenu as DialogueBox;
         active.Stage = FairFishingStage.WaitDialogue;
         active.StageTicks = 0;
     }
@@ -230,18 +239,26 @@ public sealed partial class ModEntry
                 BlockFairFishingGame(active, "fair_fishing_game_dialogue_open_timeout");
             return;
         }
-        if (Game1.currentLocation.lastQuestionKey != "fishingGame")
+        if (active.Location.lastQuestionKey != "fishingGame")
         {
             BlockFairFishingGame(active, "fair_fishing_game_dialogue_key_mismatch");
             return;
         }
+        if (!menu.isQuestion || menu.characterDialogue is not null || menu.responses is null ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "fishingGame"))
+        {
+            BlockFairFishingGame(active, "fair_fishing_game_entry_context_changed");
+            return;
+        }
         var responseIndex = Array.FindIndex(menu.responses, row => row.responseKey == "Play");
-        if (responseIndex < 0)
+        if (!NativeFairPayment.IsBoundResponse(active.Question, menu, active.Location.lastQuestionKey, responseIndex))
         {
             BlockFairFishingGame(active, "fair_fishing_game_native_play_response_missing");
             return;
         }
         if (menu.transitioning || menu.safetyTimer > 0 || menu.responseCC is null ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
             responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)

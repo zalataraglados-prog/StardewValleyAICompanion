@@ -6,6 +6,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -96,6 +97,56 @@ public sealed class FairWheelSpinMainlineTests
 
         Assert.Equal("blocked", queue.Status);
         Assert.Contains("fair_wheel_projection_drifted", Assert.Single(queue.Items).BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData("fishingGame", 503)]
+    [InlineData("fishingGame", 504)]
+    [InlineData("slingshotGame", 501)]
+    [InlineData("slingshotGame", 502)]
+    public void PaidFairEntryKeepsTheQuotedBalanceScoreAndNativeQuestion(string key, int tile)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            FairFishingMoneyBefore = 80, FairFishingFestivalScoreBefore = 7,
+            FairSlingshotMoneyBefore = 90, FairSlingshotFestivalScoreBefore = 8
+        };
+        var (money, score) = key == "fishingGame" ? (80, 7) : (90, 8);
+        Assert.True(NativeFairPayment.Matches(request, key, tile, money, score, 2));
+        Assert.False(NativeFairPayment.Matches(request, key, tile, money + 1, score, 2));
+        Assert.False(NativeFairPayment.Matches(request, key, tile, money - 1, score, 2));
+        Assert.False(NativeFairPayment.Matches(request, key, tile, money, score + 1, 2));
+        Assert.False(NativeFairPayment.Matches(request, key, 308, money, score, 2));
+
+        var question = new object();
+        Assert.True(NativeFairPayment.IsBoundResponse(question, question, key, 0));
+        Assert.False(NativeFairPayment.IsBoundResponse(question, new object(), key, 0));
+        Assert.False(NativeFairPayment.IsBoundResponse(question, question, key, 1));
+    }
+
+    [Fact]
+    public void WheelRequiresOriginalGreenQuestionAndWagerCallbackUntilConfirmation()
+    {
+        var request = new TrainingExecutionRequest { FairWheelFestivalScoreBefore = 100, FairWheelLuckLevel = 1 };
+        Assert.True(NativeFairPayment.Matches(request, "wheelBet", 308, 0, 100, 1));
+        Assert.True(NativeFairPayment.Matches(request, "wheelBet", 309, 500, 100, 1));
+        Assert.False(NativeFairPayment.Matches(request, "wheelBet", 308, 0, 99, 1));
+        Assert.False(NativeFairPayment.Matches(request, "wheelBet", 308, 0, 100, 0));
+        var question = new object();
+        Assert.True(NativeFairPayment.IsBoundResponse(question, question, "wheelBet", 1));
+        Assert.False(NativeFairPayment.IsBoundResponse(question, question, "wheelBet", 0));
+        Assert.False(NativeFairPayment.IsBoundResponse(question, new object(), "wheelBet", 1));
+
+        var numberMenu = new object();
+        var bets = new List<int>();
+        Action<int> expected = bets.Add;
+        Action<int> foreign = new List<int>().Add;
+        Assert.True(NativeFairPayment.IsBoundWager(numberMenu, numberMenu, true, new Action<int>(bets.Add), expected));
+        Assert.False(NativeFairPayment.IsBoundWager(numberMenu, new object(), true, expected, expected));
+        Assert.False(NativeFairPayment.IsBoundWager(numberMenu, numberMenu, false, expected, expected));
+        Assert.False(NativeFairPayment.IsBoundWager(numberMenu, numberMenu, true, foreign, expected));
+        Assert.False(NativeFairPayment.IsBoundWager(numberMenu, numberMenu, true, expected + foreign, expected));
+        Assert.False(NativeFairPayment.IsBoundWager(numberMenu, numberMenu, true, null, expected));
     }
 
     [Fact]
