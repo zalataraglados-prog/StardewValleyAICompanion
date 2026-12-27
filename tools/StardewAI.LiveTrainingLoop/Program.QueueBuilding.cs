@@ -242,6 +242,12 @@ static partial class Program
                 activeObjectiveContinuation)
             : JsonNode.Parse(unsuppressedCandidates.ToJsonString())?
                 .AsArray() ?? new JsonArray();
+        var introductionRoute = autonomousTeacher && continuationFilterActive && continuationCandidates.Count == 0
+            ? QueueReplanFilter.BoundIntroductionRoute(rankedCandidates, unsuppressedCandidates,
+                goalResolution, stateHash, activeObjectiveContinuation!, suppressedObjectiveContinuations)
+            : null;
+        if (introductionRoute is not null)
+            continuationCandidates.Add(introductionRoute.DeepClone());
         var effectiveCandidateKind = exclusiveRecovery
             ? string.Empty
             : candidateKindOverride ?? options.DailyPlanCandidateKind;
@@ -297,6 +303,8 @@ static partial class Program
         };
         if (resumedContact is not null)
             objectiveContinuationFilter["local_candidate_id"] = ReadString(resumedContact, "candidate_id");
+        if (introductionRoute is not null)
+            objectiveContinuationFilter["bound_introduction_route_id"] = ReadString(introductionRoute, "candidate_id");
         if (questionBlocked && continuationCandidates.Count == 0)
             objectiveContinuationFilter["npc_question_state_hash"] = stateHash;
         ranking["objective_continuation_filter"] = objectiveContinuationFilter;

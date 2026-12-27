@@ -14,9 +14,14 @@ public sealed partial class PlannedDayClose
     internal bool AllowsSocialTrip(PolicyEventCandidatePrediction row, int arrival, int onward,
         ref (int? Earliest, int Latest) window)
     {
-        if (row.Kind != "route_connector_tile" || !row.OptionId.StartsWith("social.", StringComparison.Ordinal))
-            return true;
         string Value(string name) => row.Parameters.FirstOrDefault(p => p.Name == name)?.Value ?? "";
+        if (row.Kind != "route_connector_tile") return true;
+        // A quest may wrap the very same live NPC route. Its purpose changes,
+        // not the time at which the contact leaves the destination.
+        var questContact = row.OptionId == "quest.advance" &&
+            Value("quest_interaction_kind") is "report" or "offer_item" or "gift" &&
+            Value("quest_candidate_id") is { Length: > 0 } id && id == Value("continuation.quest_candidate_id");
+        if (!questContact && !row.OptionId.StartsWith("social.", StringComparison.Ordinal)) return true;
         var map = Value("continuation.target_location");
         var name = Value("continuation.npc_name");
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(map) ||
