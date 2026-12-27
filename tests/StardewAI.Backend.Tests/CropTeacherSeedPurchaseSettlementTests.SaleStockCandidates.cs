@@ -136,7 +136,9 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
                 default_sell_percentage = 1d, executor_block_reasons = Array.Empty<string>(), tag_groups_to_sell = new[] { new[] { "declared_crop" } } } } } })));
         ledger.SourceStateHash = snapshot.StateHash;
         var type = typeof(CandidateOptionAvailabilityEvaluator);
-        var budget = type.GetMethod("ReadSaleStockBudget", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [snapshot, ledger]);
+        // This preview uses a same-frame ledger without a repository read.
+        var budget = type.GetMethod("ReadSaleStockBudget", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [snapshot, ledger, null]);
         var rows = (EconomicCandidate[])type.GetMethod("SellCandidatesFromShopPreview", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, [snapshot, budget])!;
         var normal = Assert.Single(rows.Where(row => row.SlotIndex == f.NormalSlot));
