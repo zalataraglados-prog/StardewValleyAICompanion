@@ -5,11 +5,25 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class CommunityCenterBundleRewardMainlineTests
 {
+    [Theory]
+    [InlineData(0, "0", true, true, true)]
+    [InlineData(2, "2", true, true, true)]
+    [InlineData(2, "1", true, true, false)]
+    [InlineData(0, null, true, true, false)]
+    [InlineData(0, "0", false, true, false)]
+    [InlineData(0, "0", true, false, false)]
+    public void RewardClickRequiresCurrentCapacityEligibilityAndExactNativeSlot(
+        int slot, string? hit, bool fits, bool available, bool allowed)
+    {
+        Assert.Equal(allowed, NativeCommunityCenterClaim.CanGrab(slot, hit, fits, available));
+    }
+
     [Theory]
     [InlineData("junimo_note_present_button", false, 10, 10)]
     [InlineData("missed_rewards_chest", true, 22, 10)]

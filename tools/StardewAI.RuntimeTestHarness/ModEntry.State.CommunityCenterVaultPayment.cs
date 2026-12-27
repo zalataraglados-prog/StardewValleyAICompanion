@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley.Locations;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -62,6 +63,7 @@ public sealed partial class ModEntry
         public int StuckTicks { get; set; }
         public Point LastObservedTile { get; set; }
         public bool OpenIssued { get; set; }
+        public JunimoNoteMenu? NoteMenu { get; set; }
         public int OpenWaitTicks { get; set; }
         public bool BundleClickIssued { get; set; }
         public bool PurchaseClickIssued { get; set; }

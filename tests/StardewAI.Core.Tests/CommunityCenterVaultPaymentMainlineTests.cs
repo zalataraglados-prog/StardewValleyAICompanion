@@ -5,11 +5,44 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class CommunityCenterVaultPaymentMainlineTests
 {
+    [Fact]
+    public void OpenPageMustStillChargeTheBoundBundlePriceExactlyOnce()
+    {
+        var request = new TrainingExecutionRequest
+        {
+            BundleId = 23, Price = 2500, ExpectedMoneyBefore = 3000, ExpectedMoneyAfter = 500
+        };
+        bool Allowed(int price = 2500, int balance = 3000, int id = 23, int slots = 1, bool paid = false) =>
+            NativeCommunityCenterClaim.VaultPriceMatches(request, id, slots, paid, price, balance);
+
+        Assert.True(Allowed());
+        Assert.False(Allowed(price: 2400));
+        Assert.False(Allowed(price: 2600));
+        Assert.False(Allowed(id: 22));
+        Assert.False(Allowed(slots: 2));
+        Assert.False(Allowed(balance: 3001));
+        Assert.False(Allowed(balance: 500));
+        Assert.False(Allowed(paid: true));
+    }
+
+    [Theory]
+    [InlineData("undecided", false, false, true)]
+    [InlineData("community_center_locked", false, true, true)]
+    [InlineData("undecided", false, true, false)]
+    [InlineData("undecided", true, false, false)]
+    [InlineData("community_center_locked", true, true, false)]
+    [InlineData("joja_locked", true, false, false)]
+    public void ClaimStillRequiresTheAuthorizedRoute(string expected, bool joja, bool complete, bool allowed)
+    {
+        Assert.Equal(allowed, NativeCommunityCenterClaim.RouteMatches(expected, joja, complete));
+    }
+
     [Fact]
     public void ExactVaultMoneySourceCompilesThroughNativePurchaseButton()
     {

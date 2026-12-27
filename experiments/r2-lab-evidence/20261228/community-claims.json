@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-28T02:55:01+08:00",
+  "proof": {
+    "revision": "b688cf681385bd077ddf293ab5308fbe31a030a8",
+    "parent": "cd9c54d7b40d10b48bd08df70cb698c6feb9a86c",
+    "method": "offline_compiled_requests_claim_predicates_menu_source_doubles_and_IL",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7370,
+      "backend_focus": 614
+    },
+    "groups": 282,
+    "counts": {
+      "vault_ok": 12,
+      "vault_blocked": 120,
+      "junimo_note_present_button_blocked": 60,
+      "junimo_note_present_button_ok": 4,
+      "missed_rewards_chest_blocked": 60,
+      "missed_rewards_chest_ok": 4,
+      "menu_identity_and_cleanup": 22
+    },
+    "guard_before_final_click": true,
+    "scope": "payment, slot and menu predicates, excluding live lock arbitration, inventory insertion and animation"
+  },
+  "index_digest": "ea3da5134c199f74b85b0c721a02f20d29e4b33fe758eedb140c7f9953a0f5fe"
+}

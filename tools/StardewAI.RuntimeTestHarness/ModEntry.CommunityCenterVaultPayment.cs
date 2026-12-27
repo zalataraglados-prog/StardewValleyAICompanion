@@ -12,6 +12,12 @@ public sealed partial class ModEntry
 {
     private const int CommunityCenterVaultAreaId = 4;
 
+    private static bool CommunityCenterClaimRouteMatches(TrainingExecutionRequest request) =>
+        NativeCommunityCenterClaim.RouteMatches(request.RouteState,
+            Game1.MasterPlayer.hasOrWillReceiveMail("JojaMember"),
+            Game1.MasterPlayer.hasOrWillReceiveMail("ccIsComplete") ||
+            Game1.MasterPlayer.hasCompletedCommunityCenter());
+
     private void StartCommunityCenterVaultPayment(PendingExecution pending)
     {
         var request = pending.Request;
@@ -73,13 +79,7 @@ public sealed partial class ModEntry
             return;
         }
 
-        var jojaLocked = Game1.MasterPlayer.hasOrWillReceiveMail("JojaMember");
-        var ccLocked = Game1.MasterPlayer.hasOrWillReceiveMail("ccIsComplete") ||
-            Game1.MasterPlayer.hasCompletedCommunityCenter();
-        var liveRoute = jojaLocked && ccLocked
-            ? "conflicting_irreversible_flags"
-            : jojaLocked ? "joja_locked" : ccLocked ? "community_center_locked" : "undecided";
-        if (request.RouteState != liveRoute || liveRoute is not ("undecided" or "community_center_locked"))
+        if (!CommunityCenterClaimRouteMatches(request))
         {
             pending.Completion.SetResult(CommunityCenterVaultPaymentBlocked(
                 request,
@@ -274,17 +274,21 @@ public sealed partial class ModEntry
             }
             return;
         }
-        if (menu.whichArea != CommunityCenterVaultAreaId)
+        if (menu.whichArea != CommunityCenterVaultAreaId || menu.fromGameMenu || menu.fromThisMenu ||
+            menu.scrambledText || menu.heldItem is not null ||
+            !active.CommunityCenter.bundleMutexes[CommunityCenterVaultAreaId].IsLockHeld() ||
+            active.NoteMenu is not null && !ReferenceEquals(active.NoteMenu, menu))
         {
             CompleteCommunityCenterVaultPaymentBlocked(
                 active,
                 "community_center_vault_payment_area_menu_drifted");
             return;
         }
+        active.NoteMenu = menu;
         if (!active.BundleClickIssued)
         {
             var bundle = menu.bundles.FirstOrDefault(row => row.bundleIndex == active.BundleId);
-            if (bundle is null || !bundle.canBeClicked() || !JunimoNoteMenu.canClick)
+            if (menu.specificBundlePage || bundle is null || !bundle.canBeClicked() || !JunimoNoteMenu.canClick)
             {
                 CompleteCommunityCenterVaultPaymentBlocked(
                     active,
@@ -293,7 +297,7 @@ public sealed partial class ModEntry
             }
             menu.receiveLeftClick(bundle.bounds.Center.X, bundle.bounds.Center.Y);
             active.BundleClickIssued = true;
-            if (!menu.specificBundlePage || menu.currentPageBundle?.bundleIndex != active.BundleId)
+            if (!menu.specificBundlePage || !ReferenceEquals(menu.currentPageBundle, bundle))
             {
                 CompleteCommunityCenterVaultPaymentBlocked(
                     active,
@@ -304,9 +308,13 @@ public sealed partial class ModEntry
         if (!active.PurchaseClickIssued)
         {
             var request = active.Pending.Request;
-            if (!menu.specificBundlePage || menu.currentPageBundle?.bundleIndex != active.BundleId ||
-                menu.purchaseButton is null || !JunimoNoteMenu.canClick ||
-                Game1.player.Money != request.ExpectedMoneyBefore)
+            var page = menu.currentPageBundle;
+            if (!ReferenceEquals(Game1.activeClickableMenu, menu) || !menu.specificBundlePage ||
+                menu.purchaseButton is null || !JunimoNoteMenu.canClick || page is null ||
+                page.ingredients.Count != 1 ||
+                !NativeCommunityCenterClaim.VaultPriceMatches(request, page.bundleIndex,
+                    page.numberOfIngredientSlots, page.complete, page.ingredients[0].stack, Game1.player.Money) ||
+                !CommunityCenterVaultConfirmationMatches(active))
             {
                 CompleteCommunityCenterVaultPaymentBlocked(
                     active,
@@ -355,6 +363,24 @@ public sealed partial class ModEntry
         }
         menu.exitThisMenu();
         active.ExitIssued = true;
+    }
+
+    private static bool CommunityCenterVaultConfirmationMatches(ActiveCommunityCenterVaultPayment active)
+    {
+        var center = active.CommunityCenter;
+        var request = active.Pending.Request;
+        var note = CommunityCenterNoteTileRuntime(center, CommunityCenterVaultAreaId);
+        return Game1.player.TilePoint == active.StandTile &&
+            Game1.player.hasOrWillReceiveMail("canReadJunimoText") &&
+            CommunityCenterClaimRouteMatches(request) &&
+            note.HasValue && note.Value.X == request.CommunityCenterNoteTileX &&
+            note.Value.Y == request.CommunityCenterNoteTileY &&
+            CommunityCenterInteractionTileRuntime(center, CommunityCenterVaultAreaId, note) == active.InteractionTile &&
+            center.shouldNoteAppearInArea(CommunityCenterVaultAreaId) &&
+            center.isJunimoNoteAtArea(CommunityCenterVaultAreaId) &&
+            TryReadLiveCommunityCenterVaultPayment(center, request, out var completed, out _) &&
+            completed == active.CompletedCountBefore &&
+            CommunityCenterOutcomeProjectionMatches(center, request, out _);
     }
 
     private static bool TryReadLiveCommunityCenterVaultPayment(
@@ -500,7 +526,8 @@ public sealed partial class ModEntry
         string reason)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is JunimoNoteMenu menu && menu.heldItem is null)
+        if (Game1.activeClickableMenu is JunimoNoteMenu menu && menu.heldItem is null &&
+            ReferenceEquals(menu, active.NoteMenu))
             menu.exitThisMenu();
         activeCommunityCenterVaultPayment = null;
         active.Pending.Completion.SetResult(
