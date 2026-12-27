@@ -22,6 +22,7 @@ public sealed partial class ModEntry
         "GameLocation.checkAction Carpenter -> answerDialogue Renovate -> ShopMenu HouseRenovations exact row -> RenovateMenu hover and world-region click -> native validate, money/FirstPurchase, renovation actions, UpdateForRenovation, renovateEvent, animation and return; no direct money, mail, NetInt, map, furniture, menu, viewport or event mutation";
     private static readonly FieldInfo? RenovateMenuRenovationField = AccessTools.Field(typeof(RenovateMenu), "_renovation");
     private static readonly FieldInfo? RenovateMenuSelectedIndexField = AccessTools.Field(typeof(RenovateMenu), "_selectedIndex");
+    private static readonly FieldInfo? RenovateMenuFreezeField = AccessTools.Field(typeof(RenovateMenu), "freeze");
     private static readonly JsonSerializerOptions HomeRenovationPayloadOptions = new()
     {
         IncludeFields = true,
@@ -60,9 +61,10 @@ public sealed partial class ModEntry
         public int ElapsedTicks { get; set; }
         public int StuckTicks { get; set; }
         public int Cooldown { get; set; }
-        public bool CarpenterOpened { get; set; }
-        public bool RenovateResponseChosen { get; set; }
-        public bool ShopRowClicked { get; set; }
+        public DialogueBox? Question { get; set; }
+        public ShopMenu? Shop { get; set; }
+        public RenovateMenu? Placement { get; set; }
+        public HouseRenovation? Selected { get; set; }
         public bool RegionHovered { get; set; }
         public bool RegionClicked { get; set; }
         public string StartedAt { get; } = DateTimeOffset.UtcNow.ToString("O");
@@ -130,7 +132,7 @@ public sealed partial class ModEntry
                 CompleteHomeRenovationBlocked(active, "home_renovation_timeout");
                 return;
             }
-            if (!active.CarpenterOpened && Game1.player.TilePoint != active.Stand)
+            if (active.Question is null && Game1.player.TilePoint != active.Stand)
             {
                 if (active.PathIndex >= active.Path.Count)
                 {
@@ -159,7 +161,7 @@ public sealed partial class ModEntry
             if (active.Cooldown-- > 0)
                 return;
             var request = active.Pending.Request;
-            if (!active.CarpenterOpened)
+            if (active.Question is null)
             {
                 if (!HomeRenovationLivePreconditionsMatch(request, active.Service, active.Home, active.Action, out var reason))
                 {
@@ -171,36 +173,41 @@ public sealed partial class ModEntry
                     new xTile.Dimensions.Location(active.Action.X, active.Action.Y),
                     new xTile.Dimensions.Rectangle(Game1.viewport.X, Game1.viewport.Y, Game1.viewport.Width, Game1.viewport.Height),
                     Game1.player);
-                if (!handled || Game1.activeClickableMenu is not DialogueBox)
+                if (!handled || Game1.activeClickableMenu is not DialogueBox opened)
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_carpenter_action_not_handled");
                     return;
                 }
-                active.CarpenterOpened = true;
+                active.Question = opened;
                 active.Cooldown = 8;
                 return;
             }
-            if (!active.RenovateResponseChosen)
+            if (active.Shop is null)
             {
                 if (Game1.activeClickableMenu is not DialogueBox dialogue || !dialogue.isQuestion ||
+                    !ReferenceEquals(dialogue, active.Question) || !ReferenceEquals(Game1.currentLocation, active.Service) ||
+                    dialogue.characterDialogue is not null || active.Service.afterQuestion is not null ||
                     active.Service.lastQuestionKey != "carpenter")
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_expected_carpenter_question_missing");
                     return;
                 }
                 var response = dialogue.responses?.FirstOrDefault(value => value.responseKey == "Renovate");
-                if (response is null || !active.Service.answerDialogue(response))
+                if (response is null || !active.Service.answerDialogue(response) ||
+                    Game1.activeClickableMenu is not ShopMenu opened)
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_native_renovate_response_failed");
                     return;
                 }
-                active.RenovateResponseChosen = true;
+                active.Shop = opened;
                 active.Cooldown = 8;
                 return;
             }
-            if (!active.ShopRowClicked)
+            if (active.Placement is null)
             {
-                if (Game1.activeClickableMenu is not ShopMenu shop || shop.ShopId != "HouseRenovations")
+                if (Game1.activeClickableMenu is not ShopMenu shop || !ReferenceEquals(shop, active.Shop) ||
+                    !ReferenceEquals(Game1.currentLocation, active.Service) || shop.ShopId != "HouseRenovations" ||
+                    shop.currency != 0 || shop.onPurchase != HouseRenovation.OnPurchaseRenovation)
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_expected_native_shop_missing");
                     return;
@@ -209,7 +216,7 @@ public sealed partial class ModEntry
                     return;
                 var ids = shop.forSale.OfType<HouseRenovation>().Select(value => value.Name).ToArray();
                 if (!TryReadStringArray(request.NativeAvailableRenovationIdsJson, out var expectedIds) ||
-                    !ids.SequenceEqual(expectedIds, StringComparer.Ordinal) ||
+                    ids.Length != shop.forSale.Count || !ids.SequenceEqual(expectedIds, StringComparer.Ordinal) ||
                     request.NativeRenovationShopIndex is null || request.NativeRenovationShopIndex < 0 ||
                     request.NativeRenovationShopIndex >= ids.Length || ids[request.NativeRenovationShopIndex.Value] != request.RenovationId)
                 {
@@ -229,14 +236,22 @@ public sealed partial class ModEntry
                     active.Cooldown = 2;
                     return;
                 }
+                if (shop.forSale[index] is not HouseRenovation choice ||
+                    !shop.itemPriceAndStock.TryGetValue(choice, out var offer) || offer.Price != Math.Max(0, choice.Price) ||
+                    !HomeRenovationSelectionMatches(request, active.Home, choice))
+                {
+                    CompleteHomeRenovationBlocked(active, "home_renovation_native_shop_quote_drifted");
+                    return;
+                }
                 var row = shop.forSaleButtons[index - shop.currentItemIndex];
                 shop.receiveLeftClick(row.bounds.Center.X, row.bounds.Center.Y);
-                if (Game1.activeClickableMenu is not RenovateMenu)
+                if (Game1.activeClickableMenu is not RenovateMenu opened)
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_native_shop_row_click_rejected");
                     return;
                 }
-                active.ShopRowClicked = true;
+                active.Selected = choice;
+                active.Placement = opened;
                 active.Cooldown = 10;
                 return;
             }
@@ -244,12 +259,13 @@ public sealed partial class ModEntry
             {
                 if (Game1.activeClickableMenu is not RenovateMenu menu || Game1.globalFade)
                     return;
-                if (!ReferenceEquals(Game1.currentLocation, active.Home) ||
+                if (!ReferenceEquals(menu, active.Placement) || !ReferenceEquals(Game1.currentLocation, active.Home) ||
+                    RenovateMenuFreezeField?.GetValue(menu) is not false ||
                     RenovateMenuRenovationField?.GetValue(menu) is not HouseRenovation renovation ||
-                    renovation.Name != request.RenovationId ||
+                    !ReferenceEquals(renovation, active.Selected) ||
                     request.RenovationSelectedIndex is null ||
                     request.RenovationSelectedIndex < 0 || request.RenovationSelectedIndex >= renovation.renovationBounds.Count ||
-                    !RenovationBoundsMatchRequest(renovation, request))
+                    !HomeRenovationSelectionMatches(request, active.Home, renovation))
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_live_menu_identity_or_bounds_drifted");
                     return;
@@ -280,7 +296,8 @@ public sealed partial class ModEntry
                 }
                 active.RegionHovered = true;
                 menu.receiveLeftClick(screenX, screenY);
-                if (!HomeRenovationImmediatePostconditionsMatch(request, active.Home))
+                if (RenovateMenuFreezeField?.GetValue(menu) is not true ||
+                    !HomeRenovationImmediatePostconditionsMatch(request, active.Home))
                 {
                     CompleteHomeRenovationBlocked(active, "home_renovation_native_click_not_settled_or_postconditions_mismatch");
                     return;
@@ -370,17 +387,8 @@ public sealed partial class ModEntry
             return false;
         var renovation = available[request.NativeRenovationShopIndex.Value];
         var robin = service.characters.FirstOrDefault(value => value.Name == "Robin");
-        if (renovation.Name != request.RenovationId || renovation.Price != request.Price ||
-            renovation.RoomId != request.RenovationRoomId ||
-            renovation.animationType.ToString().Equals(request.RenovationAnimationType, StringComparison.OrdinalIgnoreCase) == false ||
-            Game1.player.Money != request.ExpectedMoneyBefore ||
-            Game1.player.mailReceived.Contains(request.RenovationFirstPurchaseMailId) != request.RenovationFirstPurchaseMailBefore ||
-            Game1.player.daysUntilHouseUpgrade.Value >= 0 || Game1.IsThereABuildingUnderConstruction() ||
-            home.upgradeLevel != request.ExpectedHomeHouseUpgradeLevel ||
-            robin is null || Vector2.Distance(robin.Tile, new Vector2(action.X, action.Y)) > 3f ||
-            !RenovationBoundsMatchRequest(renovation, request) ||
-            !RenovationValuesMatchRequest(home, request.RenovationRequirementsJson, selectedIndex, after: false) ||
-            !RenovationValuesMatchRequest(home, request.RenovateActionsJson, selectedIndex, after: false))
+        if (robin is null || Vector2.Distance(robin.Tile, new Vector2(action.X, action.Y)) > 3f ||
+            !HomeRenovationSelectionMatches(request, home, renovation))
             return false;
         if (request.RenovationCheckForObstructions == true &&
             (request.SelectedRegionObstructionStatus != "clear" || renovation.validate is null ||
@@ -392,6 +400,18 @@ public sealed partial class ModEntry
         reason = string.Empty;
         return true;
     }
+
+    private static bool HomeRenovationSelectionMatches(
+        TrainingExecutionRequest request, FarmHouse home, HouseRenovation renovation) =>
+        ReferenceEquals(renovation.location, home) && ReferenceEquals(Utility.getHomeOfFarmer(Game1.player), home) &&
+        NativeRenovationQuote.Matches(request, renovation.Name, renovation.RoomId, renovation.Price,
+            Game1.player.Money, Game1.player.mailReceived.Contains(request.RenovationFirstPurchaseMailId)) &&
+        renovation.animationType.ToString().Equals(request.RenovationAnimationType, StringComparison.OrdinalIgnoreCase) &&
+        Game1.player.daysUntilHouseUpgrade.Value < 0 && !Game1.IsThereABuildingUnderConstruction() &&
+        home.upgradeLevel == request.ExpectedHomeHouseUpgradeLevel && RenovationBoundsMatchRequest(renovation, request) &&
+        request.RenovationSelectedIndex is int selectedIndex &&
+        RenovationValuesMatchRequest(home, request.RenovationRequirementsJson, selectedIndex, after: false) &&
+        RenovationValuesMatchRequest(home, request.RenovateActionsJson, selectedIndex, after: false);
 
     private static bool HomeRenovationImmediatePostconditionsMatch(TrainingExecutionRequest request, FarmHouse home) =>
         Game1.player.Money == request.ExpectedMoneyAfter &&

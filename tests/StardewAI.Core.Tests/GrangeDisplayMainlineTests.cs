@@ -6,6 +6,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -101,6 +102,57 @@ public sealed class GrangeDisplayMainlineTests
         Assert.Equal("blocked", queue.Status);
         Assert.Contains("grange_display_projection_drifted", Assert.Single(queue.Items).BlockingReasons);
     }
+
+    [Fact]
+    public void GrangeEmptyScoreCannotVerifyQualityOrItemConservationOnItsOwn()
+    {
+        var request = new TrainingExecutionRequest
+        {
+            GrangeItemQuality = 4, GrangeActualSellPrice = 500, GrangeItemPoints = 8
+        };
+        Assert.True(NativeGrangeTransfer.MatchesValuation(request, 4, 500, 8));
+        Assert.False(NativeGrangeTransfer.MatchesValuation(request, 2, 500, 8));
+        Assert.False(NativeGrangeTransfer.MatchesValuation(request, 4, 250, 8));
+        Assert.False(NativeGrangeTransfer.MatchesValuation(request, 4, 500, 7));
+        var source = new object();
+        Assert.True(NativeGrangeTransfer.MatchesSlot(source, source, 1, 1));
+        Assert.True(NativeGrangeTransfer.MatchesSlot(source, null, null, 0));
+        Assert.True(NativeGrangeTransfer.MatchesSlot(null, null, null, 0));
+        Assert.False(NativeGrangeTransfer.MatchesSlot(source, new object(), 1, 1));
+        Assert.False(NativeGrangeTransfer.MatchesSlot(source, source, 2, 1));
+        Assert.False(NativeGrangeTransfer.MatchesSlot(null, source, 1, 0));
+    }
+
+    private sealed class Festival
+    {
+        public void onGrangeChange() { }
+        public void OtherChange() { }
+    }
+
+    [Fact]
+    public void HoldingTheMutexIsNotProofOfOwningTheStorageCallback()
+    {
+        var festival = new Festival();
+        Action own = festival.onGrangeChange;
+        Action other = festival.OtherChange;
+        Action foreign = new Festival().onGrangeChange;
+        Assert.True(NativeGrangeTransfer.OwnsMenu(festival, own));
+        Assert.False(NativeGrangeTransfer.OwnsMenu(festival, foreign));
+        Assert.False(NativeGrangeTransfer.OwnsMenu(festival, other));
+        Assert.False(NativeGrangeTransfer.OwnsMenu(festival, other + own));
+        Assert.False(NativeGrangeTransfer.OwnsMenu(festival, null));
+    }
+
+    [Theory]
+    [InlineData(true, 1, true, true)]
+    [InlineData(true, 2, true, true)]
+    [InlineData(true, 3, true, false)]
+    [InlineData(true, 3, false, true)]
+    [InlineData(false, 1, false, true)]
+    [InlineData(false, 1, true, false)]
+    [InlineData(false, 2, false, false)]
+    public void TwoClickTransferNeedsOnePieceOnTheCursor(bool placing, int count, bool shift, bool expected) =>
+        Assert.Equal(expected, NativeGrangeTransfer.SinglePieceInput(placing, count, shift));
 
     [Fact]
     public void RuntimeUsesFestivalMenuAndNeverWritesDisplayOrJudgingStateDirectly()

@@ -7,11 +7,59 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class CraneGameMainlineTests
 {
+    private sealed class Theater
+    {
+        public void tryToStartCraneGame() { }
+        public void OtherQuestion() { }
+    }
+
+    [Fact]
+    public void YesOnlyAppliesToTheOriginalQuestionAndSingleTheaterCallback()
+    {
+        var theater = new Theater();
+        var original = new object();
+        Action start = theater.tryToStartCraneGame;
+        Action other = theater.OtherQuestion;
+        Action elsewhere = new Theater().tryToStartCraneGame;
+        Assert.True(NativeCraneSession.OwnsQuestion(original, original, theater, start));
+        Assert.False(NativeCraneSession.OwnsQuestion(original, new object(), theater, start));
+        Assert.False(NativeCraneSession.OwnsQuestion(original, original, theater, null));
+        Assert.False(NativeCraneSession.OwnsQuestion(original, original, theater, elsewhere));
+        Assert.False(NativeCraneSession.OwnsQuestion(original, original, theater, other));
+        Assert.False(NativeCraneSession.OwnsQuestion(original, original, theater, other + start));
+    }
+
+    [Fact]
+    public void RewardsBelongToOneGameAndRequireOneCopyPerPrizeAndActualInventoryDeltas()
+    {
+        var game = new object();
+        var menu = new object();
+        Assert.True(NativeCraneSession.OwnsRewards(game, game, menu, menu));
+        Assert.False(NativeCraneSession.OwnsRewards(game, new object(), menu, menu));
+        Assert.False(NativeCraneSession.OwnsRewards(game, game, menu, new object()));
+
+        var expected = new Dictionary<(string, int), int> { [("a", 0)] = 2 };
+        var before = new Dictionary<(string, int), int> { [("a", 0)] = 1 };
+        var afterOne = new Dictionary<(string, int), int> { [("a", 0)] = 2 };
+        var afterBoth = new Dictionary<(string, int), int> { [("a", 0)] = 3 };
+        var one = new[] { ("a", 0, 1) };
+        var empty = Array.Empty<(string, int, int)>();
+        Assert.True(NativeCraneSession.MatchesRewards(new(), before, before, empty, 0));
+        Assert.True(NativeCraneSession.MatchesRewards(expected, before, before, one.Concat(one), 0));
+        Assert.True(NativeCraneSession.MatchesRewards(expected, before, afterOne, one, 1));
+        Assert.True(NativeCraneSession.MatchesRewards(expected, before, afterBoth, empty, 2));
+        Assert.False(NativeCraneSession.MatchesRewards(expected, before, before, one, 1));
+        Assert.False(NativeCraneSession.MatchesRewards(expected, before, afterOne, empty, 2));
+        Assert.False(NativeCraneSession.MatchesRewards(expected, before, afterOne, new[] { ("a", 2, 1) }, 1));
+        Assert.False(NativeCraneSession.MatchesRewards(expected, before, before, new[] { ("a", 0, 2) }, 0));
+    }
+
     [Fact]
     public void ExplicitSessionFlowsFromTransparentCandidateToFreshNativeExecutor()
     {

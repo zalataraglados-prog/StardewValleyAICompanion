@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -39,7 +40,8 @@ public sealed partial class ModEntry
         public Point LastObservedTile { get; set; }
         public int StageTicks { get; set; }
         public bool ActionIssued { get; set; }
-        public bool DialogueAnswered { get; set; }
+        public DialogueBox? Question { get; set; }
+        public CharacterCustomization? WizardMenu { get; set; }
         public bool TextEntered { get; set; }
         public bool OkClicked { get; set; }
         public bool EventSeen { get; set; }

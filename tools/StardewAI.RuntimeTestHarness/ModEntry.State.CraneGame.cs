@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Minigames;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -27,7 +28,7 @@ public sealed partial class ModEntry
             Point stand,
             List<Point> path,
             int maxMovementTiles,
-            Dictionary<string, int> inventoryBefore)
+            Dictionary<(string Id, int Quality), int> inventoryBefore)
         {
             Pending = pending;
             Location = location;
@@ -50,8 +51,10 @@ public sealed partial class ModEntry
         public int MaxMovementTiles { get; }
         public int MaxTicks => 12000;
         public string StartedAt { get; }
-        public Dictionary<string, int> InventoryBefore { get; }
-        public Dictionary<string, int> ExpectedRewards { get; } = new(StringComparer.Ordinal);
+        public Dictionary<(string Id, int Quality), int> InventoryBefore { get; }
+        public Dictionary<(string Id, int Quality), int> ExpectedRewards { get; } = new();
+        public DialogueBox? Question { get; set; }
+        public ItemGrabMenu? RewardMenu { get; set; }
         public HashSet<CraneGame.Prize> AttemptedPrizes { get; } = new();
         public int MoneyBefore { get; }
         public CraneGameStage Stage { get; set; }

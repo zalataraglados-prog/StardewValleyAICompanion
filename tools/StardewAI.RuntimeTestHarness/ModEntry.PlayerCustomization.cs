@@ -66,7 +66,7 @@ public sealed partial class ModEntry
             !string.IsNullOrWhiteSpace(request.CustomizationFavoriteThing) && request.CustomizationGender is "male" or "female" &&
             request.CustomizationSkinIndex is >= 0 and <= 23 && request.CustomizationAccessoryIndex is >= -1 and <= 29 &&
             request.CustomizationHairStyleId.HasValue && PlayerCustomizationSliders(request).All(value => value is >= 0 and <= 100) &&
-            request.CustomizationPriceGold == 500 && request.CustomizationMoneyBefore is >= 500;
+            NativeWizardShrine.Authorized(request);
     }
 
     private static string[] ValidatePlayerCustomizationLiveState(
@@ -81,7 +81,7 @@ public sealed partial class ModEntry
             if (location.NameOrUniqueName != "WizardHouseBasement" ||
                 location.doesTileHaveProperty(target.X, target.Y, "Action", "Buildings") != "WizardShrine" ||
                 request.CustomizationActionRaw != "WizardShrine" || !AreAdjacent(target, stand) ||
-                Game1.player.Money != request.CustomizationMoneyBefore || Game1.player.Money < 500 ||
+                !NativeWizardShrine.CanPay(request, Game1.player.Money) ||
                 !Farmer.GetAllHairstyleIndices().Contains(request.CustomizationHairStyleId!.Value))
                 reasons.Add("player_customization_wizard_endpoint_price_or_target_domain_drifted");
         }
@@ -117,30 +117,55 @@ public sealed partial class ModEntry
             var movement = AdvanceNativeObjectInteractionMovement(active, "player_customization_wizard", out var failure);
             if (movement == NativeObjectMovementStatus.Failed) { CompletePlayerCustomization(active, false, failure); return; }
             if (movement == NativeObjectMovementStatus.Moving) return;
-            var reasons = ValidatePlayerCustomizationLiveState(active.Location, active.Target, active.Stand, request);
-            if (reasons.Length > 0) { CompletePlayerCustomization(active, false, reasons); return; }
+            if (!WizardShrineStillAvailable(active))
+                return;
             Game1.player.faceDirection(DirectionTo(active.Stand, active.Target));
             active.Location.checkAction(new xTile.Dimensions.Location(active.Target.X, active.Target.Y), Game1.viewport, Game1.player);
-            active.ActionIssued = true; active.StageTicks = 0; return;
-        }
-        if (!active.DialogueAnswered)
-        {
-            if (Game1.activeClickableMenu is not DialogueBox dialogue || !dialogue.isQuestion || active.Location.lastQuestionKey != "WizardShrine")
+            if (Game1.activeClickableMenu is not DialogueBox opened)
             {
-                if (active.StageTicks > 180) CompletePlayerCustomization(active, false, "player_customization_wizard_question_timeout");
+                CompletePlayerCustomization(active, false, "player_customization_wizard_question_not_opened");
                 return;
             }
+            active.Question = opened;
+            active.ActionIssued = true; active.StageTicks = 0; return;
+        }
+        if (active.WizardMenu is null)
+        {
+            if (Game1.activeClickableMenu is not DialogueBox dialogue || !dialogue.isQuestion ||
+                dialogue.characterDialogue is not null || !NativeWizardShrine.IsOwnQuestion(
+                    active.Question, dialogue, active.Location.lastQuestionKey, active.Location.afterQuestion is not null))
+            {
+                CompletePlayerCustomization(active, false, "player_customization_wizard_question_changed");
+                return;
+            }
+            if (!WizardShrineStillAvailable(active))
+                return;
             var yes = dialogue.responses?.FirstOrDefault(response => response.responseKey == "Yes");
-            if (yes is null || !active.Location.answerDialogue(yes))
+            if (yes is null || !active.Location.answerDialogue(yes) ||
+                Game1.activeClickableMenu is not CharacterCustomization opened ||
+                opened.source != CharacterCustomization.Source.Wizard ||
+                !NativeWizardShrine.ChargeMatches(request, Game1.player.Money))
             {
                 CompletePlayerCustomization(active, false, "player_customization_wizard_native_yes_failed"); return;
             }
-            active.DialogueAnswered = true; active.NativeControlInputs++; active.StageTicks = 0; return;
+            active.WizardMenu = opened;
+            active.NativeControlInputs++; active.StageTicks = 0; return;
         }
-        if (Game1.activeClickableMenu is not CharacterCustomization menu || menu.source != CharacterCustomization.Source.Wizard)
+        if (active.OkClicked && Game1.activeClickableMenu is null)
         {
-            if (active.OkClicked && Game1.activeClickableMenu is null) CompletePlayerCustomization(active, WizardCustomizationReceiptMatches(request));
-            else if (active.StageTicks > 180) CompletePlayerCustomization(active, false, "player_customization_wizard_menu_timeout");
+            CompletePlayerCustomization(active, WizardCustomizationReceiptMatches(request));
+            return;
+        }
+        var menu = active.WizardMenu;
+        if (!ReferenceEquals(Game1.activeClickableMenu, menu) || menu.source != CharacterCustomization.Source.Wizard ||
+            !ReferenceEquals(Game1.currentLocation, active.Location) || !NativeWizardShrine.Authorized(request))
+        {
+            CompletePlayerCustomization(active, false, "player_customization_wizard_menu_changed");
+            return;
+        }
+        if (active.OkClicked)
+        {
+            if (active.StageTicks > 180) CompletePlayerCustomization(active, false, "player_customization_wizard_menu_timeout");
             return;
         }
         if (ApplyWizardDiscreteControl(menu, request, active)) return;
@@ -160,12 +185,24 @@ public sealed partial class ModEntry
             if (active.StageTicks > 120) CompletePlayerCustomization(active, false, "player_customization_wizard_menu_state_mismatch");
             return;
         }
-        if (!active.OkClicked)
+        var ok = menu.okButton.bounds.Center; menu.receiveLeftClick(ok.X, ok.Y); active.OkClicked = true;
+        active.NativeControlInputs++; active.StageTicks = 0;
+    }
+
+    private bool WizardShrineStillAvailable(ActivePlayerCustomization active)
+    {
+        if (!ReferenceEquals(Game1.currentLocation, active.Location) || Game1.eventUp ||
+            (!active.ActionIssued && (Game1.activeClickableMenu is not null || Game1.dialogueUp)) ||
+            Game1.player.TilePoint != active.Stand)
         {
-            var ok = menu.okButton.bounds.Center; menu.receiveLeftClick(ok.X, ok.Y); active.OkClicked = true;
-            active.NativeControlInputs++; active.StageTicks = 0; return;
+            CompletePlayerCustomization(active, false, "player_customization_wizard_context_changed");
+            return false;
         }
-        if (Game1.activeClickableMenu is null) CompletePlayerCustomization(active, WizardCustomizationReceiptMatches(request));
+        var reasons = ValidatePlayerCustomizationLiveState(active.Location, active.Target, active.Stand, active.Pending.Request);
+        if (reasons.Length == 0)
+            return true;
+        CompletePlayerCustomization(active, false, reasons);
+        return false;
     }
 
     private void TickDesertMakeover(ActivePlayerCustomization active)
@@ -275,7 +312,7 @@ public sealed partial class ModEntry
         menu.hairColorPicker.valueBar.value == request.CustomizationHairValue && menu.canLeaveMenu();
 
     private static bool WizardCustomizationReceiptMatches(TrainingExecutionRequest request) =>
-        Game1.player.Money == request.CustomizationMoneyBefore - 500 && Game1.player.isCustomized.Value &&
+        NativeWizardShrine.ChargeMatches(request, Game1.player.Money) && Game1.player.isCustomized.Value &&
         Game1.player.Name == request.CustomizationName && Game1.player.favoriteThing.Value == request.CustomizationFavoriteThing &&
         ((request.CustomizationGender == "male") == Game1.player.IsMale) && Game1.player.skin.Value == request.CustomizationSkinIndex &&
         Game1.player.hair.Value == request.CustomizationHairStyleId && Game1.player.accessory.Value == request.CustomizationAccessoryIndex &&

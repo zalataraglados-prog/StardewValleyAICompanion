@@ -56,13 +56,7 @@ public sealed partial class ModEntry
         var location = Game1.currentLocation as MovieTheater;
         var interaction = new Point(request.TargetTileX!.Value, request.TargetTileY!.Value);
         var stand = new Point(request.StandTileX!.Value, request.StandTileY!.Value);
-        var occupied = location?.Map?.GetLayer("Buildings")?.Tiles[2, 9] is not null;
-        var action = location?.doesTileHaveProperty(interaction.X, interaction.Y, "Action", "Buildings");
-        var exact = location is not null && location.NameOrUniqueName == "MovieTheater" &&
-            request.LocationId == "MovieTheater" && Game1.player.Money == request.CraneMoneyBefore &&
-            Game1.player.Money >= request.CraneFeeGold &&
-            Game1.player.Items.Count(item => item is null) == request.CraneEmptySlotsBefore &&
-            !occupied && string.Equals(action, request.CraneActionRaw, StringComparison.Ordinal) &&
+        var exact = location is not null && CranePaymentMatches(location, interaction, request) &&
             AreAdjacent(stand, interaction) && IsTileOnMap(location, stand) &&
             IsTileWalkable(location, stand) && !IsTileOccupiedByCharacter(location, stand);
         if (!exact)
@@ -147,33 +141,52 @@ public sealed partial class ModEntry
         }
     }
 
+    private static bool CranePaymentMatches(GameLocation location, Point interaction, TrainingExecutionRequest request) =>
+        ReferenceEquals(location, Game1.currentLocation) && location.NameOrUniqueName == "MovieTheater" &&
+        !Game1.eventUp && Game1.currentMinigame is null &&
+        location.Map?.GetLayer("Buildings")?.Tiles[2, 9] is null &&
+        location.doesTileHaveProperty(interaction.X, interaction.Y, "Action", "Buildings") == request.CraneActionRaw &&
+        Game1.player.Money == request.CraneMoneyBefore && Game1.player.Money >= request.CraneFeeGold &&
+        Game1.player.Items.Count(item => item is null) == request.CraneEmptySlotsBefore;
+
     private void OpenCraneGameDialogue(ActiveCraneGame active)
     {
+        if (Game1.activeClickableMenu is not null || Game1.dialogueUp || Game1.player.TilePoint != active.Stand ||
+            !CranePaymentMatches(active.Location, active.Interaction, active.Pending.Request))
+        {
+            BlockCraneGame(active, "crane_game_approach_state_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         active.NativeCheckActionHandled = active.Location.checkAction(
             new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
             Game1.viewport,
             Game1.player);
-        if (!active.NativeCheckActionHandled)
+        if (!active.NativeCheckActionHandled || Game1.activeClickableMenu is not DialogueBox question)
         {
             BlockCraneGame(active, "crane_game_native_check_action_rejected");
             return;
         }
+        active.Question = question;
         active.Stage = CraneGameStage.WaitDialogue;
         active.StageTicks = 0;
     }
 
     private void TickCraneGameDialogue(ActiveCraneGame active)
     {
-        if (Game1.activeClickableMenu is not DialogueBox menu)
+        if (Game1.activeClickableMenu is not DialogueBox menu || !menu.isQuestion ||
+            menu.characterDialogue is not null || menu.responses is null ||
+            !NativeCraneSession.OwnsQuestion(active.Question, menu, active.Location, active.Location.afterQuestion) ||
+            Game1.player.TilePoint != active.Stand ||
+            !CranePaymentMatches(active.Location, active.Interaction, active.Pending.Request))
         {
-            if (active.StageTicks > 180)
-                BlockCraneGame(active, "crane_game_dialogue_open_timeout");
+            BlockCraneGame(active, "crane_game_question_or_payment_changed");
             return;
         }
         var responseIndex = Array.FindIndex(menu.responses,
             response => string.Equals(response.responseKey, active.Pending.Request.CraneYesResponseKey, StringComparison.OrdinalIgnoreCase));
         if (responseIndex < 0 || menu.transitioning || menu.safetyTimer > 0 ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
             menu.responseCC is null || responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)
@@ -182,8 +195,18 @@ public sealed partial class ModEntry
         }
         var bounds = menu.responseCC[responseIndex].bounds;
         menu.performHoverAction(bounds.Center.X, bounds.Center.Y);
+        if (menu.selectedResponse != responseIndex)
+        {
+            BlockCraneGame(active, "crane_game_yes_hover_rejected");
+            return;
+        }
         menu.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
         active.NativeFeeObserved = Game1.player.Money == active.MoneyBefore - 500;
+        if (!active.NativeFeeObserved)
+        {
+            BlockCraneGame(active, "crane_game_native_fee_not_observed");
+            return;
+        }
         active.Stage = CraneGameStage.WaitMinigame;
         active.StageTicks = 0;
     }
@@ -302,31 +325,46 @@ public sealed partial class ModEntry
     {
         if (Game1.currentMinigame is not null)
             return;
-        if (Game1.activeClickableMenu is ItemGrabMenu menu)
+        var logic = active.Logic!;
+        if (active.AttemptsStarted != active.Pending.Request.CraneAttempts ||
+            logic.GetCurrentState() != CraneGame.GameLogic.GameStates.EndGame)
         {
-            foreach (var item in menu.ItemsToGrabMenu.actualInventory.Where(item => item is not null))
-            {
-                active.ExpectedRewards.TryGetValue(item!.QualifiedItemId, out var count);
-                active.ExpectedRewards[item.QualifiedItemId] = count + item.Stack;
-            }
-            active.Stage = CraneGameStage.TransferRewards;
-            active.StageTicks = 0;
+            BlockCraneGame(active, "crane_game_session_not_finished");
             return;
         }
-        if (Game1.activeClickableMenu is null)
+        if (Game1.activeClickableMenu is null && logic.collectedItems.Count == 0)
         {
             active.Stage = CraneGameStage.Verify;
             return;
         }
-        if (active.StageTicks > 300)
+        if (Game1.activeClickableMenu is not ItemGrabMenu menu || !ReferenceEquals(menu.context, active.Game) ||
+            logic.collectedItems.Count == 0)
+        {
             BlockCraneGame(active, "crane_game_unexpected_reward_menu");
+            return;
+        }
+        foreach (var item in logic.collectedItems)
+        {
+            var key = (item.QualifiedItemId, item.Quality);
+            active.ExpectedRewards[key] = active.ExpectedRewards.GetValueOrDefault(key) + 1;
+        }
+        active.RewardMenu = menu;
+        active.Stage = CraneGameStage.TransferRewards;
+        active.StageTicks = 0;
     }
 
     private void TickCraneGameRewardTransfer(ActiveCraneGame active)
     {
-        if (Game1.activeClickableMenu is not ItemGrabMenu menu)
+        if (Game1.activeClickableMenu is null && active.RewardsTransferred == active.ExpectedRewards.Values.Sum())
         {
             active.Stage = CraneGameStage.Verify;
+            return;
+        }
+        if (Game1.activeClickableMenu is not ItemGrabMenu menu || menu.heldItem is not null ||
+            !NativeCraneSession.OwnsRewards(active.Game, menu.context, active.RewardMenu, menu) ||
+            !CraneRewardsMatch(active, menu, active.RewardsTransferred))
+        {
+            BlockCraneGame(active, "crane_game_reward_source_or_inventory_changed");
             return;
         }
         var inventory = menu.ItemsToGrabMenu.actualInventory;
@@ -354,8 +392,18 @@ public sealed partial class ModEntry
             return;
         }
         menu.receiveLeftClick(position.Value.X, position.Value.Y, playSound: true);
+        if (menu.heldItem is not null || !CraneRewardsMatch(active, menu, active.RewardsTransferred + 1))
+        {
+            BlockCraneGame(active, "crane_game_reward_click_not_settled");
+            return;
+        }
         active.RewardsTransferred++;
     }
+
+    private static bool CraneRewardsMatch(ActiveCraneGame active, ItemGrabMenu menu, int transferred) =>
+        NativeCraneSession.MatchesRewards(active.ExpectedRewards, active.InventoryBefore, CraneInventoryCounts(),
+            menu.ItemsToGrabMenu.actualInventory.Where(item => item is not null)
+                .Select(item => (item.QualifiedItemId, item.Quality, item.Stack)), transferred);
 
     private void CompleteCraneGame(ActiveCraneGame active)
     {
@@ -417,10 +465,10 @@ public sealed partial class ModEntry
         TryApplySmapiButtonOverride(SButton.S, pressed: false, out _);
     }
 
-    private static Dictionary<string, int> CraneInventoryCounts() =>
+    private static Dictionary<(string Id, int Quality), int> CraneInventoryCounts() =>
         Game1.player.Items.Where(item => item is not null)
-            .GroupBy(item => item!.QualifiedItemId, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Sum(item => item!.Stack), StringComparer.Ordinal);
+            .GroupBy(item => (item!.QualifiedItemId, item.Quality))
+            .ToDictionary(group => group.Key, group => group.Sum(item => item!.Stack));
 
     private static string CraneGameObservedEffect(ActiveCraneGame? active) =>
         "money=" + Game1.player.Money.ToString(CultureInfo.InvariantCulture) +
