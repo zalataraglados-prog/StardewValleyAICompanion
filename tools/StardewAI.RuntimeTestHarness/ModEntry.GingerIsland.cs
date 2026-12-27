@@ -28,6 +28,8 @@ public sealed partial class ModEntry
             reasons.Add("interact_menu_must_be_clear");
 
         var expectedLocation = GingerIslandExpectedLocation(request.ExpectedActionType);
+        if ((expectedLocation == "BoatTunnel") != (request.InteractionKind == "boat_tunnel_check_action"))
+            reasons.Add("ginger_island_interaction_kind_mismatch");
         if (string.IsNullOrWhiteSpace(expectedLocation) ||
             !string.Equals(Game1.currentLocation?.NameOrUniqueName, expectedLocation, StringComparison.Ordinal))
             reasons.Add("ginger_island_location_mismatch");
@@ -58,6 +60,12 @@ public sealed partial class ModEntry
             string.IsNullOrWhiteSpace(resourceId) ? 0 : Game1.player.Items.CountId(resourceId),
             Game1.player.Money,
             Game1.netWorldState.Value.GoldenWalnuts);
+        if (active.Location is BoatTunnel && !BoatConfirmationMatches(active))
+        {
+            pending.Completion.SetResult(BlockedWithPrimitive(request, "ginger_island_native_interaction",
+                InteractRequestedEffect(request), InteractObservedEffect(), "ginger_island_boat_preopen_drifted"));
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(Game1.player.TilePoint, target));
         active.Handled = Game1.currentLocation.checkAction(
             new TileLocation(target.X, target.Y),
@@ -73,7 +81,44 @@ public sealed partial class ModEntry
                 "ginger_island_native_check_action_not_handled"));
             return;
         }
+        if (active.Location is BoatTunnel)
+            active.Question = Game1.activeClickableMenu as DialogueBox;
         activeGingerIslandInteraction = active;
+    }
+
+    private static (int Slot, int Stack, int Quality)[] BoatResourceStacks(string resourceId) =>
+        string.IsNullOrEmpty(resourceId) ? Array.Empty<(int, int, int)>() :
+            Game1.player.Items.GetById(resourceId)
+                .Select(item => (Game1.player.Items.IndexOf(item), item.Stack, item.Quality)).ToArray();
+
+    private static bool BoatConfirmationMatches(ActiveGingerIslandInteraction active)
+    {
+        var request = active.Pending.Request;
+        var master = Game1.MasterPlayer;
+        if (active.Location is not BoatTunnel boat || !ReferenceEquals(Game1.currentLocation, boat) ||
+            Game1.eventUp || Game1.currentMinigame is not null || boat.afterQuestion is not null ||
+            Game1.player.TilePoint != active.Stand || !GingerIslandLiveIdentityMatches(request, active.Target) ||
+            !Game1.player.mailReceived.Contains("willyBackRoomInvitation") ||
+            !(master.eventsSeen.Contains("191393") || master.eventsSeen.Contains("502261") ||
+              master.hasCompletedCommunityCenter()))
+            return false;
+
+        var stage = NativeBoatPayment.NextAction(
+            master.hasOrWillReceiveMail("willyBoatTicketMachine"),
+            master.hasOrWillReceiveMail("willyBoatHull"),
+            master.hasOrWillReceiveMail("willyBoatAnchor"),
+            master.mailReceived.Contains("willyBoatFixed"),
+            master.hasOrWillReceiveMail("willyBoatFixed"));
+        if (stage != request.ExpectedActionType)
+            return false;
+        if (stage == "WillyBoatTicket")
+            return !(Game1.player.isRidingHorse() && Game1.player.mount is not null) &&
+                NativeBoatPayment.CanPay(boat.TicketPrice, active.MoneyBefore, Game1.player.Money);
+
+        // BoatTunnel ignores the return value of ReduceId and queues mail even on a short debit.
+        return NativeBoatPayment.CanDonate(GingerIslandRequiredResourceCount(request.ExpectedActionType),
+            active.ResourceBefore, Game1.player.Items.CountId(active.ResourceId),
+            active.ResourceStacks, BoatResourceStacks(active.ResourceId));
     }
 
     private void TickGingerIslandInteraction()
@@ -88,6 +133,12 @@ public sealed partial class ModEntry
                 !GingerIslandTicketTransitionObserved(active))
             {
                 CompleteGingerIslandInteraction(active, false, "ginger_island_location_changed_before_transition");
+                return;
+            }
+
+            if (active.Location is BoatTunnel)
+            {
+                TickBoatConfirmation(active);
                 return;
             }
 
@@ -135,6 +186,49 @@ public sealed partial class ModEntry
             CompleteGingerIslandInteraction(active, false,
                 "ginger_island_native_interaction_exception:" + ex.GetType().Name + ":" + ex.Message);
         }
+    }
+
+    private void TickBoatConfirmation(ActiveGingerIslandInteraction active)
+    {
+        if (active.PromptAnswered)
+        {
+            if (!ReferenceEquals(Game1.activeClickableMenu, active.Question) &&
+                GingerIslandTransitionObserved(active))
+                CompleteGingerIslandInteraction(active, true);
+            else if (active.ElapsedTicks > 1800)
+                CompleteGingerIslandInteraction(active, false, "ginger_island_native_settlement_timeout");
+            return;
+        }
+
+        var key = GingerIslandExpectedQuestionKey(active.Pending.Request.ExpectedActionType);
+        if (active.ElapsedTicks > 240 || active.Location.lastQuestionKey != key ||
+            active.Question is not { } question || !ReferenceEquals(Game1.activeClickableMenu, question) ||
+            !question.isQuestion || question.characterDialogue is not null ||
+            question.responses is not { Length: 2 } ||
+            question.responses[0]?.responseKey != "Yes" || question.responses[1]?.responseKey != "No")
+        {
+            CompleteGingerIslandInteraction(active, false, "ginger_island_boat_question_drifted");
+            return;
+        }
+        if (question.transitioning || question.safetyTimer > 0 ||
+            question.characterIndexInDialogue < question.getCurrentString().Length - 1 ||
+            question.responseCC is not { Count: 2 })
+            return;
+
+        var yes = question.responseCC[0].bounds.Center;
+        question.performHoverAction(yes.X, yes.Y);
+        if (question.selectedResponse != 0 || !BoatConfirmationMatches(active))
+        {
+            // Retire only our unchanged prompt, without dispatching any response.
+            if (!Game1.eventUp && active.Location.currentEvent is null &&
+                active.Location.afterQuestion is null && ReferenceEquals(Game1.activeClickableMenu, question))
+                question.closeDialogue();
+            CompleteGingerIslandInteraction(active, false, "ginger_island_boat_confirmation_drifted");
+            return;
+        }
+        // The native click dispatches the answer AND retires this question.
+        active.PromptAnswered = true;
+        question.receiveLeftClick(yes.X, yes.Y);
     }
 
     private void CompleteGingerIslandInteraction(
@@ -315,6 +409,8 @@ public sealed partial class ModEntry
             Target = target;
             ExpectedMail = expectedMail;
             ResourceId = resourceId;
+            ResourceStacks = BoatResourceStacks(resourceId);
+            Stand = Game1.player.TilePoint;
             ResourceBefore = resourceBefore;
             MoneyBefore = moneyBefore;
             WalnutsBefore = walnutsBefore;
@@ -325,6 +421,9 @@ public sealed partial class ModEntry
         public Point Target { get; }
         public string ExpectedMail { get; }
         public string ResourceId { get; }
+        public (int Slot, int Stack, int Quality)[] ResourceStacks { get; }
+        public Point Stand { get; }
+        public DialogueBox? Question { get; set; }
         public int ResourceBefore { get; }
         public int MoneyBefore { get; }
         public int WalnutsBefore { get; }
