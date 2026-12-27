@@ -151,32 +151,39 @@ public sealed partial class ModEntry
 
     private void OpenSlots(ActiveSlots active)
     {
+        var request = active.Pending.Request;
+        if (!ReferenceEquals(Game1.currentLocation, active.Location) || Game1.player.TilePoint != active.Stand ||
+            Game1.currentMinigame is not null || Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+            Game1.eventUp || !Game1.player.hasClubCard || Game1.player.clubCoins != request.SlotsClubCoinsBefore ||
+            Club.timesPlayedSlots != request.SlotsTimesPlayedBefore ||
+            active.Location.doesTileHaveProperty(active.Interaction.X, active.Interaction.Y, "Action", "Buildings") != request.SlotsActionRaw)
+        {
+            BlockSlots(active, "slots_endpoint_or_transparent_state_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (!active.Location.checkAction(new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
-                Game1.viewport, Game1.player))
+                Game1.viewport, Game1.player) || Game1.currentMinigame is not Slots opened)
         {
             BlockSlots(active, "slots_native_check_action_rejected");
             return;
         }
+        active.Opened = opened;
         active.Stage = SlotsStage.WaitStart;
         active.StageTicks = 0;
     }
 
     private void TickSlotsStart(ActiveSlots active)
     {
-        if (Game1.currentMinigame is not Slots game)
-        {
-            if (Game1.currentMinigame is not null || active.StageTicks > 180)
-                BlockSlots(active, "slots_native_start_timeout_or_wrong_minigame");
-            return;
-        }
         var request = active.Pending.Request;
-        if (game.spinning || Game1.player.clubCoins != request.SlotsClubCoinsBefore ||
-            Club.timesPlayedSlots != request.SlotsTimesPlayedBefore)
+        if (active.Opened is not { } game || Game1.activeClickableMenu is not null || Game1.eventUp ||
+            !Game1.player.hasClubCard || !NativeClubSession.CanSpin(request, game, Game1.currentMinigame,
+                Game1.player.clubCoins, Club.timesPlayedSlots, game.spinning))
         {
             BlockSlots(active, "slots_native_initial_state_mismatch");
             return;
         }
+        // Only a validated handoff authorizes both the spin and cleanup on failure.
         active.Game = game;
         var button = request.SlotsBet == 100 ? RuntimeSlotsSpin100Field : RuntimeSlotsSpin10Field;
         if (!ClickSlotsComponent(game, button) || !game.spinning || game.currentBet != request.SlotsBet ||

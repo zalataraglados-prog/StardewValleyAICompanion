@@ -138,12 +138,18 @@ public sealed partial class ModEntry
 
     private void OpenDartsGameDialogue(ActiveDartsGame active)
     {
+        if (!AtDartsEndpoint(active) || Game1.activeClickableMenu is not null || Game1.dialogueUp)
+        {
+            BlockDartsGame(active, "darts_game_endpoint_or_transparent_state_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         var checkActionReturned = active.Location.checkAction(
             new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
             Game1.viewport, Game1.player);
         active.NativeCheckActionHandled = checkActionReturned || Game1.activeClickableMenu is DialogueBox;
-        if (!active.NativeCheckActionHandled)
+        active.Question = Game1.activeClickableMenu as DialogueBox;
+        if (active.Question is null)
         {
             BlockDartsGame(active, "darts_game_native_check_action_rejected");
             return;
@@ -152,17 +158,27 @@ public sealed partial class ModEntry
         active.StageTicks = 0;
     }
 
+    private static bool AtDartsEndpoint(ActiveDartsGame active) =>
+        ReferenceEquals(Game1.currentLocation, active.Location) && Game1.player.TilePoint == active.Stand &&
+        Game1.currentMinigame is null && !Game1.eventUp && IslandSouthEastCave.isPirateNight() &&
+        Game1.player.team.GetDroppedLimitedNutCount("Darts") == active.Pending.Request.DartsLimitedNutDroppedBefore &&
+        active.Location.doesTileHaveProperty(active.Interaction.X, active.Interaction.Y, "Action", "Buildings") ==
+            active.Pending.Request.DartsActionRaw;
+
     private void TickDartsGameDialogue(ActiveDartsGame active)
     {
-        if (Game1.activeClickableMenu is not DialogueBox menu)
+        if (Game1.activeClickableMenu is not DialogueBox menu || !AtDartsEndpoint(active) ||
+            !NativeMinigameDialogue.OwnsQuestion(active.Question, menu, active.Location.lastQuestionKey,
+                active.Pending.Request.DartsActionToken!, active.Location.afterQuestion is not null,
+                Game1.eventUp, menu.isQuestion, menu.characterDialogue is not null))
         {
-            if (active.StageTicks > 180)
-                BlockDartsGame(active, "darts_game_dialogue_open_timeout");
+            BlockDartsGame(active, "darts_game_question_drifted");
             return;
         }
         var responseIndex = Array.FindIndex(menu.responses,
-            response => string.Equals(response.responseKey, active.Pending.Request.DartsYesResponseKey, StringComparison.OrdinalIgnoreCase));
+            response => response.responseKey == active.Pending.Request.DartsYesResponseKey);
         if (responseIndex < 0 || menu.transitioning || menu.safetyTimer > 0 ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
             menu.responseCC is null || responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)
@@ -171,7 +187,19 @@ public sealed partial class ModEntry
         }
         var bounds = menu.responseCC[responseIndex].bounds;
         menu.performHoverAction(bounds.Center.X, bounds.Center.Y);
+        if (menu.selectedResponse != responseIndex)
+        {
+            BlockDartsGame(active, "darts_game_yes_response_not_selected");
+            return;
+        }
         menu.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
+        // IslandSouthEastCave.answerDialogueAction constructs this instance synchronously.
+        if (Game1.currentMinigame is not Darts started)
+        {
+            BlockDartsGame(active, "darts_game_native_start_not_observed");
+            return;
+        }
+        active.Game = started;
         active.NativeYesObserved = true;
         active.Stage = DartsGameStage.WaitMinigame;
         active.StageTicks = 0;
@@ -179,7 +207,7 @@ public sealed partial class ModEntry
 
     private void TickDartsGameStart(ActiveDartsGame active)
     {
-        if (Game1.currentMinigame is Darts game)
+        if (active.Game is { } game && ReferenceEquals(Game1.currentMinigame, game))
         {
             if (game.minigameId() != "Darts" || game.startingDartCount != active.Pending.Request.DartsStartingDartCount ||
                 game.dartCount != game.startingDartCount || game.points != 301)
@@ -187,13 +215,11 @@ public sealed partial class ModEntry
                 BlockDartsGame(active, "darts_game_native_instance_contract_mismatch");
                 return;
             }
-            active.Game = game;
             active.Stage = DartsGameStage.Play;
             active.StageTicks = 0;
             return;
         }
-        if (Game1.currentMinigame is not null || active.StageTicks > 360)
-            BlockDartsGame(active, "darts_game_native_start_timeout_or_wrong_minigame");
+        BlockDartsGame(active, "darts_game_native_instance_changed");
     }
 
     private void TickDartsGamePlay(ActiveDartsGame active)
@@ -205,6 +231,21 @@ public sealed partial class ModEntry
             active.FinalPoints = game.points;
             active.CompletedThrows = game.throwsCount;
             active.PerfectVictory = game.IsPerfectVictory();
+            if (Game1.currentMinigame is not null || game.currentGameState != Darts.GameState.GameOver ||
+                !active.PerfectVictory || !ReferenceEquals(Game1.currentLocation, active.Location) ||
+                Game1.activeClickableMenu is not DialogueBox result)
+            {
+                BlockDartsGame(active, "darts_game_native_result_not_observed");
+                return;
+            }
+            active.Result = result;
+            active.PrizePages = (Game1.content.LoadString(@"Strings\StringsFromMaps:Pirates7_Win_Perfect") + "#" +
+                Game1.content.LoadString(@"Strings\StringsFromMaps:Pirates7_WinPrize")).Split('#');
+            if (!DartsPrizeMatches(active, result))
+            {
+                BlockDartsGame(active, "darts_game_result_dialogue_drifted");
+                return;
+            }
             active.Stage = DartsGameStage.WaitResultDialogue;
             active.StageTicks = 0;
             return;
@@ -276,12 +317,26 @@ public sealed partial class ModEntry
         return game.dartBoardCenter - boardVector;
     }
 
+    private static bool DartsPrizeMatches(ActiveDartsGame active, DialogueBox menu) =>
+        ReferenceEquals(active.Result, menu) && menu.responses is not { Length: > 0 } &&
+        Game1.player.team.GetDroppedLimitedNutCount("Darts") == active.Pending.Request.DartsLimitedNutDroppedBefore &&
+        NativeMinigameDialogue.OwnsDartsPrize(typeof(Darts), Game1.afterDialogues,
+            menu.isQuestion, menu.characterDialogue is not null, menu.showTyping, menu.dialogues, active.PrizePages);
+
     private void TickDartsGameResultDialogue(ActiveDartsGame active)
     {
-        if (Game1.currentMinigame is not null)
+        if (Game1.currentMinigame is not null || Game1.eventUp || !ReferenceEquals(Game1.currentLocation, active.Location))
+        {
+            BlockDartsGame(active, "darts_game_native_instance_changed");
             return;
+        }
         if (Game1.activeClickableMenu is DialogueBox menu)
         {
+            if (!DartsPrizeMatches(active, menu))
+            {
+                BlockDartsGame(active, "darts_game_result_dialogue_drifted");
+                return;
+            }
             active.StableCompletionTicks = 0;
             if (!menu.transitioning && menu.safetyTimer <= 0 && active.StageTicks % 12 == 0)
             {

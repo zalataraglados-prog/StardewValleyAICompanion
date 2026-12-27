@@ -2251,6 +2251,17 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `be0c75f9` 的 Core 全量 7,455 项、Backend 定向 753 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/renovation-shrine-crane-grange.json) · Git LF 字节 SHA-256 `bf0e39a3666523e295994e84f8007957722680638e430d60e7edf079a7bb04e0`。
 
+<a id="darts-casino-session-20261228"></a>
+### 4.102 2026-12-28T04:11:08+08:00 飞镖领奖对话与娱乐场本局操作（合入后生效）
+
+**时点。** 接续[第 4.101 节](#renovation-shrine-crane-grange-20261228)。原版飞镖在答应挑战时同步创建本局，获奖时先登记发奖回调，再打开结果对白。旧路径会给别的问题点“是”，并每隔 12 次更新尝试关掉任何对白。[飞镖执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.DartsGame.cs)现在核对原场地、掉落计数与实际开局对象，关闭领奖页时核对[问题和剩余页](../tools/StardewAI.RuntimeTestHarness/NativeMinigameDialogue.cs)及回调。保留正常翻页，不能用关闭外来对白代替领奖。
+
+[纸牌](../tools/StardewAI.RuntimeTestHarness/ModEntry.CalicoJack.cs)在创建牌局时就增加局数。[老虎机](../tools/StardewAI.RuntimeTestHarness/ModEntry.Slots.cs)在点击旋转时才增加次数，因此新开的另一台机器可能有相同筹码和计数。[本局核对](../tools/StardewAI.RuntimeTestHarness/NativeClubSession.cs)按各自时点检查实际对象、余额和次数。没有修改下注策略、发牌和输赢规则。
+
+**验证。** 404 组离线对照。飞镖 180 组包含 20、15、10 镖，覆盖旧版 72 组输入。旧版对外来问题的 9 次点击降为 0。另有纸牌和老虎机 224 组，包括原始请求与受控下注、牌面和转轮结果。纸牌两档的赢、输、平共 6 组，老虎机两档共 10 组正常结算均保留。核对原版 1.6.15 和编译顺序，未实跑游戏、发放核桃或验证随机分布。
+
+修订 `eb8ae5a9` 的 Core 全量 7,461 项、Backend 定向 773 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/darts-casino-session.json) · Git LF 字节 SHA-256 `47f5cbefaddea8e02cf26cf033eb1a116236a77e6e23bc52037d8946a513a892`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

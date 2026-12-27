@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewValley;
+using StardewValley.Menus;
 using StardewValley.Minigames;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -57,6 +58,7 @@ public sealed partial class ModEntry
         public int[] ExpectedInitialPlayerCards { get; }
         public int[] ExpectedInitialDealerCards { get; }
         public CalicoJackStage Stage { get; set; }
+        public DialogueBox? Question { get; set; }
         public CalicoJack? Game { get; set; }
         public CalicoJackRandomCursor? RandomCursor { get; set; }
         public Vector2 LastPosition { get; set; }

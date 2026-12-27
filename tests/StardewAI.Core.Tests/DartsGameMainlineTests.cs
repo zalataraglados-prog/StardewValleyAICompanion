@@ -6,6 +6,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -111,6 +112,53 @@ public sealed class DartsGameMainlineTests
         Assert.DoesNotMatch(new Regex(@"limitedNutDrops\s*\["), runtime);
         Assert.DoesNotContain("Game1.random", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("RequestLimitedNutDrops", runtime, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void YesBelongsToTheOriginalCaveQuestionOnly()
+    {
+        var opened = new object();
+        bool Matches(object current, string key = "DartsGame", bool callback = false,
+            bool scripted = false, bool question = true, bool speaker = false) =>
+            NativeMinigameDialogue.OwnsQuestion(opened, current, key, "DartsGame", callback, scripted, question, speaker);
+
+        Assert.True(Matches(opened));
+        Assert.False(Matches(new object()));
+        Assert.False(Matches(opened, "Other"));
+        Assert.False(Matches(opened, callback: true));
+        Assert.False(Matches(opened, scripted: true));
+        Assert.False(Matches(opened, question: false));
+        Assert.False(Matches(opened, speaker: true));
+    }
+
+    private sealed class Round
+    {
+        public static Action QuitGame() => () => { };
+        public static Action OtherAction() => () => { };
+    }
+
+    [Fact]
+    public void ClosingThePrizePagesRequiresOnlyTheDartsQuitCallbackAndTheRemainingNativeText()
+    {
+        var callback = Round.QuitGame();
+        var pages = new[] { "perfect", "prize" };
+        bool Matches(Action? after, bool question = false, bool speaker = false, bool typing = false,
+            string[]? remaining = null) =>
+            NativeMinigameDialogue.OwnsDartsPrize(typeof(Round), after, question, speaker,
+                typing, remaining ?? pages, pages);
+
+        Assert.True(Matches(callback));
+        Assert.True(Matches(callback, remaining: new[] { "prize" }));
+        Assert.False(Matches(callback, remaining: new[] { "another" }));
+        Assert.False(Matches(callback, remaining: Array.Empty<string>()));
+        Assert.False(Matches(callback, question: true));
+        Assert.False(Matches(callback, speaker: true));
+        Assert.False(Matches(callback, typing: true));
+        Assert.False(Matches(null));
+        Assert.False(Matches(Round.OtherAction()));
+        Assert.False(Matches(Round.OtherAction() + callback));
+        Assert.False(NativeMinigameDialogue.OwnsDartsPrize(typeof(object), callback,
+            false, false, false, pages, pages));
     }
 
     private static SnapshotEnvelope Snapshot(

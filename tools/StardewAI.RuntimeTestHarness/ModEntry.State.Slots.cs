@@ -45,6 +45,7 @@ public sealed partial class ModEntry
         public int MaxTicks => 6000;
         public string StartedAt { get; }
         public SlotsStage Stage { get; set; }
+        public Slots? Opened { get; set; }
         public Slots? Game { get; set; }
         public Vector2 LastPosition { get; set; }
         public Point LastObservedTile { get; set; }

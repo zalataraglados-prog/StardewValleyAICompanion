@@ -8,6 +8,7 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -113,6 +114,25 @@ public sealed class SlotsMainlineTests
         Assert.DoesNotMatch(new Regex(@"clubCoins\s*[+\-]?=(?!=)"), runtime);
         Assert.DoesNotMatch(new Regex(@"payoutModifier\s*=(?!=)"), runtime);
         Assert.DoesNotContain("Game1.random.", runtime, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(100)]
+    public void OnlyTheOpenedIdleMachineMayConsumeTheAuthorizedSpin(int bet)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            SlotsBet = bet, SlotsClubCoinsBefore = bet + 5, SlotsTimesPlayedBefore = 42
+        };
+        var machine = new object();
+        Assert.True(NativeClubSession.CanSpin(request, machine, machine, bet + 5, 42, false));
+        Assert.False(NativeClubSession.CanSpin(request, machine, new object(), bet + 5, 42, false));
+        Assert.False(NativeClubSession.CanSpin(request, null, null, bet + 5, 42, false));
+        Assert.False(NativeClubSession.CanSpin(request, machine, machine, bet + 5, 42, true));
+        Assert.False(NativeClubSession.CanSpin(request, machine, machine, bet + 5, 43, false));
+        Assert.False(NativeClubSession.CanSpin(request, machine, machine, bet + 4, 42, false));
+        Assert.False(NativeClubSession.CanSpin(request, machine, machine, bet + 6, 42, false));
     }
 
     private static SnapshotEnvelope Snapshot(
