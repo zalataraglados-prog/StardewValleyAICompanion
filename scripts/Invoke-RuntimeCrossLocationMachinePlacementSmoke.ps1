@@ -27,16 +27,15 @@ function Write-JsonFile {
         Set-Content -LiteralPath $Path -Encoding utf8
 }
 
+. (Join-Path $PSScriptRoot "lib\RuntimeScenarioHttp.ps1")
+
 function Invoke-JsonPost {
     param(
         [string] $Url,
         $Body,
         [int] $TimeoutSeconds = 180
     )
-    $json = $Body | ConvertTo-Json -Depth 96
-    Invoke-RestMethod -Method Post -Uri $Url `
-        -ContentType "application/json; charset=utf-8" `
-        -Body $json -TimeoutSec $TimeoutSeconds
+    Invoke-RuntimeScenarioJsonPost -Url $Url -Body $Body -Depth 96 -TimeoutSeconds $TimeoutSeconds
 }
 
 function Invoke-JsonGet {
@@ -44,9 +43,7 @@ function Invoke-JsonGet {
         [string] $Url,
         [int] $TimeoutSeconds = 30
     )
-    Invoke-RestMethod -Method Get -Uri $Url `
-        -Headers @{ "Accept" = "application/json" } `
-        -TimeoutSec $TimeoutSeconds
+    Invoke-RuntimeScenarioJsonGet -Url $Url -TimeoutSeconds $TimeoutSeconds
 }
 
 function Wait-Health {
