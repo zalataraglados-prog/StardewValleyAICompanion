@@ -109,6 +109,7 @@ public sealed partial class ActionQueueCompiler
             ReadInt(upgrade, "level_before") != levelBefore.Value || ReadInt(upgrade, "level_after") != levelAfter.Value ||
             ReadInt(upgrade, "price") != price.Value || ReadString(upgrade, "required_item_id") != itemId ||
             ReadInt(upgrade, "required_item_count") != requiredCount.Value || ReadInt(upgrade, "inventory_item_count") != inventoryBefore.Value ||
+            ReadParameter(action, NativeIdReductionSupply.HouseStackBinding) != NativeIdReductionSupply.HouseStacks(upgrade) ||
             ReadInt(upgrade, "construction_days") != daysAfter.Value ||
             ReadParameter(action, "meets_grandpa_house_level_after_construction") != Lower(ReadBool(upgrade, "meets_grandpa_house_level_after_construction")) ||
             ReadParameter(action, "grandpa_factor_satisfied_after_construction") != Lower(ReadBool(upgrade, "grandpa_factor_satisfied_after_construction")) ||

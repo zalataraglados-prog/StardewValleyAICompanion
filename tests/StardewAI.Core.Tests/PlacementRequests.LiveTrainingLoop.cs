@@ -5,6 +5,8 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Core.Tests;
@@ -19,6 +21,30 @@ internal static class LiveRequestFactory
 
 public sealed class PlacementRequestTests
 {
+    [Theory]
+    [InlineData(0, 450, true)]
+    [InlineData(1, 100, true)]
+    [InlineData(0, 450, false)]
+    [InlineData(2, 0, false)]
+    public void FarmhouseUpgradeRequestPreservesObservedMaterialOrder(int level, int quantity, bool known)
+    {
+        var s = MarriageHouseMainlineTests.Supply(level, level == 2 ? 0 : 3, quantity, known ? [5, 2] : null);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["housing.advance_farmhouse"], false);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), s.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, s);
+        Assert.Equal("pending", queue.Status);
+        var item = Assert.Single(queue.Items);
+        var request = LiveRequestFactory.Build(new(), JsonSerializer.SerializeToNode(item)!.AsObject(), s.StateHash,
+            queue.QueueId, item.OptionId);
+        Assert.Equal(quantity, request.RequiredStack);
+        var order = JsonSerializer.SerializeToNode(request)!["farmhouse_upgrade_material_stacks_json"];
+        if (!known)
+            Assert.Null(order);
+        else
+            Assert.Equal(JsonSerializer.Serialize(new[] { new { slot_index = 5, stack = quantity },
+                new { slot_index = 2, stack = 3 } }), order?.GetValue<string>());
+    }
+
 
     [Fact]
     public void PlantGrassCarriesInventoryStack()
