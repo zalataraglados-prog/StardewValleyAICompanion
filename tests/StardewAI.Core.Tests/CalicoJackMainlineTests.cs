@@ -9,6 +9,7 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -143,6 +144,37 @@ public sealed class CalicoJackMainlineTests
         Assert.DoesNotContain("dealerCards.Add", runtime, StringComparison.Ordinal);
         Assert.DoesNotContain("currentBet *=", runtime, StringComparison.Ordinal);
         Assert.Contains("wiki_says_luck_does_not_affect_results_but_1.6.15", bridge, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(100, "CalicoJack", "CalicoJackHS")]
+    [InlineData(1000, "CalicoJackHS", "CalicoJack")]
+    public void PlayMustOwnTheQuestionAndTheSynchronousDeal(int bet, string key, string other)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            CalicoBet = bet, CalicoDialogueKey = key, CalicoTimesPlayedSeed = 42, CalicoClubCoinsBefore = bet + 5
+        };
+        var menu = new object();
+        bool Owns(object current, string actual, bool callback = false) =>
+            NativeMinigameDialogue.OwnsQuestion(menu, current, actual, request.CalicoDialogueKey,
+                callback, false, true, false);
+        Assert.True(Owns(menu, key));
+        Assert.False(Owns(menu, other));
+        Assert.False(Owns(new object(), key));
+        Assert.False(Owns(menu, key, callback: true));
+
+        Assert.True(NativeClubSession.CanPlay(request, bet + 5, 41));
+        Assert.False(NativeClubSession.CanPlay(request, bet + 4, 41));
+        Assert.False(NativeClubSession.CanPlay(request, bet + 6, 41));
+        Assert.False(NativeClubSession.CanPlay(request, bet - 1, 41));
+        Assert.False(NativeClubSession.CanPlay(request, bet + 5, 42));
+
+        var game = new object();
+        Assert.True(NativeClubSession.IsDealtRound(request, game, game, bet + 5, 42));
+        Assert.False(NativeClubSession.IsDealtRound(request, game, game, bet + 4, 42));
+        Assert.False(NativeClubSession.IsDealtRound(request, game, game, bet + 5, 43));
+        Assert.False(NativeClubSession.IsDealtRound(request, game, new object(), bet + 5, 42));
     }
 
     private static SnapshotEnvelope Snapshot(

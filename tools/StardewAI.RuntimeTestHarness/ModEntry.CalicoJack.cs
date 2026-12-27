@@ -203,31 +203,49 @@ public sealed partial class ModEntry
 
     private void OpenCalicoJackDialogue(ActiveCalicoJack active)
     {
+        if (!CanOpenCalicoTable(active) || Game1.activeClickableMenu is not null || Game1.dialogueUp)
+        {
+            BlockCalicoJack(active, "calico_jack_endpoint_or_transparent_state_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (!active.Location.checkAction(
                 new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
                 Game1.viewport,
-                Game1.player))
+                Game1.player) || Game1.activeClickableMenu is not DialogueBox question)
         {
             BlockCalicoJack(active, "calico_jack_native_check_action_rejected");
             return;
         }
+        active.Question = question;
         active.Stage = CalicoJackStage.WaitDialogue;
         active.StageTicks = 0;
     }
 
+    private static bool CanOpenCalicoTable(ActiveCalicoJack active) =>
+        ReferenceEquals(Game1.currentLocation, active.Location) && Game1.player.TilePoint == active.Stand &&
+        Game1.currentMinigame is null && !Game1.eventUp && Game1.player.hasClubCard &&
+        active.Location.doesTileHaveProperty(active.Interaction.X, active.Interaction.Y, "Action", "Buildings") ==
+            active.Pending.Request.CalicoActionRaw &&
+        NativeClubSession.CanPlay(active.Pending.Request, Game1.player.clubCoins, Club.timesPlayedCalicoJack);
+
+    private static bool OwnsCalicoQuestion(ActiveCalicoJack active, DialogueBox menu) =>
+        ReferenceEquals(Game1.currentLocation, active.Location) && Game1.currentMinigame is null &&
+        NativeMinigameDialogue.OwnsQuestion(active.Question, menu, active.Location.lastQuestionKey,
+            active.Pending.Request.CalicoDialogueKey, active.Location.afterQuestion is not null, Game1.eventUp,
+            menu.isQuestion, menu.characterDialogue is not null);
+
     private void TickCalicoJackDialogue(ActiveCalicoJack active)
     {
-        if (Game1.activeClickableMenu is not DialogueBox menu)
+        if (Game1.activeClickableMenu is not DialogueBox menu || !OwnsCalicoQuestion(active, menu))
         {
-            if (active.StageTicks > 180)
-                BlockCalicoJack(active, "calico_jack_dialogue_open_timeout");
+            BlockCalicoJack(active, "calico_jack_dialogue_key_mismatch");
             return;
         }
         var request = active.Pending.Request;
-        if (active.Location.lastQuestionKey != request.CalicoDialogueKey)
+        if (!CanOpenCalicoTable(active))
         {
-            BlockCalicoJack(active, "calico_jack_dialogue_key_mismatch");
+            BlockCalicoJack(active, "calico_jack_endpoint_or_transparent_state_drifted");
             return;
         }
         var responseIndex = Array.FindIndex(menu.responses,
@@ -237,7 +255,8 @@ public sealed partial class ModEntry
             BlockCalicoJack(active, "calico_jack_native_play_response_missing");
             return;
         }
-        if (menu.transitioning || menu.safetyTimer > 0 || menu.responseCC is null ||
+        if (menu.transitioning || menu.safetyTimer > 0 || menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
+            menu.responseCC is null ||
             responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)
@@ -252,30 +271,29 @@ public sealed partial class ModEntry
             return;
         }
         menu.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
+        if (Game1.currentMinigame is not CalicoJack started)
+        {
+            BlockCalicoJack(active, "calico_jack_native_start_not_observed");
+            return;
+        }
+        active.Game = started;
         active.Stage = CalicoJackStage.WaitMinigame;
         active.StageTicks = 0;
     }
 
     private void TickCalicoJackMinigameStart(ActiveCalicoJack active)
     {
-        if (Game1.currentMinigame is CalicoJack game)
+        var request = active.Pending.Request;
+        if (active.Game is not { } game ||
+            !NativeClubSession.IsDealtRound(request, game, Game1.currentMinigame, Game1.player.clubCoins, Club.timesPlayedCalicoJack) ||
+            ReadCalicoInt(game, RuntimeCalicoCurrentBetField) != request.CalicoBet ||
+            ReadCalicoBool(game, RuntimeCalicoHighStakesField) != (request.CalicoBet == 1000))
         {
-            var request = active.Pending.Request;
-            if (Club.timesPlayedCalicoJack != request.CalicoTimesPlayedSeed ||
-                ReadCalicoInt(game, RuntimeCalicoCurrentBetField) != request.CalicoBet ||
-                ReadCalicoBool(game, RuntimeCalicoHighStakesField) != (request.CalicoBet == 1000) ||
-                Game1.player.clubCoins != request.CalicoClubCoinsBefore)
-            {
-                BlockCalicoJack(active, "calico_jack_native_instance_seed_or_bet_mismatch");
-                return;
-            }
-            active.Game = game;
-            active.Stage = CalicoJackStage.WaitInitialDeal;
-            active.StageTicks = 0;
+            BlockCalicoJack(active, "calico_jack_native_instance_seed_or_bet_mismatch");
             return;
         }
-        if (Game1.currentMinigame is not null || active.StageTicks > 300)
-            BlockCalicoJack(active, "calico_jack_native_start_timeout_or_wrong_minigame");
+        active.Stage = CalicoJackStage.WaitInitialDeal;
+        active.StageTicks = 0;
     }
 
     private void TickCalicoJackInitialDeal(ActiveCalicoJack active)
@@ -355,6 +373,13 @@ public sealed partial class ModEntry
         }
         if (!game.playButtonsActive())
             return;
+        // endGame changes the balance. Check the pre-round quote only before a player action.
+        if (!NativeClubSession.IsDealtRound(active.Pending.Request, game, Game1.currentMinigame,
+                Game1.player.clubCoins, Club.timesPlayedCalicoJack))
+        {
+            BlockCalicoJack(active, "calico_jack_before_player_action_drifted");
+            return;
+        }
         if (game.playerCards.Count != active.LastPlayerCardCount || game.dealerCards.Count != active.LastDealerCardCount)
         {
             BlockCalicoJack(active, "calico_jack_unexpected_card_mutation_during_player_turn");
@@ -560,14 +585,16 @@ public sealed partial class ModEntry
     {
         activeCalicoJack = null;
         StopAllMovement();
-        if (active.Game is { } game && ReferenceEquals(Game1.currentMinigame, game))
+        if (active.Stage != CalicoJackStage.WaitMinigame && active.Game is { } game &&
+            ReferenceEquals(Game1.currentMinigame, game))
         {
             if (ReadCalicoBool(game, RuntimeCalicoShowingResultsField))
                 ClickCalicoComponent(game, RuntimeCalicoQuitField);
             if (ReferenceEquals(Game1.currentMinigame, game))
                 Game1.currentMinigame = null;
         }
-        else if (Game1.activeClickableMenu is DialogueBox)
+        else if (active.Stage == CalicoJackStage.WaitDialogue &&
+            Game1.activeClickableMenu is DialogueBox menu && OwnsCalicoQuestion(active, menu))
         {
             Game1.exitActiveMenu();
         }
