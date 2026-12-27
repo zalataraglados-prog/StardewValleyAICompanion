@@ -252,6 +252,21 @@ public sealed partial class ModEntry
             }
             if (!active.PlacementClicked)
             {
+                // The earlier OK only opened the map. This click can commit the purchase.
+                var upgrade = request.ConstructionProjectKind == "upgrade";
+                if (!ReferenceEquals(menu.TargetLocation, Game1.currentLocation) ||
+                    menu.Action != (upgrade ? CarpenterMenu.CarpentryAction.Upgrade : CarpenterMenu.CarpentryAction.None) ||
+                    menu.Blueprint.Id != request.ConstructionBuildingType || menu.Blueprint.Skin is not null ||
+                    menu.Blueprint.IsUpgrade != upgrade ||
+                    (upgrade && menu.Blueprint.UpgradeFrom != request.ConstructionUpgradeFromBuildingType) ||
+                    !BuildingConstructionLivePreconditions(request, active.MaterialCountsBefore) ||
+                    !NativeConstructionPayment.Matches(request, Game1.player.Money, menu.Blueprint.BuildCost,
+                        menu.ingredients.Select(item => (item.QualifiedItemId, item.Stack)),
+                        id => Game1.player.Items.GetById(id).Select(item => (Game1.player.Items.IndexOf(item), item.Stack))))
+                {
+                    CompleteBuildingConstructionBlocked(active, "construct_building_payment_or_target_drifted");
+                    return;
+                }
                 menu.receiveLeftClick(screenX, screenY);
                 active.PlacementClicked = true;
                 active.Cooldown = 12;

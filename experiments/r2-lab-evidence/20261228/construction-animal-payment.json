@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-28T02:25:37+08:00",
+  "proof": {
+    "revision": "10c376708a29d3bfaa319ce7102387bfba8c6378",
+    "parent": "f7692d01983b261d97703cfd6411f5bd1d796381",
+    "method": "offline_compiled_requests_and_payment_predicates",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7348,
+      "backend_focus": 517
+    },
+    "groups": 270,
+    "counts": {
+      "animal_ok": 18,
+      "animal_blocked": 84,
+      "construction_legacy_ok": 42,
+      "construction_legacy_blocked": 42,
+      "construction_ordered_ok": 24,
+      "construction_ordered_blocked": 60
+    },
+    "guard_before_final_click": true,
+    "scope": "up to the final input, excluding later game callbacks"
+  },
+  "index_digest": "356071314e05ae2305d70d68832d0ad92f276e673d1f133bd7d8707bdc7c73ef"
+}

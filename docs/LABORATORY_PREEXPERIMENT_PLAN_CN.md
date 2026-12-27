@@ -2147,6 +2147,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `02123eb5` 的 Core 全量 7,343 项、Backend 定向 514 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/farmhouse-material-order.json) · Git LF 字节 SHA-256 `6ec14c421093c052f958357ef04ca2616661bed1b79acad2b24f04dd76cf6bf5`。
 
+<a id="construction-animal-payment-20261228"></a>
+### 4.94 2026-12-28T02:25:37+08:00 建筑落地与动物命名的付款复查（合入后生效）
+
+**时点。** [第 4.93 节](#farmhouse-material-order-20261228)处理了住房升级确认。其他两类购买也要分清打开菜单和提交购买的时点。建造菜单前一次确认会进入地图，之后还要选定位置或升级对象。购买动物选定住处后还需确认名字。两者在进入界面时已经做过检查，原先在最后一次点击前却没有完整重读付款所需的状态。
+
+**建筑。** [执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.BuildingConstruction.cs)在落地或点选原建筑之前，复查目标地点、建造或升级模式、蓝图、原建筑与任务条件。[付款条件](../tools/StardewAI.RuntimeTestHarness/NativeConstructionPayment.cs)核对钱包、费用、配料和当前总数。带有[扣料明细](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.QuestBuildingConstruction.cs)的请求还要按原生顺序，逐项核对实际会从哪个格子取多少。同一物品总数不变时，调整不会扣到的余量可以继续。旧请求只有数量时沿用数量检查，不能据此证明格位安全。
+
+**动物。** [执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.AnimalPurchases.cs)在确认名字前复查当前菜单、目标位置、建筑和室内空间、允许的品种、容纳条件及重名限制。[付款条件](../tools/StardewAI.RuntimeTestHarness/NativeAnimalPayment.cs)复查付款前后余额、单价、容量和原住户身份。原生回执以名单差异识别刚购买的动物，住户数量相同但换了一只也需重读。只改变同一批住户的排列顺序可以继续。
+
+**复验范围。** 受控快照通过候选、计划、队列和实际请求构造器后测试付款条件。建筑 168 组，含明细的 84 组放行 24、拦截 60，旧数量输入的 84 组各 42。动物 102 组，覆盖 4、8、12 三种容量，放行 18、拦截 84。核对编译后的执行器，两处均在最终点击前执行检查，失败时先退出。这些数字不代表已发生的游戏交易。原生新建建筑可能等待建造锁，点击后直到原生回调期间的变化不在本次验证范围。
+
+修订 `10c37670` 的 Core 全量 7,348 项、Backend 定向 517 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/construction-animal-payment.json) · Git LF 字节 SHA-256 `c67bd3d5fa8925efa61c737b735db59de360cad7f23a74f8b9c63816b92a1342`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

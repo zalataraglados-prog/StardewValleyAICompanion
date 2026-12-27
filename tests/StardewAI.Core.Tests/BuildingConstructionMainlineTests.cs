@@ -11,6 +11,60 @@ namespace StardewAI.Core.Tests;
 
 public sealed class BuildingConstructionMainlineTests
 {
+    [Theory]
+    [InlineData(4000, 300, 100)]
+    [InlineData(10000, 400, 150)]
+    [InlineData(12000, 450, 200)]
+    public void ConstructionConfirmationRechecksLivePaymentAndOnlyTheNativeDebitPrefix(int price, int wood, int stone)
+    {
+        const string timber = "(O)388", rock = "(O)390";
+        var request = new TrainingExecutionRequest
+        {
+            ExpectedMoneyBefore = price + 100, Price = price,
+            ConstructionMaterialsJson = JsonSerializer.Serialize(new[]
+            {
+                new { qualified_item_id = timber, required_count = wood, available_count = wood + 5,
+                    consumption_plan_status = "exact_native_inventory_index_order",
+                    reverse_slot_consumption_plan = new[] { new { slot_index = 5, qualified_item_id = timber, amount = wood - 2 },
+                        new { slot_index = 0, qualified_item_id = timber, amount = 2 } } },
+                new { qualified_item_id = rock, required_count = stone, available_count = stone + 5,
+                    consumption_plan_status = "exact_native_inventory_index_order",
+                    reverse_slot_consumption_plan = new[] { new { slot_index = 1, qualified_item_id = rock, amount = stone } } }
+            })
+        };
+        var inventory = new Dictionary<string, (int Slot, int Stack)[]>
+        {
+            [timber] = [(5, wood - 2), (0, 7)], [rock] = [(1, stone), (2, 5)]
+        };
+        bool Ready(int delta = 0, int priceDelta = 0, int rockDelta = 0) =>
+            RuntimeTestHarness.NativeConstructionPayment.Matches(request, price + 100 + delta, price + priceDelta,
+                [(rock, stone + rockDelta), (timber, wood)], id => inventory[id]);
+        Assert.True(Ready());
+        Assert.False(Ready(-1));
+        Assert.False(Ready(1));
+        Assert.False(Ready(priceDelta: -1));
+        Assert.False(Ready(rockDelta: 1));
+        inventory[timber] = [(0, 7), (5, wood - 2)];
+        Assert.False(Ready());
+        inventory[timber] = [(5, wood - 1), (0, 6)];
+        Assert.False(Ready());
+        inventory[timber] = [(5, wood - 2), (0, 7)];
+        inventory[rock] = [(1, stone), (2, 4)];
+        Assert.False(Ready());
+        inventory[rock] = [(1, stone), (7, 5)];
+        inventory["(O)24"] = [(4, 10)];
+        Assert.True(Ready());
+    }
+
+    [Fact]
+    public void MaterialFreeConstructionStillRequiresTheQuotedCostAndNoNewIngredients()
+    {
+        var request = new TrainingExecutionRequest { ExpectedMoneyBefore = 300, Price = 250, ConstructionMaterialsJson = "[]" };
+        Assert.True(RuntimeTestHarness.NativeConstructionPayment.Matches(request, 300, 250, [], _ => []));
+        Assert.False(RuntimeTestHarness.NativeConstructionPayment.Matches(request, 300, 250, [("(O)388", 1)], _ => []));
+        Assert.False(RuntimeTestHarness.NativeConstructionPayment.Matches(request, 299, 250, [], _ => []));
+    }
+
     [Fact]
     public void MissingPurposeBoundIntentProducesNoConstructionCandidate()
     {
