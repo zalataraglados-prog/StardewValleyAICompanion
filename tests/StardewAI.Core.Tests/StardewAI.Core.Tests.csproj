@@ -54,6 +54,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeFieldOfficeSelection.cs" Link="NativeFieldOfficeSelection.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeFairPayment.cs" Link="NativeFairPayment.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeRenovationQuote.cs" Link="NativeRenovationQuote.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeWizardShrine.cs" Link="NativeWizardShrine.cs" />
   </ItemGroup>
 
   <ItemGroup>

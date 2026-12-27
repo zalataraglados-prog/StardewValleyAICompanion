@@ -7,6 +7,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -15,6 +16,45 @@ public sealed class PlayerCustomizationMainlineTests
     private const string OptionId = "player.customize";
     private const string NativeContract =
         "wizard_shrine:shared_route->WizardShrine_checkAction->answerDialogue(Yes)->CharacterCustomization(Source.Wizard)_native_controls->OK;desert_makeover:shared_route->walk_onto_DesertMakeover_TouchAction->native_skippable_Event->onEventFinished_ReceiveMakeOver";
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(1000)]
+    public void WizardYesNeedsCurrentConsentAndAnExactDebitBeforeEditorInput(int before)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            CustomizationMode = "wizard_shrine",
+            CustomizationReason = "explicit request",
+            ConfirmCustomization = true,
+            CustomizationPriceGold = 500,
+            CustomizationMoneyBefore = before
+        };
+        Assert.True(NativeWizardShrine.CanPay(request, before));
+        Assert.False(NativeWizardShrine.CanPay(request, before + 1));
+        Assert.False(NativeWizardShrine.CanPay(request, before - 1));
+        Assert.False(NativeWizardShrine.ChargeMatches(request, before));
+        Assert.True(NativeWizardShrine.ChargeMatches(request, before - 500));
+        Assert.False(NativeWizardShrine.ChargeMatches(request, before - 499));
+
+        request.ConfirmCustomization = false;
+        Assert.False(NativeWizardShrine.CanPay(request, before));
+        request.ConfirmCustomization = true;
+        request.CustomizationMode = "desert_makeover";
+        Assert.False(NativeWizardShrine.CanPay(request, before));
+        Assert.False(NativeWizardShrine.ChargeMatches(request, before - 500));
+    }
+
+    [Fact]
+    public void WizardYesCannotAnswerAReplacementOrRedirectedQuestion()
+    {
+        var original = new object();
+        Assert.True(NativeWizardShrine.IsOwnQuestion(original, original, "WizardShrine", false));
+        Assert.False(NativeWizardShrine.IsOwnQuestion(original, new object(), "WizardShrine", false));
+        Assert.False(NativeWizardShrine.IsOwnQuestion(null, original, "WizardShrine", false));
+        Assert.False(NativeWizardShrine.IsOwnQuestion(original, original, "WizardShrine", true));
+        Assert.False(NativeWizardShrine.IsOwnQuestion(original, original, "Other", false));
+    }
 
     [Fact]
     public void WizardExactTargetReachesOneTypedNativeQueue()
