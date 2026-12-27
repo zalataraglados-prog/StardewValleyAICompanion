@@ -2173,6 +2173,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `b61d60d0` 的 Core 全量 7,357 项、Backend 定向 548 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/geode-forge-payment.json) · Git LF 字节 SHA-256 `0dfa379b54b79237ac5d131f19af4c8cd7386f9caae13acb1b7f296655eb622c`。
 
+<a id="community-claims-20261228"></a>
+### 4.96 2026-12-28T02:55:01+08:00 社区中心金库付款与收集包领奖（合入后生效）
+
+**时点。** 接续[第 4.95 节](#geode-forge-payment-20261228)。原版金库按当前收集包页面的配料数量扣款。领奖时，原版物品菜单先调用领取回调，清掉该包的领奖标记，然后尝试把物品放进背包。因此两类操作都要在点击前复核。
+
+**付款。** [金库执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.CommunityCenterVaultPayment.cs)复查当前便笺、区域锁、站位、路线授权和收集包完成情况。[付款条件](../tools/StardewAI.RuntimeTestHarness/NativeCommunityCenterClaim.cs)要求页面仍指向原包，只需要一个付款项且尚未完成，价格和钱包扣款前后数额都符合请求。余额足够但页面价格变化也会停下。
+
+**领奖。** [领奖执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.CommunityCenterReward.cs)分别核对便笺礼物按钮和遗失奖励箱的菜单来源与锁。点击前重读奖励资格、物品、格子编号和背包容量。退出物品菜单时，允许原版创建新的父便笺。失败清理只退出能核实属于本次操作且手中无物的菜单。
+
+**验证。** 受控快照经候选、计划、队列和实际请求构造器后验证点击条件。金库 132 组放行 12、拦截 120。便笺和遗失奖励箱各 64 组，各放行 4、拦截 60。另用菜单替身对照 22 组归属和退出条件。已核对原版 1.6.15 菜单的调用顺序及编译后的拦截位置。未实测多人锁竞争、原生入包和动画结算。
+
+修订 `b688cf68` 的 Core 全量 7,370 项、Backend 定向 614 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/community-claims.json) · Git LF 字节 SHA-256 `d6fb5921e24369b4d02e96d2144a2c119f1ea5564dff43e48afa4598e4718055`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
