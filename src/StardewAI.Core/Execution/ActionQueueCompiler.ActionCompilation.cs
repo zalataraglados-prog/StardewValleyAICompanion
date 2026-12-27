@@ -95,6 +95,7 @@ namespace StardewAI.Core.Execution
             ActionActorRef actor,
             bool globallyBlocked,
             StrategyCommitmentLedger? commitmentLedger,
+            StrategyCommitmentRead? commitmentRead,
             PurchaseBudget payments,
             FarmInputSupply? farmInputs,
             MachineLoadBudget machineLoads,
@@ -306,7 +307,8 @@ namespace StardewAI.Core.Execution
             if (action.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker) &&
                 !TeacherBundleTrade.Matches(action.OptionId, action.Parameters, snapshot.StateHash, commitmentLedger))
                 blocking.Add("teacher_bundle_trade_changed");
-            blocking.AddRange(CropSaleStockConsumptionPreflight.Evaluate(action.OptionId, action.Parameters, snapshot, commitmentLedger));
+            blocking.AddRange(CropSaleStockConsumptionPreflight.Evaluate(action.OptionId, action.Parameters, snapshot,
+                commitmentLedger, commitmentRead));
             blocking.AddRange(ValidateSelectSafeItemSlotPlan(action, snapshot));
             blocking.AddRange(ValidateCloseMenuPlan(action, snapshot));
             blocking.AddRange(ValidatePayment(action, snapshot, payments));

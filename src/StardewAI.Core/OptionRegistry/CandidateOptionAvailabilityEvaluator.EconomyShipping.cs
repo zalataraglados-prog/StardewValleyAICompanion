@@ -5,7 +5,6 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
-using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Verifier;
@@ -19,7 +18,7 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             string optionId,
             SmallModelActionParameter[] boundParameters,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            SaleStockBudget? saleStock)
         {
             if (optionId == "economy.buy_supplies")
             {
@@ -29,7 +28,7 @@ namespace StardewAI.Core.OptionRegistry
             if (optionId == "economy.sell_items")
             {
                 return ActiveShopMenuOpen(snapshot)
-                    ? SellCandidates(snapshot, boundParameters, ReadSaleStockBudget(snapshot, commitmentLedger))
+                    ? SellCandidates(snapshot, boundParameters, saleStock)
                     : Array.Empty<EconomicCandidate>();
             }
 

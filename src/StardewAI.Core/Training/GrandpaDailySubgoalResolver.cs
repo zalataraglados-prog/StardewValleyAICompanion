@@ -163,7 +163,7 @@ namespace StardewAI.Core.Training
                         RankedCandidates = candidates
                     },
                     snapshot,
-                    commitmentLedger);
+                    commitmentLedger, currentRead);
                 if (!string.Equals(
                         bound.BindingStatus,
                         "ready",

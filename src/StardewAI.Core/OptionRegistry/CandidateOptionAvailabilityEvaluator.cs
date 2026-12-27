@@ -82,13 +82,14 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             string[] candidateOptionIds,
             bool includeExecutorCalibrationOptions = false,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            StrategyCommitmentLedger? commitmentLedger = null,
+            StrategyCommitmentRead? commitmentRead = null)
         {
             var candidates = candidateOptionIds.Length > 0
                 ? candidateOptionIds.Select(optionId => new OptionAvailabilityCandidate { OptionId = optionId }).ToArray()
                 : DefaultCandidates(includeExecutorCalibrationOptions);
 
-            return Evaluate(snapshot, candidates, includeExecutorCalibrationOptions, commitmentLedger);
+            return Evaluate(snapshot, candidates, includeExecutorCalibrationOptions, commitmentLedger, commitmentRead);
         }
 
         public OptionAvailabilityEnvelope EvaluateForAutonomousRuntimePlanning(
@@ -113,7 +114,7 @@ namespace StardewAI.Core.OptionRegistry
 
             if (candidateOptionIds.Length > 0)
             {
-                return Evaluate(snapshot, candidateOptionIds, commitmentLedger: commitmentLedger);
+                return Evaluate(snapshot, candidateOptionIds, commitmentLedger: commitmentLedger, commitmentRead: commitmentRead);
             }
 
             var ingress = prepareSkullKey ? SkullKeyIngressRequest(snapshot, commitmentLedger) : null;
@@ -126,7 +127,7 @@ namespace StardewAI.Core.OptionRegistry
                 ? StorageExpansionDemandProjection.Evaluate(snapshot) : null;
             var trade = protectProductionStock
                 ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage, commitmentRead) : null;
-            var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade, commitmentRead);
             if (prepareCurrentContacts)
                 AdmitCurrentTeacherContacts(snapshot, availability);
             // The control plane still owns menu, dialogue and animation recovery.
@@ -167,12 +168,13 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate[] candidates,
             bool includeExecutorCalibrationOptions = false,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            StrategyCommitmentLedger? commitmentLedger = null,
+            StrategyCommitmentRead? commitmentRead = null)
         {
             var effectiveCandidates = candidates.Length > 0
                 ? candidates
                 : DefaultCandidates(includeExecutorCalibrationOptions);
-            return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null);
+            return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null, commitmentRead);
         }
 
         public OptionAvailabilityEnvelope RefreshTeacherGift(SnapshotEnvelope snapshot,
@@ -185,13 +187,14 @@ namespace StardewAI.Core.OptionRegistry
         }
 
         private OptionAvailabilityEnvelope EvaluateCandidates(SnapshotEnvelope snapshot,
-            OptionAvailabilityCandidate[] candidates, StrategyCommitmentLedger? ledger, TeacherProductionTradeBudget? trade)
+            OptionAvailabilityCandidate[] candidates, StrategyCommitmentLedger? ledger, TeacherProductionTradeBudget? trade,
+            StrategyCommitmentRead? read = null)
         {
             return new OptionAvailabilityEnvelope
             {
                 StateHash = snapshot.StateHash,
                 CurrentTime = ReadStateFieldInt(snapshot, "time", "time"),
-                Options = candidates.Select(candidate => EvaluateOne(snapshot, candidate, ledger, trade: trade)).ToArray()
+                Options = candidates.Select(candidate => EvaluateOne(snapshot, candidate, ledger, trade: trade, read: read)).ToArray()
             };
         }
 
@@ -211,7 +214,8 @@ namespace StardewAI.Core.OptionRegistry
             OptionAvailabilityCandidate candidate,
             StrategyCommitmentLedger? commitmentLedger,
             EventCandidate[]? scopedEvents = null,
-            TeacherProductionTradeBudget? trade = null)
+            TeacherProductionTradeBudget? trade = null,
+            StrategyCommitmentRead? read = null)
         {
             if (candidate.AllowCropSaleStockPreparationPreview)
                 return EvaluateSaleStockPreparationPreview(snapshot, candidate, commitmentLedger);
@@ -252,11 +256,13 @@ namespace StardewAI.Core.OptionRegistry
                 IsPurchaseContinuationCandidate(candidate) ||
                 IsSaleContinuationCandidate(candidate)
                 ? new CompilerProbeResult()
-                : ProbeCompiler(snapshot, candidate, commitmentLedger);
+                : ProbeCompiler(snapshot, candidate, commitmentLedger, read);
             var safetyPolicy = SafetyPolicyGate.Evaluate(option, candidate, useNativeSinglePlayerScope ? snapshot : null);
+            var saleStock = option.OptionId is "economy.ship_items" or "economy.sell_items"
+                ? ReadSaleStockBudget(snapshot, commitmentLedger, read) : null;
             var eventCandidates = scopedEvents is not null
                 ? safety.MissingStateFactors.Length == 0 ? scopedEvents : Array.Empty<EventCandidate>()
-                : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
+                : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger, saleStock);
             var notes = new List<string>();
             ApplyInteractionTraps(snapshot, eventCandidates);
             // Includes the walnut prerequisite producer as well as direct geode processing.
@@ -272,7 +278,7 @@ namespace StardewAI.Core.OptionRegistry
                 snapshot,
                 option.OptionId,
                 candidate.Parameters,
-                commitmentLedger);
+                saleStock);
             if (commitmentLedger?.CurrencyReservations.Length > 0 ||
                 economicCandidates.Any(c => c.Kind == "buy_shop_item" && c.Available) ||
                 eventCandidates.Any(c => c.Kind == "buy_shop_item" && (c.Available || c.AllowedToday == true)))

@@ -10,12 +10,13 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private static SaleStockBudget? ReadSaleStockBudget(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger)
+    private static SaleStockBudget? ReadSaleStockBudget(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        StrategyCommitmentRead? read)
     {
-        if (ledger is null || PlayerMaterialClaimScope.Read(ledger) is not { } scope) return null;
+        if (ledger is null || PlayerMaterialClaimScope.Read(ledger, snapshot) is not { } scope) return null;
         if (snapshot.SaveId.Status != FieldStatus.Available || snapshot.PlayerId.Status != FieldStatus.Available ||
             ledger.SaveId != snapshot.SaveId.Value || ledger.PlayerId != snapshot.PlayerId.Value ||
-            ledger.SourceStateHash != snapshot.StateHash || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+            !StrategyCommitmentRead.IsCurrent(snapshot, ledger, read) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(System.Globalization.CultureInfo.InvariantCulture) != ledger.PlayerId)
             return new(ledger.PlayerId, scope, null);
         return new(ledger.PlayerId, scope, new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations));

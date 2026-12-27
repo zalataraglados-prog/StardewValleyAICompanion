@@ -4,6 +4,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
@@ -74,6 +75,42 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal(pool.Select(x => x.CandidateId), result.BoundCandidates.Select(x => x.CandidateId));
         Assert.All(result.BoundCandidates, row => Assert.Contains(row.Parameters, p =>
             p.Name == "grandpa_binding_stage" && p.Value == "preparation_not_realized_goal_progress"));
+    }
+
+    [Theory]
+    [InlineData("current", 2)]
+    [InlineData("detached", 0)]
+    [InlineData("old_frame", 0)]
+    [InlineData("different_instance", 0)]
+    [InlineData("revision", 0)]
+    [InlineData("empty_origin", 0)]
+    [InlineData("wrong_save", 0)]
+    [InlineData("wrong_player", 0)]
+    public void TradeRoutesRequireAnExactReconciledViewAfterTheClockChanges(string mode, int expected)
+    {
+        var (snapshot, ledger, _) = SaleAndShippingRoutes();
+        var old = new StrategyCommitmentRead(snapshot, _ => ledger);
+        var time = JsonSerializer.SerializeToNode(snapshot.State["time"])!;
+        time["time"]!["value"] = 910;
+        snapshot.State["time"] = JsonSerializer.SerializeToElement(time);
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+        Assert.NotEqual(snapshot.StateHash, ledger.SourceStateHash);
+        var current = new StrategyCommitmentRead(snapshot, _ => ledger);
+        var offers = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["economy.sell_items", "economy.ship_items"], commitmentLedger: ledger, commitmentRead: current);
+        var ranked = new EventCandidateRanker().Rank(new(), offers, "grandpa.maximum_21");
+        Assert.Equal(2, ranked.Length);
+        var read = mode switch { "detached" => null, "old_frame" => old, _ => current };
+        if (mode == "different_instance") ledger = SaleAndShippingRoutes().Item2;
+        if (mode == "revision") ledger.Revision++;
+        if (mode == "empty_origin") ledger.SourceStateHash = "";
+        if (mode == "wrong_save") ledger.SaveId = "another";
+        if (mode == "wrong_player") ledger.PlayerId = "another";
+        var result = new GrandpaDirectionDailyCandidateBinding().Bind(new()
+        {
+            StateHash = snapshot.StateHash, DirectionId = "earn_money", RankedCandidates = ranked
+        }, snapshot, ledger, read);
+        Assert.Equal(expected, result.BoundCandidates.Length);
     }
 
     [Theory]

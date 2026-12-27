@@ -76,6 +76,72 @@ public sealed partial class BackendEndpointTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task ShippingReplansAgainstFreeUnitsWithoutRewritingTheReservation(bool autonomous)
+    {
+        SnapshotEnvelope Frame(int count, int time)
+        {
+            var s = BundleStockFrame(count, time);
+            var farm = JsonSerializer.SerializeToNode(s.State["farm"])!;
+            farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["owner_player_id"] = 1;
+            s.State["farm"] = JsonSerializer.SerializeToElement(farm);
+            s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+            return s;
+        }
+
+        var dir = Directory.CreateTempSubdirectory("shipping-replan-");
+        try
+        {
+            var repository = new FileStrategyCommitmentRepository(dir.FullName);
+            var initial = Frame(4, 900);
+            var held = repository.UpsertMaterial(initial, new()
+            {
+                StateHash = initial.StateHash, ExpectedLedgerRevision = 0,
+                ReservationId = "held", SourceDecisionId = "another", GoalId = "other", Purpose = "other work",
+                NodeId = "player:1", SlotIndex = 2, QualifiedItemId = "(O)24", Quantity = 1
+            });
+            Assert.True(held.Accepted, string.Join(",", held.Errors));
+            using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IStrategyCommitmentRepository>();
+                services.AddSingleton<IStrategyCommitmentRepository>(repository);
+            }));
+            using var client = app.CreateClient();
+            const string goal = "grandpa.maximum_21";
+            foreach (var (count, time) in new[] { (4, 900), (4, 910), (3, 920), (2, 930), (1, 940) })
+            {
+                var frame = Frame(count, time);
+                app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
+                using var ranked = await client.PostAsJsonAsync("/api/v1/planner/baseline/rank-options",
+                    new BaselinePredictionRequest { TrainingReport = new(), StateHash = frame.StateHash,
+                        GoalId = goal, PrepareGrandpaPrerequisites = autonomous });
+                ranked.EnsureSuccessStatusCode();
+                var result = (await ranked.Content.ReadFromJsonAsync<AvailabilityAwarePolicyPredictionEnvelope>())!;
+                var offers = result.RankedEventCandidates.Where(r => r.Kind == "ship_inventory_item_to_bin" && r.Available).ToArray();
+                var ledger = repository.Get(frame);
+                Assert.Equal(initial.StateHash, ledger.SourceStateHash);
+                Assert.Equal(held.Ledger!.Revision, ledger.Revision);
+                // The autonomous plan also protects the one outstanding bundle ingredient.
+                if (count <= (autonomous ? 2 : 1))
+                {
+                    Assert.Empty(offers);
+                    continue;
+                }
+                Assert.True(offers.Length == 1, $"Expected one shipment at {time}, stack {count}.");
+                using var compiled = await client.PostAsJsonAsync("/api/v1/planner/daily-plan/compile",
+                    new DailyPlanCompileRequest { StateHash = frame.StateHash, GoalId = goal,
+                        UseJointCalendar = true, CompileActionQueue = true, RankedEventCandidates = offers });
+                compiled.EnsureSuccessStatusCode();
+                var queue = (await compiled.Content.ReadFromJsonAsync<JsonObject>())!["action_queue"]!;
+                Assert.Equal("pending", queue["status"]!.ToString());
+                Assert.Contains(queue["items"]!.AsArray(), i => i!["option_id"]!.ToString() == "executor.ship_inventory_item_to_bin");
+            }
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task BundleStockIsScopedToAutonomousTradeAndRecheckedOnLiveDispatch(bool shop)
     {
         var repository = new InMemoryStrategyCommitmentRepository();

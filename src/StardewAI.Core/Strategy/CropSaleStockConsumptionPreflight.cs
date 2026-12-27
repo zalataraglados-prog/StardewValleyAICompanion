@@ -24,12 +24,15 @@ internal sealed class PlayerMaterialClaimScope
         cropStock = claims.Any(row => CropSaleStockReservationContract.TryRead(row, out _));
     }
 
-    internal static PlayerMaterialClaimScope? Read(StrategyCommitmentLedger ledger)
+    internal static PlayerMaterialClaimScope? Read(StrategyCommitmentLedger ledger, SnapshotEnvelope? current = null)
     {
         if (ledger.MaterialReservations is not { Length: > 0 }) return null;
         var node = "player:" + ledger.PlayerId;
+        // A mismatched header must not hide a claim on the actor's actual slot
+        // before the identity checks run. Other inventory nodes stay unrelated.
+        var actor = current?.PlayerId.Status == FieldStatus.Available ? "player:" + current.PlayerId.Value : node;
         var rows = ledger.MaterialReservations.Where(row => row.Status == StrategyCommitmentStatuses.Active &&
-            row.NodeId == node).ToArray();
+            (row.NodeId == node || row.NodeId == actor)).ToArray();
         return rows.Length == 0 ? null : new(rows);
     }
 
@@ -66,8 +69,8 @@ public static class CropSaleStockConsumptionPreflight
         optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin";
 
     public static string[] Evaluate(string optionId, SmallModelActionParameter[] parameters,
-        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger) =>
-        Check(optionId, parameters, snapshot, ledger, liveTrade: false);
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, StrategyCommitmentRead? read = null) =>
+        Check(optionId, parameters, snapshot, ledger, liveTrade: false, read);
 
     // At dispatch the repository has re-read the ledger. Its creation hash may
     // predate travel to the bin; check the current inventory and graph together.
@@ -76,12 +79,12 @@ public static class CropSaleStockConsumptionPreflight
         Check(optionId, parameters, snapshot, ledger, liveTrade: true);
 
     private static string[] Check(string optionId, SmallModelActionParameter[] parameters,
-        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, bool liveTrade)
+        SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, bool liveTrade, StrategyCommitmentRead? read = null)
     {
         var social = SocialItemKind(optionId, name => ReadParameter(parameters, name));
         var consumesOne = social != null || optionId is "social.gift_npc" or "social.advance_partnership" or "executor.consume_food";
         var trade = IsTrade(optionId);
-        if ((!consumesOne && !trade) || ledger is null || PlayerMaterialClaimScope.Read(ledger) is not { } scope)
+        if ((!consumesOne && !trade) || ledger is null || PlayerMaterialClaimScope.Read(ledger, trade ? snapshot : null) is not { } scope)
             return Array.Empty<string>();
         var prefix = optionId == "executor.traverse_connector" ? "continuation." : "";
         var slots = parameters.Where(row => row.Name == prefix + "slot_index").ToArray();
@@ -105,7 +108,8 @@ public static class CropSaleStockConsumptionPreflight
         var gift = optionId == "social.gift_npc" || social == "gift";
         if (snapshot.SaveId.Status != FieldStatus.Available || snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Value != ledger.SaveId || snapshot.PlayerId.Value != ledger.PlayerId ||
-            (!liveTrade && !gift && ledger.SourceStateHash != snapshot.StateHash) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+            (!liveTrade && !gift && !StrategyCommitmentRead.IsCurrent(snapshot, ledger, trade ? read : null)) ||
+            !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId)
             return new[] { scope.Unavailable };
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);
