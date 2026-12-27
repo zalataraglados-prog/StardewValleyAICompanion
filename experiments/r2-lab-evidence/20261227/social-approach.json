@@ -1,0 +1,366 @@
+{
+  "verified": "04c5b2377ed2e1ea2c59ff7b1d277a18ef5880fd",
+  "recorded_at": "2026-12-27T21:16:16+08:00",
+  "private_index": {
+    "artifacts": 174,
+    "sha256": "aec482a35286eb474dcb8fa5d5922961fbf6b8857aef1f6207ffb1b5ba521084"
+  },
+  "base": "cf7d2b70cfefae891e7307f13f7d487676ce98c1",
+  "scope": "Social wait controls and lab-only detour at base. No automatic production detour. No training.",
+  "wait_replays": {
+    "same_run_comparisons": [
+      {
+        "id": "01",
+        "time": 910,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "recovery:wait_for_native_control_settle",
+          "estimated_minutes": 1
+        },
+        "held": {
+          "candidate": "recovery:wait_for_native_control_settle",
+          "estimated_minutes": 1
+        }
+      },
+      {
+        "id": "02",
+        "time": 920,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 19
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "03",
+        "time": 940,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Marnie",
+          "estimated_minutes": 3
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "03b",
+        "time": 940,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Marnie",
+          "estimated_minutes": 3
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "04",
+        "time": 950,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 17
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "05",
+        "time": 1000,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 17
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "06",
+        "time": 1020,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 17
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "07",
+        "time": 1030,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 17
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "08",
+        "time": 1050,
+        "locked": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 17
+        },
+        "held": {
+          "candidate": "social:talk:Abigail:continuation-retry-wait",
+          "estimated_minutes": 15
+        }
+      },
+      {
+        "id": "09",
+        "time": 1100,
+        "locked": {
+          "candidate": "social:talk:Abigail",
+          "estimated_minutes": 17
+        },
+        "unbound": {
+          "candidate": "social:talk:Gus",
+          "estimated_minutes": 3
+        },
+        "held": {
+          "candidate": "social:talk:Abigail",
+          "estimated_minutes": 17
+        }
+      }
+    ],
+    "repeat": "03b is 57 ticks after 03",
+    "ready_control": "09",
+    "completion_controls": [
+      {
+        "what": "secondary",
+        "st": "applied",
+        "a": false,
+        "m": true,
+        "same": true
+      },
+      {
+        "what": "secondary",
+        "st": "blocked",
+        "a": false,
+        "m": false,
+        "same": true
+      },
+      {
+        "what": "primary",
+        "st": "applied",
+        "a": true,
+        "m": false,
+        "same": true
+      },
+      {
+        "what": "primary",
+        "st": "blocked",
+        "a": false,
+        "m": false,
+        "same": true
+      }
+    ]
+  },
+  "single_live_run": {
+    "game": "1.6.15",
+    "intercepted_unsent_wait": 600,
+    "original": "Abigail",
+    "secondary": "Marnie",
+    "dispatched_by": "isolated test controller using first current daily-plan contact with original task parked",
+    "before_time": 940,
+    "replan_time": 950,
+    "retry_counts": [
+      2,
+      3
+    ],
+    "elapsed_to_replan": {
+      "ticks": 783,
+      "advancing": 448,
+      "frozen": 335
+    },
+    "walk_ticks": 12,
+    "actual_next_wait_ticks": 600,
+    "actions_verified": 21,
+    "greeted_points": {
+      "Marnie": 20,
+      "Abigail": 20
+    },
+    "unmet": [
+      26,
+      24
+    ],
+    "end": 1110
+  },
+  "controlled_approach": {
+    "description": "Control frames, player arrives at x=11. Legacy requests reconstructed only. Rebind is geometric. Replan also includes validation on arrival. End-to-end request tests use a simulated game transport.",
+    "before": {
+      "walk": [
+        {
+          "npc_x": 12,
+          "rebind": false,
+          "replan": false,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        },
+        {
+          "npc_x": 13,
+          "rebind": true,
+          "replan": true,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        }
+      ],
+      "gift": [
+        {
+          "npc_x": 12,
+          "rebind": false,
+          "replan": false,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        },
+        {
+          "npc_x": 13,
+          "rebind": false,
+          "replan": false,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        }
+      ]
+    },
+    "after": {
+      "walk": [
+        {
+          "npc_x": 12,
+          "rebind": false,
+          "replan": true,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        },
+        {
+          "npc_x": 13,
+          "rebind": true,
+          "replan": true,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        }
+      ],
+      "gift": [
+        {
+          "npc_x": 12,
+          "rebind": false,
+          "replan": true,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        },
+        {
+          "npc_x": 13,
+          "rebind": true,
+          "replan": true,
+          "legacy_material_check": true,
+          "legacy_request_x": 12
+        }
+      ]
+    },
+    "first_revision": "108c5fbed3b02c349eab392b33ab441aab4bea5c",
+    "arrival_additional_controls": {
+      "total": 10,
+      "unwanted_requests_before": 4,
+      "missing_evidence_before": 1,
+      "failures_after": 0
+    },
+    "tests": {
+      "core_all": 7193,
+      "backend_targeted": 293,
+      "included_approach_cases": 37,
+      "filter": "FullyQualifiedName~Social|FullyQualifiedName~Dialogue|FullyQualifiedName~CurrentContact|FullyQualifiedName~AppliedConversationOnlyCompletes|FullyQualifiedName~QuestionCannotBeClosed|FullyQualifiedName~BlockingNpcQuestion|FullyQualifiedName~ContactQuestion|FullyQualifiedName~Approach|FullyQualifiedName~MovedNpc|FullyQualifiedName~QueueReplan|FullyQualifiedName~QuestDelivery|FullyQualifiedName~Partnership|FullyQualifiedName~ContactFrame|FullyQualifiedName~Gift"
+    }
+  },
+  "first_live_attempt_after": {
+    "actions": 9,
+    "applied": 8,
+    "stage": "Town before social interaction",
+    "at_request": 850,
+    "at_dispatch": 900,
+    "wait_target": 900,
+    "status": "blocked",
+    "reason": "wait_until_time_already_reached",
+    "counts_as_social_validation": false
+  },
+  "second_live_attempt_after": {
+    "actions": 9,
+    "applied": 8,
+    "stage": "Town before social interaction",
+    "at_request": 850,
+    "at_dispatch": 900,
+    "wait_target": 900,
+    "status": "blocked",
+    "reason": "wait_until_time_already_reached",
+    "counts_as_social_validation": false
+  },
+  "live_check_after": {
+    "game": "1.6.15",
+    "mode": "isolated controller with original task parked, door recovery not used",
+    "verified_before_stop": 12,
+    "action_13": "social_npc_moved_from_observed_tile",
+    "arrival_tick": 10452,
+    "first_move_tick": 10503,
+    "replanned_before_dispatch": true,
+    "completion": false,
+    "archived_contact_comparison": {
+      "LiveSide": {
+        "approach_time": 940,
+        "arrival_tick": 10387,
+        "attempt_result": "applied",
+        "matched_request_fields": 12
+      },
+      "LiveBoundary": {
+        "approach_time": 940,
+        "arrival_tick": 10452,
+        "attempt_result": "blocked",
+        "matched_request_fields": 12
+      }
+    }
+  }
+}
