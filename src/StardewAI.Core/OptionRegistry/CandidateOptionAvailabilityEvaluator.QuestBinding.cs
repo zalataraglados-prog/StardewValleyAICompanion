@@ -103,8 +103,18 @@ namespace StardewAI.Core.OptionRegistry
                 case "find_lost_item":
                     return new[] { BindLostItemCandidate(snapshot, candidate) };
                 case "greet_npcs":
-                    var targetNpc = quest.PerTypeFields?.WhoToGreet?.FirstOrDefault() ?? string.Empty;
-                    return new[] { BindQuestNpcCandidate(snapshot, candidate, targetNpc, "report", string.Empty, null) };
+                    // The remaining people are alternatives, not an ordered itinerary.
+                    var names = new HashSet<string>(quest.PerTypeFields.WhoToGreet, StringComparer.Ordinal);
+                    var greetings = SocialCandidates(snapshot, "social.talk_npc", Array.Empty<string>(),
+                            Array.Empty<SmallModelActionParameter>())
+                        .Where(row => names.Contains(ReadParameter(row.Parameters, "npc_name")))
+                        .Select(row => BindQuestNpcCandidate(snapshot, candidate,
+                            ReadParameter(row.Parameters, "npc_name"), "report", string.Empty, null, contact: row))
+                        .ToArray();
+                    return greetings.Length > 0 ? greetings : new[]
+                    {
+                        BlockedQuestCandidate(snapshot, candidate, "quest_target_npc_not_in_transparent_social_projection")
+                    };
                 default:
                     return new[] { BlockedQuestCandidate(snapshot, candidate, "quest_objective_binding_not_executable:" + candidate.NextActionCategory) };
             }
@@ -675,7 +685,8 @@ namespace StardewAI.Core.OptionRegistry
             string exactItemId,
             string[]? contextTagSets,
             int requiredStack = 1,
-            StrategyCommitmentLedger? ledger = null)
+            StrategyCommitmentLedger? ledger = null,
+            EventCandidate? contact = null)
         {
             if (string.IsNullOrWhiteSpace(npcName))
             {
@@ -693,7 +704,7 @@ namespace StardewAI.Core.OptionRegistry
                 }
             }
 
-            var social = SocialCandidates(
+            var social = contact ?? SocialCandidates(
                     snapshot,
                     "social.talk_npc",
                     Array.Empty<string>(),

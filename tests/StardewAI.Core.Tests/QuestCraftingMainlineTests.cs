@@ -12,10 +12,18 @@ namespace StardewAI.Core.Tests;
 
 public sealed class QuestCraftingMainlineTests
 {
-    [Fact]
-    public void ActiveCraftingQuestCompilesThroughTypedSharedNativeCraftingPath()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ActiveCraftingQuestCompilesThroughTypedSharedNativeCraftingPath(bool accepted)
     {
         var snapshot = Snapshot();
+        var log = snapshot.State["quests"].Deserialize<JsonObject>()!;
+        var quest = log["active_quests"]!["value"]![0]!;
+        quest["accepted"] = accepted;
+        quest["daily_quest"] = false;
+        quest["destroy"] = false;
+        snapshot.State["quests"] = JsonSerializer.SerializeToElement(log);
         var availability = new CandidateOptionAvailabilityEvaluator()
             .Evaluate(
                 snapshot,

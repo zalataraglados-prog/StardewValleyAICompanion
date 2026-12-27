@@ -390,7 +390,7 @@ public sealed partial class ModEntry
     {
         var purposeReady = request.ConstructionPurpose == "general_strategy" || Game1.player.questLog.OfType<HaveBuildingQuest>().Any(value =>
             value.id.Value == request.QuestId && value.buildingType.Value == request.ConstructionBuildingType &&
-            value.accepted.Value && !value.completed.Value);
+            SharedNative.NativeQuestProgress.IsActive(value));
         var exactUpgradeSourceReady = request.ConstructionProjectKind != "upgrade" ||
             Game1.getLocationFromName(request.PlacementLocationId)?.buildings.Any(value =>
                 value.tileX.Value == request.BuildingTileX && value.tileY.Value == request.BuildingTileY &&

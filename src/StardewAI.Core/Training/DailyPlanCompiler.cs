@@ -574,6 +574,11 @@ namespace StardewAI.Core.Training
 
         private static string CandidateDecisionGroup(PolicyEventCandidatePrediction candidate)
         {
+            if (candidate.OptionId == "quest.advance" && CandidateParameter(candidate, "quest_next_action") == "greet_npcs")
+            {
+                // All alternatives refer to the same pre-contact progress and remaining list.
+                return "quest_greeting:" + CandidateParameter(candidate, "quest_candidate_id");
+            }
             return candidate.Kind == "choose_profession"
                 ? "active_level_up_profession_choice"
                 : string.Empty;

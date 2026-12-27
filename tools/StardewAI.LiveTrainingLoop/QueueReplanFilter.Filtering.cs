@@ -654,7 +654,11 @@ public static partial class QueueReplanFilter
                 string.Equals(
                     ReadParameter(queueItem, "quest_candidate_id"),
                     ReadString(continuation, "quest_candidate_id"),
-                    StringComparison.Ordinal);
+                    StringComparison.Ordinal) &&
+                (ReadParameter(queueItem, "quest_runtime_type") != "SocializeQuest" ||
+                    string.IsNullOrWhiteSpace(ReadString(continuation, "npc_name")) ||
+                    string.Equals(ReadParameter(queueItem, "npc_name"), ReadString(continuation, "npc_name"),
+                        StringComparison.OrdinalIgnoreCase));
         }
 
         if (!string.Equals(optionId, "executor.social_interact", StringComparison.Ordinal))

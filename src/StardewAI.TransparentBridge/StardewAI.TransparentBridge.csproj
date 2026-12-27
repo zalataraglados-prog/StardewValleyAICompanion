@@ -24,6 +24,7 @@
     <Compile Include="..\SharedNative\NativeToolUpgradeProjection.cs" Link="Native\NativeToolUpgradeProjection.cs" />
     <Compile Include="..\SharedNative\NativeNpcQuestionReader.cs" Link="Native\NativeNpcQuestionReader.cs" />
     <Compile Include="..\SharedNative\NativeSocialGreeting.cs" Link="Native\NativeSocialGreeting.cs" />
+    <Compile Include="..\SharedNative\NativeQuestProgress.cs" Link="Native\NativeQuestProgress.cs" />
     <Compile Include="..\SharedNative\NativeObjectTrap.cs" Link="Native\NativeObjectTrap.cs" />
     <Compile Include="..\SharedNative\NativeBombGeometry.cs" Link="Native\NativeBombGeometry.cs" />
     <Compile Include="..\SharedNative\NativeFishingReward.cs" Link="Native\NativeFishingReward.cs" />

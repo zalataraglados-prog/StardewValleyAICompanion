@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
 using StardewAI.LiveTrainingLoop;
 
@@ -14,9 +15,12 @@ static partial class Program
             string.IsNullOrWhiteSpace(original) || string.IsNullOrWhiteSpace(other) ||
             string.Equals(original, other, StringComparison.OrdinalIgnoreCase)) return false;
         return rows.OfType<JsonObject>().Any(q => ReadString(q, "runtime_type") == "SocializeQuest" &&
-            (bool?)q["accepted"] == true && (bool?)q["completed"] == false && (bool?)q["destroy"] != true &&
+            (int?)q["quest_type"] == 5 && (bool?)q["completed"] == false &&
+            QuestProgressRef.IsActiveLogEntry(ReadString(q, "id"), "SocializeQuest", 5,
+                (bool?)q["accepted"], (bool?)q["completed"], (bool?)q["destroy"], (bool?)q["daily_quest"]) &&
             (bool?)q["per_type_fields"]?["available"] == true &&
             q["per_type_fields"]?["who_to_greet"] is JsonArray names &&
+            (int?)q["per_type_fields"]?["total_to_greet"] >= names.Count &&
             names.Any(n => (string?)n == original) && names.Any(n => (string?)n == other));
     }
 

@@ -99,6 +99,12 @@ public sealed partial class ModEntry
             {
                 return QuestBlocked(request, requestedEffect, QuestObservedEffect(), "quest_live_identity_not_found");
             }
+            if (ordinaryQuest is SocializeQuest introduction &&
+                (request.QuestInteractionKind != "report" || !SharedNative.NativeQuestProgress.IsActive(introduction) ||
+                 !introduction.whoToGreet.Contains(npc.Name)))
+            {
+                return QuestBlocked(request, requestedEffect, QuestObservedEffect(ordinaryQuest), "quest_greeting_target_not_pending");
+            }
             var liveCurrent = OrdinaryQuestCurrentCount(ordinaryQuest);
             var liveTarget = OrdinaryQuestTargetCount(ordinaryQuest);
             if (request.QuestExpectedCurrentCount != liveCurrent ||

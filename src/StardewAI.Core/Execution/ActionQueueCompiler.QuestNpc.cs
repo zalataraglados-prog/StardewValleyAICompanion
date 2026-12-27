@@ -61,7 +61,10 @@ namespace StardewAI.Core.Execution
                 objectiveIndex,
                 expectedCurrent,
                 expectedTarget,
-                reasons);
+                reasons,
+                npcName);
+            if (runtimeType == "SocializeQuest" && interactionKind != "report")
+                reasons.Add("quest_greeting_requires_report");
             ValidateQuestNpcGeometry(snapshot, npcName, targetX, targetY, standX, standY, reasons);
 
             if (interactionKind is "offer_item" or "gift")
@@ -220,7 +223,8 @@ namespace StardewAI.Core.Execution
             int? objectiveIndex,
             int? expectedCurrent,
             int? expectedTarget,
-            ICollection<string> reasons)
+            ICollection<string> reasons,
+            string? npcName = null)
         {
             if (family == "ordinary_quest")
             {
@@ -240,6 +244,17 @@ namespace StardewAI.Core.Execution
                 }
                 if (candidate.CurrentProgressCount != expectedCurrent) reasons.Add("quest_current_progress_drifted");
                 if (candidate.RequiredTargetCount != expectedTarget) reasons.Add("quest_target_progress_drifted");
+                if (rows.Any(row => row.Id == questId && row.RuntimeType == runtimeType &&
+                    QuestProgressRef.SupportsNativeLogProgress(runtimeType, row.QuestType) &&
+                    (!row.CanAdvanceInLog() || !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "active_quests")))))
+                    reasons.Add("quest_active_log_unavailable");
+                if (runtimeType == "SocializeQuest" && (candidate.NextActionCategory != "greet_npcs" ||
+                    !rows.Any(row => row.Id == questId && row.RuntimeType == runtimeType &&
+                        row.PerTypeFields?.WhoToGreet?.Contains(npcName, StringComparer.Ordinal) == true)))
+                    reasons.Add("quest_greeting_target_not_pending");
+                if (runtimeType == "CraftingQuest" && candidate.NextActionCategory != "craft_item" ||
+                    runtimeType == "HaveBuildingQuest" && candidate.NextActionCategory != "construct_building")
+                    reasons.Add("quest_production_target_not_active");
                 return;
             }
 

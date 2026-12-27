@@ -529,7 +529,9 @@ public static partial class QueueReplanFilter
             return string.Equals(
                 ReadCandidateParameter(candidate, "quest_candidate_id"),
                 ReadString(continuation, "quest_candidate_id"),
-                StringComparison.Ordinal);
+                StringComparison.Ordinal) &&
+                (ReadCandidateParameter(candidate, "quest_runtime_type") != "SocializeQuest" ||
+                    OptionalIdentityMatches(candidate, continuation, "npc_name", "continuation.npc_name"));
         }
 
         var npcName = ReadCandidateParameter(candidate, "continuation.npc_name");

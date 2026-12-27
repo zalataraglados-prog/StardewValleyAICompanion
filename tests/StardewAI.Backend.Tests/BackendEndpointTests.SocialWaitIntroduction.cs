@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
@@ -26,8 +28,16 @@ public sealed partial class BackendEndpointTests
             arrived && scenario is "inLoop" or "driftTime" ? 910 : 900;
         frame.State["time"] = JsonSerializer.SerializeToElement(time);
         var quests = frame.State["quests"].Deserialize<JsonObject>()!;
+        var intro = quests["active_quests"]!["value"]![0]!.AsObject();
+        intro["accepted"] = scenario == "accepted";
+        intro["daily_quest"] = scenario == "daily";
+        intro["destroy"] = scenario == "destroyed";
+        intro["per_type_fields"]!["total_to_greet"] = 28;
+        if (scenario == "missingFlag") intro.Remove("accepted");
+        if (scenario == "missingTotal") intro["per_type_fields"]!.AsObject().Remove("total_to_greet");
         quests["active_quests"]!["value"]![0]!["per_type_fields"]!["who_to_greet"] =
             new JsonArray("Abigail", "Lewis");
+        if (scenario == "missingList") intro["per_type_fields"]!.AsObject().Remove("who_to_greet");
         if (scenario is "introduced" || arrived && scenario == "introducedAfterMove")
             quests["active_quests"]!["value"]![0]!["per_type_fields"]!["who_to_greet"] = new JsonArray("Abigail");
         if (scenario == "completed") quests["active_quests"]!["value"]![0]!["completed"] = true;
@@ -62,6 +72,71 @@ public sealed partial class BackendEndpointTests
     }
 
     [Theory]
+    [InlineData("daily")]
+    [InlineData("destroyed")]
+    [InlineData("completed")]
+    [InlineData("missingList")]
+    [InlineData("missingFlag")]
+    [InlineData("missingTotal")]
+    [InlineData("unknown")]
+    public void MissingOrInactiveLogEvidenceCannotStartAnIntroduction(string scenario)
+    {
+        var frame = IntroductionFrame(4, 6, scenario, false);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(frame, new[] { "quest.advance" }, true);
+        Assert.DoesNotContain(options.Options[0].EventCandidates, c => c.Available && c.Kind == "quest_npc_interaction");
+    }
+
+    [Theory]
+    [InlineData("accepted")]
+    [InlineData("near")]
+    [InlineData("ready")]
+    public void IntroductionBindsAnAvailableMemberWithoutReplacingALockedPerson(string scenario)
+    {
+        var frame = IntroductionFrame(4, 6, scenario, false);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(frame, new[] { "quest.advance" }, true);
+        var ranked = new EventCandidateRanker().Rank(new(), options);
+        var other = Assert.Single(ranked.Where(c => c.Kind == "quest_npc_interaction" &&
+            c.Parameters.Any(p => p.Name == "npc_name" && p.Value == "Lewis")));
+        Assert.Contains(other.Parameters, p => p.Name == "quest_expected_current_count" && p.Value == "26");
+        Assert.Contains(other.Parameters, p => p.Name == "quest_expected_target_count" && p.Value == "28");
+        var locked = new JsonObject
+        {
+            ["kind"] = "quest", ["option_id"] = "quest.advance",
+            ["quest_candidate_id"] = "quest:9:SocializeQuest", ["npc_name"] = "Abigail"
+        };
+        var otherRows = new JsonArray(JsonSerializer.SerializeToNode(other));
+        Assert.Empty(QueueReplanFilter.FilterRankedCandidates(otherRows, locked));
+        var plan = new DailyPlanCompiler().CompileWithJointCalendar(ranked, frame.StateHash, 900, availableMinutes: 15);
+        Assert.Single(plan.Steps, step => step.Kind == "quest_npc_interact");
+        var queue = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal("pending", queue.Status);
+        if (scenario == "ready") return;
+        var item = Assert.Single(queue.Items, i => i.OptionId == "executor.quest_npc_interact");
+        Assert.Contains(item.NormalizedCommand.Parameters, p => p.Name == "npc_name" && p.Value == "Lewis");
+        var json = JsonSerializer.SerializeToNode(item)!.AsObject();
+        Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(json, locked, "applied"));
+        locked["npc_name"] = "Lewis";
+        Assert.Single(QueueReplanFilter.FilterRankedCandidates(otherRows, locked));
+        Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(json, locked, "applied"));
+        var log = frame.State["quests"].Deserialize<JsonObject>()!;
+        log["active_quests"]!["status"] = "unknown";
+        frame.State["quests"] = JsonSerializer.SerializeToElement(log);
+        frame.StateHash = plan.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, frame).Status);
+        log["active_quests"]!["status"] = "available";
+        log["active_quests"]!["value"]![0]!["per_type_fields"]!["who_to_greet"] = new JsonArray("Abigail", "Robin");
+        frame.State["quests"] = JsonSerializer.SerializeToElement(log);
+        frame.StateHash = plan.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, frame).Status);
+    }
+
+    [Theory]
+    [InlineData("accepted", "move_to_tile,social_interact")]
+    [InlineData("daily", "wait_ticks")]
+    [InlineData("destroyed", "wait_ticks")]
+    [InlineData("missingFlag", "wait_ticks")]
+    [InlineData("missingList", "wait_ticks")]
+    [InlineData("missingTotal", "wait_ticks")]
     [InlineData("near", "move_to_tile,social_interact")]
     [InlineData("sharedTile", "move_to_tile,social_interact")]
     [InlineData("lease", "move_to_tile,social_interact")]

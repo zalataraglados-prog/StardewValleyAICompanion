@@ -19,7 +19,7 @@ public sealed partial class PlayerReadAdapter
         }
 
         var quests = player.questLog.OfType<HaveBuildingQuest>()
-            .Where(quest => quest.accepted.Value && !quest.completed.Value)
+            .Where(SharedNative.NativeQuestProgress.IsActive)
             .OrderBy(quest => quest.id.Value, StringComparer.Ordinal)
             .ToArray();
         if (quests.Length == 0)
