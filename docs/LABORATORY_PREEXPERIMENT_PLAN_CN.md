@@ -2134,6 +2134,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `f3414dad` 的 Core 全量 7,337 项、Backend 定向 497 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/furnace-material-order.json) · Git LF 字节 SHA-256 `7a4e36ed3b1242cff668e468e01ba316829dc6a04dbb5c1fcefac5a37a0f9970`。
 
+<a id="farmhouse-material-order-20261228"></a>
+### 4.93 2026-12-28T02:16:05+08:00 住房升级付款前重读材料顺序（合入后生效）
+
+**失效范围。** [第 4.49 节](#ledger-review-20261226)的住房预留检查仍有效，但只能证明当时的选择与派发。以第一次升级所需 450 木材为例，一堆有 450，另一堆有 3 且要留给其他任务。打开木匠菜单时先扣大堆是安全的。如果最终确认时游戏改为先扣小堆，背包总量仍是 453，单看总量就会误放行。第二次升级的 100 硬木有同类风险。与[第 4.92 节](#furnace-material-order-20261228)一样，要看游戏实际取用顺序。
+
+**修订。** [透明桥](../src/StardewAI.TransparentBridge/Adapters/ProgressReadAdapter.MarriageHouse.cs)已提供原生材料顺序。[候选](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.MarriageHouse.cs)、[队列](../src/StardewAI.Core/Execution/ActionQueueCompiler.MarriageHouse.cs)和[执行请求](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecutionRequest.cs)现将各堆格位、数量及次序传到[现场检查](../tools/StardewAI.RuntimeTestHarness/ModEntry.MarriageHouse.cs)。在升级确认问题回答前再次检查余额、升级状态、材料和已绑定的堆序。读数变动时停止旧请求，交给新快照重排。旧快照缺少堆序时沿用旧条件，无法补证现场次序。第三级扩建只扣钱，不生成材料绑定。原有授权与完工验证不变。
+
+**验证。** 55 组受控输入修前修后选择一致。24 组有材料顺序的有效请求修前均缺绑定，修后从队列到请求逐项一致。另有 24 组不生成可执行升级，6 组兼容缺顺序的旧输入，1 组免材料。固定旧计划尝试重新编译，交换顺序和保持总量重新分堆，修前分别有 12、24 组放行，修后均拒绝旧计划。
+
+从 31 条实际构造的请求分别测试原读数、换序、重新分堆、余额变化和无关物变化，共 155 次。对有顺序的 24 条，换序、重新分堆和余额变化均被拒，原读数和无关物变化均通过。此处在隔离环境复用付款检查源码，以受控对象替代游戏状态，另核对编译后的拒绝分支位于最终回答之前。没有在游戏中付款或改动存档。
+
+修订 `02123eb5` 的 Core 全量 7,343 项、Backend 定向 514 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/farmhouse-material-order.json) · Git LF 字节 SHA-256 `6ec14c421093c052f958357ef04ca2616661bed1b79acad2b24f04dd76cf6bf5`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

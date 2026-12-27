@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-28T02:16:05+08:00 住房升级付款前重读材料顺序（合入后生效）。** [第 4.93 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farmhouse-material-order-20261228) 补充第 4.49、4.92 节。核对从选择材料到最终付款之间的变化。
+
 - **2026-12-28T02:01:08+08:00 熔炉扣煤顺序与指定格出货（合入后生效）。** [第 4.92 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#furnace-material-order-20261228) 接续第 4.54、4.91 节。分开计算按原生顺序可取的煤和从指定格出货的余量。
 
 - **2026-12-28T01:52:48+08:00 预留物品后重排出货与售店（合入后生效）。** [第 4.91 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#trade-reservation-reread-20261228) 补充第 4.49、4.50、4.72 节。区分预留记录的更新时间、当次库存核对和已入队交易的派发检查。

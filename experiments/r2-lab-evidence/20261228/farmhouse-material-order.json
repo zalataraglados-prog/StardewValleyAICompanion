@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-28T02:16:05+08:00",
+  "proof": {
+    "revision": "02123eb588e86a133214944b47b84e97de42ab58",
+    "parent": "f792a43c2b071df5e8db953aaeec76892dfcfc75",
+    "method": "queue_and_live_request_builder_with_isolated_payment_check_and_game_state_doubles",
+    "native_purchases": 0,
+    "tests": {
+      "core": 7343,
+      "backend_focus": 514
+    },
+    "groups": 55,
+    "decisions_unchanged": 55,
+    "counts": {
+      "binding": 24,
+      "prior_swap_accepted": 12,
+      "prior_split_accepted": 24,
+      "withheld": 24,
+      "legacy": 6,
+      "no_material": 1
+    },
+    "controlled_payment_checks": 155,
+    "compiled_payment_guard": true
+  },
+  "index_digest": "5a6f513103807e7004f6ab67421037f86dc2ba076b31dc083618b77ccf8dc684"
+}
