@@ -40,7 +40,7 @@ public sealed partial class BackendEndpointTests
         bag["owner_player_id"] = 1;
         var stock = bag["slots"]![0]!;
         // One unit belongs to the unfinished bundle, another to the explicit reservation.
-        if (change == "spare")
+        if (change is "spare" or "stack")
         {
             item["stack"] = 3;
             stock["stack"] = 3;
@@ -132,7 +132,28 @@ public sealed partial class BackendEndpointTests
     [InlineData("bouquet", "moved", 3)]
     [InlineData("bouquet", "quality", 1)]
     [InlineData("bouquet", "unconfirmed", 1)]
-    public async Task MovedNpcApproachRefreshesTheLockedTerminal(string scenario, string change, int expectedRequests)
+    public Task MovedNpcApproachRefreshesTheLockedTerminal(string scenario, string change, int expectedRequests) =>
+        CheckNpcApproach(scenario, change, expectedRequests, stationary: change == "unchanged");
+
+    [Theory]
+    [InlineData("gift", "quality")]
+    [InlineData("gift", "reservedAndBundle")]
+    [InlineData("gift", "denied")]
+    [InlineData("order", "progress")]
+    [InlineData("bouquet", "stack")]
+    [InlineData("walk", "denied")]
+    public Task StationaryNpcApproachRejectsStaleContact(string scenario, string change) =>
+        CheckNpcApproach(scenario, change, 1, stationary: true);
+
+    [Theory]
+    [InlineData("walk")]
+    [InlineData("order")]
+    [InlineData("report")]
+    [InlineData("bouquet")]
+    public Task StationaryNpcApproachKeepsValidContact(string scenario) =>
+        CheckNpcApproach(scenario, "unchanged", 2, stationary: true);
+
+    private async Task CheckNpcApproach(string scenario, string change, int expectedRequests, bool stationary)
     {
         using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
@@ -141,7 +162,7 @@ public sealed partial class BackendEndpointTests
         }));
         using var http = app.CreateClient();
         var before = ApproachFrame(scenario, 4, 12, change == "spare" ? "spare" : "");
-        var after = ApproachFrame(scenario, 11, change == "unchanged" ? 12 : 13, change);
+        var after = ApproachFrame(scenario, 11, stationary ? 12 : 13, change);
         var corrected = ApproachFrame(scenario, 12, change == "again" ? 14 : 13,
             change == "changedDuringCorrection" ? "quality" : change);
         foreach (var frame in new[] { before, after, corrected })
@@ -222,10 +243,10 @@ public sealed partial class BackendEndpointTests
                 client, client, options, 1, beforePath, initial, queue, before.StateHash, (string)queue["queue_id"]!,
                 Write("plan", plan), Write("ranking", ranking), queuePath, beforePath, before.StateHash, "", -1,
                 queuePath, continuation, new List<JsonObject>(), true, options.BridgeSnapshotUrl, null })!;
+            Assert.Equal(expectedRequests, transport.Requests.Count);
             if (change == "reservedAndBundle")
                 Assert.Contains("teacher_bundle_material_required", File.ReadAllText(
                     Assert.Single(new DirectoryInfo(options.SnapshotDir).GetFiles("continuation-refresh-evidence-*.json")).FullName));
-            Assert.Equal(expectedRequests, transport.Requests.Count);
             if (expectedRequests < 3 && change != "unchanged")
             {
                 Assert.All(transport.Requests, request => Assert.Equal("executor.move_to_tile", request.OptionId));

@@ -49,11 +49,8 @@ public static partial class QueueReplanFilter
                     return new("npc_approach_objective_drifted", Stop: true);
         }
 
-        // Deliveries require the actual arrival hash. A correction must also end
-        // at a freshly verified terminal, not another walk.
-        if (approach == NpcApproach.Stationary && !alreadyCorrected && objective is null &&
-            ReadParameter(contact, "quest_interaction_kind") != "offer_item")
-            return default;
+        // Even at the original tile, the NPC's availability, task or supply can
+        // change during the walk. Recompile the locked contact on the arrival frame.
         if (!SameContactItem(contact, before, after))
             return new("npc_approach_item_drifted", Stop: true);
         return approach == NpcApproach.Moved
