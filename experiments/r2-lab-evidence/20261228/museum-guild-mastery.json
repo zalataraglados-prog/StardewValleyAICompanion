@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-28T05:04:44+08:00",
+  "proof": {
+    "revision": "d3f02f270af7ead0539fb2ab7fb5a937664f1771",
+    "parent": "dfa8d6b3cd7449aa14087e953842a99ff89756cc",
+    "method": "offline_compiled_requests_and_native_predicate_checks_with_controlled_objects_and_delegates",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7472,
+      "backend_focus": 52
+    },
+    "groups": 916,
+    "counts": {
+      "slot": 54,
+      "piece": 96,
+      "menu": 50,
+      "goal": 64,
+      "callback": 12,
+      "mastery": 640
+    },
+    "scope": "Checks apply to donation, guild reward and mastery only. No in-game claims, item transfers, save or training in this validation.",
+    "ordered_il_observations": 42,
+    "mastery_skills": 5
+  },
+  "index_digest": "53d084cfd740f0733163ec7b46a97cf22194bf79eccbf274a9b6d898bef4a388"
+}
