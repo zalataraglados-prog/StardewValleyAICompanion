@@ -10,6 +10,7 @@ public sealed record NativeObservedPickupSlot(int SlotIndex, string ItemReferenc
 public sealed record NativePickupInventorySummary(NativeOutputResourceEvidence Evidence,
     NativeInventoryPayloadSummary Payload, IReadOnlyList<NativeObservedPickupSlot> Slots, long FrameBeforeGameTick, long FrameAfterGameTick)
 {
+    internal IReadOnlyDictionary<string, uint>? ReceiveCounters { get; init; }
     public bool CaptureSlotEffectsVerified => true;
     public long BeforeCaptureGapTicks => Payload.Before.GameTick - FrameBeforeGameTick;
     public bool PersistentResourceBoundaryVerified => false;
@@ -69,6 +70,7 @@ public static partial class NativeOutputObservationBoundary
         }
         // Replay the native admission order: existing compatible stacks, then the first
         // empty active slot. The founding admission, never an endpoint match, owns its XML.
+        var counters = request.ActionOriginWateringResources ? new Dictionary<string, uint>(StringComparer.Ordinal) : null;
         foreach (var admission in admissions)
         {
             foreach (var state in states.Take(capacity))
@@ -77,7 +79,7 @@ public static partial class NativeOutputObservationBoundary
                 if (state is null || state.Maximum <= 1 || !PickupStackMatches(admission, state.Header, state.Xml)) continue;
                 var quantity = Math.Min(admission.Remaining, state.Maximum - state.Count);
                 if (quantity <= 0) continue;
-                ApplyPickupReceiveFlags(state.Xml, admission.Xml);
+                ApplyPickupReceiveFlags(state.Xml, admission, quantity, counters);
                 state.Count += quantity;
                 admission.Remaining -= quantity;
             }
@@ -92,7 +94,7 @@ public static partial class NativeOutputObservationBoundary
             var maximum = nextRows[index].GetProperty("maximum_stack_size").GetInt32();
             Require(admission.Remaining <= maximum, "pickup founding stack exceeds the observed native maximum");
             var founded = new PickupInventorySlotState(next, new XElement(admission.Xml), admission.Remaining, maximum);
-            ApplyPickupReceiveFlags(founded.Xml, admission.Xml);
+            ApplyPickupReceiveFlags(founded.Xml, admission, admission.Remaining, counters);
             states[index] = founded;
             admission.Remaining = 0;
         }
@@ -121,7 +123,7 @@ public static partial class NativeOutputObservationBoundary
             if (state.Count != initial)
                 changes.Add(new(index, next.ItemReferenceId!, next.QualifiedItemId!, next.Quality!.Value, initial, state.Count));
         }
-        return new(evidence, payload, changes.AsReadOnly(), before.GameTick, after.GameTick);
+        return new(evidence, payload, changes.AsReadOnly(), before.GameTick, after.GameTick) { ReceiveCounters = counters?.AsReadOnly() };
     }
 
     private sealed class PendingPickupAdmission
