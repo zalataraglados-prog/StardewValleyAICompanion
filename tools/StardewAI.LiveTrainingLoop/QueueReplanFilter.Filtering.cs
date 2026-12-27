@@ -730,6 +730,15 @@ public static partial class QueueReplanFilter
             return continuation;
         }
 
+        if (continuation["wait_introduction"] is JsonObject introduction)
+        {
+            if (ReadString(refreshed, "retry_count").Length == 0)
+            {
+                refreshed["retry_count"] = continuation["retry_count"]?.DeepClone();
+                refreshed["retry_game_time"] = continuation["retry_game_time"]?.DeepClone();
+            }
+            refreshed["wait_introduction"] = introduction.DeepClone();
+        }
         return refreshed;
     }
 

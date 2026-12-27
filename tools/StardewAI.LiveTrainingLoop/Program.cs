@@ -1899,6 +1899,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 completedCandidateRepresentative is not null;
             if (!primitiveVerified)
             {
+                // Even a rejected greeting consumes the one interruption, not a retry
+                // of the person we were waiting for. Keep the latest in-loop history.
+                if (useDailyPlanDecisionLease && execution["wait_introduction_attempted"]?.GetValue<bool>() == true &&
+                    execution["objective_continuation"] is JsonObject held && held["wait_introduction"] is JsonObject)
+                    activeObjectiveContinuation = held.DeepClone().AsObject();
                 // The failure path continues before the normal lease settlement below.
                 if (useDailyPlanDecisionLease &&
                     execution["selected_queue_redecision_required"]?.GetValue<bool>() == true)
@@ -1952,6 +1957,13 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 QueueReplanFilter.IsTrainingVerifiedExecution(execution)
                     ? execution
                     : completedCandidateRepresentative!;
+            // The aggregate starts before the original wait. A verified side step
+            // has its own queue, clock and immediate before snapshot.
+            if (execution["wait_introduction_attempted"]?.GetValue<bool>() == true &&
+                execution["step_results"] is JsonArray { Count: > 0 } steps &&
+                steps[^1] is JsonObject side && side["wait_introduction_for_candidate_id"] is not null &&
+                QueueReplanFilter.IsTrainingVerifiedExecution(side))
+                trainingRepresentative = side;
             if (cropTeacherDayBoundaryStart is not null &&
                 string.Equals(
                     ReadString(trainingRepresentative, "option_id"),

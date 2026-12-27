@@ -82,7 +82,7 @@ static partial class Program
         int? maxCandidatesOverride = null, string? goalIdOverride = null,
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
-        string[]? excludedDirectionIds = null, bool homeArrivalReview = false)
+        string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -265,6 +265,22 @@ static partial class Program
             var present = selectedCandidates.Select(node => ReadString(node?.AsObject(), "candidate_id")).ToHashSet(StringComparer.Ordinal);
             primaryCandidateIds = primaryCandidateIds.Where(present.Contains).ToArray();
         }
+        // A wait review may quote only an independently ranked, bound local greeting.
+        // Never compile unrelated work (which can itself bind a spending or machine intent).
+        if (introductionReview)
+        {
+            var first = selectedCandidates.OfType<JsonObject>().FirstOrDefault(row =>
+                primaryCandidateIds?.Contains(ReadString(row, "candidate_id"), StringComparer.Ordinal) == true);
+            if (!globalTeacher || exclusiveRecovery || first is null ||
+                ReadString(goalResolution, "source_state_hash") != stateHash ||
+                ReadString(first, "option_id") != "social.talk_npc" || ReadString(first, "kind") != "social_talk_current" ||
+                ReadString(first, "timeline_status") != "ready_now" || (bool?)first["available"] != true ||
+                (bool?)first["allowed_now"] != true || (bool?)first["allowed_today"] != true)
+                return (new(), new(), new(), ranking);
+            selectedCandidates = new JsonArray(first.DeepClone());
+            primaryCandidateIds = [ReadString(first, "candidate_id")];
+            maxCandidates = 1;
+        }
         var objectiveContinuationFilter = new JsonObject
         {
             ["active"] = continuationFilterActive,
@@ -391,6 +407,7 @@ static partial class Program
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
+        if (introductionReview) return (response, plan, queue, ranking);
         var nextExcluded = resumedContact is not null ? null : NextGlobalDailyExcludedDirections(
             options, stateHash, goalResolution, primaryCandidateIds, plan, queue,
             allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());
