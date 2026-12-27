@@ -473,6 +473,25 @@ public sealed partial class ModEntry
                         CompleteAnimalPurchaseBlocked(active, "animal_purchase_home_selection_not_accepted");
                     return;
                 }
+                // textBoxEnter adopts and charges together. Selection alone did neither.
+                if (!ReferenceEquals(Game1.activeClickableMenu, active.Menu) ||
+                    !ReferenceEquals(active.Menu.TargetLocation, active.TargetLocation) ||
+                    !ReferenceEquals(Game1.currentLocation, active.TargetLocation) ||
+                    !active.TargetLocation.buildings.Contains(active.Home) ||
+                    !ReferenceEquals(active.Home.GetIndoors(), active.House) ||
+                    active.Home.buildingType.Value != request.AnimalHomeBuildingType ||
+                    active.Home.tileX.Value != request.AnimalHomeBuildingTileX ||
+                    active.Home.tileY.Value != request.AnimalHomeBuildingTileY ||
+                    active.Home.isUnderConstruction() || active.House.isFull() ||
+                    active.Menu.animalBeingPurchased is not { } selected ||
+                    !active.PossibleTypes.Contains(selected.type.Value, StringComparer.Ordinal) ||
+                    !selected.CanLiveIn(active.Home) ||
+                    !NativeAnimalPayment.Matches(request, Game1.player.Money, active.Menu.priceOfAnimal,
+                        active.House.animalLimit.Value, active.BeforeAnimalIds, active.House.animalsThatLiveHere))
+                {
+                    CompleteAnimalPurchaseBlocked(active, "animal_purchase_payment_or_home_drifted");
+                    return;
+                }
                 if (Utility.areThereAnyOtherAnimalsWithThisName(request.GeneratedAnimalName))
                 {
                     CompleteAnimalPurchaseBlocked(active, "animal_purchase_name_no_longer_unique");

@@ -13,6 +13,28 @@ public sealed class AnimalPurchaseMainlineTests
     private const string Identity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
     [Fact]
+    public void NameConfirmationRequiresTheOriginalQuoteAndOccupants()
+    {
+        var request = new TrainingExecutionRequest
+        {
+            ExpectedMoneyBefore = 5000, Price = 800, ExpectedMoneyAfter = 4200,
+            ExpectedAnimalHomeOccupantCountBefore = 2, ExpectedAnimalHomeCapacity = 4
+        };
+        bool Ready(long[] residents, int money = 5000, int price = 800, int capacity = 4) =>
+            RuntimeTestHarness.NativeAnimalPayment.Matches(request, money, price, capacity, [1, 2], residents);
+        Assert.True(Ready([2, 1]));
+        Assert.False(Ready([1, 2], money: 4999));
+        Assert.False(Ready([1, 2], money: 5001));
+        Assert.False(Ready([1, 2], price: 799));
+        Assert.False(Ready([1, 2], price: 801));
+        Assert.False(Ready([1, 2], capacity: 8));
+        Assert.False(Ready([1, 2, 3, 4]));
+        Assert.False(Ready([1, 2, 3]));
+        Assert.False(Ready([1]));
+        Assert.False(Ready([1, 3]));
+    }
+
+    [Fact]
     public void ExactOpenPurchaseMenuFlowsToNativeTransactionPrimitive()
     {
         var snapshot = Snapshot(occupants: 1, capacity: 4);

@@ -42,6 +42,7 @@
     <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeConstructionPayment.cs" Link="NativeConstructionPayment.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeAnimalPayment.cs" Link="NativeAnimalPayment.cs" />
   </ItemGroup>
 
   <ItemGroup>
