@@ -1,0 +1,331 @@
+{
+  "verified": "35fc9ccd07418a637a4343fa27723d3840dd92e7",
+  "recorded_at": "2026-12-27T11:30:59+08:00",
+  "private_index": {
+    "artifacts": 165,
+    "sha256": "7302edb1e5705af53fdc88098dfda715db35bcb9fb508bef73e01aca4f965f29"
+  },
+  "base": "35fc9ccd07418a637a4343fa27723d3840dd92e7",
+  "scenario": "Isolated single-player Spring 1. Controlled interruption, no autonomous detour or training. Clock counts come from samples of both timeOfDay and gameTimeInterval.",
+  "tests": {
+    "scoped_backend": 38,
+    "new": 7
+  },
+  "timed_control": {
+    "encounter": 940,
+    "new_decision": 950,
+    "last_state": 940,
+    "new_count": 1,
+    "new_retry_time": 950,
+    "retained_count": "",
+    "prior_to_new": {
+      "total": 1344,
+      "clock_advanced": 432,
+      "clock_frozen": 912
+    },
+    "encounter_to_new": {
+      "total": 1287,
+      "clock_advanced": 375,
+      "clock_frozen": 912
+    },
+    "new_through_wait": {
+      "total": 660,
+      "clock_advanced": 660,
+      "clock_frozen": 0
+    },
+    "response": 16,
+    "menu": {
+      "menu": "DialogueBox",
+      "question": 0,
+      "samples": 912,
+      "time": [
+        950,
+        950
+      ],
+      "interval": [
+        304,
+        304
+      ],
+      "game_ticks": 911,
+      "allowed": 0,
+      "changes": 0,
+      "start_tile": [
+        "6",
+        "28"
+      ],
+      "end_tile": [
+        "6",
+        "28"
+      ]
+    },
+    "end": 1110,
+    "remaining": 24,
+    "actions": 23
+  },
+  "preserved_control": {
+    "encounter": 940,
+    "new_decision": 950,
+    "last_state": 940,
+    "new_count": 3,
+    "new_retry_time": 950,
+    "retained_count": "2",
+    "prior_to_new": {
+      "total": 710,
+      "clock_advanced": 415,
+      "clock_frozen": 295
+    },
+    "encounter_to_new": {
+      "total": 653,
+      "clock_advanced": 358,
+      "clock_frozen": 295
+    },
+    "new_through_wait": {
+      "total": 661,
+      "clock_advanced": 661,
+      "clock_frozen": 0
+    },
+    "response": 16,
+    "menu": {
+      "menu": "DialogueBox",
+      "question": 0,
+      "samples": 295,
+      "time": [
+        940,
+        940
+      ],
+      "interval": [
+        6832,
+        6832
+      ],
+      "game_ticks": 294,
+      "allowed": 0,
+      "changes": 0,
+      "start_tile": [
+        "6",
+        "28"
+      ],
+      "end_tile": [
+        "6",
+        "28"
+      ]
+    },
+    "end": 1110,
+    "remaining": 24,
+    "actions": 23
+  },
+  "prior_wait": {
+    "count": 2,
+    "game_time": 920,
+    "after_menu_count": 2,
+    "after_next_wait_count": 3,
+    "after_next_wait_time": 950
+  },
+  "question_control": {
+    "menu": "DialogueBox",
+    "question": 1,
+    "samples": 722,
+    "time": [
+      600,
+      600
+    ],
+    "interval": [
+      4544,
+      4544
+    ],
+    "game_ticks": 721,
+    "allowed": 0,
+    "changes": 0,
+    "start_tile": [
+      "73",
+      "14"
+    ],
+    "end_tile": [
+      "73",
+      "14"
+    ]
+  },
+  "menu_checks": [
+    {
+      "key": "AskCheck",
+      "ask": true,
+      "available": false,
+      "block_reasons": [
+        "dialogue_close_is_question_true",
+        "dialogue_close_responses_present:2"
+      ]
+    },
+    {
+      "key": "TimedCheck",
+      "ask": false,
+      "available": true,
+      "block_reasons": []
+    }
+  ],
+  "contact_screen": [
+    {
+      "clock": 940,
+      "group": "before_insertion",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Marnie",
+      "first_minutes": 3,
+      "result": "recheck_only",
+      "distance": 1,
+      "player": [
+        6,
+        29
+      ],
+      "npc": [
+        6,
+        29
+      ],
+      "stand": [
+        6,
+        28
+      ]
+    },
+    {
+      "clock": 910,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "result": "keep_recovery"
+    },
+    {
+      "clock": 920,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    },
+    {
+      "clock": 940,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    },
+    {
+      "clock": 950,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    },
+    {
+      "clock": 1010,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    },
+    {
+      "clock": 1020,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    },
+    {
+      "clock": 1040,
+      "group": "undisturbed",
+      "selected": "Abigail",
+      "wait_minutes": 15,
+      "alternative": "Gus",
+      "first_minutes": 19,
+      "result": "does_not_fit"
+    }
+  ],
+  "replays": [
+    {
+      "frame": "current-6",
+      "sample": "old-outer",
+      "attempts_before": "",
+      "attempts_after": "",
+      "action": "executor.close_menu",
+      "release": false
+    },
+    {
+      "frame": "current-6",
+      "sample": "retained",
+      "attempts_before": "2",
+      "attempts_after": "2",
+      "action": "executor.close_menu",
+      "release": false
+    },
+    {
+      "frame": "current-6",
+      "sample": "same-clock",
+      "attempts_before": "2",
+      "attempts_after": "2",
+      "action": "executor.close_menu",
+      "release": false
+    },
+    {
+      "frame": "current-6",
+      "sample": "last",
+      "attempts_before": "11",
+      "attempts_after": "11",
+      "action": "executor.close_menu",
+      "release": false
+    },
+    {
+      "frame": "current-6",
+      "sample": "exhausted",
+      "attempts_before": "12",
+      "attempts_after": "12",
+      "action": "executor.close_menu",
+      "release": false
+    },
+    {
+      "frame": "current-8",
+      "sample": "old-outer",
+      "attempts_before": "",
+      "attempts_after": "1",
+      "action": "executor.wait_ticks",
+      "release": false
+    },
+    {
+      "frame": "current-8",
+      "sample": "retained",
+      "attempts_before": "2",
+      "attempts_after": "3",
+      "action": "executor.wait_ticks",
+      "release": false
+    },
+    {
+      "frame": "current-8",
+      "sample": "same-clock",
+      "attempts_before": "2",
+      "attempts_after": null,
+      "action": "none",
+      "release": true
+    },
+    {
+      "frame": "current-8",
+      "sample": "last",
+      "attempts_before": "11",
+      "attempts_after": "12",
+      "action": "executor.wait_ticks",
+      "release": false
+    },
+    {
+      "frame": "current-8",
+      "sample": "exhausted",
+      "attempts_before": "12",
+      "attempts_after": null,
+      "action": "none",
+      "release": true
+    }
+  ]
+}
