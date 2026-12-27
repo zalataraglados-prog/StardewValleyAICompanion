@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-12-28T01:52:48+08:00",
+  "proof": {
+    "revision": "af8e5eb9ba3c994a6eee886abbb8dbe9a8de9a68",
+    "parent": "b6e46f0536f4ffe447aa7e545ff378e4607ef47d",
+    "method": "offline_http_replay",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7331,
+      "backend_focus": 442
+    },
+    "item": "(O)24",
+    "initial_stack": 5,
+    "claims": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ],
+      [
+        5
+      ],
+      [
+        2,
+        1
+      ]
+    ],
+    "comparison": {
+      "reserved": 2,
+      "pre_change": {
+        "preview": 5,
+        "auto rank": 4,
+        "auto current": 4,
+        "manual rank": 5,
+        "manual current": 5,
+        "shop surplus": 5,
+        "shop reason": 5
+      }
+    },
+    "verified": {
+      "auto_allowed": 33,
+      "auto_checked": 122,
+      "manual_allowed": 41,
+      "manual_checked": 122,
+      "cases": 122,
+      "prior_checked": 37,
+      "prior_ready": 15,
+      "drift_rejected": 12,
+      "with_closure": 12,
+      "prior_unchanged_vs_before": 9
+    }
+  },
+  "index_digest": "0516f2f4a57c9c5fe4cb145840d5114c38d6528d5cae124eaeb5c55b8f3a03a7"
+}
