@@ -547,10 +547,7 @@ namespace StardewAI.Core.OptionRegistry
                             Parameter("target_tile_y", y.ToString())
                         }
                     });
-                    var step = new SmallModelPlanStep
-                    {
-                        Kind = "water_crop", TargetLocation = locationId, TargetTileX = x, TargetTileY = y
-                    };
+                    var step = WateringRefill.CreateBudgetStep(locationId, x, y);
                     var ticks = CropMaintenanceBudgetPolicy.WaterToolTicksPerTile;
                     if (finite && left == 0 && blockReasons.Length == 0)
                     {

@@ -18,6 +18,13 @@ internal static class WateringRefill
     internal static bool HasSourcesProjection(SnapshotEnvelope snapshot) =>
         PlanTileProjection.RouteGrid(snapshot) is { } grid && grid.TryGetProperty(Sources, out _);
 
+    // Both the initial quote and the live recheck price a plan step. The registry
+    // publishes the water_crop_tile candidate, never this intermediate step.
+    internal static SmallModelPlanStep CreateBudgetStep(string locationId, int x, int y) => new()
+    {
+        Kind = "water_crop", TargetLocation = locationId, TargetTileX = x, TargetTileY = y
+    };
+
     // Queue tails still describe the original frame. Re-read the actual can and
     // location; never use a cheap direct swing to authorize a new refill trip.
     internal static bool FitsCurrentFrame(SnapshotEnvelope snapshot, ActionQueueItem item)
@@ -35,12 +42,8 @@ internal static class WateringRefill
         if (ReadIntParameter(parameters, "target_tile_x") is not int x ||
             ReadIntParameter(parameters, "target_tile_y") is not int y ||
             command.Steps is not [{ StepType: "water_crop" } work]) return false;
-        var step = new SmallModelPlanStep
-        {
-            Kind = "water_crop", TargetLocation = ReadStateFieldString(snapshot, "player", "location_id"),
-            TargetTileX = x, TargetTileY = y,
-            Parameters = parameters.Where(p => p.Name == "max_movement_tiles").ToArray()
-        };
+        var step = CreateBudgetStep(ReadStateFieldString(snapshot, "player", "location_id"), x, y);
+        step.Parameters = parameters.Where(p => p.Name == "max_movement_tiles").ToArray();
         if (!AdjacentWorkApproach.TryBudget(snapshot, [], step, 0) ||
             AdjacentWorkApproach.Read(step) is not { } current ||
             AdjacentWorkApproach.Ticks(step.Kind, current.MovementTileCount, current.RefillWalkTiles) > work.EstimatedTicks)
