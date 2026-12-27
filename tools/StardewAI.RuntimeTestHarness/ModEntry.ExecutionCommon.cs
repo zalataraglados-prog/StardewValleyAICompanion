@@ -395,7 +395,12 @@ public sealed partial class ModEntry : Mod
                 ? new[] { "isolated_runtime_fixture_crop_needs_watering", "fixture_farmer_on_farm_adjacent_to_target" }
                 : new[] { fixtureMoved ? "fixture_crop_not_waterable" : fixtureMoveReason },
             RequestedEffect = "farm.crops[" + request.TargetTileX.Value + "," + request.TargetTileY.Value + "].needs_watering=true;player.location_id=Farm;player.adjacent_to_target=true",
-            ObservedEffect = "needs_watering=" + (afterFeature is HoeDirt observedDirt && observedDirt.needsWatering()).ToString().ToLowerInvariant() + ";location=" + (Game1.currentLocation?.NameOrUniqueName ?? string.Empty) + ";player.tile=" + Game1.player.TilePoint.X + "," + Game1.player.TilePoint.Y + ";target=" + target.X + "," + target.Y,
+            ObservedEffect = (afterFeature is HoeDirt observedDirt
+                ? CropWateringEffect.Fields(observedDirt.needsWatering(), observedDirt.isWatered())
+                : "needs_watering=false") +
+                ";location=" + (Game1.currentLocation?.NameOrUniqueName ?? string.Empty) +
+                ";player.tile=" + Game1.player.TilePoint.X + "," + Game1.player.TilePoint.Y +
+                ";target=" + target.X + "," + target.Y,
             BlockReasons = verified ? Array.Empty<string>() : new[] { fixtureMoved ? "fixture_crop_not_waterable" : fixtureMoveReason },
             TargetLocation = farm.NameOrUniqueName,
             TargetTileX = target.X,
