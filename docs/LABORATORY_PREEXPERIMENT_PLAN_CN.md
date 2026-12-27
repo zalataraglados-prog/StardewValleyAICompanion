@@ -1971,6 +1971,21 @@ Release 解决方案构建通过，Core 全量 7,235 项通过。脚本离线对
 
 [核验摘要](../experiments/r2-lab-evidence/20261227/native-isolation.json) · Git LF 字节 SHA-256 `bf06f48b703a814125ab368393437a54112ef8e2e4a36bd6b3d7c5cdaaff439d`。
 
+<a id="shipment-recovery-20261227"></a>
+### 4.83 2026-12-27T23:02:51+08:00 出货撤回对照与严格读数复核（合入后生效）
+
+<!-- audit_invalidation: scope=第4.82节两件只计入一件仅有受控输入验证的进度说明; invalidated_at=2026-12-27T23:02:51+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#shipment-recovery-20261227; reason=另在隔离存档通过游戏出货菜单取回一件并实际睡眠结算; historical_only=true -->
+
+接续[第 4.82 节](#native-isolation-20261227)。在 `ec1f197f` 的隔离游戏 1.6.15 中，执行器先后投放两件 `(O)723`。测试程序点击原生出货菜单取回最后一件，背包和出货箱各剩一件，再由执行器接手睡眠。存档后累计出货数从 0 到 1，余额从 500 到 540，结算页只有一件。回执只掌握整批计数，不能凭该计数断定哪一笔被取回。两张回执和两条反馈均为 `ambiguous`，没有重复记功。本例没有改变同日多张宠物票的证据范围。
+
+**追加修订** `1de5011163d1a8b3ed35629d860495ebc3a55b41`。原先十处严格读取用状态字符串，[出货恢复](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.cs)另有一处用同义的状态常量。核对方法体后也改为调用共用读取器。继续要求状态明确可读且存在 `value` 字段，保留恢复凭据的独立比对。此提交只改离线恢复读取，实机结果仍按上述游戏版本和程序提交记录。
+
+**对照口径。** 同一解析方式比较 `49a95157` 和 `1de50111`。只计至少 50 个词元、跨文件方法体词元相同的组，排除 `tests/` 后 C# 从 69 组到 60 组，PowerShell 全部脚本从 44 组到 41 组。社交回执构造函数从 59 个参数到 9 个，保留前后两组读数。这些数字只描述结构，独立观测和历史对照仍需分别保留。
+
+Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 项通过。恢复相关定向 89 项已包含在后端全量中。
+
+[核验摘要](../experiments/r2-lab-evidence/20261227/shipment-recovery.json) · Git LF 字节 SHA-256 `077d2b7d8b1ae47e02bc86e3a3f1a7baf3d273a704b5bce059406a4dca80161b`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

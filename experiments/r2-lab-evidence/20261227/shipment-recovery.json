@@ -1,0 +1,41 @@
+{
+  "verified": "1de5011163d1a8b3ed35629d860495ebc3a55b41",
+  "recorded_at": "2026-12-27T23:02:51+08:00",
+  "tests": {
+    "core": 7235,
+    "backend": 4914,
+    "targeted_subset": 89
+  },
+  "hermetic_bootstrap": "pass",
+  "equivalent_bodies": {
+    "scope": "At least 50 tokens, matching body tokens in distinct files. C# excludes tests/. Counts are groups, not defects.",
+    "versions": [
+      {
+        "source": "49a95157",
+        "csharp_excluding_tests": 69,
+        "powershell": 44,
+        "social_result_parameters": 59
+      },
+      {
+        "source": "1de50111",
+        "csharp_excluding_tests": 60,
+        "powershell": 41,
+        "social_result_parameters": 9
+      }
+    ]
+  },
+  "game": "1.6.15",
+  "withdrawal_check": {
+    "revision": "ec1f197fe2a4fec1f429cfb6f97ead395765b8b1",
+    "deposits": 2,
+    "withdrawal": "Native shipping menu last-item control",
+    "retained": 1,
+    "credit": 40,
+    "shipped": 1,
+    "receipt_status": [
+      "ambiguous",
+      "ambiguous"
+    ]
+  },
+  "private_index_sha256": "52c5b255a2809ff28f0c126a6baca460dc7ae8a5ecfbd98cb96145f5bedfee5e"
+}
