@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -45,5 +46,28 @@ public sealed partial class FullShipmentContributionTests
         Assert.False(candidate.Available);
         Assert.Contains("active_menu_must_be_closed_before_action", candidate.BlockReasons);
         Assert.Empty(new EventCandidateRanker().Rank(new BaselineTrainingReport(), options));
+    }
+}
+
+public sealed class ShippingSummarySnapshotTests
+{
+    [Fact]
+    public void ObservableButBusyMenuCanWaitForInput()
+    {
+        Assert.Empty(Check(new { kind = "shipping_summary", can_receive_input = false, current_page = 2, ok_button_present = true }));
+        Assert.Equal(new[]
+        {
+            "shipping_summary_can_receive_input_missing",
+            "shipping_summary_current_page_missing",
+            "shipping_summary_ok_button_missing"
+        }, Check(new { kind = "shipping_summary", can_receive_input = "false", current_page = 1.5, ok_button_present = false }));
+        Assert.Equal(new[] { "shipping_summary_transparent_state_missing" }, Check(new { kind = "shop" }));
+    }
+
+    private static string[] Check(object value)
+    {
+        var snapshot = new SnapshotEnvelope();
+        snapshot.State["menus"] = JsonSerializer.SerializeToElement(new { menu_specific_state = new { status = "available", value } });
+        return ShippingSummarySnapshot.BlockReasons(snapshot);
     }
 }

@@ -9,6 +9,24 @@ namespace StardewAI.Core.Infrastructure
 {
     internal static class SnapshotValueReader
     {
+        // Evidence requires the exact wire status and a present value, including explicit JSON null.
+        public static bool TryReadStrictStateFieldValue(
+            SnapshotEnvelope snapshot,
+            string section,
+            string field,
+            out JsonElement value)
+        {
+            value = default;
+            return snapshot.State.TryGetValue(section, out var sectionValue) &&
+                sectionValue.ValueKind == JsonValueKind.Object &&
+                sectionValue.TryGetProperty(field, out var envelope) &&
+                envelope.ValueKind == JsonValueKind.Object &&
+                envelope.TryGetProperty("status", out var status) &&
+                status.ValueKind == JsonValueKind.String &&
+                status.GetString() is FieldStatus.Available or FieldStatus.Derived &&
+                envelope.TryGetProperty("value", out value);
+        }
+
         public static JsonElement? ReadStateFieldValue(SnapshotEnvelope snapshot, string section, string field)
         {
             if (!snapshot.State.TryGetValue(section, out var sectionElement) ||
@@ -178,6 +196,12 @@ namespace StardewAI.Core.Infrastructure
                     ? parsed
                     : fallback;
         }
+
+        public static bool? ReadNullableBool(JsonElement element, string property) =>
+            element.TryGetProperty(property, out var value) &&
+            value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? value.GetBoolean()
+                : null;
 
         public static bool ReadBool(JsonElement element, string property, bool fallback = false)
         {

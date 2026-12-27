@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 
@@ -116,7 +117,7 @@ public static partial class AcquisitionRouteSupportingTransitionReceiptBuilder
         string seedId,
         out bool resolved)
     {
-        resolved = TryStateFieldValue(
+        resolved = SnapshotValueReader.TryReadStrictStateFieldValue(
             snapshot,
             "player",
             "seed_inventory",
@@ -137,7 +138,7 @@ public static partial class AcquisitionRouteSupportingTransitionReceiptBuilder
         int? y,
         out bool resolved)
     {
-        resolved = TryStateFieldValue(
+        resolved = SnapshotValueReader.TryReadStrictStateFieldValue(
             snapshot,
             "current_location",
             "crops",

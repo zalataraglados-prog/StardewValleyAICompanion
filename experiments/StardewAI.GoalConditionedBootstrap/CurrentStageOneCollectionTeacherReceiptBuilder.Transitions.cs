@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -545,7 +546,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
 
     private static string? ReadOpenShopId(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(snapshot, "menus", "shop_stock", out var stock) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "menus", "shop_stock", out var stock) ||
             stock.ValueKind != System.Text.Json.JsonValueKind.Object ||
             !stock.TryGetProperty("shop_id", out var shopId) ||
             shopId.ValueKind != System.Text.Json.JsonValueKind.String ||
@@ -561,7 +562,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         SnapshotEnvelope snapshot,
         string qualifiedItemId)
     {
-        if (!TryStateValue(snapshot, "fishing", "rod_inventory", out var rods) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "fishing", "rod_inventory", out var rods) ||
             rods.ValueKind != System.Text.Json.JsonValueKind.Array)
         {
             return null;
@@ -585,7 +586,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
 
     private static string? ReadPendingMailId(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(snapshot, "quests", "mailbox_processing", out var mailbox) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "quests", "mailbox_processing", out var mailbox) ||
             mailbox.ValueKind != JsonValueKind.Object ||
             !mailbox.TryGetProperty("pending_mail_id", out var mailId) ||
             mailId.ValueKind != JsonValueKind.String)
@@ -598,7 +599,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
     private static (bool IsStarterLetter, string QuestId, bool CanReceiveInput,
         bool ReadyToClose) ReadLetterState(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(snapshot, "menus", "menu_specific_state", out var menu) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "menus", "menu_specific_state", out var menu) ||
             menu.ValueKind != JsonValueKind.Object ||
             !menu.TryGetProperty("kind", out var kind) ||
             kind.ValueKind != JsonValueKind.String ||
@@ -627,7 +628,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
     }
 
     private static bool HasActiveQuest(SnapshotEnvelope snapshot, string questId) =>
-        TryStateValue(snapshot, "quests", "active_quests", out var quests) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var quests) &&
         quests.ValueKind == JsonValueKind.Array &&
         quests.EnumerateArray().Any(quest =>
             quest.ValueKind == JsonValueKind.Object &&
@@ -638,7 +639,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
                 completed.ValueKind != JsonValueKind.True));
 
     private static bool IsStarterEventActive(SnapshotEnvelope snapshot) =>
-        TryStateValue(snapshot, "player", "story_event", out var story) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "player", "story_event", out var story) &&
         story.ValueKind == JsonValueKind.Object &&
         story.TryGetProperty("active", out var active) &&
         active.ValueKind == JsonValueKind.True &&

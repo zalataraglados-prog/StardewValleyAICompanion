@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
-using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
 
@@ -30,7 +29,7 @@ internal sealed class MachineCraftingMaterialReservationGuard
             return Ready(ledger, "ready_no_active_material_reservations", Array.Empty<string>());
         }
 
-        if (!TryReadGraph(snapshot, out var graph))
+        if (!MaterialInventoryGraphReader.TryRead(snapshot, out var graph))
         {
             return Blocked(ledger, "material_inventory_graph_unavailable");
         }
@@ -91,36 +90,6 @@ internal sealed class MachineCraftingMaterialReservationGuard
         return reasons.Count == 0
             ? Ready(ledger, "ready", relevantReservationIds)
             : Blocked(ledger, reasons, relevantReservationIds);
-    }
-
-    private static bool TryReadGraph(
-        SnapshotEnvelope snapshot,
-        out MaterialInventoryGraph? graph)
-    {
-        graph = null;
-        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "farm", "material_inventory_graph")))
-        {
-            return false;
-        }
-        var value = ReadStateFieldValue(snapshot, "farm", "material_inventory_graph");
-        if (!value.HasValue || value.Value.ValueKind != JsonValueKind.Object)
-        {
-            return false;
-        }
-        try
-        {
-            graph = JsonSerializer.Deserialize<MaterialInventoryGraph>(value.Value.GetRawText());
-            return graph is not null &&
-                string.Equals(
-                    graph.SchemaVersion,
-                    "material_inventory_graph.v1",
-                    StringComparison.Ordinal) &&
-                string.Equals(graph.Status, "available", StringComparison.Ordinal);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 
     private static MachineCraftingMaterialReservationGuardResult Ready(

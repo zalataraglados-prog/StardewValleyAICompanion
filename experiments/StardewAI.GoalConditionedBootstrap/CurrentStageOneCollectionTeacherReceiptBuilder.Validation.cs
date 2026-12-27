@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -308,7 +309,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         string section,
         string field)
     {
-        if (!TryStateValue(snapshot, section, field, out var value) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, section, field, out var value) ||
             !value.TryGetInt32(out var result))
             throw new InvalidDataException(
                 $"Snapshot field {section}.{field} is unavailable or not an integer.");
@@ -320,28 +321,11 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         string section,
         string field)
     {
-        if (!TryStateValue(snapshot, section, field, out var value) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, section, field, out var value) ||
             value.ValueKind != JsonValueKind.String ||
             string.IsNullOrWhiteSpace(value.GetString()))
             throw new InvalidDataException(
                 $"Snapshot field {section}.{field} is unavailable or not a string.");
         return value.GetString()!;
-    }
-
-    private static bool TryStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
     }
 }

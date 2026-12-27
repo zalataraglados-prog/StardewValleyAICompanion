@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
@@ -129,7 +130,7 @@ public static partial class AcquisitionRouteSupportingTransitionReceiptBuilder
         int? y,
         out bool resolved)
     {
-        resolved = TryStateFieldValue(
+        resolved = SnapshotValueReader.TryReadStrictStateFieldValue(
             snapshot,
             "farm",
             "machines",

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -119,7 +120,7 @@ internal static class MasterAnglerRodEquipmentAcquisitionProtocol
 
     public static bool PurchaseFallbackAllowed(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(snapshot, "time", "total_days", out var totalDays) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "time", "total_days", out var totalDays) ||
             !totalDays.TryGetInt32(out var dayIndex) ||
             dayIndex < 1)
         {
@@ -236,7 +237,7 @@ internal static class MasterAnglerRodEquipmentAcquisitionProtocol
 
     private static bool StarterMailOutstanding(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(
                 snapshot,
                 "quests",
                 "mailbox_processing",
@@ -263,7 +264,7 @@ internal static class MasterAnglerRodEquipmentAcquisitionProtocol
     }
 
     private static bool StarterQuestOutstanding(SnapshotEnvelope snapshot) =>
-        TryStateValue(snapshot, "quests", "active_quests", out var quests) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var quests) &&
         quests.ValueKind == JsonValueKind.Array &&
         quests.EnumerateArray().Any(quest =>
             quest.ValueKind == JsonValueKind.Object &&
@@ -275,7 +276,7 @@ internal static class MasterAnglerRodEquipmentAcquisitionProtocol
 
     private static bool StarterEventOutstanding(SnapshotEnvelope snapshot)
     {
-        if (!TryStateValue(snapshot, "player", "story_event", out var story) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "player", "story_event", out var story) ||
             story.ValueKind != JsonValueKind.Object)
         {
             return false;
@@ -286,23 +287,6 @@ internal static class MasterAnglerRodEquipmentAcquisitionProtocol
             story.TryGetProperty("event_id", out var eventId) &&
             eventId.ValueKind == JsonValueKind.String &&
             eventId.GetString() == StarterEventId;
-    }
-
-    private static bool TryStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
     }
 
     private static bool HasParameter(
