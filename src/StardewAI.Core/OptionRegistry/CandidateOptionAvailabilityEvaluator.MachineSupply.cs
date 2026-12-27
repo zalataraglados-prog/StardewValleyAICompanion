@@ -17,7 +17,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     // consuming the selected input. A free stack behind a held one may be unreachable.
     internal static string? MachineExtras(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
         JsonElement data, JsonElement input, out IReadOnlyDictionary<string, int> limits,
-        out Dictionary<string, int> amounts, IReadOnlyDictionary<string, int>? physical = null)
+        out Dictionary<string, int> amounts, IReadOnlyDictionary<string, int>? physical = null,
+        Dictionary<string, HashSet<int>>? afterBarrier = null)
     {
         limits = physical ?? InventoryStacksByQualifiedId(snapshot);
         amounts = new(StringComparer.Ordinal);
@@ -48,9 +49,11 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             {
                 if (!long.TryParse(ledger!.PlayerId, out var actor) || snapshot.PlayerId.Value != ledger.PlayerId ||
                     snapshot.SaveId.Value != ledger.SaveId) return missing;
+                var excluded = afterBarrier is null ? null : new HashSet<int>();
                 var error = NativeIdReductionSupply.ReadLimit(snapshot, held, actor, row, id, available.GetValueOrDefault(id),
-                    "native_stacks", "machine_additional", out var prefix);
+                    "native_stacks", "machine_additional", out var prefix, excluded);
                 if (error is not null) return error;
+                if (excluded is { Count: > 0 }) afterBarrier![id] = excluded;
                 available[id] = prefix;
             }
             amounts[id] = amounts.GetValueOrDefault(id) + amount;

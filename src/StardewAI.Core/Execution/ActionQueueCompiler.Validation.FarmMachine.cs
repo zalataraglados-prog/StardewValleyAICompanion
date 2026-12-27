@@ -1200,7 +1200,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static JsonElement? MachineAt(SnapshotEnvelope snapshot, string? locationId, int targetX, int targetY)
+        internal static JsonElement? MachineAt(SnapshotEnvelope snapshot, string? locationId, int targetX, int targetY)
         {
             var machines = ReadStateFieldValue(snapshot, "farm", "machines");
             if (!machines.HasValue || machines.Value.ValueKind != JsonValueKind.Array)
@@ -1738,7 +1738,7 @@ namespace StardewAI.Core.Execution
                         "animal_house_occupant_limit");
         }
 
-        private static JsonElement? MachineLoadableInputAt(JsonElement machine, int slotIndex)
+        internal static JsonElement? MachineLoadableInputAt(JsonElement machine, int slotIndex)
         {
             if (!machine.TryGetProperty("loadable_inputs", out var inputs) || inputs.ValueKind != JsonValueKind.Array)
             {

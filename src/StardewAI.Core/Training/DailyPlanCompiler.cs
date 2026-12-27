@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
@@ -54,7 +55,7 @@ namespace StardewAI.Core.Training
             SnapshotEnvelope? routeSnapshot = null,
             PolicyEventCandidatePrediction? localWork = null,
             PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false,
-            TeacherBundleChoices? bundleChoices = null)
+            TeacherBundleChoices? bundleChoices = null, StrategyCommitmentLedger? plannedLedger = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -66,7 +67,7 @@ namespace StardewAI.Core.Training
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
-            var materials = new MaterialReservations(bundleChoices);
+            var materials = new MaterialReservations(bundleChoices, routeSnapshot, plannedLedger);
             var shopSpending = new Dictionary<int, long>();
             var pricing = new CandidatePricing(routeSnapshot, steps, calendar, close, shopSpending);
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -246,7 +247,7 @@ namespace StardewAI.Core.Training
                     }
                 }
 
-                var use = MaterialReservations.Project(candidate);
+                var use = materials.Project(candidate);
                 var reservationConflicts = CandidateReservationConflicts(
                     candidate,
                     reservedTargets,

@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.State;
+using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 
@@ -14,16 +17,17 @@ public sealed partial class DailyPlanCompiler
     // Only a measured stack can be split between repeated actions. Exact
     // recipe/transfer bindings must be refreshed after their source changes.
     private readonly record struct MaterialDebit(string Node, int? Slot, string Item, int Amount,
-        int? Stack = null, int? InventoryTotal = null);
+        int? Stack = null, int? InventoryTotal = null, HashSet<int>? AfterBarrier = null);
 
-    private sealed class MaterialReservations(TeacherBundleChoices? choices = null)
+    private sealed class MaterialReservations(TeacherBundleChoices? choices = null,
+        SnapshotEnvelope? snapshot = null, StrategyCommitmentLedger? ledger = null)
     {
         private const string Player = "player:";
         private readonly Dictionary<(string Node, int Slot), MaterialDebit> slots = new();
         private readonly Dictionary<string, long> spent = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, int> limits = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MaterialDebit> limits = new(StringComparer.OrdinalIgnoreCase);
 
-        public static MaterialDebit[] Project(PolicyEventCandidatePrediction candidate)
+        public MaterialDebit[] Project(PolicyEventCandidatePrediction candidate)
         {
             var item = candidate.QualifiedItemId;
             if (candidate.Kind == "complete_fish_pond_request")
@@ -47,8 +51,11 @@ public sealed partial class DailyPlanCompiler
                     new(Player, slot, item, required, CandidateInt(candidate, CandidateOptionAvailabilityEvaluator.MachineFreeUnits)
                         ?? (candidate.Quantity > 0 ? candidate.Quantity : EffectCount(candidate, "input_stack_available")))
                 };
-                foreach (var extra in MachineAdditionalConsumedItems(candidate))
-                    use.Add(new(Player, null, extra.QualifiedItemId, extra.Amount, InventoryTotal: extra.Available));
+                var extras = MachineAdditionalConsumedItems(candidate);
+                var outside = extras.Length > 0 ? SlotsAfterBarrier(candidate, slot, extras) : null;
+                foreach (var extra in extras)
+                    use.Add(new(Player, null, extra.QualifiedItemId, extra.Amount, InventoryTotal: extra.Available,
+                        AfterBarrier: outside?.GetValueOrDefault(extra.QualifiedItemId)));
                 return use.ToArray();
             }
 
@@ -77,6 +84,42 @@ public sealed partial class DailyPlanCompiler
                 candidate.OptionId is "economy.sell_items" or "economy.ship_items"
                 ? Math.Max(1, candidate.Quantity) : 1;
             return [new(Player, index, item, amount)];
+        }
+
+        // A ReduceId limit is a reachable prefix, not necessarily the bag total.
+        // Only a current native order validated against the claims can separate it
+        // from an exact-slot use. Old scalar plans retain the shared limit.
+        private Dictionary<string, HashSet<int>>? SlotsAfterBarrier(PolicyEventCandidatePrediction candidate,
+            int? slot, AdditionalConsumedReservation[] extras)
+        {
+            if (snapshot is null || ledger is null || !ledger.MaterialReservations.Any(r =>
+                    r.Status == StrategyCommitmentStatuses.Active && r.NodeId == "player:" + ledger.PlayerId &&
+                    extras.Any(e => e.QualifiedItemId == r.QualifiedItemId)) ||
+                CandidateParameter(candidate, "material_reservation_ledger_id") != ledger.LedgerId ||
+                CandidateInt(candidate, "material_reservation_ledger_revision") != ledger.Revision ||
+                candidate.TileX is not int x || candidate.TileY is not int y || slot is not int index ||
+                ActionQueueCompiler.MachineAt(snapshot, candidate.LocationId, x, y) is not { } machine ||
+                ActionQueueCompiler.MachineLoadableInputAt(machine, index) is not { } input ||
+                SnapshotValueReader.ReadString(input, "qualified_item_id") != candidate.QualifiedItemId ||
+                !machine.TryGetProperty("machine_data", out var data)) return null;
+            var outside = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
+            if (CandidateOptionAvailabilityEvaluator.MachineExtras(snapshot, ledger, data, input,
+                    out var available, out var amounts, afterBarrier: outside) is not null ||
+                extras.Length != amounts.Count || extras.Any(e => e.Amount != amounts.GetValueOrDefault(e.QualifiedItemId) ||
+                    e.Available != available.GetValueOrDefault(e.QualifiedItemId))) return null;
+            return outside;
+        }
+
+        private MaterialDebit Limit(MaterialDebit debit)
+        {
+            if (!limits.TryGetValue(debit.Item, out var prior)) return debit;
+            if (debit.InventoryTotal is not int total) return prior;
+            return prior with
+            {
+                InventoryTotal = Math.Min(total, prior.InventoryTotal!.Value),
+                AfterBarrier = prior.AfterBarrier is not null && debit.AfterBarrier is not null &&
+                    prior.AfterBarrier.SetEquals(debit.AfterBarrier) ? prior.AfterBarrier : null
+            };
         }
 
         private static int? FarmStack(PolicyEventCandidatePrediction candidate, int? physical) =>
@@ -165,13 +208,15 @@ public sealed partial class DailyPlanCompiler
                 // Secondary machine inputs (e.g. coal) can come from
                 // any player slot. Account for exact-slot uses in both orders.
                 if (debit.Node != Player || debit.Item.Length == 0) continue;
-                var limit = debit.InventoryTotal;
-                if (limits.TryGetValue(debit.Item, out var prior))
-                    limit = Math.Min(limit ?? prior, prior);
-                if (limit is not int available) continue;
+                var limit = Limit(debit);
+                if (limit.InventoryTotal is not int available) continue;
                 spent.TryGetValue(debit.Item, out var used);
-                var requested = use.Where(row => row.Node == Player &&
-                    string.Equals(row.Item, debit.Item, StringComparison.OrdinalIgnoreCase)).Sum(row => (long)row.Amount);
+                bool Outside(MaterialDebit row) => row.Slot is int index && limit.AfterBarrier?.Contains(index) == true;
+                bool SameItem(MaterialDebit row) => row.Node == Player &&
+                    string.Equals(row.Item, debit.Item, StringComparison.OrdinalIgnoreCase);
+                if (limit.AfterBarrier is not null)
+                    used -= slots.Values.Where(row => SameItem(row) && Outside(row)).Sum(row => (long)row.Amount);
+                var requested = use.Where(row => SameItem(row) && !Outside(row)).Sum(row => (long)row.Amount);
                 if (used + requested > available)
                 {
                     reasons.Add(available <= 0 ? "daily_plan_machine_additional_consumed_inventory_unavailable" :
@@ -194,8 +239,7 @@ public sealed partial class DailyPlanCompiler
                 if (debit.Node != Player || debit.Item.Length == 0) continue;
                 spent.TryGetValue(debit.Item, out var amount);
                 spent[debit.Item] = amount + debit.Amount;
-                if (debit.InventoryTotal is int total)
-                    limits[debit.Item] = limits.TryGetValue(debit.Item, out var prior) ? Math.Min(prior, total) : total;
+                if (debit.InventoryTotal.HasValue) limits[debit.Item] = Limit(debit);
             }
         }
     }

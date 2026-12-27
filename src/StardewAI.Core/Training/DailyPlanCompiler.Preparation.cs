@@ -28,7 +28,7 @@ public sealed partial class DailyPlanCompiler
                 row.ClosesAt.HasValue || cost <= 0 || calendar.BlockReason(row, cost, false) != null)
                 return false;
 
-            var use = MaterialReservations.Project(row);
+            var use = materials.Project(row);
             materials.Check(row, use, conflicts);
             if (conflicts.Count != 0) return false;
             materials.Accept(use);

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
@@ -86,6 +87,91 @@ public sealed partial class MachineFamilyMainlineTests
             var other = new DailyPlanCompiler().Compile([loads[1]], s.StateHash);
             first.Steps = [.. first.Steps, .. other.Steps];
             Assert.Equal("blocked", new ActionQueueCompiler().Compile(first, s, ledger).Status);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, false, 2, true)]
+    [InlineData(2, true, 1, true)]
+    [InlineData(1, false, 1, false)]
+    [InlineData(2, true, 2, false)]
+    [InlineData(1, null, 2, false)]
+    [InlineData(1, true, 2, true)]
+    public void ShipmentSharesOnlyTheReachableMachineFuel(int held, bool? reverse, int ship, bool fits)
+    {
+        var s = Furnaces(5, held == 1 ? 2 : 1, held == 2 ? 2 : 1, reverse);
+        var root = JsonSerializer.SerializeToNode(s.State)!;
+        var farm = root["farm"]!;
+        var player = root["player"]!;
+        var graph = farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!;
+        graph["owner_player_id"] = 123;
+        var bag = player["inventory"]!["value"]!.AsArray();
+        foreach (var stack in bag.Skip(1))
+        {
+            stack!["sell_to_store_price"] = 15;
+            stack["sale_price"] = 120;
+            stack["can_be_shipped"] = true;
+            stack["category"] = -15;
+            stack["maximum_stack_size"] = 999;
+            stack["auto_sell_protection_reasons"] = new JsonArray();
+        }
+        player["inventory_capacity"]!["value"] = JsonSerializer.SerializeToNode(new
+            { max_items = 12, occupied_item_stacks = 3, empty_slots = 9, has_empty_slot = true });
+        var shop = FullShipmentContributionTests.BuildSnapshot(player["inventory"]!.ToJsonString(), null, 65, 15);
+        var trade = JsonSerializer.SerializeToNode(shop.State)!;
+        foreach (var section in trade.AsObject())
+        {
+            root[section.Key] ??= new JsonObject();
+            foreach (var field in section.Value!.AsObject())
+                root[section.Key]![field.Key] ??= field.Value?.DeepClone();
+        }
+        var bin = farm["shipping_bins"]!["value"]![0]!;
+        bin["tile_x"] = 65;
+        bin["tile_y"] = 14;
+        bin["interaction_stand_tile_x"] = 65;
+        s.State = root.Deserialize<Dictionary<string, JsonElement>>()!;
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var heldResult = new StardewAI.Core.Strategy.MaterialReservationLedgerService().Upsert(null, s, new()
+        {
+            StateHash = s.StateHash, ExpectedLedgerRevision = 0, ReservationId = "reserved", Purpose = "later",
+            SourceDecisionId = "other", GoalId = "other", NodeId = "player:123", SlotIndex = held,
+            QualifiedItemId = "(O)382", Quantity = 1
+        }, s.RealTimestamp);
+        Assert.True(heldResult.Accepted);
+        var ledger = heldResult.Ledger!;
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(s,
+            ["farm.process_machines", "economy.ship_items"], commitmentLedger: ledger);
+        var ranked = new EventCandidateRanker().Rank(new(), options, "goal.skills.raise_skill_levels");
+        var first = Assert.Single(ranked, r => r.Kind == "ship_inventory_item_to_bin" && r.SlotIndex == ship);
+        Assert.Equal(2, ranked.Count(c => c.Kind == "load_machine_input_tile"));
+        var plan = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            StateHash = s.StateHash, GoalId = "goal.skills.raise_skill_levels", UseJointCalendar = true,
+            PrimaryCandidateIds = [first.CandidateId], RankedEventCandidates = ranked
+        }, s, 910, 450, 270, ledger);
+        var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal("executor.ship_inventory_item_to_bin", queue.Items[0].OptionId);
+        Assert.Equal(ship.ToString(), queue.Items[0].NormalizedCommand.Parameters.Single(p => p.Name == "slot_index").Value);
+        var guard = new ActionQueueDispatchReadinessService();
+        Assert.True(guard.Evaluate(queue, queue.Items[0], ledger, s.StateHash, s).Ready);
+        Assert.Equal(fits ? 1 : 0, queue.Items.Count(i => i.OptionId == "executor.load_machine_input"));
+        if (!fits) return;
+
+        var tail = Assert.Single(queue.Items, i => i.OptionId == "executor.load_machine_input");
+        foreach (var remaining in new[] { 2, 1 })
+        {
+            // The loose pile was shipped. Only the partially held stack remains.
+            var after = Furnaces(5, held == 1 ? remaining : 0, held == 2 ? remaining : 0, reverse);
+            var ready = guard.Evaluate(queue, tail, ledger, after.StateHash, after);
+            Assert.Equal(remaining == 2, ready.Ready);
+            var next = new CandidateOptionAvailabilityEvaluator().Evaluate(after, ["farm.process_machines"],
+                commitmentLedger: ledger);
+            var fresh = new EventCandidateRanker().Rank(new(), next);
+            var rebound = new ActionQueueCompiler().Compile(new DailyPlanCompiler().Compile(fresh, after.StateHash),
+                after, ledger);
+            Assert.Equal(remaining == 2 ? 1 : 0, rebound.Items.Count(i =>
+                i.OptionId == "executor.load_machine_input" && i.Status == "pending"));
         }
     }
 

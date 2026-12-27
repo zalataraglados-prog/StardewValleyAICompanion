@@ -2121,6 +2121,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `af8e5eb9` 的 Core 全量 7,331 项、Backend 定向 442 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/trade-reservation-reread.json) · Git LF 字节 SHA-256 `10b3f6a4ca9791169366c80e8f30b6c149f9dc173efbc3892df12cf9ddecd419`。
 
+<a id="furnace-material-order-20261228"></a>
+### 4.92 2026-12-28T02:01:08+08:00 熔炉扣煤顺序与指定格出货（合入后生效）
+
+**例子。** 背包第 1、3、5 格各有一块煤，第 3 格已经留给别的任务。假设游戏依次从第 1、3、5 格扣煤，熔炉只能安全地取第 1 格的煤。此时从第 5 格指定出货一块，仍能用第 1 格投炉。若先出货第 1 格，熔炉下一块就会取到第 3 格的预留煤，不能接着投炉。判断依据是[透明桥实际给出的取用顺序](../src/SharedNative/NativeToolUpgradeProjection.cs)，不能自行按格号排序。这里只验证已经选定出货时能否接着投炉，不提高自主出售煤的优先级。
+
+**修订。** [第 4.54 节](#recipes-verified-20261226)处理了机器连续投料，[第 4.91 节](#trade-reservation-reread-20261228)核对了交易余量。两者放在同一日程时，[原生扣料检查](../src/StardewAI.Core/Infrastructure/NativeIdReductionSupply.cs)算出的机器可取数量又被当作各用途的总库存。现在[联合日程](../src/StardewAI.Core/Training/DailyPlanCompiler.Materials.cs)核对当前机器、输入格、材料、账本和实际扣料顺序。只有明确位于第一堆受保护物品之后的独立格，才从这台机器的用量计算中分开。缺顺序、缺当前读数或不能证明独立时沿用保守判断。
+
+**受控核验。** 三堆煤，改变各堆数量、预留格、原生顺序和主目标。392 组含顺序缺失的 56 组，后者输出不变。96 组没有可用投料候选，包含部分缺顺序的组合。先出货再投炉从 92 组增至 118 组。反向另有 26 组解除库存误挡，仍要求先重读站位，队列长度未增加。另用只含数量、未传入当前快照的旧调用重放相同 392 组，结果相同。
+
+**后续动作。** 对全部 118 组模拟从指定格出货一块，同步更新背包、物资图和取用顺序。旧队列的投料命令均通过派发检查，重排也能投料。再把可用煤耗尽，只剩预留煤，118 组旧命令和新计划均被拦截。未新增原生交易、冶炼或训练样本。
+
+修订 `f3414dad` 的 Core 全量 7,337 项、Backend 定向 497 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/furnace-material-order.json) · Git LF 字节 SHA-256 `7a4e36ed3b1242cff668e468e01ba316829dc6a04dbb5c1fcefac5a37a0f9970`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

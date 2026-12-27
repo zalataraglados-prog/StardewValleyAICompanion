@@ -50,7 +50,8 @@ namespace StardewAI.Core.Training
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
                 emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
-                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair, bundleChoices: choices);
+                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair,
+                bundleChoices: choices, plannedLedger: plannedLedger);
 
             var original = Schedule(null);
             if (required.Count != 0 || primary is not { Count: > 0 } ||

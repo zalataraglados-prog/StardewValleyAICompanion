@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-12-28T02:01:08+08:00",
+  "proof": {
+    "revision": "f3414dada4c455e53c97e1c5e998b198b79bc5e3",
+    "parent": "c34e878d723c76a3ea993e37f2b5e9272acb6faf",
+    "method": "controlled_joint_calendar_and_queue_replay",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7337,
+      "backend_focus": 497
+    },
+    "item": "(O)382",
+    "slots": [
+      1,
+      3,
+      5
+    ],
+    "verified": {
+      "order_pairs": 392,
+      "no_load_candidate": 96,
+      "paired_after": 118,
+      "restored_machine_after_shipping": 26,
+      "retained_route_check": 26,
+      "paired_before": 92,
+      "without_order": 56,
+      "ready_after_shipping": 118,
+      "blocked_reserved_only": 118,
+      "scalar_control_unchanged": 392
+    }
+  },
+  "index_digest": "db3a57ef4d8fd6fd37a92c65e3aa2f6a0c5104f6a8ce6008185f3b6d844afeae"
+}
