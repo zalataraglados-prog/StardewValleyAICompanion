@@ -303,9 +303,9 @@ namespace StardewAI.Core.Training
                     ? pickups.Project(routeSnapshot, quote.Work) : null;
                 // A required harvest must also fit its full projected quantity. Never
                 // mark a smaller harvest (and its different XP) as the accepted action.
-                var pickupOverflow = pickup?.SlotsAfter > emptyInventorySlots;
+                var pickupOverflow = pickup?.RequiredSlots > emptyInventorySlots;
                 var catchRisk = optionalWork && reservedCatchSlots > 0 &&
-                    pickup?.SlotsAfter + reservedCatchSlots > emptyInventorySlots;
+                    pickup?.RequiredSlots + reservedCatchSlots > emptyInventorySlots;
                 var lastSlotUsed = optionalWork && pickups.NewSlots > 0 && pickups.NewSlots >= emptyInventorySlots &&
                     quote.Work.Any(s => s.Kind == "catch_fish");
                 if (pickupOverflow || catchRisk || lastSlotUsed)

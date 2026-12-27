@@ -12,6 +12,58 @@ namespace StardewAI.Core.Tests;
 public sealed partial class DailyPlanCatchCapacityTests
 {
     [Theory]
+    [InlineData(997, 998, 0, false)]
+    [InlineData(998, 997, 0, true)]
+    [InlineData(996, 999, 0, true)]
+    [InlineData(997, 998, 1, true)]
+    [InlineData(999, 999, 1, true)]
+    public void CrabPotDoubleNeedsOnePileAfterTheEarlierPickup(int first, int second, int empty, bool fits)
+    {
+        var snapshot = CrabPotMainlineTests.Snapshot(CrabPotMainlineTests.StateJson(outputQuantity: 2));
+        var state = JsonSerializer.SerializeToNode(snapshot.State)!;
+        var (source, _) = Forage(empty, first, "16");
+        var player = state["player"]!;
+        foreach (var key in new[] { "inventory", "inventory_capacity" })
+            player[key] = JsonSerializer.SerializeToNode(source.State["player"].GetProperty(key));
+        var bag = player["inventory"]!["value"]!.AsArray();
+        foreach (var stack in bag.Take(2))
+        {
+            stack!["qualified_item_id"] = "(O)372";
+            stack["stack_group"] = "";
+        }
+        bag[1]!["stack"] = second;
+        var clam = source.State["current_location"].GetProperty("objects").GetProperty("value")[0].Deserialize<JsonObject>()!;
+        clam["tile_x"] = 20;
+        clam["tile_y"] = 11;
+        clam["item_id"] = "372";
+        clam["qualified_item_id"] = "(O)372";
+        clam["crab_pot_collect_status"] = "not_applicable";
+        state["current_location"]!["objects"]!["value"]!.AsArray().Add(clam);
+        snapshot.State = state.Deserialize<Dictionary<string, JsonElement>>()!;
+        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+
+        const string goal = "goal.skills.raise_skill_levels";
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["foraging.collect_spawned_objects", "fishing.collect_crab_pots"], includeExecutorCalibrationOptions: false);
+        var ranked = new EventCandidateRanker().Rank(new(), available, goal);
+        Assert.Equal(2, ranked.Length);
+        foreach (var primary in ranked)
+        {
+            var request = Request(ranked);
+            request.StateHash = snapshot.StateHash;
+            request.GoalId = goal;
+            request.PrimaryCandidateIds = [primary.CandidateId];
+            var plan = Compile(request, snapshot);
+            Assert.Equal(primary.Kind, plan.Steps[0].Kind);
+            var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+            Assert.Equal("pending", queue.Status);
+            Assert.Equal(fits || primary.Kind == "collect_crab_pot" ? 2 : 1, queue.Items.Length);
+            if (queue.Items.Length == 1)
+                Assert.Contains(plan.CandidateAudit, a => a.Reasons.Contains("inventory_recheck_after_pickup"));
+        }
+    }
+
+    [Theory]
     [InlineData(1, 0, false, 0, 1, false)]
     [InlineData(2, 0, false, 0, 1, true)]
     [InlineData(1, 998, false, 0, 1, true)]
