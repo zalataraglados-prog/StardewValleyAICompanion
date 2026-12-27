@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-28T02:49:58+08:00 敲晶球与锻造前复查付款和用料（合入后生效）。** [第 4.95 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#geode-forge-payment-20261228) 接续第 4.94 节。说明暂时空出的背包格、锻造用料顺序及原生动画的验证边界。
+
 - **2026-12-28T02:25:37+08:00 建筑落地与动物命名的付款复查（合入后生效）。** [第 4.94 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#construction-animal-payment-20261228) 接续第 4.93 节。分开记录建筑材料的实际扣除顺序、动物入住名单和原生建造锁的时序边界。
 
 - **2026-12-28T02:16:05+08:00 住房升级付款前重读材料顺序（合入后生效）。** [第 4.93 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#farmhouse-material-order-20261228) 补充第 4.49、4.92 节。核对从选择材料到最终付款之间的变化。

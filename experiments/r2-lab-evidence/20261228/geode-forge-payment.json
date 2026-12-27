@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-28T02:49:58+08:00",
+  "proof": {
+    "revision": "b61d60d05409bf55ebcc44d21096a0eebad97fe7",
+    "parent": "7c27022cc66036e9e464b11fb5799077837c4d77",
+    "method": "offline_compiled_requests_payment_predicates_and_menu_IL",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7357,
+      "backend_focus": 548
+    },
+    "groups": 464,
+    "counts": {
+      "geode_ok": 28,
+      "geode_blocked": 252,
+      "candidate_blocked": 4,
+      "forge_bound_ok": 10,
+      "forge_bound_blocked": 80,
+      "forge_legacy_ok": 20,
+      "forge_legacy_blocked": 70
+    },
+    "guard_before_final_click": true,
+    "scope": "through final input, excluding delayed native callbacks and forge animation"
+  },
+  "index_digest": "961e347385eb089392173b31f45b57e0e9b74400b586371bd0d99b64c1cf87b1"
+}
