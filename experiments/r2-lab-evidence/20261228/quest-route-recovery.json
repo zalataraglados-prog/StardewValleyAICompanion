@@ -1,0 +1,108 @@
+{
+  "recorded_at": "2026-12-28T00:32:41+08:00",
+  "proof": {
+    "revision": "157b3a26e713638893582edd9bdc639aaf98965f",
+    "gate_replay": {
+      "inputs": 14,
+      "game_time_0620": "blocked_too_early",
+      "game_time_0630": {
+        "goal_bound_talk_options": 26,
+        "ranked_options": 50,
+        "matching_original_quest_actions": [
+          0,
+          1
+        ],
+        "stale_destination_actions": 0,
+        "retained": "quest:9:SocializeQuest:bound:social:talk:Abigail:route:BusStop:44,22",
+        "next": "Town",
+        "final": "SeedShop"
+      },
+      "schedule_conflicts_preserved": 3
+    },
+    "shop_replay": {
+      "OnArrival": {
+        "actions": 7,
+        "people_and_minutes": [
+          [
+            "Marnie",
+            3
+          ],
+          [
+            "Gus",
+            17
+          ],
+          [
+            "Pierre",
+            26
+          ]
+        ]
+      },
+      "AfterArrival": {
+        "actions": 7,
+        "people_and_minutes": [
+          [
+            "Marnie",
+            3
+          ],
+          [
+            "Gus",
+            17
+          ],
+          [
+            "Pierre",
+            26
+          ]
+        ]
+      },
+      "AutoIntro": {
+        "actions": 5,
+        "people_and_minutes": [
+          [
+            "Gus",
+            19
+          ],
+          [
+            "Pierre",
+            26
+          ]
+        ]
+      }
+    },
+    "targeted_regressions": {
+      "Core": 349,
+      "Backend": 9
+    },
+    "runtime_run": {
+      "game": "1.6.15",
+      "scope": "Isolated execution through first blocked queue. All issued requests applied. The blocked next movement was never dispatched. No training.",
+      "origin": "Farm",
+      "transitions": [
+        "BusStop",
+        "Town",
+        "SeedShop"
+      ],
+      "at_bus_stop": [
+        620,
+        630
+      ],
+      "original_person": "Abigail",
+      "release_at": 910,
+      "release_reason": "social_no_reachable_adjacent_stand_tile",
+      "at_end": 920,
+      "contacts": {
+        "Gus": 20
+      },
+      "introduction_remaining": [
+        26,
+        25
+      ],
+      "original_quest_target_completed": false,
+      "issued": 12,
+      "blocked_next_move": "Pierre",
+      "blocked_reason": "social_menu_must_be_clear",
+      "mandatory_recovery_replay": "executor.close_menu",
+      "recovery_executed": false
+    }
+  },
+  "index_digest": "7c16fe131951c24e71def7b697b16c55e49fd58f10e1dff3c8e06186e005c895"
+}
