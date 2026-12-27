@@ -2275,6 +2275,23 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/museum-guild-mastery.json) · Git LF 字节 SHA-256 `0bf2b276a5afc3624c7a0c736e36c5b5f53913c7ac810968f7d8bfd1341ca2d1`。
 
+<a id="social-seed-boundary-20261228"></a>
+### 4.104 2026-12-28T05:20:38+08:00 社交可达性与连续播种（合入后生效）
+
+**适用范围。** 接续[第 4.103 节](#museum-guild-mastery-20261228)。以下三项修正分别针对路线可达性、背包投影和账本查询。旧运行记录保留，判据按下列原因修订。
+
+- **社交选线。** 原版森林交互先判定法师塔解锁条件。过去只看营业时间和通用门锁会误选这条路线。[透明桥](../src/StardewAI.TransparentBridge/Adapters/NativeShopGateRules.cs)读取原版门锁，[社交选线](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Social.cs)对旧快照核对实际收到的信件和会员状态。铁路雕像仍挡路时也排除该入口。只排除有封闭证据的边，保留其他可达路线。
+- **最后一粒。** 原始回执显示第六粒已种下，但[背包投影](../experiments/StardewAI.GoalConditionedBootstrap/CropSeedResourceBoundary.Inventory.cs)仍保留消耗前的堆叠标识，导致空格比对失败。用尽时同步清空该字段，旧格式缺省字段保持缺省。继续逐格核对余量、邻格和播种落点。
+- **连续批次。** 后端只留最近两帧，原来第三次派发仍用批次起点作查询键，两批都在完成两格后收到 404。[播种执行器](../tools/StardewAI.LiveTrainingLoop/CropTeacherSeedPlantingRuntime.cs)改用上一格验证通过后的状态查询账本，仍逐次核对原批次的完整账本和已完成动作。旧帧查询仍会过期。若账本被替换，停止继续派发。
+
+**分项复验。** 后端各筛选集有重合，数量分开记录。
+
+- `6d2de45a` 的 Core 7,484 项、Backend 218 项通过。169 帧重放中，12 帧从锁门路线改选莱纳斯 8 次、阿比盖尔 2 次、德米特里厄斯 2 次，其余 157 帧选中目标未变。另验 120 组入口条件。这只能证明选线变化，实际问候另验。
+- `a52cbfc0` 的 Backend 313 项通过，包含出货分堆。原始第 5、6 格从仅 1 格通过变为 2 格均通过。完整播种 3 组、背包 4 组反例均拒绝。
+- `0b5437ac` 的 Backend 208 项通过。单批连续派发 8 格，两批分别结算 3 格和 5 格。第二格后替换账本时只派发两格。保持两帧缓存。以上离线回放与回归不计作整日实机通过。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/social-seed-boundary.json) · Git LF 字节 SHA-256 `aac92472d3095cc3a762a0e7e2a8e08360efcbea202ac2d47305d1c00eccef1b`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

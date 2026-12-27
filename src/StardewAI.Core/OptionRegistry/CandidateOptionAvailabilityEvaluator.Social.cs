@@ -365,12 +365,15 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot, string currentLocation, EventCandidate[] routeCandidates)
         {
             var routes = new Dictionary<string, (ResolvedRoutePlan? Plan, bool DateBlocked)>(StringComparer.OrdinalIgnoreCase);
+            var towerLocked = LegacyTowerEntranceLocked(snapshot);
+            var statueBlocking = RailroadStatueBlocking(snapshot);
+            bool Include(JsonElement edge) => IncludeSocialRouteEdge(edge, towerLocked, statueBlocking);
             return location =>
             {
                 if (!routes.TryGetValue(location, out var route))
                 {
                     var plan = FindResolvedRoutePlans(snapshot, currentLocation, location, routeCandidates,
-                        IncludeSocialRouteEdge, ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes).FirstOrDefault();
+                        Include, ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes).FirstOrDefault();
                     route = (plan, plan is null &&
                         FindResolvedRoutePlan(snapshot, currentLocation, location, routeCandidates) is not null);
                     routes.Add(location, route);
@@ -379,10 +382,40 @@ namespace StardewAI.Core.OptionRegistry
             };
         }
 
-        private static bool IncludeSocialRouteEdge(JsonElement edge) =>
-            !edge.TryGetProperty("gate", out var gate) || gate.ValueKind != JsonValueKind.Object ||
-            !string.IsNullOrWhiteSpace(ReadString(gate, "unresolved_reason")) ||
-            ReadBool(gate, "allowed_now") == true || ReadBool(gate, "allowed_on_capture_date") != false;
+        // Older gates only described LockedDoorWarp. The lifecycle separates the
+        // acting player's letter from the host's membership and six room mails.
+        private static bool LegacyTowerEntranceLocked(SnapshotEnvelope snapshot) =>
+            TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var center) &&
+            ReadBool(center, "joja_membership_received") == false &&
+            center.TryGetProperty("lifecycle", out var lifecycle) &&
+            lifecycle.ValueKind == JsonValueKind.Object &&
+            ReadString(lifecycle, "projection_status") == "complete_locked_base_1.6.15" &&
+            ReadBool(lifecycle, "wizard_letter_received") == false &&
+            ReadBool(lifecycle, "all_area_completion_mails_received") == false;
+
+        // A resolved map warp beyond the statue is not an accessible back entrance.
+        private static bool RailroadStatueBlocking(SnapshotEnvelope snapshot) =>
+            TryReadStrictStateFieldValue(snapshot, "locations", "dark_talisman_access", out var access) &&
+            access.ValueKind == JsonValueKind.Object &&
+            ReadString(access, "projection_status") == "complete_locked_base_1.6.15_native_contract" &&
+            access.TryGetProperty("railroad_statue", out var statue) &&
+            ReadBool(statue, "location_loaded") == true && ReadBool(statue, "identity_exact") == true &&
+            ReadBool(statue, "gone") == false;
+
+        private static bool IncludeSocialRouteEdge(JsonElement edge, bool towerLocked, bool statueBlocking)
+        {
+            if (statueBlocking && ReadString(edge, "from_location") == "Railroad" &&
+                ReadString(edge, "target_location") == "WitchWarpCave" && ReadString(edge, "kind") == "warp")
+                return false;
+            if (!edge.TryGetProperty("gate", out var gate) || gate.ValueKind != JsonValueKind.Object)
+                return true;
+            if (ReadBool(gate, "wizard_house_locked") ?? (towerLocked &&
+                ReadString(edge, "from_location") == "Forest" && ReadString(edge, "target_location") == "WizardHouse" &&
+                ReadString(edge, "kind") == "locked_door_warp" && ReadString(edge, "source_property") == "Buildings.Action"))
+                return false;
+            return !string.IsNullOrWhiteSpace(ReadString(gate, "unresolved_reason")) ||
+                ReadBool(gate, "allowed_now") == true || ReadBool(gate, "allowed_on_capture_date") != false;
+        }
 
         private static EventCandidate SocialRouteCandidate(
             string optionId,

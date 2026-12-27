@@ -242,7 +242,8 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var guildNotice = ReadBool(gate, "adventure_guild_notice") == true;
-            var allowedNow = guildNotice ? false : ReadBool(gate, "allowed_now");
+            var towerLocked = ReadBool(gate, "wizard_house_locked") == true;
+            var allowedNow = guildNotice || towerLocked ? false : ReadBool(gate, "allowed_now");
             var effectiveOpenTime = ReadNullableInt(gate, "effective_open_time") ?? ReadNullableInt(gate, "open_time");
             var closeTime = ReadNullableInt(gate, "effective_close_time") ?? ReadNullableInt(gate, "close_time");
             var currentTime = ReadStateFieldInt(snapshot, "time", "time");
@@ -289,6 +290,10 @@ namespace StardewAI.Core.OptionRegistry
                 if (guildNotice)
                 {
                     reasons.Add("route_gate_adventure_guild_notice");
+                }
+                if (towerLocked)
+                {
+                    reasons.Add("route_gate_wizard_house_locked");
                 }
                 if (ReadBool(gate, "friendship_allowed") == false && !greenRainOverride)
                 {

@@ -25,8 +25,9 @@ internal sealed partial class CropTeacherSeedRuntimeTransaction
 
     internal string PreparedQueuePath => queuePath;
     internal string PreparedQueueSha256 => queueSha256;
-    internal Task<StrategyLedgerEvidence> ReadOriginalAuthorityAsync() =>
-        ReadLedgerAsync(http, options, marker.Ledger.SourceStateHash, "Crop seed original batch authority");
+    internal Task<StrategyLedgerEvidence> ReadOriginalAuthorityAsync(CropTeacherSeedPlantingPrefix? prefix = null) =>
+        ReadLedgerAsync(http, options, prefix?.CurrentStateHash ?? marker.Ledger.SourceStateHash,
+            "Crop seed original batch authority");
 
     private CropTeacherSeedRuntimeTransaction(HttpClient http, CropSeedRuntimeOptions options,
         CropSeedRuntimeScopeBinding scope, CropSeedRuntimeMarkerBinding marker, string queuePath,

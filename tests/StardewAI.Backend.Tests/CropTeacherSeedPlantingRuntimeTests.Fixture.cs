@@ -67,7 +67,7 @@ public sealed partial class CropTeacherSeedPlantingRuntimeTests
             }));
             using var setup = app.CreateClient();
             Store = app.Services.GetRequiredService<StateStore>();
-            Store.Snapshots[Files.Before.StateHash] = Files.Before;
+            Store.StoreSnapshot(Files.Before);
             Handler = new RuntimeHandler(app.Server.CreateHandler(), loseReplies, fault, ledger =>
                 ledger["material_reservations"]!.AsArray().Single(row => row!["reservation_id"]!.GetValue<string>() == "outside")!["quantity"] = 2);
             Client = new HttpClient(Handler);
@@ -130,8 +130,8 @@ public sealed partial class CropTeacherSeedPlantingRuntimeTests
                     JsonSerializer.SerializeToNode(current, JsonOptions)!.AsObject(), index == 0 ? Files.SourcePath : receipt.StepResults[index - 1].AfterSnapshotPath);
                 await runtime.ObserveNativeStepAsync(JsonSerializer.SerializeToNode(receipt.StepResults[index], JsonOptions)!.AsObject(), receipt.StepResults[index].AfterSnapshotPath);
                 current = JsonSerializer.Deserialize<SnapshotEnvelope>(File.ReadAllText(receipt.StepResults[index].AfterSnapshotPath), JsonOptions)!;
+                Store.StoreSnapshot(current);
             }
-            Store.Snapshots[Files.After.StateHash] = Files.After;
         }
 
         internal async Task<CropTeacherSeedPlantingRuntime> BuildControl(bool managedScopes = false)
@@ -232,7 +232,7 @@ public sealed partial class CropTeacherSeedPlantingRuntimeTests
                     owner.NativeRequests++;
                     var step = receipt.StepResults[index];
                     current = JsonSerializer.Deserialize<SnapshotEnvelope>(File.ReadAllText(step.AfterSnapshotPath), JsonOptions)!;
-                    owner.Store.Snapshots[current.StateHash] = current;
+                    // The live loop posts this snapshot to the real backend after the response.
                     return new(HttpStatusCode.OK) { Content = JsonContent.Create(step, options: JsonOptions) };
                 }
                 return await backend.SendAsync(request, token);

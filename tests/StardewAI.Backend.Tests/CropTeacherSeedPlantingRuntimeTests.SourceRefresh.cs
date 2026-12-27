@@ -16,7 +16,7 @@ public sealed partial class CropTeacherSeedPlantingRuntimeTests
         var previousHash = f.Files.Before.StateHash;
         f.Files.AdvanceSourceWithMarkerOnly();
         Assert.NotEqual(previousHash, f.Files.Before.StateHash);
-        f.Store.Snapshots[f.Files.Before.StateHash] = f.Files.Before;
+        f.Store.StoreSnapshot(f.Files.Before);
         var priorClaims = f.Files.Ledger.MaterialReservations.Where(row =>
             row.Status == StrategyCommitmentStatuses.Active && row.NodeId == "player:123")
             .ToDictionary(row => row.ReservationId);

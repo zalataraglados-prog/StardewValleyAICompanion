@@ -248,6 +248,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
                     var inventory = node["inventory"]!["value"]!.AsArray();
                     var row = inventory.Single(row => row!["slot_index"]!.GetValue<int>() == NormalSlot)!;
                     row["stack"] = 5; row["sell_to_store_price"] = 175; row["can_be_shipped"] = true;
+                    row["stack_group"] = "";
                     var silver = row.DeepClone(); silver["slot_index"] = SilverSlot; silver["stack"] = 1;
                     silver["quality"] = 1; silver["sell_to_store_price"] = 218;
                     var empty = inventory.SingleOrDefault(item => item!["slot_index"]!.GetValue<int>() == SilverSlot);

@@ -389,6 +389,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
                 y,
                 locationName);
         var guildNotice = NativeShopGateRules.IsAdventureGuildNotice(location, x, y);
+        var towerLocked = NativeShopGateRules.IsWizardHouseLocked(location, x, y);
         var friendPoints = ReadFriendshipPoints(npcName);
         var friendshipAllowed = minFriendship <= 0 || location.IsWinterHere() || (friendPoints.HasValue && friendPoints.Value >= minFriendship);
         var timeAllowed = hasTownKey || (effectiveOpenTime.HasValue && closeTime.HasValue && Game1.timeOfDay >= effectiveOpenTime.Value && Game1.timeOfDay < closeTime.Value);
@@ -398,12 +399,12 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             && location.GetType().Name != "Forest"
             && !string.Equals(locationName, "AdventureGuild", StringComparison.OrdinalIgnoreCase);
         var parsed = targetX.HasValue && targetY.HasValue && !string.IsNullOrWhiteSpace(locationName) && openTime.HasValue && closeTime.HasValue;
-        var allowed = parsed && !guildNotice &&
+        var allowed = parsed && !guildNotice && !towerLocked &&
             !festivalClosed &&
             !seedShopWednesdayClosed &&
             !fishShopGoneFishingClosed &&
             ((timeAllowed && friendshipAllowed) || greenRainOverride);
-        var allowedOnCaptureDate = parsed && !guildNotice &&
+        var allowedOnCaptureDate = parsed && !guildNotice && !towerLocked &&
             !festivalClosed &&
             !seedShopWednesdayClosed &&
             !fishShopGoneFishingClosed &&
@@ -432,6 +433,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             seed_shop_wednesday_closed = seedShopWednesdayClosed,
             fish_shop_gone_fishing_closed = fishShopGoneFishingClosed,
             adventure_guild_notice = guildNotice,
+            wizard_house_locked = towerLocked,
             time_allowed = timeAllowed,
             friendship_allowed = friendshipAllowed,
             green_rain_override = greenRainOverride,
