@@ -7,11 +7,45 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class FieldOfficeDonationMainlineTests
 {
+    [Theory]
+    [InlineData("(O)823", 0, 2)]
+    [InlineData("(O)823", 2, 1)]
+    [InlineData("(O)826", 7, 1)]
+    [InlineData("(O)826", 6, 3)]
+    public void DuplicateFossilsKeepTheirChosenExhibitAndExactSource(string id, int piece, int stack)
+    {
+        Assert.True(NativeFieldOfficeSelection.FitsExhibit(id, piece));
+        Assert.False(NativeFieldOfficeSelection.FitsExhibit(id == "(O)823" ? "(O)826" : "(O)823", piece));
+        var source = new object();
+        var other = new object();
+        Assert.True(NativeFieldOfficeSelection.OnCursor(source, source, stack, null, stack));
+        Assert.False(NativeFieldOfficeSelection.OnCursor(source, other, stack, null, stack));
+        Assert.False(NativeFieldOfficeSelection.OnCursor(source, source, stack + 1, null, stack));
+        Assert.False(NativeFieldOfficeSelection.OnCursor(source, source, stack, other, stack));
+        var remainder = stack == 1 ? null : source;
+        Assert.True(NativeFieldOfficeSelection.OnCursor(source, remainder, stack - 1, null, stack - 1));
+        Assert.True(NativeFieldOfficeSelection.Returned(source, null, remainder, stack - 1, stack - 1));
+        Assert.False(NativeFieldOfficeSelection.Returned(source, null, other, stack - 1, stack - 1));
+        Assert.False(NativeFieldOfficeSelection.Returned(source, other, remainder, stack - 1, stack - 1));
+    }
+
+    [Fact]
+    public void OfficeQuestionsCannotBeReplacedByAnotherPromptOrCallback()
+    {
+        var question = new object();
+        Assert.True(NativeFieldOfficeSelection.OwnQuestion(question, question, false, false));
+        Assert.False(NativeFieldOfficeSelection.OwnQuestion(question, new object(), false, false));
+        Assert.False(NativeFieldOfficeSelection.OwnQuestion(question, question, true, false));
+        Assert.False(NativeFieldOfficeSelection.OwnQuestion(question, question, false, true));
+        Assert.False(NativeFieldOfficeSelection.OwnQuestion(null, null, false, false));
+    }
+
     [Fact]
     public void ExactFossilFlowsFromTransparentCandidateToNativeExecutor()
     {

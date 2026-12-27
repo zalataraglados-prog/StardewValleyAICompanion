@@ -51,6 +51,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeJojaConfirmation.cs" Link="NativeJojaConfirmation.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMoviePayment.cs" Link="NativeMoviePayment.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativePrizeSettlement.cs" Link="NativePrizeSettlement.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeFieldOfficeSelection.cs" Link="NativeFieldOfficeSelection.cs" />
   </ItemGroup>
 
   <ItemGroup>
