@@ -611,7 +611,7 @@ public static partial class QueueReplanFilter
                         ReadParameter(queueItem, "expected_output_quality"),
                         ReadString(continuation, "output_quality"),
                         StringComparison.Ordinal)) &&
-                PurchaseLimitMatches(continuation, ReadParameter(queueItem, "max_unit_price"));
+                CompletedPurchaseQuoteMatches(queueItem, continuation);
         }
         if (string.Equals(
                 continuationKind,

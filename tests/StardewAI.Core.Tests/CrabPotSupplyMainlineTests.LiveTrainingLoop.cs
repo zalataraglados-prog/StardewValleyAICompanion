@@ -95,6 +95,60 @@ public sealed partial class CrabPotSupplyMainlineTests
         Assert.Single(QueueReplanFilter.FilterSuppressedContinuations(menu, released));
     }
 
+    [Theory]
+    [InlineData("(O)710", false, 1500)]
+    [InlineData("(O)685", true, 5)]
+    public void SupplyCompletionSeparatesThePurposeLimitFromTheExactMenuPrice(string product, bool bait, int limit)
+    {
+        var snapshot = Snapshot(product, bait, true);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        PolicyEventCandidatePrediction[] Offers() => new EventCandidateRanker().Rank(new BaselineTrainingReport(),
+            evaluator.Evaluate(snapshot, [CrabPotSupplyIdentity.OptionId]), "goal.fishing.complete_master_angler");
+        var initial = Offers();
+        var compiler = new DailyPlanCompiler();
+        var lease = Assert.Single(SelectedQueueDecisionLease.CreateFromPlan(compiler.Compile(initial, snapshot.StateHash),
+            new JsonObject { ["ranked_event_candidates"] = JsonSerializer.SerializeToNode(initial) }).Candidates);
+        var order = Assert.IsType<JsonObject>(lease.ObjectiveContinuation);
+        Assert.Equal(limit.ToString(), order["max_unit_price"]!.ToString());
+        var menus = snapshot.State["menus"].Deserialize<JsonObject>()!;
+        var entry = menus["shop_stock"]!["value"]!["entries"]![0]!;
+        foreach (var price in new[] { limit + 1, limit, limit - 1 })
+        {
+            entry["price"] = price;
+            entry["total_price_for_one_purchase"] = price;
+            snapshot.State["menus"] = JsonSerializer.SerializeToElement(menus);
+            snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
+            var current = JsonSerializer.SerializeToNode(Offers())!.AsArray();
+            var locked = SelectedQueueCandidateMatcher.FilterMaterializedCandidates(current, lease);
+            Assert.True(JsonNode.DeepEquals(locked, QueueReplanFilter.FilterRankedCandidates(current, order)));
+            if (price > limit)
+            {
+                Assert.Empty(locked);
+                continue;
+            }
+            var row = Assert.Single(locked)!.Deserialize<PolicyEventCandidatePrediction>()!;
+            var queue = new ActionQueueCompiler().Compile(compiler.Compile([row], snapshot.StateHash), snapshot);
+            Assert.Equal("pending", queue.Status);
+            var buy = queue.Items[0];
+            AssertParameter(buy.NormalizedCommand.Parameters, "expected_unit_price", price.ToString());
+            AssertParameter(buy.NormalizedCommand.Parameters, "max_unit_price", price.ToString());
+            var item = JsonSerializer.SerializeToNode(buy)!.AsObject();
+            Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(item, order, "applied"));
+            Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(item, order, "blocked"));
+            foreach (var (name, value) in new[]
+            {
+                (CrabPotSupplyIdentity.KindParameter, bait ? "crab_pot" : "bait"),
+                ("continuation.max_unit_price", (limit + 1).ToString()),
+                ("expected_unit_price", (price + 1).ToString()), ("quantity", "2"), ("expected_output_stack", "2")
+            })
+            {
+                var changed = item.DeepClone().AsObject();
+                changed["normalized_command"]!["parameters"]!.AsArray().Single(p => p!["name"]!.ToString() == name)!["value"] = value;
+                Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(changed, order, "applied"), name);
+            }
+        }
+    }
+
     [Fact]
     public void OneSelectionHasTwoReceiptsAndCannotPayAgainToResumeClose()
     {
