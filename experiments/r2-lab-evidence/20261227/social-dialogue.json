@@ -1,0 +1,146 @@
+{
+  "verified": "20b3f058bd7b59e55a428d693a1a183510b55d27",
+  "recorded_at": "2026-12-27T19:03:56+08:00",
+  "private_index": {
+    "artifacts": 109,
+    "sha256": "256d2d31e91a6adb150d32086edbd6e2b3a68a65c18aeaec18bd3e918508de71"
+  },
+  "base": "40ae54eb04a18f51a41d78c2190827211bac531a",
+  "game": "1.6.15",
+  "smapi": "4.5.2",
+  "mode": "singleplayer",
+  "scope": "Isolated spring day 1 copies. Controlled adjacent positions at SeedShop for accepted interactions. No travel or automatic scheduling claim.",
+  "refusal": {
+    "trigger": "social_npc_moved_from_observed_tile",
+    "actor": "Pierre",
+    "observed_offset_tiles": [
+      1,
+      0
+    ],
+    "before_fix": {
+      "actual_counts": [
+        null,
+        1
+      ],
+      "updated": [
+        false,
+        true
+      ],
+      "reported_counts": [
+        1,
+        1
+      ]
+    },
+    "after_fix": [
+      {
+        "initial": "unloaded",
+        "counts": [
+          null,
+          null
+        ],
+        "updated": [
+          false,
+          false
+        ],
+        "unchanged": true
+      },
+      {
+        "initial": "loaded",
+        "counts": [
+          1,
+          1
+        ],
+        "updated": [
+          true,
+          true
+        ],
+        "unchanged": true
+      },
+      {
+        "initial": "empty_temporary_over_loaded",
+        "counts": [
+          0,
+          0
+        ],
+        "updated": [
+          true,
+          true
+        ],
+        "unchanged": true
+      },
+      {
+        "initial": "nonempty_temporary_over_loaded",
+        "counts": [
+          1,
+          1
+        ],
+        "updated": [
+          true,
+          true
+        ],
+        "unchanged": true
+      }
+    ],
+    "independent_reflection_control": "Reading the existing stack had no effect. Building the blocked receipt loaded dialogue only before the fix."
+  },
+  "ordinary_contact": {
+    "actor": "Pierre",
+    "observed_counts": [
+      null,
+      1
+    ],
+    "reported_counts": [
+      null,
+      1
+    ],
+    "friendship_delta": 20,
+    "talked": true,
+    "closed": true
+  },
+  "question_controls": {
+    "sheets": 26,
+    "entries": 1997,
+    "filter": "literal $q and $r in the same entry",
+    "samples": 17,
+    "first_page_questions": 0,
+    "last_page_questions_on_copy": 17,
+    "not_exhaustive": true,
+    "supplied_temporary_dialogue": "Abigail:Sun2",
+    "event": "Introduction",
+    "cases": [
+      {
+        "friendship_row": false,
+        "introduction_marked": false,
+        "actual_dialogue": "Introduction",
+        "first_page_question": false,
+        "close_result": "applied",
+        "visible_choices": 0
+      },
+      {
+        "friendship_row": true,
+        "introduction_marked": false,
+        "actual_dialogue": "Introduction",
+        "first_page_question": false,
+        "close_result": "applied",
+        "visible_choices": 0
+      },
+      {
+        "friendship_row": true,
+        "introduction_marked": true,
+        "actual_dialogue": "Sun2",
+        "first_page_question": false,
+        "close_result": "dialogue_became_unsafe_during_advance",
+        "visible_choices": 5
+      }
+    ]
+  },
+  "tests": {
+    "Core": 7193,
+    "receipt_specific_in_core": 5,
+    "Backend": 86
+  },
+  "limits": [
+    "No live gift test in this batch",
+    "No automatic answer, insertion, training or general pre-contact predictor"
+  ]
+}
