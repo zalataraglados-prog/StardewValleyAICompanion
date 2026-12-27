@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Locations;
@@ -46,7 +47,7 @@ public sealed partial class ModEntry
             pending.Completion.SetResult(Blocked(request, "mine_elevator_menu_identity_drift"));
             return;
         }
-        if (target != 0 && (target < 5 || target > 120 || target % 5 != 0))
+        if (!OrdinaryMineElevator.IsCheckpoint(target))
         {
             pending.Completion.SetResult(Blocked(request, "mine_elevator_target_checkpoint_invalid"));
             return;

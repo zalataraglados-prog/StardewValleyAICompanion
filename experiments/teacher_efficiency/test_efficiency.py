@@ -101,6 +101,43 @@ class PlanTests(unittest.TestCase):
         scenarios['late'] = (base, route(Event('catch', 0, 61, receive={'fish': 1})))
         self.assertIsNone(sensitivity(d, scenarios)['bounds'])
 
+    def test_structured_social_gain_keeps_unknown_and_zero_distinct(self):
+        delta = dict(name='expected_friendship_delta', value='0')
+        row = dict(kind='social_talk_current', estimated_ticks=20, energy_cost=0,
+                   expected_effect='expected_friendship_delta=100',
+                   parameters=[dict(name='npc_name', value='Linus'), delta])
+        state = {'quests': {}}
+        self.assertEqual(0, projections(row, state)['friendship_if_success'])
+        for invalid in ['', 'unknown', None, True, 1.2]:
+            delta['value'] = invalid
+            self.assertIsNone(projections(row, state)['friendship_if_success'])
+        delta['value'] = '42'
+        row['parameters'].append(dict(delta, value='23'))
+        self.assertIsNone(projections(row, state)['friendship_if_success'])
+        row['parameters'] = row['parameters'][:1]
+        self.assertEqual(100, projections(row, state)['friendship_if_success'])
+
+    def test_pickup_quantity_and_experience_prefer_ranked_fields_over_legacy_text(self):
+        row = dict(kind='collect_spawned_object', estimated_ticks=50, energy_cost=0,
+                   qualified_item_id='(O)16', quantity=2,
+                   parameters=[dict(name='foraging_experience_on_success_min', value='7')],
+                   expected_effect='projected_total_quantity=1;foraging_experience_on_success_min=90')
+        structured = projections(row, {})
+        self.assertEqual((2, 7), (structured['quantity_if_success'], structured['xp_if_success']))
+        del row['parameters'], row['quantity']
+        old = projections(row, {})
+        self.assertEqual((1, 90), (old['quantity_if_success'], old['xp_if_success']))
+
+    def test_tree_floor_uses_structured_json_without_splitting_its_contents(self):
+        row = dict(kind='clear_obstacle_tile', estimated_ticks=20, energy_cost=1,
+                   parameters=[dict(name='tree_chop_guaranteed_minimum_outputs_json',
+                                    value='[{"qualifiedItemId":"a;b"}]'),
+                               dict(name='expected_foraging_experience_delta', value='12')])
+        self.assertEqual([{'qualifiedItemId': 'a;b'}], projections(row, {})['drop_floor_only'])
+        row['parameters'].pop(0)
+        row['expected_effect'] = 'tree_chop_guaranteed_minimum_outputs_json=[];other=1'
+        self.assertEqual([], projections(row, {})['drop_floor_only'])
+
     def test_travel_is_not_talk(self):
         c = dict(kind='route_connector_tile', expected_effect='social_route_target_npc=Linus',
                  estimated_ticks=120, energy_cost=0)

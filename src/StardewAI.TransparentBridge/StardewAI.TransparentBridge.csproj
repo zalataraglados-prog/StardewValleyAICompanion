@@ -25,6 +25,9 @@
     <Compile Include="..\SharedNative\NativeNpcQuestionReader.cs" Link="Native\NativeNpcQuestionReader.cs" />
     <Compile Include="..\SharedNative\NativeSocialGreeting.cs" Link="Native\NativeSocialGreeting.cs" />
     <Compile Include="..\SharedNative\NativeObjectTrap.cs" Link="Native\NativeObjectTrap.cs" />
+    <Compile Include="..\SharedNative\NativeBombGeometry.cs" Link="Native\NativeBombGeometry.cs" />
+    <Compile Include="..\SharedNative\NativeFishingReward.cs" Link="Native\NativeFishingReward.cs" />
+    <Compile Include="..\SharedNative\NativePreviewRandomScope.cs" Link="Native\NativePreviewRandomScope.cs" />
     <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

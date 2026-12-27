@@ -1,4 +1,5 @@
 using StardewModdingAPI;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Menus;
@@ -83,7 +84,7 @@ public sealed partial class ModEntry
                     FishingRewardStackBefore = rewardStack,
                     FishingRewardQuality = reward.Quality
                 }) &&
-            CanAcceptFishingRewardWithoutSideEffects(reward) ==
+            NativeFishingReward.CanAcceptWholeItem(reward) ==
                 !request.DebugFillInventory;
         return new TrainingExecutionResult
         {

@@ -831,21 +831,5 @@ namespace StardewAI.Core.Execution
                 string.Equals(ReadParameter(action, "compiler_context.active_menu_type_before_step"), "ShopMenu", StringComparison.Ordinal);
         }
 
-        private static bool DialogueResponseOpensExpectedShop(string? expectedDialogueKey, string? responseKey, string? expectedShopId)
-        {
-            return (string.Equals(expectedDialogueKey, "Blacksmith", StringComparison.Ordinal) &&
-                    string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                    (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "Blacksmith", StringComparison.OrdinalIgnoreCase))) ||
-                (string.Equals(expectedDialogueKey, "carpenter", StringComparison.Ordinal) &&
-                    string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                    (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "Carpenter", StringComparison.OrdinalIgnoreCase))) ||
-                (string.Equals(expectedDialogueKey, "Marnie", StringComparison.Ordinal) &&
-                    string.Equals(responseKey, "Supplies", StringComparison.Ordinal) &&
-                    (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "AnimalShop", StringComparison.OrdinalIgnoreCase))) ||
-                (string.Equals(expectedDialogueKey, "adventureGuild", StringComparison.Ordinal) &&
-                    string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                    (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "AdventureShop", StringComparison.OrdinalIgnoreCase)));
-        }
-
     }
 }

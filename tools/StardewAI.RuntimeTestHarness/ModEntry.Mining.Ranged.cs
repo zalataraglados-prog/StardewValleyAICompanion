@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -398,7 +399,7 @@ public sealed partial class ModEntry : Mod
                     reason = "explosive_ammo_other_farmer_inside_target_motion_envelope";
                     return false;
                 }
-                foreach (var tile in BombAffectedTiles(possibleCenter, radius))
+                foreach (var tile in NativeBombGeometry.AffectedTiles(possibleCenter, radius))
                 {
                     if (mine.objects.TryGetValue(new Vector2(tile.X, tile.Y), out var obj) &&
                         !obj.IsBreakableStone() &&

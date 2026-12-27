@@ -1,6 +1,7 @@
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
+using StardewAI.RuntimePrimitives;
 using StardewAI.Contracts.Training;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -54,34 +55,9 @@ public sealed partial class ModEntry
             return;
         }
 
-        switch (active.Phase)
-        {
-            case ShipSummaryClosePhase.WaitReady:
-                if (shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1)
-                {
-                    SetShippingSummaryPhase(active, ShipSummaryClosePhase.Press);
-                }
-                break;
-
-            case ShipSummaryClosePhase.Press:
-                break;
-
-            case ShipSummaryClosePhase.WaitClose:
-                if (shippingMenu.CanReceiveInput() &&
-                    shippingMenu.currentPage == -1 &&
-                    active.ElapsedTicks - active.PhaseStartTick > 120)
-                {
-                    active.CloseRetries++;
-                    if (active.CloseRetries > 3)
-                    {
-                        CompleteBlockedShippingSummaryClose(active, "shipping_summary_close_not_observed_after_retries");
-                        return;
-                    }
-
-                    SetShippingSummaryPhase(active, ShipSummaryClosePhase.WaitReady);
-                }
-                break;
-        }
+        if (active.SummaryClose.Phase != ShipSummaryClosePhase.Press &&
+            !active.SummaryClose.Observe(active.ElapsedTicks, shippingMenu.CanReceiveInput() && shippingMenu.currentPage == -1))
+            CompleteBlockedShippingSummaryClose(active, "shipping_summary_close_not_observed_after_retries");
     }
 
     private void ApplyShippingSummaryCloseInput(ActiveShippingSummaryClose active)
@@ -92,24 +68,16 @@ public sealed partial class ModEntry
             return;
         }
 
-        if (active.Phase == ShipSummaryClosePhase.Press)
+        if (active.SummaryClose.Phase == ShipSummaryClosePhase.Press)
         {
             DispatchNativeShippingSummaryClose(shippingMenu);
-            SetShippingSummaryPhase(active, ShipSummaryClosePhase.WaitClose);
+            active.SummaryClose.Pressed(active.ElapsedTicks);
         }
     }
 
     private static void DispatchNativeShippingSummaryClose(ShippingMenu shippingMenu)
     {
         shippingMenu.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Escape);
-    }
-
-    private static void SetShippingSummaryPhase(
-        ActiveShippingSummaryClose active,
-        ShipSummaryClosePhase phase)
-    {
-        active.Phase = phase;
-        active.PhaseStartTick = active.ElapsedTicks;
     }
 
     private void CompleteShippingSummaryClose(ActiveShippingSummaryClose active)
@@ -158,7 +126,7 @@ public sealed partial class ModEntry
             RequestedEffect = "menus.active_menu.is_open=false",
             ObservedEffect = CloseMenuObservedEffect() +
                 ";shipping_summary_close_ticks=" + active.ElapsedTicks +
-                ";shipping_summary_close_retries=" + active.CloseRetries,
+                ";shipping_summary_close_retries=" + active.SummaryClose.Retries,
             BlockReasons = status == "blocked" ? reasons : Array.Empty<string>(),
             ChangedFacts = new[]
             {

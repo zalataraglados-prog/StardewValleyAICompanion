@@ -9,6 +9,24 @@ namespace StardewAI.Core.Infrastructure
 {
     internal static class SnapshotValueReader
     {
+        // Evidence requires the exact wire status and a present value, including explicit JSON null.
+        public static bool TryReadStrictStateFieldValue(
+            SnapshotEnvelope snapshot,
+            string section,
+            string field,
+            out JsonElement value)
+        {
+            value = default;
+            return snapshot.State.TryGetValue(section, out var sectionValue) &&
+                sectionValue.ValueKind == JsonValueKind.Object &&
+                sectionValue.TryGetProperty(field, out var envelope) &&
+                envelope.ValueKind == JsonValueKind.Object &&
+                envelope.TryGetProperty("status", out var status) &&
+                status.ValueKind == JsonValueKind.String &&
+                status.GetString() is FieldStatus.Available or FieldStatus.Derived &&
+                envelope.TryGetProperty("value", out value);
+        }
+
         public static JsonElement? ReadStateFieldValue(SnapshotEnvelope snapshot, string section, string field)
         {
             if (!snapshot.State.TryGetValue(section, out var sectionElement) ||
@@ -38,10 +56,88 @@ namespace StardewAI.Core.Infrastructure
             return status.GetString() ?? string.Empty;
         }
 
+        public static string[] ReadNonBlankStringArray(JsonElement element, string propertyName)
+        {
+            return element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.Array
+                ? value.EnumerateArray()
+                    .Where(item => item.ValueKind == JsonValueKind.String)
+                    .Select(item => item.GetString() ?? string.Empty)
+                    .Where(item => !string.IsNullOrWhiteSpace(item))
+                    .ToArray()
+                : Array.Empty<string>();
+        }
+
+        public static JsonElement? ReadRouteActionBranchCandidateRow(SnapshotEnvelope snapshot, int targetX, int targetY)
+        {
+            var coverage = ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage");
+            if (!coverage.HasValue ||
+                coverage.Value.ValueKind != JsonValueKind.Object ||
+                !coverage.Value.TryGetProperty("rows", out var rows) ||
+                rows.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            foreach (var row in rows.EnumerateArray())
+            {
+                if (row.ValueKind == JsonValueKind.Object && ReadInt(row, "tile_x") == targetX && ReadInt(row, "tile_y") == targetY)
+                {
+                    return row;
+                }
+            }
+
+            return null;
+        }
+
+        public static bool ActiveMenuOpenForCandidate(SnapshotEnvelope snapshot)
+        {
+            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
+            if (!activeMenu.HasValue)
+            {
+                return false;
+            }
+
+            if (activeMenu.Value.ValueKind == JsonValueKind.String)
+            {
+                return !string.Equals(activeMenu.Value.GetString(), "none", StringComparison.OrdinalIgnoreCase);
+            }
+
+            return activeMenu.Value.ValueKind == JsonValueKind.Object && ReadBool(activeMenu.Value, "is_open") == true;
+        }
+
+        public static string ActiveMenuTypeForCandidate(SnapshotEnvelope snapshot)
+        {
+            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
+            if (!activeMenu.HasValue)
+            {
+                return string.Empty;
+            }
+
+            if (activeMenu.Value.ValueKind == JsonValueKind.String)
+            {
+                var value = activeMenu.Value.GetString() ?? string.Empty;
+                return string.Equals(value, "none", StringComparison.OrdinalIgnoreCase) ? string.Empty : value;
+            }
+
+            return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
+        }
+
         public static bool ReadableStatus(string? status)
         {
             return string.Equals(status, "available", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(status, "derived", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string ReadOrdinalParameter(IEnumerable<SmallModelActionParameter> parameters, string name)
+        {
+            return parameters
+                .FirstOrDefault(parameter => string.Equals(parameter.Name, name, StringComparison.Ordinal))
+                ?.Value ?? string.Empty;
+        }
+
+        public static int? ReadOrdinalParameterInt(IEnumerable<SmallModelActionParameter> parameters, string name)
+        {
+            return int.TryParse(ReadOrdinalParameter(parameters, name), out var value) ? value : null;
         }
 
         public static string? ReadParameter(IEnumerable<SmallModelActionParameter> parameters, string name)
@@ -178,6 +274,12 @@ namespace StardewAI.Core.Infrastructure
                     ? parsed
                     : fallback;
         }
+
+        public static bool? ReadNullableBool(JsonElement element, string property) =>
+            element.TryGetProperty(property, out var value) &&
+            value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? value.GetBoolean()
+                : null;
 
         public static bool ReadBool(JsonElement element, string property, bool fallback = false)
         {

@@ -4,6 +4,8 @@ using StardewValley.Buildings;
 using StardewValley.GameData.FishPonds;
 using StardewValley.Tools;
 
+using StardewAI.SharedNative;
+using StardewAI.RuntimePrimitives;
 namespace StardewAI.TransparentBridge.Adapters;
 
 public sealed partial class FarmReadAdapter
@@ -296,18 +298,13 @@ public sealed partial class FarmReadAdapter
 
     private static ClearanceOutputItemProjection ProjectFishPondInventoryOutput(Item output)
     {
-        var liveRandom = Game1.random;
-        try
+        using (new NativePreviewRandomScope())
         {
             Game1.random = new Random(0);
             var inventoryUnit = output.getOne();
             inventoryUnit.Stack = 1;
             inventoryUnit.HasBeenInInventory = true;
             return ClearanceOutputItemProjection.From(inventoryUnit) with { Quantity = output.Stack };
-        }
-        finally
-        {
-            Game1.random = liveRandom;
         }
     }
 
@@ -405,11 +402,7 @@ public sealed partial class FarmReadAdapter
         {
             return null;
         }
-        return objectData.Price <= 30 ? 1
-            : objectData.Price <= 80 ? 2
-            : objectData.Price <= 120 ? 3
-            : objectData.Price <= 250 ? 4
-            : 5;
+        return FishPondSpawnTime.FromPrice(objectData.Price);
     }
 
     private static int ProjectMaximumOccupants(FishPondData data, int lastUnlockedGate, int currentMaximum)

@@ -253,6 +253,37 @@ public sealed partial class ModEntry : Mod
             beforeGiftSlot = slotIndex;
         }
 
+        var before = new SocialObservation(
+            Npc: new(
+                Present: true,
+                Location: beforeNpcLocation,
+                Tile: beforeNpcTile,
+                Visible: beforeNpcVisible,
+                Sleeping: beforeNpcSleeping,
+                Ordinary: beforeNpcOrdinary),
+            Player: new(
+                Tile: beforePlayerTile,
+                Facing: beforeFacing,
+                SelectedSlot: beforeSelectedSlot),
+            Menu: new(
+                Open: beforeMenuOpen,
+                Type: beforeMenuType,
+                DialogueOpen: beforeDialogueOpen,
+                DialogueCount: beforeDialogueCount,
+                DialogueKey: beforeDialogueKey,
+                DialogueSpeakerName: beforeDialogueSpeakerName),
+            Friendship: new(
+                Points: beforePoints,
+                TalkedToToday: beforeTalkedToToday,
+                GiftsToday: beforeGiftsToday,
+                GiftsThisWeek: beforeGiftsThisWeek,
+                RowExists: beforeFriendshipRowExists),
+            Gift: new(
+                Stack: beforeGiftStack,
+                ItemId: beforeGiftItemId,
+                Quality: beforeGiftQuality,
+                Slot: beforeGiftSlot));
+
         var startTicks = Game1.ticks;
         var startedAt = DateTimeOffset.UtcNow.ToString("O");
 
@@ -339,32 +370,47 @@ public sealed partial class ModEntry : Mod
             afterGiftSlot = beforeGiftSlot.Value;
         }
 
+        var after = new SocialObservation(
+            Npc: new(
+                Present: afterNpcPresent,
+                Location: afterNpcLocation,
+                Tile: afterNpcTile,
+                Visible: afterNpcVisible,
+                Sleeping: afterNpcSleeping,
+                Ordinary: afterNpcOrdinary),
+            Player: new(
+                Tile: afterPlayerTile,
+                Facing: afterFacing,
+                SelectedSlot: afterSelectedSlot),
+            Menu: new(
+                Open: afterMenuOpen,
+                Type: afterMenuType,
+                DialogueOpen: afterDialogueOpen,
+                DialogueCount: afterDialogueCount,
+                DialogueKey: afterDialogueKey,
+                DialogueSpeakerName: afterDialogueSpeakerName),
+            Friendship: new(
+                Points: afterPoints,
+                TalkedToToday: afterTalkedToToday,
+                GiftsToday: afterGiftsToday,
+                GiftsThisWeek: afterGiftsThisWeek,
+                RowExists: afterFriendshipRowExists),
+            Gift: new(
+                Stack: afterGiftStack,
+                ItemId: afterGiftItemId,
+                Quality: afterGiftQuality,
+                Slot: afterGiftSlot));
+
+        TrainingExecutionResult Receipt(SocialVerdict verdict) =>
+            BuildSocialInteractResult(request, handled, npcName, before, after, verdict,
+                startedAt, completedAt, actualTicks);
+
         if (actionKind == "talk" && !handled)
         {
-            return BuildSocialInteractResult(request, handled, npcName,
-                beforeNpcLocation, afterNpcLocation,
-                beforeNpcTile, afterNpcTile,
-                beforeNpcVisible, afterNpcVisible,
-                beforeNpcSleeping, afterNpcSleeping,
-                beforeNpcOrdinary, afterNpcOrdinary,
-                afterNpcPresent,
-                beforePlayerTile, afterPlayerTile,
-                beforeFacing, afterFacing,
-                beforeSelectedSlot, afterSelectedSlot,
-                beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                beforeDialogueOpen, afterDialogueOpen,
-                beforeDialogueCount, afterDialogueCount,
-                beforeDialogueKey, afterDialogueKey,
-                beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                beforeFriendshipRowExists, afterFriendshipRowExists,
-                beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                true, "blocked",
+            return Receipt(new SocialVerdict(
+                Status: "blocked",
                 "observed_mismatch", new[] { "native_checkAction_not_handled_for_talk" },
-                "native_checkAction_not_handled_for_talk", "executor_calibration",
-                startedAt, completedAt, actualTicks);
+                "native_checkAction_not_handled_for_talk", "executor_calibration"));
         }
 
         if (actionKind == "talk" && handled)
@@ -380,56 +426,16 @@ public sealed partial class ModEntry : Mod
 
             if (!socialTransitionObserved || !friendshipDeltaMatches)
             {
-                return BuildSocialInteractResult(request, handled, npcName,
-                    beforeNpcLocation, afterNpcLocation,
-                    beforeNpcTile, afterNpcTile,
-                    beforeNpcVisible, afterNpcVisible,
-                    beforeNpcSleeping, afterNpcSleeping,
-                    beforeNpcOrdinary, afterNpcOrdinary,
-                    afterNpcPresent,
-                    beforePlayerTile, afterPlayerTile,
-                    beforeFacing, afterFacing,
-                    beforeSelectedSlot, afterSelectedSlot,
-                    beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                    beforeDialogueOpen, afterDialogueOpen,
-                    beforeDialogueCount, afterDialogueCount,
-                    beforeDialogueKey, afterDialogueKey,
-                    beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                    beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                    beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                    beforeFriendshipRowExists, afterFriendshipRowExists,
-                    beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                    beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                    true, "blocked",
+                return Receipt(new SocialVerdict(
+                    Status: "blocked",
                     "observed_mismatch", new[] { friendshipDeltaMatches ? "native_handled_but_no_social_transition_observed" : "social_friendship_delta_mismatch" },
-                    friendshipDeltaMatches ? "native_handled_but_no_social_transition_observed" : "social_friendship_delta_mismatch", "executor_calibration",
-                    startedAt, completedAt, actualTicks);
+                    friendshipDeltaMatches ? "native_handled_but_no_social_transition_observed" : "social_friendship_delta_mismatch", "executor_calibration"));
             }
 
-            var result = BuildSocialInteractResult(request, handled, npcName,
-                beforeNpcLocation, afterNpcLocation,
-                beforeNpcTile, afterNpcTile,
-                beforeNpcVisible, afterNpcVisible,
-                beforeNpcSleeping, afterNpcSleeping,
-                beforeNpcOrdinary, afterNpcOrdinary,
-                afterNpcPresent,
-                beforePlayerTile, afterPlayerTile,
-                beforeFacing, afterFacing,
-                beforeSelectedSlot, afterSelectedSlot,
-                beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                beforeDialogueOpen, afterDialogueOpen,
-                beforeDialogueCount, afterDialogueCount,
-                beforeDialogueKey, afterDialogueKey,
-                beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                beforeFriendshipRowExists, afterFriendshipRowExists,
-                beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                true, "applied",
+            var result = Receipt(new SocialVerdict(
+                Status: "applied",
                 "verified", new[] { "native_talk_handled", "observable_social_transition", "exact_friendship_delta_verified" },
-                string.Empty, string.Empty,
-                startedAt, completedAt, actualTicks);
+                string.Empty, string.Empty));
             if (otherPoints is not null)
             {
                 SocialGreetingReceipt.Append(result, talk, finalGreetings.Select(q =>
@@ -454,34 +460,14 @@ public sealed partial class ModEntry : Mod
                     afterWeddingDate.HasValue && afterWeddingDate.Value > Game1.Date.TotalDays &&
                     afterRoommateMarriage == (actionKind == "propose_roommate");
             var verified = handled && itemConsumed && transitionVerified;
-            var result = BuildSocialInteractResult(request, handled, npcName,
-                beforeNpcLocation, afterNpcLocation,
-                beforeNpcTile, afterNpcTile,
-                beforeNpcVisible, afterNpcVisible,
-                beforeNpcSleeping, afterNpcSleeping,
-                beforeNpcOrdinary, afterNpcOrdinary,
-                afterNpcPresent,
-                beforePlayerTile, afterPlayerTile,
-                beforeFacing, afterFacing,
-                beforeSelectedSlot, afterSelectedSlot,
-                beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                beforeDialogueOpen, afterDialogueOpen,
-                beforeDialogueCount, afterDialogueCount,
-                beforeDialogueKey, afterDialogueKey,
-                beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                beforeFriendshipRowExists, afterFriendshipRowExists,
-                beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                true, verified ? "applied" : "blocked",
+            var result = Receipt(new SocialVerdict(
+                Status: verified ? "applied" : "blocked",
                 verified ? "verified" : "observed_mismatch",
                 verified
                     ? new[] { "native_partnership_branch_handled", "exact_one_relationship_item_consumed", "relationship_transition_verified" }
                     : new[] { handled ? "native_partnership_transition_incomplete" : "native_checkAction_not_handled_for_partnership" },
                 verified ? string.Empty : "native_partnership_transition_incomplete",
-                "evaluation_only",
-                startedAt, completedAt, actualTicks);
+                "evaluation_only"));
             result.PartnershipFriendshipStatusBefore = beforeFriendshipStatus;
             result.PartnershipFriendshipStatusAfter = afterFriendshipStatus;
             result.PartnershipSpouseBefore = beforeSpouse;
@@ -495,30 +481,10 @@ public sealed partial class ModEntry : Mod
 
         if (actionKind == "gift" && !handled)
         {
-            return BuildSocialInteractResult(request, handled, npcName,
-                beforeNpcLocation, afterNpcLocation,
-                beforeNpcTile, afterNpcTile,
-                beforeNpcVisible, afterNpcVisible,
-                beforeNpcSleeping, afterNpcSleeping,
-                beforeNpcOrdinary, afterNpcOrdinary,
-                afterNpcPresent,
-                beforePlayerTile, afterPlayerTile,
-                beforeFacing, afterFacing,
-                beforeSelectedSlot, afterSelectedSlot,
-                beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                beforeDialogueOpen, afterDialogueOpen,
-                beforeDialogueCount, afterDialogueCount,
-                beforeDialogueKey, afterDialogueKey,
-                beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                beforeFriendshipRowExists, afterFriendshipRowExists,
-                beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                true, "blocked",
+            return Receipt(new SocialVerdict(
+                Status: "blocked",
                 "observed_mismatch", new[] { "native_checkAction_not_handled_for_gift" },
-                "native_checkAction_not_handled_for_gift", "executor_calibration",
-                startedAt, completedAt, actualTicks);
+                "native_checkAction_not_handled_for_gift", "executor_calibration"));
         }
 
         if (actionKind == "gift")
@@ -553,62 +519,22 @@ public sealed partial class ModEntry : Mod
 
             if (!itemConsumed && handled)
             {
-                return BuildSocialInteractResult(request, handled, npcName,
-                    beforeNpcLocation, afterNpcLocation,
-                    beforeNpcTile, afterNpcTile,
-                    beforeNpcVisible, afterNpcVisible,
-                    beforeNpcSleeping, afterNpcSleeping,
-                    beforeNpcOrdinary, afterNpcOrdinary,
-                    afterNpcPresent,
-                    beforePlayerTile, afterPlayerTile,
-                    beforeFacing, afterFacing,
-                    beforeSelectedSlot, afterSelectedSlot,
-                    beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                    beforeDialogueOpen, afterDialogueOpen,
-                    beforeDialogueCount, afterDialogueCount,
-                    beforeDialogueKey, afterDialogueKey,
-                    beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                    beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                    beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                    beforeFriendshipRowExists, afterFriendshipRowExists,
-                    beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                    beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                    true, "blocked",
+                return Receipt(new SocialVerdict(
+                    Status: "blocked",
                     "observed_mismatch", new[] { "native_handled_but_gift_item_not_consumed" },
-                    "native_handled_but_gift_item_not_consumed", "executor_calibration",
-                    startedAt, completedAt, actualTicks);
+                    "native_handled_but_gift_item_not_consumed", "executor_calibration"));
             }
 
             var friendshipDeltaMatches = expectedFriendshipDelta.HasValue &&
                 afterPoints - beforePoints == expectedFriendshipDelta.Value;
             var verified = handled && itemConsumed && hasSocialEffect && friendshipDeltaMatches;
-            return BuildSocialInteractResult(request, handled, npcName,
-                beforeNpcLocation, afterNpcLocation,
-                beforeNpcTile, afterNpcTile,
-                beforeNpcVisible, afterNpcVisible,
-                beforeNpcSleeping, afterNpcSleeping,
-                beforeNpcOrdinary, afterNpcOrdinary,
-                afterNpcPresent,
-                beforePlayerTile, afterPlayerTile,
-                beforeFacing, afterFacing,
-                beforeSelectedSlot, afterSelectedSlot,
-                beforeMenuOpen, afterMenuOpen, beforeMenuType, afterMenuType,
-                beforeDialogueOpen, afterDialogueOpen,
-                beforeDialogueCount, afterDialogueCount,
-                beforeDialogueKey, afterDialogueKey,
-                beforeDialogueSpeakerName, afterDialogueSpeakerName,
-                beforePoints, afterPoints, beforeTalkedToToday, afterTalkedToToday,
-                beforeGiftsToday, afterGiftsToday, beforeGiftsThisWeek, afterGiftsThisWeek,
-                beforeFriendshipRowExists, afterFriendshipRowExists,
-                beforeGiftStack, afterGiftStack, beforeGiftItemId, afterGiftItemId,
-                beforeGiftQuality, afterGiftQuality, beforeGiftSlot, afterGiftSlot,
-                true, verified ? "applied" : "blocked",
+            return Receipt(new SocialVerdict(
+                Status: verified ? "applied" : "blocked",
                 verified ? "verified" : "observed_mismatch",
                 verified ? new[] { "native_gift_handled", "exact_one_item_consumed", "observable_social_effect", "exact_friendship_delta_verified" }
                     : new[] { friendshipDeltaMatches ? "native_gift_handled_but_incomplete_verification" : "social_friendship_delta_mismatch" },
                 verified ? string.Empty : friendshipDeltaMatches ? "native_gift_handled_but_incomplete_verification" : "social_friendship_delta_mismatch",
-                "executor_calibration",
-                startedAt, completedAt, actualTicks);
+                "executor_calibration"));
         }
 
         return BuildSocialBlockedResult(request, true, null, "social_interact", "social_unexpected_state_after_interact");
@@ -797,32 +723,38 @@ public sealed partial class ModEntry : Mod
         };
     }
 
+    private readonly record struct SocialNpcObservation(
+        bool Present, string Location, Point? Tile, bool? Visible, bool? Sleeping, bool? Ordinary);
+
+    private readonly record struct SocialPlayerObservation(
+        Point Tile, int Facing, int SelectedSlot);
+
+    private readonly record struct SocialMenuObservation(
+        bool Open, string Type, bool DialogueOpen, int? DialogueCount, string DialogueKey, string DialogueSpeakerName);
+
+    private readonly record struct SocialFriendshipObservation(
+        int Points, bool TalkedToToday, int GiftsToday, int GiftsThisWeek, bool RowExists);
+
+    private readonly record struct SocialGiftObservation(
+        int? Stack, string ItemId, int? Quality, int? Slot);
+
+    private readonly record struct SocialObservation(
+        SocialNpcObservation Npc,
+        SocialPlayerObservation Player,
+        SocialMenuObservation Menu,
+        SocialFriendshipObservation Friendship,
+        SocialGiftObservation Gift);
+
+    private readonly record struct SocialVerdict(
+        string Status, string VerificationStatus, string[] VerificationReasons,
+        string FailureCategory, string TrainingImpactScope);
+
     private static TrainingExecutionResult BuildSocialInteractResult(
-        TrainingExecutionRequest request, bool handled,
-        string npcName,
-        string beforeNpcLocation, string afterNpcLocation,
-        Point beforeNpcTile, Point? afterNpcTile,
-        bool beforeNpcVisible, bool? afterNpcVisible,
-        bool beforeNpcSleeping, bool? afterNpcSleeping,
-        bool beforeNpcOrdinary, bool? afterNpcOrdinary,
-        bool afterNpcPresent,
-        Point beforePlayerTile, Point afterPlayerTile,
-        int beforeFacing, int afterFacing,
-        int beforeSelectedSlot, int afterSelectedSlot,
-        bool beforeMenuOpen, bool afterMenuOpen, string beforeMenuType, string afterMenuType,
-        bool beforeDialogueOpen, bool afterDialogueOpen,
-        int? beforeDialogueCount, int? afterDialogueCount,
-        string beforeDialogueKey, string afterDialogueKey,
-        string beforeDialogueSpeakerName, string afterDialogueSpeakerName,
-        int beforePoints, int afterPoints, bool beforeTalkedToToday, bool afterTalkedToToday,
-        int beforeGiftsToday, int afterGiftsToday, int beforeGiftsThisWeek, int afterGiftsThisWeek,
-        bool beforeFriendshipRowExists, bool afterFriendshipRowExists,
-        int? beforeGiftStack, int? afterGiftStack, string beforeGiftItemId, string afterGiftItemId,
-        int? beforeGiftQuality, int? afterGiftQuality, int? beforeGiftSlot, int? afterGiftSlot,
-        bool includeChangedFacts, string status, string verificationStatus, string[] verificationReasons,
-        string failureCategory, string trainingImpactScope,
+        TrainingExecutionRequest request, bool handled, string npcName,
+        SocialObservation before, SocialObservation after, SocialVerdict verdict,
         string startedAt, string completedAt, int actualTicks)
     {
+        var afterNpcPresent = after.Npc.Present;
         var result = new TrainingExecutionResult
         {
             RunId = request.RunId,
@@ -830,128 +762,125 @@ public sealed partial class ModEntry : Mod
             QueueItemId = request.QueueItemId,
             BeforeStateHash = request.BeforeStateHash,
             OptionId = request.OptionId,
-            Status = status,
+            Status = verdict.Status,
             FeedbackAvailable = true,
             StartedAt = startedAt,
             CompletedAt = completedAt,
             ActualTicks = actualTicks,
             PrimitiveKind = "social_interact",
-            PrimitiveVerificationStatus = verificationStatus,
-            PrimitiveVerificationReasons = verificationReasons,
+            PrimitiveVerificationStatus = verdict.VerificationStatus,
+            PrimitiveVerificationReasons = verdict.VerificationReasons,
             RequestedEffect = SocialInteractRequestedEffect(request),
             ObservedEffect = SocialInteractObservedEffect(),
-            BlockReasons = status == "blocked" ? verificationReasons : Array.Empty<string>(),
-            FailureCategory = failureCategory,
-            TrainingImpactScope = trainingImpactScope,
+            BlockReasons = verdict.Status == "blocked" ? verdict.VerificationReasons : Array.Empty<string>(),
+            FailureCategory = verdict.FailureCategory,
+            TrainingImpactScope = verdict.TrainingImpactScope,
             SocialNpcName = npcName,
-            SocialNpcPresentBefore = true,
+            SocialNpcPresentBefore = before.Npc.Present,
             SocialNpcPresentAfter = afterNpcPresent,
-            SocialNpcLocationBefore = beforeNpcLocation,
-            SocialNpcLocationAfter = afterNpcPresent ? afterNpcLocation : string.Empty,
-            SocialNpcTileXBefore = beforeNpcTile.X,
-            SocialNpcTileYBefore = beforeNpcTile.Y,
-            SocialNpcTileXAfter = afterNpcPresent ? afterNpcTile?.X : null,
-            SocialNpcTileYAfter = afterNpcPresent ? afterNpcTile?.Y : null,
-            SocialNpcVisibleBefore = beforeNpcVisible,
-            SocialNpcVisibleAfter = afterNpcPresent ? afterNpcVisible : null,
-            SocialNpcSleepingBefore = beforeNpcSleeping,
-            SocialNpcSleepingAfter = afterNpcPresent ? afterNpcSleeping : null,
-            SocialNpcOrdinaryBefore = beforeNpcOrdinary,
-            SocialNpcOrdinaryAfter = afterNpcPresent ? afterNpcOrdinary : null,
-            SocialPlayerTileXBefore = beforePlayerTile.X,
-            SocialPlayerTileYBefore = beforePlayerTile.Y,
-            SocialPlayerTileXAfter = afterPlayerTile.X,
-            SocialPlayerTileYAfter = afterPlayerTile.Y,
-            SocialPlayerFacingBefore = beforeFacing,
-            SocialPlayerFacingAfter = afterFacing,
-            SocialPlayerSelectedSlotBefore = beforeSelectedSlot,
-            SocialPlayerSelectedSlotAfter = afterSelectedSlot,
+            SocialNpcLocationBefore = before.Npc.Location,
+            SocialNpcLocationAfter = afterNpcPresent ? after.Npc.Location : string.Empty,
+            SocialNpcTileXBefore = before.Npc.Tile?.X,
+            SocialNpcTileYBefore = before.Npc.Tile?.Y,
+            SocialNpcTileXAfter = afterNpcPresent ? after.Npc.Tile?.X : null,
+            SocialNpcTileYAfter = afterNpcPresent ? after.Npc.Tile?.Y : null,
+            SocialNpcVisibleBefore = before.Npc.Visible,
+            SocialNpcVisibleAfter = afterNpcPresent ? after.Npc.Visible : null,
+            SocialNpcSleepingBefore = before.Npc.Sleeping,
+            SocialNpcSleepingAfter = afterNpcPresent ? after.Npc.Sleeping : null,
+            SocialNpcOrdinaryBefore = before.Npc.Ordinary,
+            SocialNpcOrdinaryAfter = afterNpcPresent ? after.Npc.Ordinary : null,
+            SocialPlayerTileXBefore = before.Player.Tile.X,
+            SocialPlayerTileYBefore = before.Player.Tile.Y,
+            SocialPlayerTileXAfter = after.Player.Tile.X,
+            SocialPlayerTileYAfter = after.Player.Tile.Y,
+            SocialPlayerFacingBefore = before.Player.Facing,
+            SocialPlayerFacingAfter = after.Player.Facing,
+            SocialPlayerSelectedSlotBefore = before.Player.SelectedSlot,
+            SocialPlayerSelectedSlotAfter = after.Player.SelectedSlot,
             SocialActionKind = request.SocialActionKind,
             SocialNativeHandled = handled,
-            SocialGiftItemIdBefore = beforeGiftItemId,
-            SocialGiftItemIdAfter = afterGiftItemId,
-            SocialGiftStackBefore = beforeGiftStack,
-            SocialGiftStackAfter = afterGiftStack,
-            SocialGiftQualityBefore = beforeGiftQuality,
-            SocialGiftQualityAfter = afterGiftQuality,
-            SocialGiftSlotBefore = beforeGiftSlot,
-            SocialGiftSlotAfter = afterGiftSlot,
-            SocialFriendshipPointsBefore = beforePoints,
-            SocialFriendshipPointsAfter = afterPoints,
-            SocialTalkedToTodayBefore = beforeTalkedToToday,
-            SocialTalkedToTodayAfter = afterTalkedToToday,
-            SocialGiftsTodayBefore = beforeGiftsToday,
-            SocialGiftsTodayAfter = afterGiftsToday,
-            SocialGiftsThisWeekBefore = beforeGiftsThisWeek,
-            SocialGiftsThisWeekAfter = afterGiftsThisWeek,
-            SocialMenuOpenBefore = beforeMenuOpen,
-            SocialMenuOpenAfter = afterMenuOpen,
-            SocialMenuTypeBefore = beforeMenuType,
-            SocialMenuTypeAfter = afterMenuType,
-            SocialDialogueOpenBefore = beforeDialogueOpen,
-            SocialDialogueOpenAfter = afterDialogueOpen,
-            SocialCurrentDialogueCountBefore = beforeDialogueCount,
-            SocialCurrentDialogueCountAfter = afterNpcPresent ? afterDialogueCount : null,
-            SocialCurrentDialogueKeyBefore = beforeDialogueKey,
-            SocialCurrentDialogueKeyAfter = afterDialogueKey,
-            SocialCurrentDialogueSpeakerNameBefore = beforeDialogueSpeakerName,
-            SocialCurrentDialogueSpeakerNameAfter = afterDialogueSpeakerName,
-            SocialFriendshipRowExistsBefore = beforeFriendshipRowExists,
-            SocialFriendshipRowExistsAfter = afterFriendshipRowExists
+            SocialGiftItemIdBefore = before.Gift.ItemId,
+            SocialGiftItemIdAfter = after.Gift.ItemId,
+            SocialGiftStackBefore = before.Gift.Stack,
+            SocialGiftStackAfter = after.Gift.Stack,
+            SocialGiftQualityBefore = before.Gift.Quality,
+            SocialGiftQualityAfter = after.Gift.Quality,
+            SocialGiftSlotBefore = before.Gift.Slot,
+            SocialGiftSlotAfter = after.Gift.Slot,
+            SocialFriendshipPointsBefore = before.Friendship.Points,
+            SocialFriendshipPointsAfter = after.Friendship.Points,
+            SocialTalkedToTodayBefore = before.Friendship.TalkedToToday,
+            SocialTalkedToTodayAfter = after.Friendship.TalkedToToday,
+            SocialGiftsTodayBefore = before.Friendship.GiftsToday,
+            SocialGiftsTodayAfter = after.Friendship.GiftsToday,
+            SocialGiftsThisWeekBefore = before.Friendship.GiftsThisWeek,
+            SocialGiftsThisWeekAfter = after.Friendship.GiftsThisWeek,
+            SocialMenuOpenBefore = before.Menu.Open,
+            SocialMenuOpenAfter = after.Menu.Open,
+            SocialMenuTypeBefore = before.Menu.Type,
+            SocialMenuTypeAfter = after.Menu.Type,
+            SocialDialogueOpenBefore = before.Menu.DialogueOpen,
+            SocialDialogueOpenAfter = after.Menu.DialogueOpen,
+            SocialCurrentDialogueCountBefore = before.Menu.DialogueCount,
+            SocialCurrentDialogueCountAfter = afterNpcPresent ? after.Menu.DialogueCount : null,
+            SocialCurrentDialogueKeyBefore = before.Menu.DialogueKey,
+            SocialCurrentDialogueKeyAfter = after.Menu.DialogueKey,
+            SocialCurrentDialogueSpeakerNameBefore = before.Menu.DialogueSpeakerName,
+            SocialCurrentDialogueSpeakerNameAfter = after.Menu.DialogueSpeakerName,
+            SocialFriendshipRowExistsBefore = before.Friendship.RowExists,
+            SocialFriendshipRowExistsAfter = after.Friendship.RowExists
         };
 
-        if (includeChangedFacts)
+        var changedFacts = new List<SimulatedFactChange>();
+        if (after.Menu.Open != before.Menu.Open)
         {
-            var changedFacts = new List<SimulatedFactChange>();
-            if (afterMenuOpen != beforeMenuOpen)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "menus.active_menu.is_open", Before = beforeMenuOpen.ToString().ToLowerInvariant(), After = afterMenuOpen.ToString().ToLowerInvariant() });
-            }
-            if (!string.Equals(afterMenuType, beforeMenuType, StringComparison.Ordinal))
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "menus.active_menu.type", Before = beforeMenuType, After = afterMenuType });
-            }
-            if (afterDialogueOpen != beforeDialogueOpen)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "menus.dialogue.is_open", Before = beforeDialogueOpen.ToString().ToLowerInvariant(), After = afterDialogueOpen.ToString().ToLowerInvariant() });
-            }
-            if (!string.Equals(afterDialogueSpeakerName, beforeDialogueSpeakerName, StringComparison.Ordinal))
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "menus.dialogue.speaker_name", Before = beforeDialogueSpeakerName, After = afterDialogueSpeakerName });
-            }
-            if (afterFacing != beforeFacing)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.facing_direction", Before = beforeFacing.ToString(), After = afterFacing.ToString() });
-            }
-            if (afterSelectedSlot != beforeSelectedSlot)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "player.current_tool_index", Before = beforeSelectedSlot.ToString(), After = afterSelectedSlot.ToString() });
-            }
-            if (afterPoints != beforePoints)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".points", Before = beforePoints.ToString(), After = afterPoints.ToString() });
-            }
-            if (afterTalkedToToday != beforeTalkedToToday)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".talked_to_today", Before = beforeTalkedToToday.ToString().ToLowerInvariant(), After = afterTalkedToToday.ToString().ToLowerInvariant() });
-            }
-            if (afterGiftsToday != beforeGiftsToday)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".gifts_today", Before = beforeGiftsToday.ToString(), After = afterGiftsToday.ToString() });
-            }
-            if (afterGiftsThisWeek != beforeGiftsThisWeek)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".gifts_this_week", Before = beforeGiftsThisWeek.ToString(), After = afterGiftsThisWeek.ToString() });
-            }
-            if (afterFriendshipRowExists != beforeFriendshipRowExists)
-            {
-                changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".row_exists", Before = beforeFriendshipRowExists.ToString().ToLowerInvariant(), After = afterFriendshipRowExists.ToString().ToLowerInvariant() });
-            }
-            SocialGiftReceipt.AppendSlotChanges(changedFacts, result);
-            if (changedFacts.Count > 0)
-            {
-                result.ChangedFacts = changedFacts.ToArray();
-            }
+            changedFacts.Add(new SimulatedFactChange { Path = "menus.active_menu.is_open", Before = before.Menu.Open.ToString().ToLowerInvariant(), After = after.Menu.Open.ToString().ToLowerInvariant() });
+        }
+        if (!string.Equals(after.Menu.Type, before.Menu.Type, StringComparison.Ordinal))
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "menus.active_menu.type", Before = before.Menu.Type, After = after.Menu.Type });
+        }
+        if (after.Menu.DialogueOpen != before.Menu.DialogueOpen)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "menus.dialogue.is_open", Before = before.Menu.DialogueOpen.ToString().ToLowerInvariant(), After = after.Menu.DialogueOpen.ToString().ToLowerInvariant() });
+        }
+        if (!string.Equals(after.Menu.DialogueSpeakerName, before.Menu.DialogueSpeakerName, StringComparison.Ordinal))
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "menus.dialogue.speaker_name", Before = before.Menu.DialogueSpeakerName, After = after.Menu.DialogueSpeakerName });
+        }
+        if (after.Player.Facing != before.Player.Facing)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "player.facing_direction", Before = before.Player.Facing.ToString(), After = after.Player.Facing.ToString() });
+        }
+        if (after.Player.SelectedSlot != before.Player.SelectedSlot)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "player.current_tool_index", Before = before.Player.SelectedSlot.ToString(), After = after.Player.SelectedSlot.ToString() });
+        }
+        if (after.Friendship.Points != before.Friendship.Points)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".points", Before = before.Friendship.Points.ToString(), After = after.Friendship.Points.ToString() });
+        }
+        if (after.Friendship.TalkedToToday != before.Friendship.TalkedToToday)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".talked_to_today", Before = before.Friendship.TalkedToToday.ToString().ToLowerInvariant(), After = after.Friendship.TalkedToToday.ToString().ToLowerInvariant() });
+        }
+        if (after.Friendship.GiftsToday != before.Friendship.GiftsToday)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".gifts_today", Before = before.Friendship.GiftsToday.ToString(), After = after.Friendship.GiftsToday.ToString() });
+        }
+        if (after.Friendship.GiftsThisWeek != before.Friendship.GiftsThisWeek)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".gifts_this_week", Before = before.Friendship.GiftsThisWeek.ToString(), After = after.Friendship.GiftsThisWeek.ToString() });
+        }
+        if (after.Friendship.RowExists != before.Friendship.RowExists)
+        {
+            changedFacts.Add(new SimulatedFactChange { Path = "npcs.friendships." + npcName + ".row_exists", Before = before.Friendship.RowExists.ToString().ToLowerInvariant(), After = after.Friendship.RowExists.ToString().ToLowerInvariant() });
+        }
+        SocialGiftReceipt.AppendSlotChanges(changedFacts, result);
+        if (changedFacts.Count > 0)
+        {
+            result.ChangedFacts = changedFacts.ToArray();
         }
 
         return result;

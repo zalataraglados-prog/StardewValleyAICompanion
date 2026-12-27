@@ -71,6 +71,18 @@ public sealed class FishPondMainlineTests
         Assert.Contains("fish_pond_request_projection_drifted", blocked.Items.Single().BlockingReasons);
     }
 
+    [Theory]
+    [InlineData(30, 1)]
+    [InlineData(31, 2)]
+    [InlineData(80, 2)]
+    [InlineData(81, 3)]
+    [InlineData(120, 3)]
+    [InlineData(121, 4)]
+    [InlineData(250, 4)]
+    [InlineData(251, 5)]
+    public void UnconfiguredPondIntervalIncludesThePriceBoundary(int price, int days) =>
+        Assert.Equal(days, StardewAI.RuntimePrimitives.FishPondSpawnTime.FromPrice(price));
+
     [Fact]
     public void FarmReadProjectionDoesNotInvokeMutatingPondCacheAccessors()
     {
@@ -80,7 +92,11 @@ public sealed class FishPondMainlineTests
         Assert.Contains("native_fish_pond_output", source);
         Assert.DoesNotContain("pond.GetFishPondData()", source);
         Assert.DoesNotContain("pond.HasUnresolvedNeeds()", source);
-        Assert.Contains("Game1.random = liveRandom", source);
+        Assert.Contains("using (new NativePreviewRandomScope())", source);
+        Assert.Contains("Game1.random = new Random(0)", source);
+        var scope = FarmReadAdapterSources.Read(Path.Combine("..", "..", "SharedNative", "NativePreviewRandomScope.cs"));
+        Assert.Contains("liveRandom = Game1.random", scope);
+        Assert.Contains("Dispose() => Game1.random = liveRandom", scope);
     }
 
     [Theory]

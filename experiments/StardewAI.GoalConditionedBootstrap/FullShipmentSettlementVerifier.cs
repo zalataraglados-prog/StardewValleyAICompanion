@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.State;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -252,7 +253,7 @@ internal static class FullShipmentSettlementVerifier
         ICollection<string> reasons,
         string phase)
     {
-        if (!TryStateValue(
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(
                 snapshot,
                 "world_progress",
                 "full_shipment_progress",
@@ -340,7 +341,7 @@ internal static class FullShipmentSettlementVerifier
         ICollection<string> reasons,
         string phase)
     {
-        if (!TryStateValue(
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(
                 snapshot,
                 "world_progress",
                 "shipping_collection",
@@ -371,7 +372,7 @@ internal static class FullShipmentSettlementVerifier
         ICollection<string> reasons,
         string phase)
     {
-        if (!TryStateValue(snapshot, "farm", "shipping_bins", out var value) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "farm", "shipping_bins", out var value) ||
             value.ValueKind != JsonValueKind.Array ||
             value.GetArrayLength() == 0)
         {
@@ -418,7 +419,7 @@ internal static class FullShipmentSettlementVerifier
         ICollection<string> reasons,
         string phase)
     {
-        if (!TryStateValue(
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(
                 snapshot,
                 "world_progress",
                 "achievements",
@@ -445,30 +446,13 @@ internal static class FullShipmentSettlementVerifier
         ICollection<string> reasons,
         string phase)
     {
-        if (!TryStateValue(snapshot, "time", "total_days", out var value) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "time", "total_days", out var value) ||
             !value.TryGetInt32(out var result) || result < 0)
         {
             reasons.Add($"full_shipment_settlement_{phase}_total_day_unavailable");
             return null;
         }
         return result;
-    }
-
-    private static bool TryStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
     }
 
     private static bool TryReadInt(

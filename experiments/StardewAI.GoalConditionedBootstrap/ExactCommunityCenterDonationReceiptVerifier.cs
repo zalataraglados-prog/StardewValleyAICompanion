@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 
@@ -221,7 +222,7 @@ internal static class ExactCommunityCenterDonationReceiptVerifier
     }
 
     private static JsonElement? ReadProgress(SnapshotEnvelope snapshot) =>
-        TryStateValue(snapshot, "world_progress", "community_center", out var value) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var value) &&
         value.ValueKind == JsonValueKind.Object
             ? value
             : null;
@@ -378,23 +379,6 @@ internal static class ExactCommunityCenterDonationReceiptVerifier
         value.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? value.GetBoolean()
             : null;
-
-    private static bool TryStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
-    }
 
     private static string ValueText<T>(T? value) where T : struct =>
         value?.ToString() ?? "unavailable";

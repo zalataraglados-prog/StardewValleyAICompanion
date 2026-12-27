@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.State;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -66,7 +67,7 @@ internal static class ExactInventoryReceiptVerifier
         string qualifiedItemId,
         int minimumQuality)
     {
-        if (!TryStateValue(snapshot, "player", "inventory", out var rows) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var rows) ||
             rows.ValueKind != JsonValueKind.Array)
         {
             return InventoryCountRead.Blocked(
@@ -97,23 +98,6 @@ internal static class ExactInventoryReceiptVerifier
             return InventoryCountRead.Blocked(
                 "inventory_receipt_count_overflow");
         }
-    }
-
-    private static bool TryStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
     }
 
     private static string ReadString(JsonElement value, string property) =>

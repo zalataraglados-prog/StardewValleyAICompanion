@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 
@@ -18,7 +19,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         SnapshotEnvelope snapshot,
         string qualifiedItemId)
     {
-        if (!TryStateValue(snapshot, "farm", "shipping_bins", out var bins) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "farm", "shipping_bins", out var bins) ||
             bins.ValueKind != JsonValueKind.Array)
             return null;
         int? count = null;
@@ -60,7 +61,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         string identity,
         string completionProperty)
     {
-        if (!TryStateValue(snapshot, "world_progress", field, out var value) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "world_progress", field, out var value) ||
             value.ValueKind != JsonValueKind.Object ||
             !value.TryGetProperty(rowsProperty, out var rows) ||
             rows.ValueKind != JsonValueKind.Array)
@@ -81,7 +82,7 @@ public static partial class CurrentStageOneCollectionTeacherReceiptBuilder
         int alternativeIndex,
         string qualifiedItemId)
     {
-        if (!TryStateValue(snapshot, "world_progress", "community_center",
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center",
                 out var value) ||
             value.ValueKind != JsonValueKind.Object ||
             !value.TryGetProperty("bundle_rows", out var rows) ||

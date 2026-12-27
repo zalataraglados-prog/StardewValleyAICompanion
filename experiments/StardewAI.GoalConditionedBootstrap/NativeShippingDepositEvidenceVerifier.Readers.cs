@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.State;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -15,7 +16,7 @@ internal static partial class NativeShippingDepositEvidenceVerifier
         int? expectedQuality = null,
         int? expectedUnitPrice = null)
     {
-        if (!TryStateValue(snapshot, "player", "inventory", out var inventory) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
             inventory.ValueKind != JsonValueKind.Array)
         {
             reasons.Add("shipping_deposit_" + boundary +
@@ -113,7 +114,7 @@ internal static partial class NativeShippingDepositEvidenceVerifier
         ICollection<string> reasons,
         string boundary)
     {
-        if (!TryStateValue(snapshot, "farm", "shipping_bins", out var bins) ||
+        if (!SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, "farm", "shipping_bins", out var bins) ||
             bins.ValueKind != JsonValueKind.Array)
         {
             reasons.Add("shipping_deposit_" + boundary + "_bins_unavailable");
@@ -235,5 +236,4 @@ internal static partial class NativeShippingDepositEvidenceVerifier
                 ? (before, after)
                 : null;
     }
-
 }

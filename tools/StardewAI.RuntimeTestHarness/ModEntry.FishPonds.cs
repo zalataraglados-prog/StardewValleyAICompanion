@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using StardewAI.RuntimePrimitives;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
@@ -338,11 +339,7 @@ public sealed partial class ModEntry
         {
             return null;
         }
-        return objectData.Price <= 30 ? 1
-            : objectData.Price <= 80 ? 2
-            : objectData.Price <= 120 ? 3
-            : objectData.Price <= 250 ? 4
-            : 5;
+        return FishPondSpawnTime.FromPrice(objectData.Price);
     }
 
     private static int ProjectRuntimeFishPondMaximum(

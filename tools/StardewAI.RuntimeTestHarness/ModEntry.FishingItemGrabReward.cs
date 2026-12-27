@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Menus;
@@ -71,7 +72,7 @@ public sealed partial class ModEntry
         }
 
         var canAcceptBefore =
-            CanAcceptFishingRewardWithoutSideEffects(reward!);
+            NativeFishingReward.CanAcceptWholeItem(reward!);
         if (request.FishingRewardRequiresDiscard == canAcceptBefore)
         {
             return BlockedFishingItemGrabReward(
@@ -114,7 +115,7 @@ public sealed partial class ModEntry
             }
         }
 
-        if (!CanAcceptFishingRewardWithoutSideEffects(reward))
+        if (!NativeFishingReward.CanAcceptWholeItem(reward))
         {
             return BlockedFishingItemGrabReward(
                 request,
@@ -312,33 +313,6 @@ public sealed partial class ModEntry
                 reasons.Add("big_craftable");
         }
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
-    }
-
-    private static bool CanAcceptFishingRewardWithoutSideEffects(Item item)
-    {
-        if (item.IsRecipe || item.QualifiedItemId is
-            "(O)73" or "(O)930" or "(O)102" or "(O)326" or
-            "(O)434" or "(O)858" or "(O)GoldCoin")
-        {
-            return true;
-        }
-
-        var maxItems = Math.Min(
-            Game1.player.maxItems.Value,
-            Game1.player.Items.Count);
-        for (var slotIndex = 0; slotIndex < maxItems; slotIndex++)
-        {
-            var inventoryItem = Game1.player.Items[slotIndex];
-            if (inventoryItem is null ||
-                inventoryItem.canStackWith(item) &&
-                inventoryItem.Stack + item.Stack <=
-                    inventoryItem.maximumStackSize())
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static int FishingItemGrabPendingCount(ItemGrabMenu menu) =>

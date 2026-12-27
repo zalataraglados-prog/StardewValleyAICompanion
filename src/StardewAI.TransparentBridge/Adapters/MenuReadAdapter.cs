@@ -1,4 +1,5 @@
 using System.Reflection;
+using StardewAI.SharedNative;
 using StardewAI.Contracts.Execution;
 using StardewValley;
 using StardewValley.Buildings;
@@ -637,7 +638,7 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
                     runtime_type = TypeName(item),
                     can_be_trashed = item.canBeTrashed(),
                     player_can_accept_whole_stack =
-                        CanPlayerAcceptWholeItemWithoutSideEffects(item)
+                        NativeFishingReward.CanAcceptWholeItem(item)
                 })
             .Where(item => item is not null)
             .Cast<object>()
@@ -669,33 +670,6 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
             native_contract =
                 "FishingRod essential ItemGrabMenu->receiveLeftClick exact reward slot->Farmer.addItemToInventoryBool->areAllItemsTaken->exitThisMenu"
         };
-    }
-
-    private static bool CanPlayerAcceptWholeItemWithoutSideEffects(Item item)
-    {
-        if (item.IsRecipe || item.QualifiedItemId is
-            "(O)73" or "(O)930" or "(O)102" or "(O)326" or
-            "(O)434" or "(O)858" or "(O)GoldCoin")
-        {
-            return true;
-        }
-
-        var maxItems = Math.Min(
-            Game1.player.maxItems.Value,
-            Game1.player.Items.Count);
-        for (var slotIndex = 0; slotIndex < maxItems; slotIndex++)
-        {
-            var inventoryItem = Game1.player.Items[slotIndex];
-            if (inventoryItem is null ||
-                inventoryItem.canStackWith(item) &&
-                inventoryItem.Stack + item.Stack <=
-                inventoryItem.maximumStackSize())
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static object ReadShopMenuState(ShopMenu menu, long tick)

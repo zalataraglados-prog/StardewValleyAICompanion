@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Options;
@@ -34,8 +35,8 @@ public sealed partial class ActionQueueCompiler
                     .ToArray()
                 : action.Parameters.Where(p => p.Name is "target_depth" or "target_location_family").ToArray()
         };
-        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { request }, true);
-        if (!options.Options.Where(o => o.Available).SelectMany(o => o.EventCandidates).Any(c =>
+        var option = CandidateOptionAvailabilityEvaluator.RecheckLocalElevator(snapshot, request);
+        if (!option.Available || !option.EventCandidates.Any(c =>
             c.Available && c.Kind == expectedKind && c.LocationId == ReadParameter(action, "target_location") &&
             c.Parameters.All(p => ReadParameter(action, p.Name) == p.Value)))
             return new[] { "mine_elevator_binding_drifted" };
@@ -54,7 +55,7 @@ public sealed partial class ActionQueueCompiler
         var target = ReadIntParameter(action, "expected_mine_level_after") ?? ReadIntParameter(action, "target_depth");
         if (!target.HasValue)
             reasons.Add("mine_elevator_target_depth_required");
-        else if (target.Value != 0 && (target.Value < 5 || target.Value > 120 || target.Value % 5 != 0))
+        else if (!OrdinaryMineElevator.IsCheckpoint(target.Value))
             reasons.Add("mine_elevator_target_checkpoint_invalid");
         if (target == 0 && ReadBool(menu, "is_current_location_mineshaft") != true)
             reasons.Add("mine_elevator_floor_zero_requires_loaded_mineshaft");

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -40,14 +41,14 @@ public static partial class CurrentFriendshipTeacherPreferenceBuilder
             !Integer(bound, "friendship_points_before", out var before) ||
             !Integer(bound, "expected_friendship_delta", out var delta) ||
             !Integer(bound, "expected_friendship_points_after", out var after) ||
-            before < 0 || before >= 1975 || delta <= 0 || (long)before + delta != after || after > 999999 ||
+            !GrandpaFriendshipRules.IsProgress(before, after) || (long)before + delta != after ||
             !bool.TryParse(Parameter(bound, "friendship_row_exists_before"), out var exists) ||
             exists != native[0].FriendshipRowExists || before != (native[0].FriendshipPoints ?? 0))
             return Excluded(row, "native_friendship_transition_missing_or_inconsistent");
         row.FriendshipPointsBefore = before;
         row.ExpectedFriendshipPointsAfter = after;
-        row.ExpectedNewQualifiers = after >= 1975 ? 1 : 0;
-        row.UsefulFriendshipDelta = Math.Min(1975, after) - before;
+        row.ExpectedNewQualifiers = GrandpaFriendshipRules.Qualifies(after) ? 1 : 0;
+        row.UsefulFriendshipDelta = GrandpaFriendshipRules.UsefulGain(before, after);
         var interaction = bound.OptionId == "social.talk_npc" ? "talk" : "gift";
         if (!Integer(bound, "npc_tile_x", out var x) || !Integer(bound, "npc_tile_y", out var y))
             return Excluded(row, "native_social_geometry_unavailable");

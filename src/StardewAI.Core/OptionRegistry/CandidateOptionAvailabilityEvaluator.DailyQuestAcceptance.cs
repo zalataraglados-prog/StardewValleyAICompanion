@@ -20,7 +20,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         }
 
         var offer = state.Value;
-        var reasons = ReadDailyQuestStringArray(offer, "blocked_diagnostics").ToList();
+        var reasons = ReadNonBlankStringArray(offer, "blocked_diagnostics").ToList();
         var canAccept = ReadBool(offer, "can_accept") == true;
         var menuClear = ReadBool(offer, "menu_clear") == true;
         var boardLocation = ReadString(offer, "board_location_id");
@@ -196,15 +196,4 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .Distinct(StringComparer.Ordinal)
             .ToArray()
     };
-
-    private static string[] ReadDailyQuestStringArray(JsonElement element, string propertyName)
-    {
-        return element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.Array
-            ? value.EnumerateArray()
-                .Where(item => item.ValueKind == JsonValueKind.String)
-                .Select(item => item.GetString() ?? string.Empty)
-                .Where(item => !string.IsNullOrWhiteSpace(item))
-                .ToArray()
-            : Array.Empty<string>();
-    }
 }

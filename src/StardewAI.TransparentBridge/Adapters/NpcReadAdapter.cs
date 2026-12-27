@@ -2,6 +2,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Characters;
 using StardewValley.Monsters;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.TransparentBridge.State;
 using StardewAI.SharedNative;
 using SObject = StardewValley.Object;
@@ -22,7 +23,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
             {
                 ["positions"] = Unavailable("world_not_ready", "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters", tick, "vanilla_1_6_npc"),
                 ["friendships"] = Unavailable("world_not_ready", "Game1.player.friendshipData", tick, "vanilla_1_6_npc"),
-                ["grandpa_friendship_progress"] = Unavailable("world_not_ready", "Utility.ForEachVillager(includeEventActors:false) plus Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999, romanceOnly:false)", tick, "vanilla_1_6_npc"),
+                ["grandpa_friendship_progress"] = Unavailable("world_not_ready", FormattableString.Invariant($"Utility.ForEachVillager(includeEventActors:false) plus Utility.getNumberOfFriendsWithinThisRange(Game1.player, {GrandpaFriendshipRules.MinimumPoints}, {GrandpaFriendshipRules.MaximumPoints}, romanceOnly:false)"), tick, "vanilla_1_6_npc"),
                 ["schedules"] = Unavailable("world_not_ready", "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters[].Schedule", tick, "vanilla_1_6_npc"),
                 ["social_interaction"] = Unavailable("world_not_ready", "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters social fields", tick, "vanilla_1_6_npc"),
                 ["gift_tastes"] = Unavailable("world_not_ready", "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters[].getGiftTasteForThisItem; transparent gift taste derivation unavailable", tick, "vanilla_1_6_npc")
@@ -40,7 +41,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
             {
                 worldUnavailableFields["schedule_catalog"] = Unavailable(
                     "world_not_ready",
-                    "Utility.ForEachVillager(includeEventActors:false)[].getMasterScheduleRawData with NPC.TryLoadSchedule selection contract",
+                    FormattableString.Invariant($"Utility.ForEachVillager(includeEventActors:false)[].getMasterScheduleRawData with NPC.TryLoadSchedule selection contract"),
                     tick,
                     "vanilla_1_6_npc_schedule_catalog");
                 worldUnavailablePaths.Add("npcs.schedule_catalog");
@@ -111,8 +112,8 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
                 ? (object)Unavailable("player_unavailable", "Game1.player.friendshipData", tick, "vanilla_1_6_npc")
                 : Field(friendships, "Game1.player.friendshipData.Pairs[].Key/Value Points/GiftsThisWeek/GiftsToday/TalkedToToday/Status/ProposalRejected/RoommateMarriage/LastGiftDate/WeddingDate/NextBirthingDate/Proposer", tick, "vanilla_1_6_npc"),
             ["grandpa_friendship_progress"] = Game1.player is null
-                ? (object)Unavailable("player_unavailable", "Utility.ForEachVillager(includeEventActors:false) plus Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999, romanceOnly:false)", tick, "vanilla_1_6_npc")
-                : Field(ReadGrandpaFriendshipProgress(Game1.player), "Utility.ForEachVillager(includeEventActors:false) and Utility.getNumberOfFriendsWithinThisRange(Game1.player,1975,999999,false) define the Grandpa population/count; live NPC/Friendship/Farmer fields cover Farmer.resetFriendshipsForNewDay, updateFriendshipGifts and changeFriendship projection inputs", tick, "vanilla_1_6_npc"),
+                ? (object)Unavailable("player_unavailable", FormattableString.Invariant($"Utility.ForEachVillager(includeEventActors:false) plus Utility.getNumberOfFriendsWithinThisRange(Game1.player, {GrandpaFriendshipRules.MinimumPoints}, {GrandpaFriendshipRules.MaximumPoints}, romanceOnly:false)"), tick, "vanilla_1_6_npc")
+                : Field(ReadGrandpaFriendshipProgress(Game1.player), FormattableString.Invariant($"Utility.ForEachVillager(includeEventActors:false) and Utility.getNumberOfFriendsWithinThisRange(Game1.player,{GrandpaFriendshipRules.MinimumPoints},{GrandpaFriendshipRules.MaximumPoints},false) define the Grandpa population/count; live NPC/Friendship/Farmer fields cover Farmer.resetFriendshipsForNewDay, updateFriendshipGifts and changeFriendship projection inputs"), tick, "vanilla_1_6_npc"),
             ["schedules"] = Field(ReadLoadedSchedules(allLoadedNpcs), "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters[].Schedule/ScheduleKey/followSchedule/ignoreScheduleToday", tick, "vanilla_1_6_npc"),
             ["social_interaction"] = Field(ReadSocialInteractions(allLoadedNpcs, Game1.player), "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): loaded NPC raw fields plus NPC.CanSocialize/CanReceiveGifts and exact NPC.grantConversationFriendship/Farmer.changeFriendship projected delta when runtime type uses supported vanilla query paths", tick, "vanilla_1_6_npc"),
             ["gift_tastes"] = Field(ReadGiftTastes(allLoadedNpcs, Game1.player), "Utility.ForEachLocation(includeInteriors:true, includeGenerated:true): Game1.locations, instanced interiors, MineShaft.activeMines, VolcanoDungeon.activeLevels[].characters[].getGiftTasteForThisItem; NPC.getGiftTasteForThisItem(current owned Object items) for supported vanilla NPC query paths; expected delta only when Farmer.changeFriendship deterministic modifiers and cap are transparent", tick, "vanilla_1_6_npc")
@@ -121,7 +122,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
         {
             fields["schedule_catalog"] = Field(
                 ReadGrandpaScheduleCatalog(),
-                "Utility.ForEachVillager(includeEventActors:false)[].getMasterScheduleRawData plus live inputs used by NPC.TryLoadSchedule; exact future branch requires explicit scenario inputs",
+                FormattableString.Invariant($"Utility.ForEachVillager(includeEventActors:false)[].getMasterScheduleRawData plus live inputs used by NPC.TryLoadSchedule; exact future branch requires explicit scenario inputs"),
                 tick,
                 "vanilla_1_6_npc_schedule_catalog");
         }
@@ -232,8 +233,8 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
 
     private static object ReadGrandpaFriendshipProgress(Farmer player)
     {
-        const int thresholdPoints = 1975;
-        const int maximumPoints = 999999;
+        const int thresholdPoints = GrandpaFriendshipRules.MinimumPoints;
+        const int maximumPoints = GrandpaFriendshipRules.MaximumPoints;
         var nextDate = new WorldDate(Game1.Date);
         nextDate.TotalDays++;
         var rows = new List<object>();
@@ -251,9 +252,7 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
                   is_child = npc is Child,
                   friendship_row_exists = friendshipRowExists,
                   friendship_points = friendshipPoints,
-                  qualifies = friendshipPoints.HasValue &&
-                      friendshipPoints.Value >= thresholdPoints &&
-                      friendshipPoints.Value <= maximumPoints,
+                  qualifies = GrandpaFriendshipRules.Qualifies(friendshipPoints),
                   is_datably_flagged = npc.datable.Value,
                   is_npc_married = npc.isMarried(),
                   is_player_spouse = string.Equals(player.spouse, npc.Name, StringComparison.Ordinal),
@@ -396,11 +395,12 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
 
         return npcs
             .Where(npc => npc is not null)
-            .SelectMany(npc => player.Items.Select((item, index) => ReadGiftTaste(npc, item, index, player)))
-            .Where(row => row is not null)
-            .Cast<object>()
-            .OrderBy(row => row.GetType().GetProperty("npc_name")?.GetValue(row)?.ToString(), StringComparer.Ordinal)
-            .ThenBy(row => (int)(row.GetType().GetProperty("slot_index")?.GetValue(row) ?? 0))
+            .SelectMany(npc => player.Items.Select((item, index) =>
+                (Name: npc.Name, Index: index, Value: ReadGiftTaste(npc, item, index, player))))
+            .Where(row => row.Value is not null)
+            .OrderBy(row => row.Name, StringComparer.Ordinal)
+            .ThenBy(row => row.Index)
+            .Select(row => row.Value!)
             .ToArray();
     }
 

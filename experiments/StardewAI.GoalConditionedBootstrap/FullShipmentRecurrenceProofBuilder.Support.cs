@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Contracts.State;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -44,26 +45,9 @@ public static partial class FullShipmentRecurrenceProofBuilder
         SnapshotEnvelope right,
         string section,
         string field) =>
-        TrySnapshotStateValue(left, section, field, out var leftValue) &&
-        TrySnapshotStateValue(right, section, field, out var rightValue) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(left, section, field, out var leftValue) &&
+        SnapshotValueReader.TryReadStrictStateFieldValue(right, section, field, out var rightValue) &&
         leftValue.GetRawText() == rightValue.GetRawText();
-
-    private static bool TrySnapshotStateValue(
-        SnapshotEnvelope snapshot,
-        string section,
-        string field,
-        out JsonElement value)
-    {
-        value = default;
-        return snapshot.State.TryGetValue(section, out var sectionValue) &&
-            sectionValue.ValueKind == JsonValueKind.Object &&
-            sectionValue.TryGetProperty(field, out var envelope) &&
-            envelope.ValueKind == JsonValueKind.Object &&
-            envelope.TryGetProperty("status", out var status) &&
-            status.ValueKind == JsonValueKind.String &&
-            status.GetString() is "available" or "derived" &&
-            envelope.TryGetProperty("value", out value);
-    }
 
 
 

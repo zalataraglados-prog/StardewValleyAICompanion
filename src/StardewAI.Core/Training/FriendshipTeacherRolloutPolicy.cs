@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 
+using StardewAI.Contracts.NativeRules;
 namespace StardewAI.Core.Training
 {
     public enum FriendshipTeacherLabelDisposition
@@ -42,7 +43,7 @@ namespace StardewAI.Core.Training
 
         public int QualifyingCount { get; set; }
 
-        public int RequiredQualifyingCount { get; set; } = 10;
+        public int RequiredQualifyingCount { get; set; } = GrandpaFriendshipRules.FinalTarget;
 
         public int CompletedObjectivesToday { get; set; }
 

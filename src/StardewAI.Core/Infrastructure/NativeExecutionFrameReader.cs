@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
@@ -29,10 +27,6 @@ public static partial class NativeExecutionFrameReader
 
     internal enum NativeProductBoundary { None, Tilling, NativeAction, WateringResources }
     private static readonly StardewAI.Core.OptionRegistry.OptionRegistry Registry = new();
-    private static readonly IReadOnlyDictionary<string, Type> RequestFieldTypes = typeof(TrainingExecutionRequest)
-        .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-        .Select(property => (Name: property.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name, Type: property.PropertyType))
-        .Where(field => field.Name is not null).ToDictionary(field => field.Name!, field => field.Type, StringComparer.Ordinal);
 
     internal static VerifiedNativeActionFrame ReadFrame(string actionQueuePath, string executionReceiptPath,
         string afterSnapshotPath, string? compiledStateHash, NativeProductBoundary productBoundary, bool appliedNativeWork,
@@ -137,22 +131,23 @@ public static partial class NativeExecutionFrameReader
     {
         // Compare the declared wire fields, not a second queue-to-request compiler.
         var bindings = command.Parameters.Select(row => new
-            { Name = TrainingExecutionParameterBindings.WireFieldForQueueParameter(row.Name), row.Value });
-        foreach (var group in bindings.Where(row => RequestFieldTypes.ContainsKey(row.Name)).GroupBy(row => row.Name))
+            { Field = TrainingExecutionParameterBindings.Resolve(row.Name), row.Value });
+        foreach (var group in bindings.Where(row => row.Field != null).GroupBy(row => row.Field!.Name, StringComparer.Ordinal))
         {
             var values = group.Select(row => row.Value).Distinct(StringComparer.Ordinal).ToArray();
-            Require(values.Length == 1 && request.TryGetProperty(group.Key, out var field) && Equivalent(field, values[0], RequestFieldTypes[group.Key]),
+            Require(values.Length == 1 && request.TryGetProperty(group.Key, out var field) &&
+                Equivalent(field, values[0], group.First().Field!.AllowsEmptyPlaceholder),
                 "Native request differs from its compiled wire parameter: " + group.Key);
         }
     }
 
-    private static bool Equivalent(JsonElement actual, string expected, Type fieldType) => actual.ValueKind switch
+    private static bool Equivalent(JsonElement actual, string expected, bool allowsEmptyPlaceholder) => actual.ValueKind switch
     {
         JsonValueKind.String => actual.GetString() == expected,
         JsonValueKind.Number => actual.GetRawText() == expected,
         JsonValueKind.True or JsonValueKind.False => bool.TryParse(expected, out var boolean) && actual.GetBoolean() == boolean,
         // Original nullable numeric/bool request mapping uses null for an empty compiled placeholder.
-        JsonValueKind.Null => expected.Length == 0 && Nullable.GetUnderlyingType(fieldType) is not null,
+        JsonValueKind.Null => expected.Length == 0 && allowsEmptyPlaceholder,
         _ => false
     };
 

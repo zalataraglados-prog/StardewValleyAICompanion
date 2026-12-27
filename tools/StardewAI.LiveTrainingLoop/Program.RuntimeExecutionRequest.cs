@@ -68,13 +68,6 @@ static partial class Program
         var combatIntent = ReadQueueParameterString(item, "combat_intent");
         var slingshotSlotIndex = ReadQueueParameterInt(item, "slingshot_slot_index");
         var slingshotAmmoQualifiedItemId = ReadQueueParameterString(item, "slingshot_ammo_qualified_item_id");
-        var bombSlotIndex = ReadQueueParameterInt(item, "bomb_slot_index");
-        var bombQualifiedItemId = ReadQueueParameterString(item, "bomb_qualified_item_id");
-        var bombRadiusTiles = ReadQueueParameterInt(item, "bomb_radius_tiles");
-        var escapeTileX = ReadQueueParameterInt(item, "escape_tile_x");
-        var escapeTileY = ReadQueueParameterInt(item, "escape_tile_y");
-        var expectedBombObjectHits = ReadQueueParameterInt(item, "expected_bomb_object_hits");
-        var expectedBombMonsterHits = ReadQueueParameterInt(item, "expected_bomb_monster_hits");
         var direction = options.Direction ?? ReadQueueParameterInt(item, "direction");
         var waitTicks = options.WaitTicks ?? ReadQueueParameterInt(item, "wait_ticks");
         var waitUntilTime = ReadQueueParameterInt(item, TrainingExecutionParameterBindings.RouteWaitUntilTime);
@@ -84,8 +77,7 @@ static partial class Program
             "sleep_resume_mode");
         var maxCrops = ReadQueueParameterInt(item, "max_crops") ?? ReadQueueParameterInt(item, "max_tool_swings");
         var maxMovementTiles = ReadQueueParameterInt(item, "max_movement_tiles");
-        var expectedMineLevelDelta = ReadQueueParameterInt(item, "expected_mine_level_delta");
-        var expectedMineLevelAfter = ReadQueueParameterInt(item, "expected_mine_level_after");
+        var mining = MiningExecutionParameters.Read(item);
         var expectedHealthCost = ReadQueueParameterInt(item, "expected_health_cost");
         var expectedHealthAfter = ReadQueueParameterInt(item, "expected_health_after");
         var miningStepReason = ReadQueueParameterString(item, "mining_step_reason");
@@ -428,15 +420,13 @@ static partial class Program
         var quantity = ReadQueueParameterInt(item, "quantity");
         var maxUnitPrice = ReadQueueParameterInt(item, "max_unit_price");
         var expectedUnitPrice = ReadQueueParameterInt(item, "expected_unit_price");
-        var expectedShopId = ReadQueueParameterString(item, "expected_shop_id");
         var expectedStockId = ReadQueueParameterString(
             item,
             "expected_stock_id");
         var expectedOutputStack = ReadQueueParameterInt(
             item,
             "expected_output_stack");
-        var expectedDialogueKey = ReadQueueParameterString(item, "expected_dialogue_key");
-        var dialogueResponseKey = ReadQueueParameterString(item, "dialogue_response_key");
+        var dialogue = DialogueExecutionParameters.Read(item);
         var expectedMenuTypeAfter = ReadQueueParameterString(item, "expected_menu_type_after");
         var animalTypeId = ReadQueueParameterString(item, "animal_type_id");
         var possibleActualTypeIdsJson = ReadQueueParameterString(item, "possible_actual_type_ids_json");
@@ -693,13 +683,6 @@ static partial class Program
         }
         executionRequest.SlingshotSlotIndex = slingshotSlotIndex;
         executionRequest.SlingshotAmmoQualifiedItemId = slingshotAmmoQualifiedItemId;
-        executionRequest.BombSlotIndex = bombSlotIndex;
-        executionRequest.BombQualifiedItemId = bombQualifiedItemId;
-        executionRequest.BombRadiusTiles = bombRadiusTiles;
-        executionRequest.EscapeTileX = escapeTileX;
-        executionRequest.EscapeTileY = escapeTileY;
-        executionRequest.ExpectedBombObjectHits = expectedBombObjectHits;
-        executionRequest.ExpectedBombMonsterHits = expectedBombMonsterHits;
         if (direction.HasValue)
         {
             executionRequest.Direction = direction.Value;
@@ -719,8 +702,7 @@ static partial class Program
         {
             executionRequest.MaxMovementTiles = maxMovementTiles.Value;
         }
-        executionRequest.ExpectedMineLevelDelta = expectedMineLevelDelta;
-        executionRequest.ExpectedMineLevelAfter = expectedMineLevelAfter;
+        mining.ApplyTo(executionRequest);
         executionRequest.ExpectedHealthCost = expectedHealthCost;
         executionRequest.ExpectedHealthAfter = expectedHealthAfter;
         executionRequest.RetreatReason = miningStepReason;
@@ -1075,10 +1057,6 @@ static partial class Program
         {
             executionRequest.ExpectedUnitPrice = expectedUnitPrice.Value;
         }
-        if (!string.IsNullOrWhiteSpace(expectedShopId))
-        {
-            executionRequest.ExpectedShopId = expectedShopId;
-        }
         if (!string.IsNullOrWhiteSpace(expectedStockId))
         {
             executionRequest.ExpectedStockId = expectedStockId;
@@ -1088,14 +1066,7 @@ static partial class Program
             executionRequest.ExpectedOutputStack =
                 expectedOutputStack.Value;
         }
-        if (!string.IsNullOrWhiteSpace(expectedDialogueKey))
-        {
-            executionRequest.ExpectedDialogueKey = expectedDialogueKey;
-        }
-        if (!string.IsNullOrWhiteSpace(dialogueResponseKey))
-        {
-            executionRequest.DialogueResponseKey = dialogueResponseKey;
-        }
+        dialogue.ApplyTo(executionRequest);
         executionRequest.ExpectedMenuTypeAfter = expectedMenuTypeAfter;
         executionRequest.AnimalTypeId = animalTypeId;
         executionRequest.PossibleActualTypeIdsJson = possibleActualTypeIdsJson;

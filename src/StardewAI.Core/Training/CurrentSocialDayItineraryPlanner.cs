@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -10,8 +11,6 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class CurrentSocialDayItineraryPlanner
     {
-        private const int FriendshipThreshold = 1975;
-        private const int RequiredQualifyingCount = 10;
 
         public CurrentSocialDayItineraryPlan Plan(
             JsonElement snapshot,
@@ -82,7 +81,7 @@ namespace StardewAI.Core.Training
 
             var slotsNeeded = Math.Max(
                 0,
-                RequiredQualifyingCount - qualifyingCount);
+                GrandpaFriendshipRules.FinalTarget - qualifyingCount);
             if (slotsNeeded == 0)
             {
                 return new CurrentSocialDayItineraryPlan
@@ -208,7 +207,7 @@ namespace StardewAI.Core.Training
                 steps.Add(ToPlanStep(
                     steps.Count + 1,
                     selected,
-                    FriendshipThreshold));
+                    GrandpaFriendshipRules.MinimumPoints));
                 remaining.Remove(selected.Opportunity.NpcName);
                 currentLocation = selected.Step.LocationName;
                 currentX = selected.Step.StandTileX;

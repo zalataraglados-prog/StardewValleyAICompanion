@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Training;
@@ -149,7 +150,7 @@ namespace StardewAI.Core.Training
                 expectedActionType = "OpenShop";
             }
 
-            var dialogueResponse = DialogueShopResponse(expectedActionType, candidate.ShopId);
+            var dialogueResponse = DialogueShopRules.ForAction(expectedActionType);
             steps.Add(new SmallModelPlanStep
             {
                 StepId = StepId(candidate, "interact", 1),
@@ -161,7 +162,7 @@ namespace StardewAI.Core.Training
                 Preconditions = new[] { "candidate_id:" + candidate.CandidateId, "target_tile_adjacent=true" },
                 ExpectedEffects = !string.Equals(interactionKind, "map_action", StringComparison.Ordinal)
                     ? new[] { candidate.ExpectedEffect }
-                    : dialogueResponse.HasValue
+                    : dialogueResponse != null
                     ? new[] { "menus.active_menu.is_open=true", "DialogueBox", "interact_map_action_" + expectedActionType }
                     : new[] { "menus.active_menu.is_open=true", "interact_map_action_" + expectedActionType },
                 SafetyConstraints = new[] { "interaction_kind=" + interactionKind, "expected_action_type=" + expectedActionType },
@@ -185,7 +186,7 @@ namespace StardewAI.Core.Training
             {
                 return steps;
             }
-            if (dialogueResponse.HasValue)
+            if (dialogueResponse != null)
             {
                 steps.Add(new SmallModelPlanStep
                 {
@@ -194,47 +195,19 @@ namespace StardewAI.Core.Training
                     EstimatedMinutes = 1,
                     Preconditions = new[] { "active_menu.type=DialogueBox", "candidate_id:" + candidate.CandidateId },
                     ExpectedEffects = new[] { "menus.active_menu.is_open=true", "ShopMenu" },
-                    SafetyConstraints = new[] { "dialogue_response_whitelisted", "expected_shop_id=" + dialogueResponse.Value.ShopId },
+                    SafetyConstraints = new[] { "dialogue_response_whitelisted", "expected_shop_id=" + dialogueResponse.ResolveTarget(candidate.ShopId) },
                     FailurePolicy = new[] { "refresh_snapshot_and_replan" },
                     Parameters = new[]
                         {
-                            Parameter("expected_dialogue_key", dialogueResponse.Value.DialogueKey),
-                            Parameter("dialogue_response_key", dialogueResponse.Value.ResponseKey),
-                            Parameter("expected_shop_id", dialogueResponse.Value.ShopId)
+                            Parameter("expected_dialogue_key", dialogueResponse.DialogueKey),
+                            Parameter("dialogue_response_key", dialogueResponse.ResponseKey),
+                            Parameter("expected_shop_id", dialogueResponse.ResolveTarget(candidate.ShopId))
                         }
                         .Concat(continuation)
                         .ToArray()
                 });
             }
             return steps;
-        }
-
-        private static DialogueShopResponseSpec? DialogueShopResponse(string expectedActionType, string shopId)
-        {
-            if (string.Equals(expectedActionType, "Blacksmith", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DialogueShopResponseSpec("Blacksmith", "Shop", string.IsNullOrWhiteSpace(shopId) ? "Blacksmith" : shopId);
-            }
-
-            if (string.Equals(expectedActionType, "Carpenter", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DialogueShopResponseSpec("carpenter", "Shop", string.IsNullOrWhiteSpace(shopId) ? "Carpenter" : shopId);
-            }
-
-            if (string.Equals(expectedActionType, "Marnie", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(expectedActionType, "AnimalShop", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DialogueShopResponseSpec("Marnie", "Supplies", string.IsNullOrWhiteSpace(shopId) ? "AnimalShop" : shopId);
-            }
-
-            if (string.Equals(expectedActionType, "AdventureGuild", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(expectedActionType, "adventureGuild", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(expectedActionType, "AdventureShop", StringComparison.OrdinalIgnoreCase))
-            {
-                return new DialogueShopResponseSpec("adventureGuild", "Shop", string.IsNullOrWhiteSpace(shopId) ? "AdventureShop" : shopId);
-            }
-
-            return null;
         }
 
         private static IEnumerable<SmallModelPlanStep> BuyShopItemSteps(PolicyEventCandidatePrediction candidate)

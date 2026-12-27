@@ -1,0 +1,188 @@
+{
+  "verified": "4113d603b4dec3a131820dc603580079c105fc2d",
+  "recorded_at": "2026-12-27T22:38:55+08:00",
+  "private_index": {
+    "artifacts": 280,
+    "sha256": "39ab2e569c94ce80cb63631fd84e09c25e468d7ad2901c435ae7c7b61153915f"
+  },
+  "game": "1.6.15",
+  "base": "49a951577d8599c53e9e2be11b390d4c1d0b5789",
+  "training": false,
+  "setup": "Isolated save copies. Controlled farm positions and action scopes. Shipping fixture supplied two single-item stacks. Driver took the player to bed and confirmed sleep. Game wrote the save. New processes reopened copies with simulated interruptions to feedback persistence.",
+  "shipping": {
+    "item": "(O)723",
+    "deposits": [
+      1,
+      1
+    ],
+    "counter": [
+      0,
+      2
+    ],
+    "wallet": [
+      500,
+      500,
+      580
+    ],
+    "summary_rows": 1,
+    "quantity": 2,
+    "unit_price": 40,
+    "total": 80,
+    "reload": {
+      "existing_feedback": 2,
+      "cleared_flags": 1,
+      "feedback_after": 2,
+      "same_journal_bytes": true
+    }
+  },
+  "pet_bowl": {
+    "water": [
+      33,
+      32,
+      32
+    ],
+    "watered": [
+      false,
+      true,
+      false
+    ],
+    "friendship": [
+      102,
+      102,
+      108
+    ],
+    "expected": 108,
+    "reload": {
+      "existing_feedback": 0,
+      "cleared_flags": 1,
+      "feedback_after": 1,
+      "original_journal_reproduced_byte_for_byte": true
+    }
+  },
+  "wait_replay": {
+    "original_traces": 2,
+    "target": 900,
+    "observed": 900,
+    "original": "wait_until_time_already_reached",
+    "method": "Real loop and backend, recorded snapshots and two receipts with replay identity mapping. Third command intercepted before execution.",
+    "disabled": "continue_after_blocked_disabled",
+    "enabled": "executor.traverse_connector",
+    "npc": "Abigail",
+    "locked": true,
+    "new_policy_call": false,
+    "source": "Town (43,56)",
+    "target_location": "SeedShop",
+    "limit_two": "max_queue_item_attempts_reached"
+  },
+  "social_game": {
+    "at": 1120,
+    "location": "SeedShop",
+    "actions": 22,
+    "verified": 22,
+    "conversation_order": [
+      "Marnie",
+      "Abigail"
+    ],
+    "friendship_gains": {
+      "Marnie": 20,
+      "Abigail": 20
+    },
+    "introductions_remaining": [
+      26,
+      24
+    ],
+    "wait_expired_on_this_run": false,
+    "interruption": "Controller intercepted an unsent wait and requested a fresh decision. The daily plan selected Marnie. Original objective preserved, reselected after movement. Not proof of automatic detours."
+  },
+  "settlement_crosscheck": {
+    "revision": "ec1f197fe2a4fec1f429cfb6f97ead395765b8b1",
+    "runs": [
+      {
+        "phase": "Baseline",
+        "action": "executor.sleep",
+        "verified": true,
+        "unit_price": 40,
+        "settled": 80,
+        "balance": 580,
+        "shipped": 2,
+        "menu_closed": true,
+        "distinct_feedback": 2,
+        "native_save_confirmed": true
+      },
+      {
+        "phase": "Baseline",
+        "action": "executor.close_menu",
+        "verified": true,
+        "unit_price": 40,
+        "settled": 80,
+        "balance": 580,
+        "shipped": 2,
+        "menu_closed": true,
+        "distinct_feedback": 2,
+        "close_retries": 0
+      },
+      {
+        "phase": "After",
+        "action": "executor.sleep",
+        "verified": true,
+        "unit_price": 40,
+        "settled": 80,
+        "balance": 580,
+        "shipped": 2,
+        "menu_closed": true,
+        "distinct_feedback": 2,
+        "native_save_confirmed": true
+      },
+      {
+        "phase": "After",
+        "action": "executor.close_menu",
+        "verified": true,
+        "unit_price": 40,
+        "settled": 80,
+        "balance": 580,
+        "shipped": 2,
+        "menu_closed": true,
+        "distinct_feedback": 2,
+        "close_retries": 0
+      }
+    ],
+    "scope": "Direct request to the executor at the exact sleep prompt, or at the native shipping menu after the driver confirmed sleep. Same two controlled deposits per run."
+  },
+  "checks": {
+    "core_release": 7235,
+    "python": 46,
+    "powershell_parsed": 262,
+    "http_post_comparison": 35,
+    "http_get_comparison": 27,
+    "route_graphs": 80,
+    "inventory": {
+      "default": 614,
+      "game_free": 330,
+      "default_only": 284
+    }
+  },
+  "social_rerun": {
+    "revision": "ec1f197fe2a4fec1f429cfb6f97ead395765b8b1",
+    "at": 1110,
+    "location": "SeedShop",
+    "actions": 22,
+    "verified": 22,
+    "conversation_order": [
+      "Marnie",
+      "Abigail"
+    ],
+    "friendship_gains": {
+      "Marnie": 20,
+      "Abigail": 20
+    },
+    "introductions_remaining": [
+      26,
+      24
+    ],
+    "action_19": [
+      "move_to_tile",
+      "wait_ticks"
+    ],
+    "note": "Same controller trigger. NPC timing can vary. Not a speed measurement."
+  }
+}

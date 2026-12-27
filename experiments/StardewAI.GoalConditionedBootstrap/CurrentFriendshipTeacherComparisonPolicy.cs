@@ -1,3 +1,4 @@
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Training;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -58,10 +59,9 @@ public static class CurrentFriendshipTeacherComparisonPolicy
         !string.IsNullOrWhiteSpace(row.CandidateId) && !string.IsNullOrWhiteSpace(row.NativeActionIdentity) &&
         !string.IsNullOrWhiteSpace(row.TimingEvidenceId) &&
         row.TimingEvidenceKind is "ExactDuration" or "ConservativeUpperBound" &&
-        row.FriendshipPointsBefore is >= 0 and < 1975 &&
-        row.ExpectedFriendshipPointsAfter > row.FriendshipPointsBefore && row.ExpectedFriendshipPointsAfter <= 999999 &&
-        row.UsefulFriendshipDelta == Math.Min(1975, row.ExpectedFriendshipPointsAfter) - row.FriendshipPointsBefore &&
-        row.ExpectedNewQualifiers == (row.ExpectedFriendshipPointsAfter >= 1975 ? 1 : 0) &&
+        GrandpaFriendshipRules.IsProgress(row.FriendshipPointsBefore, row.ExpectedFriendshipPointsAfter) &&
+        row.UsefulFriendshipDelta == GrandpaFriendshipRules.UsefulGain(row.FriendshipPointsBefore, row.ExpectedFriendshipPointsAfter) &&
+        row.ExpectedNewQualifiers == (GrandpaFriendshipRules.Qualifies(row.ExpectedFriendshipPointsAfter) ? 1 : 0) &&
         (row.Kind != "route_connector_tile" || row.RouteContactBudget is { FullContactBudgetVerified: true } budget &&
             budget.CandidateId == row.CandidateId && budget.OpportunityId == row.OpportunityId &&
             budget.TimingEvidenceId == row.TimingEvidenceId && budget.ContactWindow!.EarliestInteractionTime == row.ContactBudgetArrivalTime) &&

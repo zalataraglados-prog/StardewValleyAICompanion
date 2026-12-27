@@ -1,49 +1,23 @@
 using System.Text.Json;
+using FrameEvidence = StardewAI.Core.Infrastructure.NativeExecutionSourceSupport;
 using StardewAI.Contracts.State;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
 internal static class NativeExecutionSourceSupport
 {
-    internal static void ValidateRecordedBoundary(JsonElement result, SnapshotEnvelope before, SnapshotEnvelope after)
-    {
-        Require(result.TryGetProperty("after_state_hash", out var hash) && hash.ValueKind == JsonValueKind.String &&
-            hash.GetString() == after.StateHash && MatchesTick("before_game_tick", before.GameTick) &&
-            MatchesTick("after_game_tick", after.GameTick) && result.TryGetProperty("after_snapshot_fresh", out var fresh) &&
-            fresh.ValueKind == JsonValueKind.True, "recorded_execution_boundary_mismatch_or_missing");
+    // Keep Bootstrap artifact IO local. Recorded identity and field semantics belong to Core.
+    internal static void ValidateRecordedBoundary(JsonElement result, SnapshotEnvelope before, SnapshotEnvelope after) =>
+        FrameEvidence.ValidateRecordedBoundary(result, before, after);
 
-        bool MatchesTick(string name, long observed) => result.TryGetProperty(name, out var tick) &&
-            tick.ValueKind == JsonValueKind.Number && tick.TryGetInt64(out var recorded) && recorded == observed;
-    }
+    internal static void ValidateSnapshot(SnapshotEnvelope snapshot) => FrameEvidence.ValidateSnapshot(snapshot);
 
-    internal static void ValidateSnapshot(SnapshotEnvelope snapshot) =>
-        Require(snapshot.GameVersion == "1.6.15" && !string.IsNullOrWhiteSpace(snapshot.BridgeVersion) &&
-            snapshot.State is not null && SnapshotHash.MatchesStateHash(snapshot.State, snapshot.StateHash),
-            "snapshot_identity_or_hash_invalid");
+    internal static int TotalDay(SnapshotEnvelope snapshot) => FrameEvidence.TotalDay(snapshot);
 
-    internal static int TotalDay(SnapshotEnvelope snapshot)
-    {
-        var value = Value(snapshot, "time", "total_days");
-        Require(value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _), "canonical_total_day_missing_or_mistyped");
-        return value.GetInt32();
-    }
+    internal static JsonElement Value(SnapshotEnvelope snapshot, string section, string name) =>
+        FrameEvidence.Value(snapshot, section, name);
 
-    internal static JsonElement Value(SnapshotEnvelope snapshot, string section, string name)
-    {
-        Require(snapshot.State.TryGetValue(section, out var parent) && parent.ValueKind == JsonValueKind.Object &&
-            parent.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.Object &&
-            field.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String &&
-            status.GetString() is FieldStatus.Available or FieldStatus.Derived && field.TryGetProperty("value", out _),
-            "snapshot_field_unavailable:" + section + "." + name);
-        return snapshot.State[section].GetProperty(name).GetProperty("value");
-    }
-
-    internal static string Identity(FieldEnvelope<string?>? field)
-    {
-        Require(field is not null && FieldEnvelopeValidator.IsReadableStatus(field.Status) && !string.IsNullOrWhiteSpace(field.Value),
-            "save_or_player_identity_unreadable");
-        return field!.Value!;
-    }
+    internal static string Identity(FieldEnvelope<string?>? field) => FrameEvidence.Identity(field);
 
     internal static T ReadTyped<T>(string path, string schema)
     {

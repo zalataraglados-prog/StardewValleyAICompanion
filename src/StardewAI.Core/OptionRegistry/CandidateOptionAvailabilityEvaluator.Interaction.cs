@@ -298,6 +298,12 @@ namespace StardewAI.Core.OptionRegistry
                 _ => true
             };
 
+        internal static (int X, int Y)? CurrentInteractionStand(SnapshotEnvelope snapshot, int x, int y)
+        {
+            var stand = FindBestStandTile(snapshot, x, y);
+            return stand == null ? null : (stand.X, stand.Y);
+        }
+
         private static CandidateTile? FindBestStandTile(
             SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null,
             CurrentRouteDistanceIndex? routeIndex = null)
@@ -476,22 +482,6 @@ namespace StardewAI.Core.OptionRegistry
                 ReadInt(grid.Value, "height") > 0;
         }
 
-        private static bool ActiveMenuOpenForCandidate(SnapshotEnvelope snapshot)
-        {
-            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
-            if (!activeMenu.HasValue)
-            {
-                return false;
-            }
-
-            if (activeMenu.Value.ValueKind == JsonValueKind.String)
-            {
-                return !string.Equals(activeMenu.Value.GetString(), "none", StringComparison.OrdinalIgnoreCase);
-            }
-
-            return activeMenu.Value.ValueKind == JsonValueKind.Object && ReadBool(activeMenu.Value, "is_open") == true;
-        }
-
         private static bool SleepPromptOpenForCandidate(SnapshotEnvelope snapshot)
         {
             var prompt = ReadStateFieldValue(snapshot, "menus", "sleep_prompt_context");
@@ -548,34 +538,10 @@ namespace StardewAI.Core.OptionRegistry
 
             if (type == "ShippingMenu")
             {
-                return ShippingMenuBlockReasons(snapshot);
+                return ShippingSummarySnapshot.BlockReasons(snapshot);
             }
 
             return new[] { "close_menu_type_not_whitelisted" };
-        }
-
-        private static string[] ShippingMenuBlockReasons(SnapshotEnvelope snapshot)
-        {
-            var state = ReadStateFieldValue(snapshot, "menus", "menu_specific_state");
-            if (!state.HasValue ||
-                state.Value.ValueKind != JsonValueKind.Object ||
-                !string.Equals(ReadString(state.Value, "kind"), "shipping_summary", StringComparison.Ordinal))
-            {
-                return new[] { "shipping_summary_transparent_state_missing" };
-            }
-
-            var reasons = new List<string>();
-            if (ReadNullableBool(state.Value, "can_receive_input") is null)
-                reasons.Add("shipping_summary_can_receive_input_missing");
-            if (!state.Value.TryGetProperty("current_page", out var currentPage) ||
-                currentPage.ValueKind != JsonValueKind.Number ||
-                !currentPage.TryGetInt32(out _))
-            {
-                reasons.Add("shipping_summary_current_page_missing");
-            }
-            if (ReadNullableBool(state.Value, "ok_button_present") != true)
-                reasons.Add("shipping_summary_ok_button_missing");
-            return reasons.ToArray();
         }
 
         private static string[] LevelUpMenuBlockReasons(SnapshotEnvelope snapshot)
@@ -730,26 +696,6 @@ namespace StardewAI.Core.OptionRegistry
                 string.Equals(questionKey, "SleepTent", StringComparison.Ordinal);
         }
 
-        private static bool? ReadNullableBool(JsonElement element, string property)
-        {
-            if (!element.TryGetProperty(property, out var value))
-            {
-                return null;
-            }
-
-            if (value.ValueKind == JsonValueKind.True)
-            {
-                return true;
-            }
-
-            if (value.ValueKind == JsonValueKind.False)
-            {
-                return false;
-            }
-
-            return null;
-        }
-
         private static int? ReadNullableInt(JsonElement element, string property)
         {
             if (!element.TryGetProperty(property, out var value))
@@ -765,23 +711,6 @@ namespace StardewAI.Core.OptionRegistry
             return null;
         }
 
-        private static string ActiveMenuTypeForCandidate(SnapshotEnvelope snapshot)
-        {
-            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
-            if (!activeMenu.HasValue)
-            {
-                return string.Empty;
-            }
-
-            if (activeMenu.Value.ValueKind == JsonValueKind.String)
-            {
-                var value = activeMenu.Value.GetString() ?? string.Empty;
-                return string.Equals(value, "none", StringComparison.OrdinalIgnoreCase) ? string.Empty : value;
-            }
-
-            return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
-        }
-
         private static bool RouteActionBranchBlockedAtCandidateTile(SnapshotEnvelope snapshot, int targetX, int targetY)
         {
             var row = ReadRouteActionBranchCandidateRow(snapshot, targetX, targetY);
@@ -792,28 +721,6 @@ namespace StardewAI.Core.OptionRegistry
         {
             var row = ReadRouteActionBranchCandidateRow(snapshot, targetX, targetY);
             return row.HasValue && string.Equals(ReadString(row.Value, "branch"), expectedActionType, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static JsonElement? ReadRouteActionBranchCandidateRow(SnapshotEnvelope snapshot, int targetX, int targetY)
-        {
-            var coverage = ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage");
-            if (!coverage.HasValue ||
-                coverage.Value.ValueKind != JsonValueKind.Object ||
-                !coverage.Value.TryGetProperty("rows", out var rows) ||
-                rows.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-
-            foreach (var row in rows.EnumerateArray())
-            {
-                if (row.ValueKind == JsonValueKind.Object && ReadInt(row, "tile_x") == targetX && ReadInt(row, "tile_y") == targetY)
-                {
-                    return row;
-                }
-            }
-
-            return null;
         }
 
         private static bool CollisionGridBlocksTile(

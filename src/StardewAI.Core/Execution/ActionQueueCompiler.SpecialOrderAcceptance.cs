@@ -15,8 +15,7 @@ public sealed partial class ActionQueueCompiler
         SmallModelAction action, SnapshotEnvelope snapshot, int x, int y, string expectedActionType)
     {
         // Rebind the dedicated request to the live board, including unlock, stand and map action.
-        var matches = new CandidateOptionAvailabilityEvaluator()
-            .SpecialOrderAcceptanceCandidates(snapshot, currentLocationOnly: true)
+        var matches = SpecialOrderBoardQuery.Read(snapshot)
             .Any(board => board.Available && board.Kind == "special_order_board_open" &&
                 board.TileX == x && board.TileY == y &&
                 board.LocationId == ReadParameter(action, "target_location") &&

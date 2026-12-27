@@ -4,6 +4,7 @@ using StardewValley;
 using StardewValley.Network;
 using StardewValley.Tools;
 
+using StardewAI.SharedNative;
 namespace StardewAI.TransparentBridge.Adapters;
 
 public sealed partial class CurrentLocationReadAdapter
@@ -54,15 +55,10 @@ public sealed partial class CurrentLocationReadAdapter
             var pointBefore = location.orePanPoint.Value;
 
             List<Item> items;
-            var liveRandom = Game1.random;
-            try
+            using (new NativePreviewRandomScope())
             {
                 Game1.random = new Random(0);
                 items = pan.getPanItems(location, clone);
-            }
-            finally
-            {
-                Game1.random = liveRandom;
             }
             foreach (var item in items)
             {

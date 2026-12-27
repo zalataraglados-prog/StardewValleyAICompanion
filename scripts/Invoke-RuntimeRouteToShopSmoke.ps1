@@ -22,15 +22,17 @@ function Write-JsonFile {
     $Value | ConvertTo-Json -Depth 96 | Set-Content -LiteralPath $Path -Encoding utf8
 }
 
+. (Join-Path $PSScriptRoot "lib\RuntimeScenarioHttp.ps1")
+. (Join-Path $PSScriptRoot "lib\RuntimeScenarioRoute.ps1")
+
 function Invoke-JsonPost {
     param([string] $Url, $Body, [int] $TimeoutSeconds = 180)
-    $json = $Body | ConvertTo-Json -Depth 48
-    Invoke-RestMethod -Method Post -Uri $Url -ContentType "application/json; charset=utf-8" -Body $json -TimeoutSec $TimeoutSeconds
+    Invoke-RuntimeScenarioJsonPost -Url $Url -Body $Body -Depth 48 -TimeoutSeconds $TimeoutSeconds
 }
 
 function Invoke-JsonGet {
     param([string] $Url, [int] $TimeoutSeconds = 60)
-    Invoke-RestMethod -Method Get -Uri $Url -Headers @{ "Accept" = "application/json" } -TimeoutSec $TimeoutSeconds
+    Invoke-RuntimeScenarioJsonGet -Url $Url -TimeoutSeconds $TimeoutSeconds
 }
 
 function Read-FieldValue {
@@ -73,50 +75,13 @@ function Wait-WorldSnapshot {
     throw "Timed out waiting for world-ready snapshot."
 }
 
-function Find-RoutePath {
-    param($Snapshot, [string] $StartLocation, [string] $TargetLocation)
-    $graph = Read-FieldValue $Snapshot "locations" "route_graph"
-    if ($null -eq $graph -or $null -eq $graph.edges) { return @() }
-    $edges = @($graph.edges | Where-Object {
-        $_.resolved -eq $true -and
-        -not [string]::IsNullOrWhiteSpace([string]$_.from_location) -and
-        -not [string]::IsNullOrWhiteSpace([string]$_.target_location) -and
-        $null -ne $_.from_x -and $null -ne $_.from_y
-    })
-    $queue = New-Object System.Collections.Queue
-    $queue.Enqueue($StartLocation)
-    $visited = @{ $StartLocation = $true }
-    $previousLocation = @{}
-    $previousEdge = @{}
-    while ($queue.Count -gt 0) {
-        $location = [string]$queue.Dequeue()
-        if ($location -eq $TargetLocation) { break }
-        foreach ($edge in @($edges | Where-Object { ([string]$_.from_location) -eq $location } | Sort-Object from_y, from_x, target_location)) {
-            $next = [string]$edge.target_location
-            if ($visited.ContainsKey($next)) { continue }
-            $visited[$next] = $true
-            $previousLocation[$next] = $location
-            $previousEdge[$next] = $edge
-            $queue.Enqueue($next)
-        }
-    }
-    if (-not $visited.ContainsKey($TargetLocation)) { return @() }
-    $path = @()
-    $cursor = $TargetLocation
-    while ($cursor -ne $StartLocation) {
-        $edge = $previousEdge[$cursor]
-        $path = @($edge) + $path
-        $cursor = $previousLocation[$cursor]
-    }
-    return $path
-}
-
 function Find-NextRouteEdges {
     param($Snapshot, [string] $StartLocation, [string] $TargetLocation, [hashtable] $VisitedLocations)
     $graph = Read-FieldValue $Snapshot "locations" "route_graph"
     $playerX = [int](Read-FieldValue $Snapshot "player" "tile_x")
     $playerY = [int](Read-FieldValue $Snapshot "player" "tile_y")
-    $path = Find-RoutePath -Snapshot $Snapshot -StartLocation $StartLocation -TargetLocation $TargetLocation
+    $routeEdges = if ($null -ne $graph) { $graph.edges }
+    $path = Find-RuntimeScenarioRoute -Edges $routeEdges -StartLocation $StartLocation -TargetLocation $TargetLocation
     $nextTarget = if ($path.Count -gt 0) { [string]$path[0].target_location } else { $TargetLocation }
     $edgeSources = @()
     $currentConnectors = Read-FieldValue $Snapshot "locations" "route_connectors"
