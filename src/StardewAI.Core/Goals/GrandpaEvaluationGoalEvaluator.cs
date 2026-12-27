@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.WorldModel;
 
@@ -178,8 +179,12 @@ namespace StardewAI.Core.Goals
         private static void AddFriendshipFactors(WorldModelEnvelope model, List<GrandpaEvaluationFactor> factors)
         {
             var count = ReadGrandpaFriendshipQualifyingCount(model);
-            AddCountThreshold(factors, "friendships_5", "At least 5 friends with >= 1975 friendship points", "npcs.grandpa_friendship_progress", count, 5, 1, "Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999) >= 5");
-            AddCountThreshold(factors, "friendships_10", "At least 10 friends with >= 1975 friendship points", "npcs.grandpa_friendship_progress", count, 10, 1, "Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999) >= 10");
+            foreach (var target in new[] { GrandpaFriendshipRules.FirstTarget, GrandpaFriendshipRules.FinalTarget })
+            {
+                AddCountThreshold(factors, "friendships_" + target,
+                    FormattableString.Invariant($"At least {target} friends with >= {GrandpaFriendshipRules.MinimumPoints} friendship points"),
+                    "npcs.grandpa_friendship_progress", count, target, 1, GrandpaFriendshipRules.CountSource(target));
+            }
         }
 
         private static void AddLevelFactors(WorldModelEnvelope model, List<GrandpaEvaluationFactor> factors)
@@ -293,10 +298,10 @@ namespace StardewAI.Core.Goals
                 progress.ValueKind != JsonValueKind.Object ||
                 !progress.TryGetProperty("threshold_points", out var threshold) ||
                 !threshold.TryGetInt32(out var thresholdPoints) ||
-                thresholdPoints != 1975 ||
+                thresholdPoints != GrandpaFriendshipRules.MinimumPoints ||
                 !progress.TryGetProperty("maximum_points", out var maximum) ||
                 !maximum.TryGetInt32(out var maximumPoints) ||
-                maximumPoints != 999999 ||
+                maximumPoints != GrandpaFriendshipRules.MaximumPoints ||
                 !progress.TryGetProperty("romance_only", out var romanceOnly) ||
                 romanceOnly.ValueKind != JsonValueKind.False ||
                 !progress.TryGetProperty("projection_status", out var status) ||

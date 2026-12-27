@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Training;
 using static StardewAI.GoalConditionedBootstrap.NativeExecutionSourceSupport;
 
@@ -79,10 +80,10 @@ public static class FriendshipTeacherCorpusBuilder
             knowledge.Criteria.Length == 19 && knowledge.Criteria.Select(row => row.Id).Distinct(StringComparer.Ordinal).Count() == 19 &&
             knowledge.Criteria.Sum(row => row.Points) == 21 && knowledge.TargetScore == 21,
             "Friendship corpus requires the complete authoritative goal denominator.");
-        foreach (var count in new[] { 5, 10 })
+        foreach (var count in new[] { GrandpaFriendshipRules.FirstTarget, GrandpaFriendshipRules.FinalTarget })
         {
             var criterion = knowledge.Criteria.SingleOrDefault(row => row.Id == "friendships_" + count);
-            Require(criterion is not null && criterion.Points == 1 && criterion.Operation == "count_points_gte_1975" &&
+            Require(criterion is not null && criterion.Points == 1 && criterion.Operation == GrandpaFriendshipRules.CountOperation &&
                 criterion.Target == count.ToString(System.Globalization.CultureInfo.InvariantCulture) &&
                 criterion.StatePaths.SequenceEqual(new[] { "npcs.friendships" }),
                 "Friendship corpus authority differs from the versioned native scoring rule.");
@@ -98,7 +99,7 @@ public static class FriendshipTeacherCorpusBuilder
         foreach (var row in rows)
             Require(row.NativeOutcomeVerified && row.StrictPairCount > 0 && row.DecisionCandidateCount > 1 &&
                 row.CriterionId is "friendships_5" or "friendships_10" &&
-                row.QualifyingCountAfter == (row.CriterionId == "friendships_5" ? 5 : 10) &&
+                row.QualifyingCountAfter == (row.CriterionId == "friendships_5" ? GrandpaFriendshipRules.FirstTarget : GrandpaFriendshipRules.FinalTarget) &&
                 row.QualifyingCountBefore == row.QualifyingCountAfter - 1 &&
                 row.DatasetPartition == StardewAI.Core.Training.PolicyTrajectoryDatasetBuilder.PartitionFor(row.SplitKey) &&
                 row.QueueItemIds is { Length: > 0 and <= TeacherEvidenceRolloutLimits.MaxQueueItems } &&

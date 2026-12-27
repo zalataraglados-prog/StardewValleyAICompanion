@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -11,8 +12,6 @@ namespace StardewAI.Core.Training
 {
     public sealed partial class GrandpaDirectionDailyCandidateBinding
     {
-        private const int GrandpaFriendshipThreshold = 1975;
-        private const int GrandpaFriendshipTargetCount = 10;
         private static readonly string[] ReservedPortfolioParameterNames =
         {
             "grandpa_friendship_native_population_member",
@@ -40,9 +39,9 @@ namespace StardewAI.Core.Training
             var progress = ReadStateFieldValue(snapshot, "npcs", "grandpa_friendship_progress");
             if (!progress.HasValue || progress.Value.ValueKind != JsonValueKind.Object ||
                 !TryReadObjectInt(progress.Value, "threshold_points", out var threshold) ||
-                threshold != GrandpaFriendshipThreshold ||
+                threshold != GrandpaFriendshipRules.MinimumPoints ||
                 !TryReadObjectInt(progress.Value, "maximum_points", out var maximum) ||
-                maximum != 999999 ||
+                maximum != GrandpaFriendshipRules.MaximumPoints ||
                 !TryReadObjectBool(progress.Value, "romance_only", out var romanceOnly) ||
                 romanceOnly ||
                 !TryReadObjectString(progress.Value, "projection_status", out var status) ||
@@ -114,7 +113,7 @@ namespace StardewAI.Core.Training
                 rejectionReason = "friendship_candidate_before_state_mismatch";
                 return false;
             }
-            if (pointsBefore < 0 || pointsBefore >= GrandpaFriendshipThreshold ||
+            if (pointsBefore < 0 || pointsBefore >= GrandpaFriendshipRules.MinimumPoints ||
                 expectedDelta <= 0 || pointsAfter != pointsBefore + expectedDelta)
             {
                 rejectionReason = "friendship_candidate_transition_not_positive_or_consistent";
@@ -124,10 +123,10 @@ namespace StardewAI.Core.Training
             evidence = new[]
             {
                 Parameter("grandpa_friendship_native_population_member", "true"),
-                Parameter("grandpa_friendship_threshold_points", GrandpaFriendshipThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                Parameter("grandpa_friendship_deficit_before", Math.Max(0, GrandpaFriendshipThreshold - pointsBefore).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                Parameter("grandpa_friendship_deficit_after", Math.Max(0, GrandpaFriendshipThreshold - pointsAfter).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                Parameter("grandpa_friendship_portfolio_slots_remaining", Math.Max(0, GrandpaFriendshipTargetCount - qualifyingCount).ToString(System.Globalization.CultureInfo.InvariantCulture))
+                Parameter("grandpa_friendship_threshold_points", GrandpaFriendshipRules.MinimumPoints.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                Parameter("grandpa_friendship_deficit_before", Math.Max(0, GrandpaFriendshipRules.MinimumPoints - pointsBefore).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                Parameter("grandpa_friendship_deficit_after", Math.Max(0, GrandpaFriendshipRules.MinimumPoints - pointsAfter).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                Parameter("grandpa_friendship_portfolio_slots_remaining", Math.Max(0, GrandpaFriendshipRules.FinalTarget - qualifyingCount).ToString(System.Globalization.CultureInfo.InvariantCulture))
             };
             return true;
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -505,7 +506,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         int x, int y, bool lobby, int? target)
     {
         if (x < 0 || y < 0 || !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "mine_elevator_action_tiles")) ||
-            ReadInt(endpoint, "lowest_level_reached", -1) < Math.Max(5, target ?? 0) ||
+            ReadInt(endpoint, "lowest_level_reached", -1) < Math.Max(OrdinaryMineElevator.Interval, target ?? 0) ||
             ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage") is not { ValueKind: JsonValueKind.Object } coverage ||
             !coverage.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array)
             return false;
@@ -533,7 +534,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var level = ReadStateFieldIntOptional(snapshot, "player", "current_mine_level");
         if (ReadInt(menu, "current_mine_level", -1) != level ||
             ReadBool(menu, "is_current_location_mineshaft") != (level > 0) ||
-            ReadInt(menu, "lowest_level_reached", -1) < Math.Max(5, target ?? 0))
+            ReadInt(menu, "lowest_level_reached", -1) < Math.Max(OrdinaryMineElevator.Interval, target ?? 0))
             reasons.Add("mine_elevator_menu_origin_or_unlock_mismatch");
         var entries = menu.TryGetProperty("entries", out var entriesValue) ? entriesValue : default;
         if (!target.HasValue || entries.ValueKind != JsonValueKind.Array)
@@ -573,10 +574,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     {
         var reasons = new List<string>();
         if (!target.HasValue) reasons.Add("mine_elevator_target_depth_required");
-        else if (target.Value != 0 && (target.Value < 5 || target.Value > 120 || target.Value % 5 != 0))
+        else if (!OrdinaryMineElevator.IsCheckpoint(target.Value))
             reasons.Add("mine_elevator_target_must_be_zero_or_multiple_of_five_through_120");
         if (!deepest.HasValue) reasons.Add("player_deepest_mine_level_missing");
-        else if (target > Math.Min(deepest.Value, 120)) reasons.Add("mine_elevator_target_beyond_unlocked_checkpoint");
+        else if (target > Math.Min(deepest.Value, OrdinaryMineElevator.LastFloor)) reasons.Add("mine_elevator_target_beyond_unlocked_checkpoint");
         if (target.HasValue && currentLevel == target) reasons.Add("mine_elevator_target_is_current_level");
         if (!string.IsNullOrWhiteSpace(targetFamily) && !string.Equals(targetFamily, "ordinary_mines", StringComparison.Ordinal))
             reasons.Add("mine_elevator_requires_ordinary_mines_family");

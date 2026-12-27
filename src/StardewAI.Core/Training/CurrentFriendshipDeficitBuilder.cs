@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.State;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -9,16 +10,12 @@ namespace StardewAI.Core.Training;
 
 public sealed class CurrentFriendshipDeficitBuilder
 {
-    // Live 1.6.15 Utility.getGrandpaScore/getNumberOfFriendsWithinThisRange.
-    private const int MinimumPoints = 1975;
-    private const int MaximumPoints = 999999;
-
     public CurrentFriendshipDeficit Build(SnapshotEnvelope snapshot)
     {
         if (snapshot is null)
             throw new ArgumentNullException(nameof(snapshot));
         if (snapshot.SchemaVersion != "snapshot.v1" ||
-            snapshot.GameVersion != "1.6.15" || snapshot.GameTick < 0)
+            snapshot.GameVersion != GrandpaFriendshipRules.GameVersion || snapshot.GameTick < 0)
             return Blocked("friendship_deficit_snapshot_version_or_tick_unsupported");
         if (snapshot.State is null ||
             !SnapshotHash.MatchesStateHash(snapshot.State, snapshot.StateHash))
@@ -29,8 +26,8 @@ public sealed class CurrentFriendshipDeficitBuilder
             status.ValueKind != JsonValueKind.String || !ReadableStatus(status.GetString()) ||
             !Property(envelope, "value", out var progress))
             return Blocked("friendship_deficit_source_unreadable");
-        if (!Integer(progress, "threshold_points", out var minimum) || minimum != MinimumPoints ||
-            !Integer(progress, "maximum_points", out var maximum) || maximum != MaximumPoints ||
+        if (!Integer(progress, "threshold_points", out var minimum) || minimum != GrandpaFriendshipRules.MinimumPoints ||
+            !Integer(progress, "maximum_points", out var maximum) || maximum != GrandpaFriendshipRules.MaximumPoints ||
             !Boolean(progress, "romance_only", out var romanceOnly) || romanceOnly ||
             !Property(progress, "projection_status", out var projection) ||
             projection.ValueKind != JsonValueKind.String ||
@@ -72,8 +69,8 @@ public sealed class CurrentFriendshipDeficitBuilder
             GameTick = snapshot.GameTick,
             EligibleVillagerCount = eligibleCount,
             QualifyingVillagerCount = qualifyingCount,
-            VillagersMissingForFive = Math.Max(0, 5 - qualifyingCount),
-            VillagersMissingForTen = Math.Max(0, 10 - qualifyingCount),
+            VillagersMissingForFive = Math.Max(0, GrandpaFriendshipRules.FirstTarget - qualifyingCount),
+            VillagersMissingForTen = Math.Max(0, GrandpaFriendshipRules.FinalTarget - qualifyingCount),
             Villagers = villagers.ToArray(),
             DuplicateNpcNames = duplicates.OrderBy(name => name, StringComparer.Ordinal).ToArray()
         };
@@ -102,8 +99,7 @@ public sealed class CurrentFriendshipDeficitBuilder
         }
         else if (points.ValueKind != JsonValueKind.Null)
             return false;
-        var nativeQualifies = friendshipPoints.HasValue &&
-            friendshipPoints.Value >= MinimumPoints && friendshipPoints.Value <= MaximumPoints;
+        var nativeQualifies = GrandpaFriendshipRules.Qualifies(friendshipPoints);
         if (qualifies != nativeQualifies)
             return false;
 
@@ -116,8 +112,8 @@ public sealed class CurrentFriendshipDeficitBuilder
             FriendshipPoints = friendshipPoints,
             Qualifies = qualifies,
             // Absent records and points above the native upper bound have no additive deficit.
-            PointsMissingToScoringRange = friendshipPoints.HasValue && friendshipPoints.Value <= MaximumPoints
-                ? Math.Max(0L, (long)MinimumPoints - friendshipPoints.Value) : null
+            PointsMissingToScoringRange = friendshipPoints.HasValue && friendshipPoints.Value <= GrandpaFriendshipRules.MaximumPoints
+                ? Math.Max(0L, (long)GrandpaFriendshipRules.MinimumPoints - friendshipPoints.Value) : null
         };
         return true;
     }

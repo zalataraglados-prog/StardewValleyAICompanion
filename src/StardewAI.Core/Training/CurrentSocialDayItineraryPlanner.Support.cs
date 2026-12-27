@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
@@ -118,9 +119,9 @@ namespace StardewAI.Core.Training
             rows = Array.Empty<FriendshipProgressRow>();
             reason = "current_social_itinerary_friendship_progress_incomplete";
             if (!TryReadInt(progress, "threshold_points", out var threshold) ||
-                threshold != FriendshipThreshold ||
+                threshold != GrandpaFriendshipRules.MinimumPoints ||
                 !TryReadInt(progress, "maximum_points", out var maximum) ||
-                maximum != 999999 ||
+                maximum != GrandpaFriendshipRules.MaximumPoints ||
                 !TryReadBool(progress, "romance_only", out var romanceOnly) ||
                 romanceOnly ||
                 !TryReadInt(

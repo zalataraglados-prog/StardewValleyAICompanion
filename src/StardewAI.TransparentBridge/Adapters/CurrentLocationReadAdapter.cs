@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.State;
 using StardewAI.TransparentBridge.State;
 using StardewValley;
@@ -480,7 +481,7 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
                         native_dispatch = "MineShaft.checkAction Buildings/mine tile index 112",
                         mine_tile_index = 112,
                         lowest_level_reached = MineShaft.lowestLevelReached,
-                        menu_available = MineShaft.lowestLevelReached >= 5
+                        menu_available = MineShaft.lowestLevelReached >= OrdinaryMineElevator.Interval
                     });
                 }
                 if (string.IsNullOrWhiteSpace(action))
@@ -518,7 +519,7 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
                         native_dispatch = "GameLocation.performAction Action=MineElevator",
                         mine_tile_index = (int?)null,
                         lowest_level_reached = MineShaft.lowestLevelReached,
-                        menu_available = MineShaft.lowestLevelReached >= 5
+                        menu_available = MineShaft.lowestLevelReached >= OrdinaryMineElevator.Interval
                     });
                 }
 
@@ -976,60 +977,16 @@ public sealed partial class CurrentLocationReadAdapter : ReadAdapterBase
             };
         }
 
-        if (string.Equals(parts[0], "Blacksmith", StringComparison.OrdinalIgnoreCase))
+        if (DialogueShopRules.ForAction(parts[0]) is { } shop)
         {
             return new
             {
-                kind = "dialogue_shop",
-                shop_id = "Blacksmith",
-                owner_npc = "Clint",
+                kind = shop.AllowsDirectOpen ? "direct_or_dialogue_shop" : "dialogue_shop",
+                shop_id = shop.ShopId,
+                owner_npc = shop.OwnerNpc,
                 owner_service_area = CounterServiceArea(tileX, tileY),
-                dialogue_key = "Blacksmith",
-                shop_response_key = "Shop",
-                opens_menu_after_response = true
-            };
-        }
-
-        if (string.Equals(parts[0], "Carpenter", StringComparison.OrdinalIgnoreCase))
-        {
-            return new
-            {
-                kind = "dialogue_shop",
-                shop_id = "Carpenter",
-                owner_npc = "Robin",
-                owner_service_area = CounterServiceArea(tileX, tileY),
-                dialogue_key = "carpenter",
-                shop_response_key = "Shop",
-                opens_menu_after_response = true
-            };
-        }
-
-        if (string.Equals(parts[0], "AnimalShop", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(parts[0], "Marnie", StringComparison.OrdinalIgnoreCase))
-        {
-            return new
-            {
-                kind = "dialogue_shop",
-                shop_id = "AnimalShop",
-                owner_npc = "Marnie",
-                owner_service_area = CounterServiceArea(tileX, tileY),
-                dialogue_key = "Marnie",
-                shop_response_key = "Supplies",
-                opens_menu_after_response = true
-            };
-        }
-
-        if (string.Equals(parts[0], "AdventureShop", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(parts[0], "AdventureGuild", StringComparison.OrdinalIgnoreCase))
-        {
-            return new
-            {
-                kind = "direct_or_dialogue_shop",
-                shop_id = "AdventureShop",
-                owner_npc = "Marlon",
-                owner_service_area = CounterServiceArea(tileX, tileY),
-                dialogue_key = "adventureGuild",
-                shop_response_key = "Shop",
+                dialogue_key = shop.DialogueKey,
+                shop_response_key = shop.ResponseKey,
                 opens_menu_after_response = true
             };
         }

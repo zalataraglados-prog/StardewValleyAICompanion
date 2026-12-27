@@ -13,20 +13,6 @@ namespace StardewAI.Core.Training
     public sealed partial class DailyPlanCompiler
     {
         private const int MaxWaitTicksPerStep = 600;
-        private readonly struct DialogueShopResponseSpec
-        {
-            public DialogueShopResponseSpec(string dialogueKey, string responseKey, string shopId)
-            {
-                DialogueKey = dialogueKey;
-                ResponseKey = responseKey;
-                ShopId = shopId;
-            }
-
-            public string DialogueKey { get; }
-            public string ResponseKey { get; }
-            public string ShopId { get; }
-        }
-
         private readonly struct AdditionalConsumedReservation
         {
             public AdditionalConsumedReservation(string qualifiedItemId, int amount, int available)

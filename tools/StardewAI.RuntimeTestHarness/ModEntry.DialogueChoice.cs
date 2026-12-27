@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -160,7 +161,7 @@ public sealed partial class ModEntry : Mod
         string minigameId,
         int? minigameMode)
     {
-        return DialogueResponseOpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId) ||
+        return DialogueShopRules.OpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId) ||
             DialogueResponseStartsExpectedMinigame(
                 expectedDialogueKey,
                 responseKey,
@@ -178,22 +179,6 @@ public sealed partial class ModEntry : Mod
             string.Equals(responseKey, "Endless", StringComparison.Ordinal) &&
             string.Equals(minigameId, "MineCart", StringComparison.Ordinal) &&
             minigameMode == MineCart.infiniteMode;
-    }
-
-    private static bool DialogueResponseOpensExpectedShop(string expectedDialogueKey, string responseKey, string expectedShopId)
-    {
-        return (string.Equals(expectedDialogueKey, "Blacksmith", StringComparison.Ordinal) &&
-                string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "Blacksmith", StringComparison.OrdinalIgnoreCase))) ||
-            (string.Equals(expectedDialogueKey, "carpenter", StringComparison.Ordinal) &&
-                string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "Carpenter", StringComparison.OrdinalIgnoreCase))) ||
-            (string.Equals(expectedDialogueKey, "Marnie", StringComparison.Ordinal) &&
-                string.Equals(responseKey, "Supplies", StringComparison.Ordinal) &&
-                (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "AnimalShop", StringComparison.OrdinalIgnoreCase))) ||
-            (string.Equals(expectedDialogueKey, "adventureGuild", StringComparison.Ordinal) &&
-                string.Equals(responseKey, "Shop", StringComparison.Ordinal) &&
-                (string.IsNullOrWhiteSpace(expectedShopId) || string.Equals(expectedShopId, "AdventureShop", StringComparison.OrdinalIgnoreCase)));
     }
 
     private static string DialogueRequestedEffect(TrainingExecutionRequest request)

@@ -54,6 +54,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(GameFreeGovernance)' == 'true'">
+    <Compile Include="NativeRuleTests.cs" />
     <Compile Include="MiningFloorStepPlannerTests.Survival.cs" />
     <Compile Include="MiningReachDepthPlanningTests.Fixture.cs" />
     <Compile Include="MiningReachDepthPlanningTests.Reservations.cs" />

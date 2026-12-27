@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -510,9 +511,9 @@ namespace StardewAI.Core.OptionRegistry
                 return null;
             }
 
-            var deepestElevatorFloor = Math.Min(120, deepestMineLevel.Value) / 5 * 5;
-            var targetCheckpoint = targetDepth.Value / 5 * 5;
-            var unlockedCheckpoint = Math.Max(0, Math.Min(deepestElevatorFloor, targetCheckpoint));
+            var deepestElevatorFloor = OrdinaryMineElevator.CheckpointAtOrBelow(deepestMineLevel.Value);
+            var targetCheckpoint = OrdinaryMineElevator.CheckpointAtOrBelow(targetDepth.Value);
+            var unlockedCheckpoint = Math.Min(deepestElevatorFloor, targetCheckpoint);
             return Math.Max(currentDepth, unlockedCheckpoint);
         }
 

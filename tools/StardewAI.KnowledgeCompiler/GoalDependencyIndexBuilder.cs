@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
+using StardewAI.Contracts.NativeRules;
 namespace StardewAI.KnowledgeCompiler;
 
 internal sealed class GoalDependencyIndexBuilder
@@ -347,8 +348,10 @@ internal sealed class GoalDependencyIndexBuilder
             Criterion("rusty_key", 1, "player.has_rusty_key", "equals", "true", "Game1.player.hasRustyKey"),
             Criterion("achievement_master_angler", 1, "world_progress.achievements", "contains", "26", "Game1.player.achievements.Contains(26)"),
             Criterion("achievement_full_shipment", 1, "world_progress.achievements", "contains", "34", "Game1.player.achievements.Contains(34)"),
-            Criterion("friendships_5", 1, "npcs.friendships", "count_points_gte_1975", "5", "Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999) >= 5"),
-            Criterion("friendships_10", 1, "npcs.friendships", "count_points_gte_1975", "10", "Utility.getNumberOfFriendsWithinThisRange(Game1.player, 1975, 999999) >= 10"),
+            Criterion("friendships_5", 1, "npcs.friendships", GrandpaFriendshipRules.CountOperation,
+                GrandpaFriendshipRules.FirstTarget.ToString(System.Globalization.CultureInfo.InvariantCulture), GrandpaFriendshipRules.CountSource(GrandpaFriendshipRules.FirstTarget)),
+            Criterion("friendships_10", 1, "npcs.friendships", GrandpaFriendshipRules.CountOperation,
+                GrandpaFriendshipRules.FinalTarget.ToString(System.Globalization.CultureInfo.InvariantCulture), GrandpaFriendshipRules.CountSource(GrandpaFriendshipRules.FinalTarget)),
             Criterion("player_level_15", 1, "player.level", "gte", "15", "Game1.player.Level >= 15"),
             Criterion("player_level_25", 1, "player.level", "gte", "25", "Game1.player.Level >= 25"),
             Criterion("pet_love", 1, "quests.mail_received", "contains", "petLoveMessage", "Game1.player.mailReceived.Contains(\"petLoveMessage\")")

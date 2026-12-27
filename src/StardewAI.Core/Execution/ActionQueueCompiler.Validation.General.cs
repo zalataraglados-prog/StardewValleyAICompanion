@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.NativeRules;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Plans;
@@ -550,7 +551,7 @@ namespace StardewAI.Core.Execution
             {
                 return Array.Empty<string>();
             }
-            if (!DialogueResponseOpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId))
+            if (!DialogueShopRules.OpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId))
             {
                 return new[] { "dialogue_response_not_whitelisted" };
             }
