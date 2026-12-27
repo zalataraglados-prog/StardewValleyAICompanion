@@ -41,6 +41,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\DelayedReceiptJournal.cs" Link="DelayedReceiptJournal.cs" />
     <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeConstructionPayment.cs" Link="NativeConstructionPayment.cs" />
   </ItemGroup>
 
   <ItemGroup>
