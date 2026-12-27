@@ -1,0 +1,881 @@
+{
+  "verified": "7004131422a91405e5c304a3486f515cac1d688e",
+  "recorded_at": "2026-12-27T10:12:09+08:00",
+  "base": "880d083e045b334cef1ac245891b17c850df24b8",
+  "scope": "Spring 1 isolated game copies, original observation replay and controlled outer loops. No new training. No unobserved automatic detour or chase credited.",
+  "tests": {
+    "Core": 7188,
+    "Backend": 1010
+  },
+  "tests_scope": {
+    "Backend": "filtered",
+    "Core": "full"
+  },
+  "private_indices": {
+    "rank_replay": {
+      "artifacts": 59,
+      "sha256": "8d93246d354dd064db6918dc68df2d5b074701ab99bac0af229f2af36e9b8e98"
+    },
+    "fresh_game": {
+      "artifacts": 127,
+      "sha256": "6199aff3250c2e214d234a8d5edadac2b7ae7117e30e37884705b8545decc3c9"
+    },
+    "previous_control": {
+      "artifacts": 173,
+      "sha256": "cfdc1414be6a6a53389a0aa1139aae9f283a292ec1926200b1d1819d7008f36c"
+    },
+    "resume_checks": {
+      "artifacts": 66,
+      "sha256": "481cf0110a43b59a2207e3943ce725b433457482d004f7ed80e0b57a6d652d0b"
+    },
+    "event_resume": {
+      "artifacts": 88,
+      "sha256": "41c5921372beeb86560d70b458518db12cf58568e4003d45e4a4372d96192de7"
+    }
+  },
+  "admission": {
+    "verified": "20fc37f6f125ae33510ad84b93c3d34f44ab4021",
+    "observations": [
+      {
+        "index": 10,
+        "at": 920,
+        "count": 2,
+        "routes": 22,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 11,
+        "at": 940,
+        "count": 3,
+        "routes": 21,
+        "first": "Marnie",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 12,
+        "at": 1000,
+        "count": 3,
+        "routes": 21,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 13,
+        "at": 1010,
+        "count": 3,
+        "routes": 21,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 14,
+        "at": 1030,
+        "count": 3,
+        "routes": 21,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 15,
+        "at": 1040,
+        "count": 3,
+        "routes": 21,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 16,
+        "at": 1100,
+        "count": 4,
+        "routes": 21,
+        "first": "Gus",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 17,
+        "at": 1110,
+        "count": 3,
+        "routes": 22,
+        "first": "Marnie",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 18,
+        "at": 1110,
+        "count": 3,
+        "routes": 22,
+        "first": "Abigail",
+        "command": "executor.move_to_tile"
+      },
+      {
+        "index": 19,
+        "at": 1110,
+        "count": 3,
+        "routes": 22,
+        "first": "Abigail",
+        "command": "executor.social_interact"
+      }
+    ],
+    "unlocked_and_locked": [
+      [
+        "current-5",
+        "executor.close_menu",
+        false,
+        null
+      ],
+      [
+        "current-8",
+        null,
+        true,
+        "executor.wait_ticks"
+      ],
+      [
+        "available",
+        null,
+        true,
+        "executor.move_to_tile"
+      ],
+      [
+        "adjacent",
+        null,
+        true,
+        "executor.social_interact"
+      ]
+    ]
+  },
+  "fresh_decisions": {
+    "regular_replan_reselected_marnie": true,
+    "verified": "20fc37f6f125ae33510ad84b93c3d34f44ab4021",
+    "fresh_at_moving": {
+      "at": 950,
+      "location": "SeedShop",
+      "friendships": {},
+      "remaining": 26,
+      "actions": [
+        [
+          "water_crop",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "ship_inventory_item_to_bin",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "social_interact",
+          "Marnie",
+          "blocked",
+          "blocked"
+        ]
+      ],
+      "ticks": 10248,
+      "selected": "social:talk:Marnie",
+      "decision_at": 940
+    },
+    "rebound_positions": [
+      [
+        940,
+        6,
+        29
+      ],
+      [
+        940,
+        6,
+        29
+      ],
+      [
+        950,
+        6,
+        28
+      ],
+      [
+        950,
+        9,
+        24
+      ]
+    ],
+    "fresh_at_adjacent": {
+      "at": 1120,
+      "location": "SeedShop",
+      "friendships": {
+        "Abigail": 20
+      },
+      "remaining": 25,
+      "actions": [
+        [
+          "water_crop",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "ship_inventory_item_to_bin",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "social_interact",
+          "Abigail",
+          "applied",
+          "verified"
+        ]
+      ],
+      "ticks": 14232,
+      "selected": "social:talk:Abigail",
+      "decision_at": 1120
+    },
+    "moving_control": {
+      "at": 950,
+      "location": "SeedShop",
+      "friendships": {
+        "Marnie": 20
+      },
+      "remaining": 25,
+      "actions": [
+        [
+          "water_crop",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "ship_inventory_item_to_bin",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "social_interact",
+          "Marnie",
+          "applied",
+          "verified"
+        ]
+      ],
+      "ticks": 10247,
+      "selected": "social:talk:Marnie",
+      "decision_at": 940
+    },
+    "following_targets": [
+      "Pierre",
+      "Gus"
+    ],
+    "next_gate": "social_menu_must_be_clear",
+    "retry_observed": false
+  },
+  "resume": {
+    "revision": "7004131422a91405e5c304a3486f515cac1d688e",
+    "cases": [
+      [
+        "current-5",
+        "plain",
+        "executor.close_menu",
+        false,
+        "executor.close_menu",
+        false
+      ],
+      [
+        "current-5",
+        "same",
+        "executor.close_menu",
+        false,
+        "executor.close_menu",
+        false
+      ],
+      [
+        "current-5",
+        "atcap",
+        "executor.close_menu",
+        false,
+        "executor.close_menu",
+        false
+      ],
+      [
+        "current-7",
+        "plain",
+        null,
+        true,
+        "executor.wait_ticks",
+        false
+      ],
+      [
+        "current-7",
+        "same",
+        null,
+        true,
+        null,
+        true
+      ],
+      [
+        "current-7",
+        "atcap",
+        null,
+        true,
+        null,
+        true
+      ],
+      [
+        "current-8",
+        "plain",
+        null,
+        true,
+        "executor.wait_ticks",
+        false
+      ],
+      [
+        "current-8",
+        "same",
+        null,
+        true,
+        null,
+        true
+      ],
+      [
+        "current-8",
+        "atcap",
+        null,
+        true,
+        null,
+        true
+      ],
+      [
+        "adjacent",
+        "plain",
+        null,
+        true,
+        "executor.social_interact",
+        false
+      ],
+      [
+        "adjacent",
+        "same",
+        null,
+        true,
+        "executor.social_interact",
+        false
+      ],
+      [
+        "adjacent",
+        "atcap",
+        null,
+        true,
+        "executor.social_interact",
+        false
+      ],
+      [
+        "available",
+        "plain",
+        null,
+        true,
+        "executor.move_to_tile",
+        false
+      ],
+      [
+        "available",
+        "same",
+        null,
+        true,
+        "executor.move_to_tile",
+        false
+      ],
+      [
+        "available",
+        "atcap",
+        null,
+        true,
+        "executor.move_to_tile",
+        false
+      ]
+    ],
+    "columns": [
+      "observation",
+      "retry_record",
+      "before_action",
+      "before_release",
+      "after_action",
+      "after_release"
+    ],
+    "locked_controls_unchanged": 30,
+    "original_pairs_retested": 11,
+    "gift_reservation_controls_retested": 48
+  },
+  "previous_controlled_runs": {
+    "TalkCheck": {
+      "actions": 20,
+      "people": {
+        "Abigail": 20
+      },
+      "time": 1110,
+      "location": "SeedShop",
+      "remaining": 25
+    },
+    "ContactCheck": {
+      "actions": 16,
+      "people": {
+        "Marnie": 20
+      },
+      "time": 1010,
+      "location": "Town",
+      "remaining": 25
+    },
+    "ResumeCheck": {
+      "actions": 22,
+      "people": {
+        "Abigail": 20,
+        "Marnie": 20
+      },
+      "time": 1110,
+      "location": "SeedShop",
+      "remaining": 24
+    }
+  },
+  "previous_extra_updates": 229,
+  "resume_game": {
+    "revision": "7004131422a91405e5c304a3486f515cac1d688e",
+    "old_trigger_control": {
+      "at": 930,
+      "location": "SeedShop",
+      "friendships": {},
+      "remaining": 26,
+      "actions": [
+        [
+          "water_crop",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "ship_inventory_item_to_bin",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ]
+      ],
+      "ticks": 9389
+    },
+    "old_trigger_npc_location": "Town",
+    "trigger": "test driver requested one Marnie conversation in SeedShop on observed presence and eligibility; no manual selection restoration",
+    "original_npc": "Abigail",
+    "opportunity_time": 940,
+    "unleased_replan_time": 950,
+    "first_rebound": "social:talk:Abigail:continuation-retry-wait",
+    "execution": {
+      "at": 1110,
+      "location": "SeedShop",
+      "friendships": {
+        "Marnie": 20,
+        "Abigail": 20
+      },
+      "remaining": 24,
+      "actions": [
+        [
+          "water_crop",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "ship_inventory_item_to_bin",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "traverse_connector",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "social_interact",
+          "Marnie",
+          "applied",
+          "verified"
+        ],
+        [
+          "close_menu",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "wait_ticks",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "move_to_tile",
+          "",
+          "applied",
+          "verified"
+        ],
+        [
+          "social_interact",
+          "Abigail",
+          "applied",
+          "verified"
+        ]
+      ],
+      "ticks": 14328
+    }
+  }
+}
