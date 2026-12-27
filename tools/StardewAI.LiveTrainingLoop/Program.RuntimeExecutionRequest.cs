@@ -858,7 +858,10 @@ static partial class Program
         executionRequest.CcMailId = ccMailId;
         executionRequest.JojaMailId = jojaMailId;
         executionRequest.ExpectedMoneyBefore = expectedMoneyBefore;
-        executionRequest.Price = price;
+        executionRequest.Price = optionId == "executor.traverse_connector" &&
+            string.Equals(connectorKind, "native_bus_transport", StringComparison.OrdinalIgnoreCase)
+            ? ReadQueueParameterInt(item, "native_bus_ticket_price")
+            : price;
         executionRequest.ExpectedMoneyAfter = expectedMoneyAfter;
         executionRequest.ExpectedMailForTomorrow = expectedMailForTomorrow;
         executionRequest.ExpectedGreetingBefore = expectedGreetingBefore;

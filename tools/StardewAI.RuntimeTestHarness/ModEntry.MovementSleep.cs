@@ -998,13 +998,7 @@ public sealed partial class ModEntry : Mod
                 reasons.Add("native_bus_yes_response_not_observed");
             }
 
-            var expectedMoney = string.Equals(
-                    move.LocationId,
-                    "BusStop",
-                    StringComparison.OrdinalIgnoreCase)
-                ? move.StartMoney - 500
-                : move.StartMoney;
-            if (Game1.player.Money != expectedMoney)
+            if (!NativeBusTicket.MatchesPayment(move.NativeBusFare, move.StartMoney, Game1.player.Money))
             {
                 verified = false;
                 reasons.Add("native_bus_money_receipt_mismatch");
@@ -1015,7 +1009,7 @@ public sealed partial class ModEntry : Mod
                         move.LocationId,
                         "BusStop",
                         StringComparison.OrdinalIgnoreCase)
-                    ? "native_bus_ticket_price_500_observed"
+                    ? "native_bus_ticket_price_" + move.NativeBusFare.ToString(CultureInfo.InvariantCulture) + "_observed"
                     : "native_bus_return_preserved_money");
             }
         }

@@ -358,9 +358,10 @@ namespace StardewAI.Core.Execution
         }
 
         private static string[] ValidateConnectorPlan(SmallModelAction action, SnapshotEnvelope snapshot,
-            (int X, int Y)? origin, out int? pathTiles)
+            (int X, int Y)? origin, out int? pathTiles, out int? busFare)
         {
             pathTiles = null;
+            busFare = null;
             if (action.OptionId != "executor.traverse_connector")
             {
                 return Array.Empty<string>();
@@ -411,6 +412,22 @@ namespace StardewAI.Core.Execution
             {
                 errors.Add("connector_not_transparently_confirmed");
                 return errors.ToArray();
+            }
+
+            if (kind == "native_bus_transport")
+            {
+                // Older connector snapshots omitted the price. Only the matched bridge
+                // row can supply a quote, never a downstream shop's price parameter.
+                if (connector.Value.TryGetProperty("ticket_price", out var price))
+                {
+                    if (price.ValueKind != JsonValueKind.Number || !price.TryGetInt32(out var amount) || amount < 0)
+                        errors.Add("native_bus_ticket_price_invalid");
+                    else
+                        busFare = amount;
+                }
+                if (ReadParameter(action, "native_bus_ticket_price") is not null &&
+                    (!busFare.HasValue || ReadIntParameter(action, "native_bus_ticket_price") != busFare))
+                    errors.Add("native_bus_ticket_price_drifted");
             }
 
             var gateBlock = RecoveryConnectorGateBlock(snapshot, edge);

@@ -283,7 +283,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateUseReturnScepterPlan(action, snapshot));
             blocking.AddRange(ValidateUseTreasureTotemPlan(action, snapshot));
             blocking.AddRange(ValidateUseWarpTotemPlan(action, snapshot));
-            blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles));
+            blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles, out var busFare));
             blocking.AddRange(ValidateToolUpgradePlan(action, snapshot, commitmentLedger, connectorTiles));
             blocking.AddRange(ValidateFaceDirectionPlan(action));
             blocking.AddRange(ValidateInteractPlan(action, snapshot));
@@ -332,6 +332,12 @@ namespace StardewAI.Core.Execution
             var parameters = connectorOrigin.HasValue
                 ? ConnectorParameters(action, connectorTiles)
                 : BuildNormalizedParameters(action, snapshot, commitmentLedger, blocking);
+            if (busFare.HasValue)
+            {
+                var quoted = parameters.ToList();
+                SetCompilerDerivedParameter(quoted, "native_bus_ticket_price", busFare.Value.ToString(CultureInfo.InvariantCulture));
+                parameters = quoted.ToArray();
+            }
             if (commitmentLedger?.MaterialReservations.Length > 0 &&
                 !ReservedSlotConsumption.Allows(snapshot, commitmentLedger, action.OptionId, parameters))
                 blocking.Add(ReservedSlotConsumption.Conflict);
