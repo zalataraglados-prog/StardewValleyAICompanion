@@ -63,31 +63,44 @@ def context(snapshot):
     return result
 
 
-def param(effect, key):
-    match = re.search(r'(?:^|;)' + re.escape(key) + r'=(-?\d+)(?:;|$)', effect)
-    return int(match[1]) if match else None
+def projection_parameter(candidate, key, *, field=None):
+    """Only legacy rows without a structured value may use the old effect string."""
+    if field and field in candidate:
+        return candidate[field]
+    matches = [p.get('value') for p in candidate.get('parameters') or [] if p['name'] == key]
+    if matches:
+        return matches[0] if len(matches) == 1 else None
+    match = re.search(r'(?:^|;)' + re.escape(key) + r'=([^;]+)(?:;|$)', candidate.get('expected_effect') or '')
+    return match[1] if match else None
+
+
+def projection_int(candidate, key, *, field=None):
+    raw = projection_parameter(candidate, key, field=field)
+    if type(raw) is int:
+        return raw
+    return int(raw) if isinstance(raw, str) and re.fullmatch(r'-?\d+', raw) else None
 
 
 def projections(c, state):
     # Never credit intermediate travel, possible drops or a future sale as owned goods.
-    effect = c['expected_effect']
     kind = c['kind']
     out = dict(kind=kind, ticks=c['estimated_ticks'], energy=c['energy_cost'])
     if kind == 'ship_inventory_item_to_bin':
         out.update(pending_gold=c['total_value'], spent={c['qualified_item_id']: c['quantity']})
     elif kind == 'social_talk_current':
         npc = next((p['value'] for p in c['parameters'] if p['name'] == 'npc_name'), None)
-        out.update(npc=npc, friendship_if_success=param(effect, 'expected_friendship_delta'))
+        out.update(npc=npc, friendship_if_success=projection_int(c, 'expected_friendship_delta'))
         for quest in value(state, 'quests', 'active_quests') or []:
             info = quest.get('per_type_fields') or {}
             if info.get('available') and npc in (info.get('who_to_greet') or []):
                 out['introduction_opportunity'] = True
     elif kind == 'collect_spawned_object':
-        out.update(item=c['qualified_item_id'], quantity_if_success=param(effect, 'projected_total_quantity'),
-                   xp_if_success=param(effect, 'foraging_experience_on_success_min'))
+        out.update(item=c['qualified_item_id'],
+                   quantity_if_success=projection_int(c, 'projected_total_quantity', field='quantity'),
+                   xp_if_success=projection_int(c, 'foraging_experience_on_success_min'))
     elif kind == 'clear_obstacle_tile':
-        drops = re.search(r'(?:^|;)tree_chop_guaranteed_minimum_outputs_json=([^;]+)', effect)
-        out.update(drop_floor_only=json.loads(drops[1]) if drops else None,
+        drops = projection_parameter(c, 'tree_chop_guaranteed_minimum_outputs_json')
+        out.update(drop_floor_only=json.loads(drops) if drops else None,
                    xp_if_success=next((int(p['value']) for p in c['parameters']
                                       if p['name'] == 'expected_foraging_experience_delta'), None))
     elif kind == 'route_connector_tile':
