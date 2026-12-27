@@ -59,6 +59,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeGrangeTransfer.cs" Link="NativeGrangeTransfer.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMinigameDialogue.cs" Link="NativeMinigameDialogue.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeClubSession.cs" Link="NativeClubSession.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMuseumDonation.cs" Link="NativeMuseumDonation.cs" />
   </ItemGroup>
 
   <ItemGroup>

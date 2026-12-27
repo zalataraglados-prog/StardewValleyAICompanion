@@ -5,6 +5,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -142,6 +143,50 @@ public sealed partial class MuseumDonationMainlineTests
         var emptyTiles = source.IndexOf("var donationTiles = MuseumDonationTiles(museum)", StringComparison.Ordinal);
         Assert.True(targetCheck >= 0 && targetCheck < clear && clear < emptyTiles,
             "Native tile eligibility excludes occupied displays, so enumerate after the explicit fixture clear, not before it.");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void DonationTracksTheNativeOnePieceCopySeparatelyFromTheSource(int stack)
+    {
+        var source = new object();
+        var copy = new object();
+        var remaining = stack - 1;
+        Assert.True(NativeMuseumDonation.MatchesSlot(source, source, stack, stack));
+        Assert.False(NativeMuseumDonation.MatchesSlot(source, new object(), stack, stack));
+        Assert.False(NativeMuseumDonation.MatchesSlot(source, source, stack + 1, stack));
+        Assert.True(NativeMuseumDonation.MatchesSlot(source, remaining == 0 ? null : source,
+            remaining == 0 ? null : remaining, remaining));
+        Assert.False(NativeMuseumDonation.MatchesSlot(source, source, stack, remaining));
+        Assert.True(NativeMuseumDonation.MatchesPiece(copy, copy, 1, 2, 2));
+        Assert.False(NativeMuseumDonation.MatchesPiece(copy, new object(), 1, 2, 2));
+        Assert.False(NativeMuseumDonation.MatchesPiece(copy, copy, 2, 2, 2));
+        Assert.False(NativeMuseumDonation.MatchesPiece(copy, copy, 1, 0, 2));
+        Assert.False(NativeMuseumDonation.MatchesPiece(null, null, null, null, 2));
+    }
+
+    private sealed class MuseumCallbacks
+    {
+        public bool isItemSuitableForDonation(object item) => true;
+        public void OnDonationMenuClosed() { }
+    }
+
+    [Fact]
+    public void DonationNeedsTheCurrentMuseumLockAndBothNativeCallbacks()
+    {
+        var museum = new MuseumCallbacks();
+        var foreign = new MuseumCallbacks();
+        Func<object, bool> filter = museum.isItemSuitableForDonation;
+        Action exit = museum.OnDonationMenuClosed;
+        Action other = foreign.OnDonationMenuClosed;
+        Assert.True(NativeMuseumDonation.OwnsMenu(museum, filter, exit, true));
+        Assert.False(NativeMuseumDonation.OwnsMenu(museum, filter, exit, false));
+        Assert.False(NativeMuseumDonation.OwnsMenu(museum, filter, other, true));
+        Assert.False(NativeMuseumDonation.OwnsMenu(museum, filter, other + exit, true));
+        Assert.False(NativeMuseumDonation.OwnsMenu(museum, null, exit, true));
+        Assert.False(NativeMuseumDonation.OwnsMenu(museum, filter, null, true));
     }
 
     internal static SnapshotEnvelope Snapshot(int donatedBefore, int total)

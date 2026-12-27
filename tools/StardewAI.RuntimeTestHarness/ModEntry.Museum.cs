@@ -76,17 +76,6 @@ public sealed partial class ModEntry
         var liveRewardActions = rustyKeyReward?.RewardActions;
         var liveRewardAction = liveRewardActions?.Count == 1 ? liveRewardActions[0] : string.Empty;
         var fieldGuideQuest = Game1.player.questLog.FirstOrDefault(quest => quest.id.Value == "24");
-        var rewardProjectionMatches = TryProjectRuntimeMuseumRewards(
-            museum,
-            Game1.player,
-            rewards,
-            item,
-            out var rewardProjection) &&
-            request.PendingRewardIdsBeforeJson == JsonSerializer.Serialize(rewardProjection.PendingRewardIdsBefore) &&
-            request.PendingRewardIdsAfterJson == JsonSerializer.Serialize(rewardProjection.PendingRewardIdsAfter) &&
-            request.NewlyPendingRewardIdsJson == JsonSerializer.Serialize(rewardProjection.NewlyPendingRewardIds) &&
-            request.AutoAppliedRewardIdsJson == JsonSerializer.Serialize(rewardProjection.AutoAppliedRewardIds) &&
-            request.AutoAppliedRewardActionsJson == JsonSerializer.Serialize(rewardProjection.AutoAppliedRewardActions);
         if (item is not StardewValley.Object || item.GetType().FullName != request.TargetRuntimeType ||
             item.QualifiedItemId != request.QualifiedItemId || item.ItemId != request.ItemId ||
             item.Stack != request.ExpectedStackBefore.Value || request.ExpectedStackAfter.Value != item.Stack - 1 ||
@@ -97,7 +86,7 @@ public sealed partial class ModEntry
             request.FieldGuideQuestPresentBefore.Value != (fieldGuideQuest is not null) ||
             request.FieldGuideQuestCompletedBefore.Value != IsMuseumFieldGuideQuestCompleted(fieldGuideQuest) ||
             request.ExpectedFieldGuideQuestCompletedAfter.Value != (fieldGuideQuest is not null) ||
-            !rewardProjectionMatches ||
+            !MuseumRewardsMatchBefore(museum, request, rewards, item) ||
             request.ReachesRustyKeyThreshold.Value != expectedReachesThreshold ||
             string.IsNullOrWhiteSpace(liveRewardAction) || request.RustyKeyRewardAction != liveRewardAction ||
             expectedReachesThreshold && liveRewardAction != "MarkEventSeen Host 295672")
@@ -123,8 +112,7 @@ public sealed partial class ModEntry
             path,
             maxMovement,
             slot,
-            item.QualifiedItemId,
-            item.Stack,
+            item,
             donatedCount,
             Game1.player.achievements.Contains(5),
             Game1.player.mailReceived.Contains("museum60"),
@@ -189,10 +177,8 @@ public sealed partial class ModEntry
         StopAllMovement();
         if (!active.OpenIssued)
         {
-            var request = active.Pending.Request;
-            var item = active.InventorySlotIndex < Game1.player.Items.Count ? Game1.player.Items[active.InventorySlotIndex] : null;
-            if (item?.QualifiedItemId != active.QualifiedItemId || item.Stack != active.StackBefore ||
-                active.Museum.museumPieces.Count() != active.DonatedCountBefore ||
+            if (Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+                !MuseumSourceMatches(active) || !MuseumTargetAvailable(active, active.Source) ||
                 MuseumMutex(active.Museum)?.IsLocked() != false)
             {
                 CompleteMuseumDonationBlocked(active, "museum_donation_preopen_projection_drifted");
@@ -212,7 +198,7 @@ public sealed partial class ModEntry
             {
                 CompleteMuseumDonation(active);
             }
-            else if (Game1.activeClickableMenu is not null and not MuseumMenu)
+            else if (Game1.activeClickableMenu is not null && !ReferenceEquals(active.Menu, Game1.activeClickableMenu))
             {
                 CompleteMuseumDonationBlocked(active, "museum_donation_native_exit_replaced_by_other_menu");
             }
@@ -226,13 +212,20 @@ public sealed partial class ModEntry
         if (Game1.activeClickableMenu is not MuseumMenu menu)
         {
             active.OpenWaitTicks++;
-            if (Game1.activeClickableMenu is not null || active.OpenWaitTicks > 180)
+            if (active.Menu is not null || Game1.activeClickableMenu is not null || active.OpenWaitTicks > 180)
             {
                 CompleteMuseumDonationBlocked(active, "museum_donation_native_menu_open_failed");
             }
             return;
         }
 
+        // OpenDonationMenu acquires the mutex asynchronously; bind the first verified menu.
+        if (!OwnsMuseumMenu(active, menu) || active.Menu is not null && !ReferenceEquals(active.Menu, menu))
+        {
+            CompleteMuseumDonationBlocked(active, "museum_donation_menu_or_lock_changed");
+            return;
+        }
+        active.Menu ??= menu;
         if (menu.state != MuseumMenu.placingInMuseumState || menu.fadeTimer > 0)
         {
             if (++active.MenuReadyWaitTicks > 240)
@@ -250,9 +243,18 @@ public sealed partial class ModEntry
                 return;
             }
             var component = menu.inventory.inventory[active.InventorySlotIndex];
+            if (menu.heldItem is not null || menu.reOrganizing ||
+                menu.inventory.getInventoryPositionOfClick(component.bounds.Center.X, component.bounds.Center.Y) != active.InventorySlotIndex ||
+                !MuseumSourceMatches(active) || !MuseumTargetAvailable(active, active.Source))
+            {
+                CompleteMuseumDonationBlocked(active, "museum_donation_before_pickup_drifted");
+                return;
+            }
             menu.receiveLeftClick(component.bounds.Center.X, component.bounds.Center.Y);
             active.InventoryClickIssued = true;
-            if (menu.heldItem?.QualifiedItemId != active.QualifiedItemId || menu.heldItem.Stack != 1)
+            // The native menu picks up getOne(), not the original inventory instance.
+            active.Picked = menu.heldItem;
+            if (!MuseumPickupMatches(active, menu))
             {
                 CompleteMuseumDonationBlocked(active, "museum_donation_native_inventory_pickup_failed");
             }
@@ -261,11 +263,17 @@ public sealed partial class ModEntry
 
         if (!active.DonationClickIssued)
         {
+            if (!MuseumPickupMatches(active, menu) || !MuseumTargetAvailable(active, active.Picked!))
+            {
+                CompleteMuseumDonationBlocked(active, "museum_donation_before_display_drifted");
+                return;
+            }
             var x = (int)Utility.ModifyCoordinateForUIScale(active.DonationTile.X * 64 - Game1.viewport.X + 32);
             var y = (int)Utility.ModifyCoordinateForUIScale(active.DonationTile.Y * 64 - Game1.viewport.Y + 32);
             menu.receiveLeftClick(x, y);
             active.DonationClickIssued = true;
-            if (menu.heldItem is not null || active.Museum.museumPieces.Count() != active.DonatedCountBefore + 1)
+            active.TargetObservedAfterClick = MuseumTargetMatches(active);
+            if (menu.heldItem is not null || !active.TargetObservedAfterClick || !MuseumSourceMatches(active))
             {
                 CompleteMuseumDonationBlocked(active, "museum_donation_native_display_click_failed");
             }
@@ -274,6 +282,11 @@ public sealed partial class ModEntry
 
         if (!active.CloseIssued)
         {
+            if (menu.heldItem is not null || !MuseumTargetMatches(active) || !MuseumSourceMatches(active))
+            {
+                CompleteMuseumDonationBlocked(active, "museum_donation_before_close_drifted");
+                return;
+            }
             if (!menu.readyToClose() || menu.okButton is null)
             {
                 if (++active.SettlementTicks > 180)
@@ -293,11 +306,54 @@ public sealed partial class ModEntry
         }
     }
 
+    private static bool OwnsMuseumMenu(ActiveMuseumDonation active, MuseumMenu menu) =>
+        ReferenceEquals(menu.Museum, active.Museum) &&
+        ReferenceEquals(menu.inventory.actualInventory, Game1.player.Items) &&
+        NativeMuseumDonation.OwnsMenu(active.Museum, menu.inventory.highlightMethod, menu.exitFunction,
+            MuseumMutex(active.Museum)?.IsLockHeld() == true);
+
+    private static bool MuseumSourceMatches(ActiveMuseumDonation active)
+    {
+        var slot = active.InventorySlotIndex;
+        if (slot < 0 || slot >= Game1.player.Items.Count)
+            return false;
+        var item = Game1.player.Items[slot];
+        var remaining = active.StackBefore - (active.InventoryClickIssued ? 1 : 0);
+        return NativeMuseumDonation.MatchesSlot(active.Source, item, item?.Stack, remaining) &&
+            (item is null || item.QualifiedItemId == active.QualifiedItemId && item.Quality == active.Quality);
+    }
+
+    private static bool MuseumPickupMatches(ActiveMuseumDonation active, MuseumMenu menu)
+    {
+        var held = menu.heldItem;
+        return MuseumSourceMatches(active) && held is not null && held.QualifiedItemId == active.QualifiedItemId &&
+            held.GetType() == active.Source.GetType() &&
+            NativeMuseumDonation.MatchesPiece(active.Picked, held, held.Stack, held.Quality, active.Quality);
+    }
+
+    private static bool MuseumRewardsMatchBefore(LibraryMuseum museum, TrainingExecutionRequest request,
+        Dictionary<string, MuseumRewards> rewards, Item item) =>
+        TryProjectRuntimeMuseumRewards(museum, Game1.player, rewards, item, out var projection) &&
+        request.PendingRewardIdsBeforeJson == JsonSerializer.Serialize(projection.PendingRewardIdsBefore) &&
+        request.PendingRewardIdsAfterJson == JsonSerializer.Serialize(projection.PendingRewardIdsAfter) &&
+        request.NewlyPendingRewardIdsJson == JsonSerializer.Serialize(projection.NewlyPendingRewardIds) &&
+        request.AutoAppliedRewardIdsJson == JsonSerializer.Serialize(projection.AutoAppliedRewardIds) &&
+        request.AutoAppliedRewardActionsJson == JsonSerializer.Serialize(projection.AutoAppliedRewardActions);
+
+    private static bool MuseumTargetAvailable(ActiveMuseumDonation active, Item item) =>
+        active.Museum.museumPieces.Count() == active.DonatedCountBefore &&
+        active.Museum.isTileSuitableForMuseumPiece(active.DonationTile.X, active.DonationTile.Y) &&
+        LibraryMuseum.IsItemSuitableForDonation(active.QualifiedItemId) &&
+        MuseumRewardsMatchBefore(active.Museum, active.Pending.Request, DataLoader.MuseumRewards(Game1.content), item);
+
+    private static bool MuseumTargetMatches(ActiveMuseumDonation active) =>
+        active.Museum.museumPieces.Count() == active.DonatedCountBefore + 1 &&
+        active.Museum.museumPieces.TryGetValue(new Vector2(active.DonationTile.X, active.DonationTile.Y), out var id) &&
+        id == active.Pending.Request.ItemId;
+
     private static bool MuseumDonationPostconditionsMatch(ActiveMuseumDonation active)
     {
         var request = active.Pending.Request;
-        var item = active.InventorySlotIndex < Game1.player.Items.Count ? Game1.player.Items[active.InventorySlotIndex] : null;
-        var stackAfter = item?.QualifiedItemId == active.QualifiedItemId ? item.Stack : 0;
         var reachesThreshold = request.ReachesRustyKeyThreshold == true;
         var rewards = DataLoader.MuseumRewards(Game1.content);
         var pendingAfterMatches = TryProjectRuntimeMuseumRewards(
@@ -309,8 +365,7 @@ public sealed partial class ModEntry
             request.PendingRewardIdsAfterJson == JsonSerializer.Serialize(rewardProjection.PendingRewardIdsBefore);
         var questCompletedAfter = IsMuseumFieldGuideQuestCompleted(active.FieldGuideQuestBefore);
         var autoRewardsApplied = AutoAppliedMuseumRewardsMatch(request, rewards);
-        return active.Museum.museumPieces.Count() == request.ExpectedDonatedCountAfter &&
-            stackAfter == request.ExpectedStackAfter &&
+        return MuseumTargetMatches(active) && MuseumSourceMatches(active) && MuseumMutex(active.Museum)?.IsLockHeld() == false &&
             Game1.player.achievements.Contains(5) == request.ExpectedCompleteCollectionAchievementAfter &&
             questCompletedAfter == request.ExpectedFieldGuideQuestCompletedAfter &&
             pendingAfterMatches &&
@@ -383,7 +438,7 @@ public sealed partial class ModEntry
                 "Game1.exitActiveMenu_reward_settlement_completed"
             },
             RequestedEffect = "museum.donated_count=" + request.ExpectedDonatedCountAfter,
-            ObservedEffect = MuseumDonationObservedEffect(),
+            ObservedEffect = MuseumDonationObservedEffect(active),
             BlockReasons = Array.Empty<string>(),
             EstimatedTicks = 240,
             ActualTicks = active.ElapsedTicks,
@@ -406,28 +461,22 @@ public sealed partial class ModEntry
     private void CompleteMuseumDonationBlocked(ActiveMuseumDonation active, string reason)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is MuseumMenu menu)
+        // Closing a foreign menu can run its callback; closing with a held piece can drop it.
+        if (!active.CloseIssued && Game1.activeClickableMenu is MuseumMenu menu &&
+            ReferenceEquals(active.Menu, menu) && menu.heldItem is null && OwnsMuseumMenu(active, menu))
         {
             menu.exitThisMenuNoSound();
-        }
-        else
-        {
-            var mutex = MuseumMutex(active.Museum);
-            if (mutex?.IsLockHeld() == true)
-            {
-                mutex.ReleaseLock();
-            }
         }
         activeMuseumDonation = null;
         active.Pending.Completion.SetResult(BlockedWithPrimitive(
             active.Pending.Request,
             "donate_museum_item",
             "museum.donated_count+=1",
-            MuseumDonationObservedEffect(),
+            MuseumDonationObservedEffect(active),
             reason));
     }
 
-    private static string MuseumDonationObservedEffect()
+    private static string MuseumDonationObservedEffect(ActiveMuseumDonation? active = null)
     {
         var museum = Game1.getLocationFromName("ArchaeologyHouse") as LibraryMuseum;
         return "location=" + (Game1.currentLocation?.NameOrUniqueName ?? "none") +
@@ -435,7 +484,10 @@ public sealed partial class ModEntry
             ";donated_count=" + (museum?.museumPieces.Count().ToString() ?? "unavailable") +
             ";achievement_5=" + (Game1.player?.achievements.Contains(5).ToString().ToLowerInvariant() ?? "unavailable") +
             ";museum60=" + (Game1.player?.mailReceived.Contains("museum60").ToString().ToLowerInvariant() ?? "unavailable") +
-            ";event_295672=" + (Game1.MasterPlayer?.eventsSeen.Contains("295672").ToString().ToLowerInvariant() ?? "unavailable");
+            ";event_295672=" + (Game1.MasterPlayer?.eventsSeen.Contains("295672").ToString().ToLowerInvariant() ?? "unavailable") +
+            (active?.DonationClickIssued == true
+                ? ";target_observed_after_click=" + active.TargetObservedAfterClick.ToString().ToLowerInvariant()
+                : string.Empty);
     }
 
     private static NetMutex? MuseumMutex(LibraryMuseum museum)
