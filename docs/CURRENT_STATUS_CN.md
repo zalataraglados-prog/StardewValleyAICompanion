@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-28T05:04:44+08:00 博物馆捐赠、公会与精通领奖（合入后生效）。** [第 4.103 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#museum-guild-mastery-20261228) 捐赠按原件、手中副本、落点和关窗结算复核。公会只领取本次目标的奖励，精通在抵达后再核对领取资格。
+
 > **2026-12-28T04:11:08+08:00 飞镖领奖对话与娱乐场本局操作（合入后生效）。** [第 4.102 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#darts-casino-session-20261228) 飞镖对照本局问题、领奖页及回调。纸牌与老虎机分别在开始一局和下注前核对筹码与次数。
 
 > **2026-12-28T04:04:23+08:00 翻修、巫师外观、影院抓娃娃与展台取放（合入后生效）。** [第 4.101 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#renovation-shrine-crane-grange-20261228) 翻修和巫师外观仍由玩家明确选择。抓娃娃机只认本局，展品从拿起到放下都要核对物品、品质和数量。

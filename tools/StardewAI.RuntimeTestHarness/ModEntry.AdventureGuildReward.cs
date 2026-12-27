@@ -107,7 +107,9 @@ public sealed partial class ModEntry
                 return;
             }
             if (movement == NativeObjectMovementStatus.Moving) return;
-            if (!AdventureGuildRewardEndpointMatches(active.Location, active.Target, active.Stand,
+            if (Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+                (active.Pending.Request.AdventureGuildRewardDialogueCount > 0 && Game1.afterDialogues is not null) ||
+                !AdventureGuildRewardEndpointMatches(active.Location, active.Target, active.Stand,
                     active.Pending.Request.AdventureGuildRewardActionTileIndex ?? -1) ||
                 !AdventureGuildRewardGoalsEqual(ReadLiveAdventureGuildRewardGoals(Game1.player), active.Goals) ||
                 !AdventureGuildRewardBatchFits(Game1.player, active.Goals))
@@ -125,7 +127,17 @@ public sealed partial class ModEntry
                 CompleteAdventureGuildReward(active, false, "adventure_guild_reward_native_check_action_rejected");
                 return;
             }
-            active.Stage = AdventureGuildRewardStage.DialogueOrMenu;
+            if (active.Pending.Request.AdventureGuildRewardDialogueCount > 0 &&
+                Game1.activeClickableMenu is DialogueBox dialogue && dialogue.characterDialogue is not null &&
+                NativeRewardClaim.GuildCallback(typeof(AdventureGuild), Game1.afterDialogues, "gil"))
+            {
+                active.Dialogue = dialogue;
+                active.Content = dialogue.characterDialogue;
+                active.AfterDialogue = Game1.afterDialogues;
+                active.Stage = AdventureGuildRewardStage.DialogueOrMenu;
+            }
+            else if (active.Pending.Request.AdventureGuildRewardDialogueCount != 0 || !BindGuildRewardMenu(active))
+                CompleteAdventureGuildReward(active, false, "adventure_guild_reward_native_dialogue_or_menu_missing");
             return;
         }
 
@@ -135,29 +147,55 @@ public sealed partial class ModEntry
             {
                 if (!dialogue.transitioning && dialogue.safetyTimer <= 0 && active.ElapsedTicks % 12 == 0)
                 {
+                    if (!ReferenceEquals(dialogue, active.Dialogue) || !ReferenceEquals(dialogue.characterDialogue, active.Content) ||
+                        !ReferenceEquals(Game1.afterDialogues, active.AfterDialogue) || Game1.eventUp ||
+                        dialogue.isQuestion || dialogue.characterDialogue?.isCurrentDialogueAQuestion() == true ||
+                        dialogue.responses is { Length: > 0 })
+                    {
+                        CompleteAdventureGuildReward(active, false, "adventure_guild_reward_dialogue_drifted");
+                        return;
+                    }
                     dialogue.receiveLeftClick(dialogue.xPositionOnScreen + dialogue.width / 2,
                         dialogue.yPositionOnScreen + dialogue.height / 2);
                     active.DialogueClicks++;
                 }
                 return;
             }
-            if (Game1.activeClickableMenu is ItemGrabMenu menu && ReferenceEquals(menu.context, active.Location))
-            {
-                active.Stage = AdventureGuildRewardStage.Transfer;
-                return;
-            }
+            if (active.DialogueClicks > 0 && Game1.afterDialogues is null && BindGuildRewardMenu(active)) return;
             CompleteAdventureGuildReward(active, false, "adventure_guild_reward_native_dialogue_or_menu_missing");
             return;
         }
 
         if (active.Stage == AdventureGuildRewardStage.Transfer)
         {
-            if (Game1.activeClickableMenu is not ItemGrabMenu menu || !ReferenceEquals(menu.context, active.Location))
+            if (Game1.activeClickableMenu is not ItemGrabMenu menu || !OwnsGuildRewardMenu(active, menu))
             {
                 CompleteAdventureGuildReward(active, false, "adventure_guild_reward_owned_item_menu_missing");
                 return;
             }
-            var slot = menu.ItemsToGrabMenu.actualInventory.ToList().FindIndex(item => item is not null);
+            var inventory = menu.ItemsToGrabMenu.actualInventory;
+            // The native callback indexes the original goal list and records collection before inventory transfer.
+            var remaining = new HashSet<int>();
+            foreach (var reward in inventory)
+            {
+                if (reward is null) continue;
+                var index = reward.SpecialVariable;
+                if (index < 0 || index >= active.Goals.Length || !remaining.Add(index) ||
+                    AdventureGuild.HasCollectedReward(Game1.player, active.Goals[index].GoalId) ||
+                    !NativeRewardClaim.GuildItemMatches(active.Goals[index], index, reward.QualifiedItemId,
+                        reward.GetType().FullName, reward.Stack, reward.Quality, reward is StardewObject { specialItem: true }))
+                {
+                    CompleteAdventureGuildReward(active, false, "adventure_guild_reward_menu_item_identity_invalid");
+                    return;
+                }
+            }
+            if (remaining.Count + active.CollectedItems != active.Goals.Length ||
+                (remaining.Count > 0 && !AdventureGuildRewardBatchFits(Game1.player, remaining.Select(i => active.Goals[i]).ToArray())))
+            {
+                CompleteAdventureGuildReward(active, false, "adventure_guild_reward_remaining_batch_drifted");
+                return;
+            }
+            var slot = inventory.ToList().FindIndex(item => item is not null);
             if (slot < 0)
             {
                 if (!menu.readyToClose())
@@ -169,21 +207,16 @@ public sealed partial class ModEntry
                 active.Stage = AdventureGuildRewardStage.Verify;
                 return;
             }
-            var item = menu.ItemsToGrabMenu.actualInventory[slot];
-            if (item is null || item.SpecialVariable < 0 || item.SpecialVariable >= active.Goals.Length)
-            {
-                CompleteAdventureGuildReward(active, false, "adventure_guild_reward_menu_item_identity_invalid");
-                return;
-            }
+            var item = inventory[slot]!;
             var goal = active.Goals[item.SpecialVariable];
-            if (item.QualifiedItemId != goal.RewardItemId || !Game1.player.couldInventoryAcceptThisItem(item))
+            if (!Game1.player.couldInventoryAcceptThisItem(item))
             {
                 CompleteAdventureGuildReward(active, false, "adventure_guild_reward_menu_item_or_capacity_drifted");
                 return;
             }
             var beforeCount = CountAdventureGuildReward(goal.RewardItemId);
             var position = InventorySlotScreenPosition(menu.ItemsToGrabMenu, slot);
-            if (!position.HasValue)
+            if (!position.HasValue || menu.ItemsToGrabMenu.getInventoryPositionOfClick(position.Value.X, position.Value.Y) != slot)
             {
                 CompleteAdventureGuildReward(active, false, "adventure_guild_reward_menu_slot_position_unavailable");
                 return;
@@ -212,10 +245,25 @@ public sealed partial class ModEntry
             verified ? Array.Empty<string>() : new[] { "adventure_guild_reward_final_receipt_mismatch" });
     }
 
+    private static bool BindGuildRewardMenu(ActiveAdventureGuildReward active)
+    {
+        if (Game1.activeClickableMenu is not ItemGrabMenu menu || !ReferenceEquals(menu.context, active.Location) ||
+            !NativeRewardClaim.GuildCallback(typeof(AdventureGuild), menu.behaviorOnItemGrab, "OpenRewardMenuIfNeeded"))
+            return false;
+        active.Menu = menu;
+        active.OnGrab = menu.behaviorOnItemGrab;
+        active.Stage = AdventureGuildRewardStage.Transfer;
+        return true;
+    }
+
+    private static bool OwnsGuildRewardMenu(ActiveAdventureGuildReward active, ItemGrabMenu menu) =>
+        ReferenceEquals(menu, active.Menu) && ReferenceEquals(menu.context, active.Location) &&
+        ReferenceEquals(menu.behaviorOnItemGrab, active.OnGrab) && menu.heldItem is null;
+
     private void CompleteAdventureGuildReward(ActiveAdventureGuildReward active, bool verified, params string[] reasons)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is ItemGrabMenu menu && ReferenceEquals(menu.context, active.Location) && menu.readyToClose())
+        if (Game1.activeClickableMenu is ItemGrabMenu menu && OwnsGuildRewardMenu(active, menu) && menu.readyToClose())
             Game1.exitActiveMenu();
         activeAdventureGuildReward = null;
         var request = active.Pending.Request;
@@ -437,6 +485,11 @@ public sealed partial class ModEntry
         public Vector2 LastPosition { get; set; }
         public Point LastObservedTile { get; set; }
         public bool NativeHandled { get; set; }
+        public DialogueBox? Dialogue { get; set; }
+        public Dialogue? Content { get; set; }
+        public Delegate? AfterDialogue { get; set; }
+        public ItemGrabMenu? Menu { get; set; }
+        public Delegate? OnGrab { get; set; }
         public int DialogueClicks { get; set; }
         public int CollectedItems { get; set; }
         public AdventureGuildRewardStage Stage { get; set; }

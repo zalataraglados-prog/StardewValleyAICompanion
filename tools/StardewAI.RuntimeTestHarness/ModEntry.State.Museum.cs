@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
+using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Menus;
 using StardewValley.Quests;
 
 namespace StardewAI.RuntimeTestHarness;
@@ -18,8 +20,7 @@ public sealed partial class ModEntry
             List<Point> path,
             int maxMovementTiles,
             int inventorySlotIndex,
-            string qualifiedItemId,
-            int stackBefore,
+            Item source,
             int donatedCountBefore,
             bool achievementBefore,
             bool rewardClaimedBefore,
@@ -35,8 +36,10 @@ public sealed partial class ModEntry
             Path = path;
             MaxMovementTiles = maxMovementTiles;
             InventorySlotIndex = inventorySlotIndex;
-            QualifiedItemId = qualifiedItemId;
-            StackBefore = stackBefore;
+            Source = source;
+            Quality = source.Quality;
+            QualifiedItemId = source.QualifiedItemId;
+            StackBefore = source.Stack;
             DonatedCountBefore = donatedCountBefore;
             AchievementBefore = achievementBefore;
             RewardClaimedBefore = rewardClaimedBefore;
@@ -54,6 +57,10 @@ public sealed partial class ModEntry
         public List<Point> Path { get; }
         public int MaxMovementTiles { get; }
         public int InventorySlotIndex { get; }
+        public Item Source { get; }
+        public int Quality { get; }
+        public MuseumMenu? Menu { get; set; }
+        public Item? Picked { get; set; }
         public string QualifiedItemId { get; }
         public int StackBefore { get; }
         public int DonatedCountBefore { get; }
@@ -73,6 +80,7 @@ public sealed partial class ModEntry
         public int MenuReadyWaitTicks { get; set; }
         public bool InventoryClickIssued { get; set; }
         public bool DonationClickIssued { get; set; }
+        public bool TargetObservedAfterClick { get; set; }
         public bool CloseIssued { get; set; }
         public int SettlementTicks { get; set; }
     }

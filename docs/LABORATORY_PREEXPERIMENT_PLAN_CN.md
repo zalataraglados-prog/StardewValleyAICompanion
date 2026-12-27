@@ -2262,6 +2262,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `eb8ae5a9` 的 Core 全量 7,461 项、Backend 定向 773 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/darts-casino-session.json) · Git LF 字节 SHA-256 `47f5cbefaddea8e02cf26cf033eb1a116236a77e6e23bc52037d8946a513a892`。
 
+<a id="museum-guild-mastery-20261228"></a>
+### 4.103 2026-12-28T05:04:44+08:00 博物馆捐赠、公会与精通领奖（合入后生效）
+
+**适用范围。** 接续[第 4.102 节](#darts-casino-session-20261228)。此前仅凭物品数量、通用菜单类型或出发时的资格就继续输入的做法在以下三处失效。保留原版选择、付款和奖励规则。
+
+- [博物馆捐赠](../tools/StardewAI.RuntimeTestHarness/ModEntry.Museum.cs)从背包拿起的是一份副本。分别检查[来源格与手中副本](../tools/StardewAI.RuntimeTestHarness/NativeMuseumDonation.cs)、原窗口及锁、指定落点和待领奖励。放置后若已观察到目标物，记录这一事实。完成仍要求关窗后核对奖励、任务和锁释放。遇到外来菜单或手里还拿着东西时不代关。
+- [公会](../tools/StardewAI.RuntimeTestHarness/ModEntry.AdventureGuildReward.cs)可能先有吉尔对白，也可能直接打开领奖菜单。原版领取回调使用最初的目标序号登记奖励。点击前复核本次对话、回调、剩余目标、物品身份和容量，点击后对照领取标记与入包数量。
+- [精通](../tools/StardewAI.RuntimeTestHarness/ModEntry.MasteryClaim.cs)的进度指纹不能单独证明抵达时菜单已清空或仍可领取。抵达后再查现场状态、技能、可用等级及原请求的奖励，再开界面。原版的配方、直接入包和满包落地规则不变。
+
+**验证范围。** 修订 `d3f02f27`，Core 全量 7,472 项、Backend 定向 52 项通过。另用编译请求、对象及委托替身和生产判断方法做 916 组离线对照。博物馆 200 组，公会 64 组物品组合与 12 组回调，精通五项技能各 128 组资格组合。对照 1.6.15 原版与执行器的调用顺序，未在游戏里实领这三类奖励。此前临时测试目录漏带依赖图导致 14 项失败，补齐同一版本文件后重测通过，未修改测试判据。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/museum-guild-mastery.json) · Git LF 字节 SHA-256 `0bf2b276a5afc3624c7a0c736e36c5b5f53913c7ac810968f7d8bfd1341ca2d1`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
