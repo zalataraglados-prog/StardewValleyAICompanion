@@ -7,6 +7,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -33,6 +34,41 @@ public sealed class HomeRenovationMainlineTests
         Assert.Contains(TrainingAdmissionExclusionReason.PlayerCommandOnly, declaration.TrainingExclusionReasons);
         Assert.DoesNotContain(optionId, OptionCapabilityRegistrySource.TrainingAllowlist);
         Assert.False(PendingSemanticActionCatalog.TryGet(optionId, out _));
+    }
+
+    [Theory]
+    [InlineData(0, false, 20000, true)]
+    [InlineData(10000, false, 10000, true)]
+    [InlineData(10000, true, 10000, true)]
+    [InlineData(-10000, false, 20000, false)]
+    [InlineData(-10000, true, 30000, true)]
+    public void RegionClickRechecksSignedPriceRoomBalanceAndRefundProof(
+        int price, bool purchased, int after, bool purchasedAfter)
+    {
+        var id = price switch { 0 => "remove_crib", > 0 => "add_cubby", _ => "remove_cubby" };
+        var room = price == 0 ? "remove_crib" : "Cubby";
+        var request = new TrainingExecutionRequest
+        {
+            RenovationId = id,
+            RenovationRoomId = room,
+            RenovationFirstPurchaseMailId = "FirstPurchase_" + room,
+            RenovationFirstPurchaseMailBefore = purchased,
+            ExpectedRenovationFirstPurchaseMailAfter = purchasedAfter,
+            RenovationRefundEligible = after > 20000,
+            Price = price,
+            ExpectedMoneyBefore = 20000,
+            ExpectedMoneyAfter = after
+        };
+
+        Assert.True(NativeRenovationQuote.Matches(request, id, room, price, 20000, purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, id, room, price, 19999, purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, id, room, price, 20001, purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, id, room, price, 20000, !purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, id, room, price + 1, 20000, purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, id, "Other", price, 20000, purchased));
+        Assert.False(NativeRenovationQuote.Matches(request, "other", room, price, 20000, purchased));
+        request.RenovationRefundEligible = !request.RenovationRefundEligible;
+        Assert.False(NativeRenovationQuote.Matches(request, id, room, price, 20000, purchased));
     }
 
     [Fact]
