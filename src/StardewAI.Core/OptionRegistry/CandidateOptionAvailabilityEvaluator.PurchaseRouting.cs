@@ -254,7 +254,8 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var routePlan = SelectShopEntrance(
-                FindResolvedRoutePlans(snapshot, currentLocation, targetLocation, routeCandidates));
+                FindResolvedRoutePlans(snapshot, currentLocation, targetLocation, routeCandidates,
+                    serviceCloseExclusive: gate.CloseTime));
             var route = routePlan?.FirstActionCandidate;
             if (route is null)
             {
