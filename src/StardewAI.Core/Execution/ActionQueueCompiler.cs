@@ -12,6 +12,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Goals;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using StardewAI.Core.WorldModel;
@@ -50,14 +51,16 @@ namespace StardewAI.Core.Execution
         public ActionQueueEnvelope Compile(
             SmallModelActionEnvelope modelOutput,
             SnapshotEnvelope snapshot,
-            StrategyCommitmentLedger? commitmentLedger = null)
-            => CompileEnvelope(modelOutput, snapshot, commitmentLedger, null);
+            StrategyCommitmentLedger? commitmentLedger = null,
+            StrategyCommitmentRead? commitmentRead = null)
+            => CompileEnvelope(modelOutput, snapshot, commitmentLedger, null, commitmentRead);
 
         private ActionQueueEnvelope CompileEnvelope(
             SmallModelActionEnvelope modelOutput,
             SnapshotEnvelope snapshot,
             StrategyCommitmentLedger? commitmentLedger,
-            SmallModelPlanStep[]? planSteps)
+            SmallModelPlanStep[]? planSteps,
+            StrategyCommitmentRead? commitmentRead)
         {
             var diagnostics = new List<string>();
             if (modelOutput.SchemaVersion != "small_model_action.v1")
@@ -116,6 +119,7 @@ namespace StardewAI.Core.Execution
                     modelOutput.Actor,
                     diagnostics.Count > 0,
                     commitmentLedger,
+                    commitmentRead,
                     payments,
                     farmInputs,
                     machineLoads,
@@ -148,7 +152,8 @@ namespace StardewAI.Core.Execution
         public ActionQueueEnvelope Compile(
             SmallModelPlanEnvelope planOutput,
             SnapshotEnvelope snapshot,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            StrategyCommitmentLedger? commitmentLedger = null,
+            StrategyCommitmentRead? commitmentRead = null)
         {
             var actions = new List<SmallModelAction>();
             var activeMenuOpenBeforeStep = ActiveMenuOpen(snapshot);
@@ -223,7 +228,7 @@ namespace StardewAI.Core.Execution
                 actionEnvelope.SchemaVersion = "unsupported_plan_schema:" + planOutput.SchemaVersion;
             }
 
-            var queue = CompileEnvelope(actionEnvelope, snapshot, commitmentLedger, expandedSteps);
+            var queue = CompileEnvelope(actionEnvelope, snapshot, commitmentLedger, expandedSteps, commitmentRead);
             queue.CandidateAudit = planOutput.CandidateAudit;
             return queue;
         }

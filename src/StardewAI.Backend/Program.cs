@@ -452,7 +452,8 @@ app.MapPost("/api/v1/small-model/action-queue/compile", (SmallModelActionEnvelop
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
 
-    var queue = compiler.Compile(request, snapshot, commitmentRepository.Get(snapshot));
+    var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+    var queue = compiler.Compile(request, snapshot, read.Ledger, read);
     store.ActionQueues[queue.QueueId] = queue;
     store.AppendAudit("ActionQueueCompiled", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(queue);
@@ -469,7 +470,8 @@ app.MapPost("/api/v1/small-model/plan/action-queue/compile", (SmallModelPlanEnve
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
 
-    var queue = compiler.Compile(request, snapshot, commitmentRepository.Get(snapshot));
+    var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+    var queue = compiler.Compile(request, snapshot, read.Ledger, read);
     store.ActionQueues[queue.QueueId] = queue;
     store.AppendAudit("PlanActionQueueCompiled", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(queue);
@@ -512,9 +514,10 @@ app.MapPost("/api/v1/planner/options/availability", (OptionAvailabilityRequest r
         store.AppendAudit("OptionAvailabilityEvaluated", snapshot.GameTick, snapshot.StateHash);
         return Results.Ok(refreshed);
     }
+    var current = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
     var availability = request.Candidates.Length > 0
-        ? evaluator.Evaluate(snapshot, request.Candidates, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot))
-        : evaluator.Evaluate(snapshot, request.CandidateOptionIds, request.IncludeExecutorCalibrationOptions, commitmentRepository.Get(snapshot));
+        ? evaluator.Evaluate(snapshot, request.Candidates, request.IncludeExecutorCalibrationOptions, current.Ledger, current)
+        : evaluator.Evaluate(snapshot, request.CandidateOptionIds, request.IncludeExecutorCalibrationOptions, current.Ledger, current);
     store.AppendAudit("OptionAvailabilityEvaluated", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(availability);
 });
@@ -824,7 +827,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
             new[] { "recovery.stabilize_day" },
             commitmentLedger: commitmentLedger)
         : request.Candidates.Length > 0
-            ? availabilityEvaluator.Evaluate(snapshot, request.Candidates, commitmentLedger: commitmentLedger)
+            ? availabilityEvaluator.Evaluate(snapshot, request.Candidates, commitmentLedger: commitmentLedger, commitmentRead: commitmentRead)
             : request.AdditionalCandidates.Length > 0
                 ? availabilityEvaluator.Evaluate(
                     snapshot,
@@ -842,7 +845,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
                     })
                     .Concat(request.AdditionalCandidates)
                     .ToArray(),
-                    commitmentLedger: commitmentLedger)
+                    commitmentLedger: commitmentLedger, commitmentRead: commitmentRead)
             : availabilityEvaluator.EvaluateForAutonomousRuntimePlanning(
                 snapshot,
                 autonomousCandidateOptionIds,
@@ -1068,8 +1071,9 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
             errors = relocationBinding.Errors
         });
     }
-    var commitmentLedger = relocationBinding?.Ledger ??
-        commitmentRepository.Get(snapshot);
+    var queueRead = relocationBinding?.Ledger is null
+        ? new StrategyCommitmentRead(snapshot, commitmentRepository.Get) : null;
+    var commitmentLedger = relocationBinding?.Ledger ?? queueRead!.Ledger;
     var supportBinding =
         MachineSupportIntentPlanBinder.Bind(
             plan,
@@ -1107,7 +1111,8 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
     var actionQueue = actionQueueCompiler.Compile(
         plan,
         snapshot,
-        commitmentLedger);
+        commitmentLedger,
+        supportBinding?.Ledger is null && rainTotemMaterialBinding?.Ledger is null ? queueRead : null);
     store.ActionQueues[actionQueue.QueueId] = actionQueue;
     store.AppendAudit("DailyPlanActionQueueCompiled", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(new
@@ -1135,7 +1140,8 @@ app.MapPost("/api/v1/planner/grandpa-direction-binding/bind", (GrandpaDirectionB
         return Results.UnprocessableEntity(new { detail = "state_hash does not match an ingested snapshot" });
     }
 
-    var result = binding.Bind(request, snapshot, commitmentRepository.Get(snapshot));
+    var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+    var result = binding.Bind(request, snapshot, read.Ledger, read);
     store.AppendAudit("GrandpaDirectionBound", snapshot.GameTick, snapshot.StateHash);
     return Results.Ok(result);
 });

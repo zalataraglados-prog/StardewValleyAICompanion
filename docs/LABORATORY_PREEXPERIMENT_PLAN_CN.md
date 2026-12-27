@@ -2108,6 +2108,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [第 4.89 节](#hand-harvest-20261228)的 38 组手摘与拾取对照结果不变。重放[第 4.63 节](#object-interaction-trap-20261227)的 48 份历史收货快照，41 组生成待执行队列，7 组没有候选，动作编号和顺序均与原记录相同。未新增实机收获。修订 `1e060e90` 的 Core 全量 7,323 项、Backend 定向 475 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/crab-pot-double.json) · Git LF 字节 SHA-256 `6e36740a30ad6547fc4dcb864f237749b79d200095af25fc1bac701b89f221f5`。
 
+<a id="trade-reservation-reread-20261228"></a>
+### 4.91 2026-12-28T01:52:48+08:00 预留物品后重排出货与售店（合入后生效）
+
+**对照。** 9 点，背包同一格有 5 个防风草，另一个目标预留 2 个。9 点 10 分只改变时间。原有的自主出货命令仍通过派发检查，重新排计划却找不到同一笔出货。商店也从显示 3 个余量变成了 0 个。这补充了[第 4.49 节](#ledger-review-20261226)与[第 4.50 节](#shared-inventory-20261226)的结论。原检查覆盖了先排队再预留，本次检查先预留再换帧重排。旧命令不得占用预留的要求继续有效。
+
+**修订原因。** 账本中的 `SourceStateHash` 记录上次修改时的快照。时间推进也会改变快照，库存未必改变。接口查回并核对了当前账本，普通交易生成候选和编译队列时却仍然要求上次修改和当前快照一致，误挡了可用库存。现在由[后端](../src/StardewAI.Backend/Program.cs)把[本次读取记录](../src/StardewAI.Core/Strategy/StrategyCommitmentRead.cs)传到[余量计算](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.SaleStock.cs)和[消费检查](../src/StardewAI.Core/Strategy/CropSaleStockConsumptionPreflight.cs)。当前快照、账本实例和版本必须匹配，另核对存档、玩家和实物读数。没有当次读取记录时仍要求账本来自同一快照。没有重写预留记录，也没有放宽专项备货要求。
+
+**能用多少。** 仍以明确留 2 个为例。剩 3 个时普通出货可用 1 个。若[未完成的收集包](#choice-availability-20261227)还需要 1 个，自主日程继续保留。商店执行器按整堆出售，有预留时只显示余量，不能直接卖整堆。另测两个任务分别留 2 个、1 个。撤销第二笔后，5 个中的余量从 2 个回到 3 个，直到两笔都撤销才允许整堆出售。
+
+**复验。** 通过隔离后端接口登记预约、读入受控快照、重排、编译和检查派发。修前 5 留 2 的 20 组中，普通出货少选 5 次，自主出货少选 4 次，商店少报余量 5 次。两种出货路径有重叠。修后单笔预留 1 至 5 个各测 20 组，双笔另测 22 组。122 组分别跑普通与自主路径，选出的 41 条普通和 33 条自主队列均为待执行，交易项通过派发检查。其中 12 条售店队列含后续关菜单。背包与物资图不一致的 12 组均拒绝交易。另查 37 次旧自主出货命令，15 次放行、22 次拦截，符合当前余量、收集包和版本要求。上述结果未计入原生交易或训练样本。
+
+修订 `af8e5eb9` 的 Core 全量 7,331 项、Backend 定向 442 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/trade-reservation-reread.json) · Git LF 字节 SHA-256 `10b3f6a4ca9791169366c80e8f30b6c149f9dc173efbc3892df12cf9ddecd419`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

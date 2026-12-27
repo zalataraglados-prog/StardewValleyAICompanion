@@ -47,7 +47,7 @@ namespace StardewAI.Core.Training
             => Bind(request, snapshot, null);
 
         public GrandpaDirectionBindingResult Bind(GrandpaDirectionBindingRequest request, SnapshotEnvelope? snapshot,
-            StrategyCommitmentLedger? commitmentLedger)
+            StrategyCommitmentLedger? commitmentLedger, Strategy.StrategyCommitmentRead? currentRead = null)
         {
             if (string.IsNullOrWhiteSpace(request.StateHash))
             {
@@ -366,7 +366,7 @@ namespace StardewAI.Core.Training
                 }
                 var hasEvidence = RequiresCurrentPreparationEvidence(request.DirectionId, candidate)
                     ? HasCurrentPreparationEvidence(request.DirectionId, candidate, snapshot,
-                        commitmentLedger, preparationByOption, out var evidenceReason)
+                        commitmentLedger, currentRead, preparationByOption, out var evidenceReason)
                     : HasDirectionSpecificEvidence(request.DirectionId, candidate, snapshot, out evidenceReason);
                 if (!hasEvidence)
                 {

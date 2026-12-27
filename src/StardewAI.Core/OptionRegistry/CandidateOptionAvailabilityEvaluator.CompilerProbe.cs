@@ -9,6 +9,7 @@ using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Training;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -51,13 +52,15 @@ namespace StardewAI.Core.OptionRegistry
         private CompilerProbeResult ProbeCompiler(
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate,
-            StrategyCommitmentLedger? commitmentLedger = null)
+            StrategyCommitmentLedger? commitmentLedger = null,
+            StrategyCommitmentRead? read = null)
         {
-            return ProbeCompiler(optionRegistry, compiler, snapshot, candidate, commitmentLedger);
+            return ProbeCompiler(optionRegistry, compiler, snapshot, candidate, commitmentLedger, read);
         }
 
         private static CompilerProbeResult ProbeCompiler(OptionRegistry optionRegistry, ActionQueueCompiler compiler,
-            SnapshotEnvelope snapshot, OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger)
+            SnapshotEnvelope snapshot, OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger,
+            StrategyCommitmentRead? read = null)
         {
             var option = optionRegistry.GetRequired(candidate.OptionId);
             var parameterBound = candidate.Parameters.Length > 0 ||
@@ -67,7 +70,7 @@ namespace StardewAI.Core.OptionRegistry
                 return new CompilerProbeResult();
             }
 
-            var item = CompilerProbeItem(compiler, snapshot, candidate, commitmentLedger);
+            var item = CompilerProbeItem(compiler, snapshot, candidate, commitmentLedger, read);
             if (item is null)
             {
                 return new CompilerProbeResult
@@ -96,7 +99,7 @@ namespace StardewAI.Core.OptionRegistry
         }
 
         private static ActionQueueItem? CompilerProbeItem(ActionQueueCompiler compiler, SnapshotEnvelope snapshot,
-            OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger)
+            OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger, StrategyCommitmentRead? read = null)
         {
             var envelope = new SmallModelActionEnvelope
             {
@@ -123,7 +126,7 @@ namespace StardewAI.Core.OptionRegistry
                 }
             };
 
-            var queue = compiler.Compile(envelope, snapshot, commitmentLedger);
+            var queue = compiler.Compile(envelope, snapshot, commitmentLedger, read);
             return queue.Items.FirstOrDefault();
         }
 

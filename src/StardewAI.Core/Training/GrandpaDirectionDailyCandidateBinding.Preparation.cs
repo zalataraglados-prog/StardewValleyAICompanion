@@ -36,7 +36,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
 
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
-        StrategyCommitmentLedger? commitmentLedger,
+        StrategyCommitmentLedger? commitmentLedger, Strategy.StrategyCommitmentRead? currentRead,
         Dictionary<string, EventCandidate[]> preparationByOption,
         out string rejectionReason)
     {
@@ -63,7 +63,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
             if (request is null || request.OptionId != optionId)
                 return false;
             currentPreparation = new CandidateOptionAvailabilityEvaluator()
-                .Evaluate(snapshot, new[] { request }, commitmentLedger: commitmentLedger)
+                .Evaluate(snapshot, new[] { request }, commitmentLedger: commitmentLedger, commitmentRead: currentRead)
                 .Options.Single().EventCandidates;
             preparationByOption.Add(optionId, currentPreparation);
         }
