@@ -136,6 +136,12 @@ public sealed partial class ModEntry
         var membership = request.OptionId == "executor.purchase_joja_membership";
         if (!active.OpenIssued)
         {
+            if (Game1.activeClickableMenu is not null || Game1.eventUp ||
+                active.Mart.doesTileHaveProperty(active.ActionTile.X, active.ActionTile.Y, "Action", "Buildings") != "JoinJoja")
+            {
+                CompleteJojaBlocked(active, "joja_development_preopen_drifted");
+                return;
+            }
             if (!JojaLivePreconditionsMatch(request, membership, active.Mart, out var liveReason, active.GreetingCompleted))
             {
                 CompleteJojaBlocked(active, liveReason);
@@ -152,6 +158,7 @@ public sealed partial class ModEntry
                 return;
             }
             active.OpenIssued = true;
+            active.ExpectedMenu = Game1.activeClickableMenu;
             active.DialogueCooldown = 8;
             return;
         }
@@ -169,7 +176,7 @@ public sealed partial class ModEntry
             }
             if (Game1.activeClickableMenu is DialogueBox confirmation)
             {
-                if (confirmation.isQuestion)
+                if (confirmation.isQuestion || !ReferenceEquals(confirmation.characterDialogue?.speaker, JojaMart.Morris))
                 {
                     CompleteJojaBlocked(active, "joja_development_unexpected_post_purchase_question");
                     return;
@@ -184,6 +191,12 @@ public sealed partial class ModEntry
             return;
         }
 
+        if (!ReferenceEquals(Game1.activeClickableMenu, active.ExpectedMenu) &&
+            !(membership && active.GreetingRequired && !active.GreetingCompleted && Game1.activeClickableMenu is null))
+        {
+            CompleteJojaBlocked(active, "joja_development_menu_replaced");
+            return;
+        }
         if (membership)
         {
             TickJojaMembershipDialogue(active);
@@ -236,22 +249,33 @@ public sealed partial class ModEntry
         }
         if (!active.OfferResponseChosen)
         {
-            if (menu.characterDialogue is null || menu.responses is null || menu.responses.Length < 1 || !menu.characterDialogue.chooseResponse(menu.responses[0]))
+            if (!JojaOfferMatches(active, menu, membership: true) ||
+                !menu.characterDialogue.chooseResponse(menu.responses[0]))
             {
                 CompleteJojaBlocked(active, "joja_membership_offer_response_failed");
                 return;
             }
             active.OfferResponseChosen = true;
+            active.ExpectedMenu = Game1.activeClickableMenu;
             active.DialogueCooldown = 8;
             return;
         }
-        if (menu.characterDialogue is not null || active.Mart.lastQuestionKey != "JojaSignUp")
+        if (menu.characterDialogue is not null || active.Mart.lastQuestionKey != "JojaSignUp" ||
+            active.Mart.afterQuestion is not null || menu.responses is not { Length: 2 } ||
+            menu.responses[0]?.responseKey != "Yes" || menu.responses[1]?.responseKey != "No")
         {
             CompleteJojaBlocked(active, "joja_membership_confirmation_question_drifted");
             return;
         }
-        var yes = menu.responses?.FirstOrDefault(response => response.responseKey == "Yes");
-        if (yes is null || !active.Mart.answerDialogue(yes))
+        if (!JojaConfirmationMatches(active, membership: true))
+        {
+            if (!Game1.eventUp && active.Mart.currentEvent is null && ReferenceEquals(active.ExpectedMenu, menu))
+                menu.closeDialogue();
+            CompleteJojaBlocked(active, "joja_membership_confirmation_drifted");
+            return;
+        }
+        var yes = menu.responses[0];
+        if (!active.Mart.answerDialogue(yes))
         {
             CompleteJojaBlocked(active, "joja_membership_native_confirmation_failed");
             return;
@@ -274,13 +298,14 @@ public sealed partial class ModEntry
                 AdvanceJojaDialogue(active, dialogue);
                 return;
             }
-            if (dialogue.characterDialogue is null || dialogue.responses is null || dialogue.responses.Length < 1 ||
+            if (!JojaOfferMatches(active, dialogue, membership: false) ||
                 !dialogue.characterDialogue.chooseResponse(dialogue.responses[0]))
             {
                 CompleteJojaBlocked(active, "joja_project_form_response_failed");
                 return;
             }
             active.OfferResponseChosen = true;
+            active.ExpectedMenu = Game1.activeClickableMenu;
             active.DialogueCooldown = 8;
             return;
         }
@@ -291,13 +316,21 @@ public sealed partial class ModEntry
         }
         var request = active.Pending.Request;
         var button = request.ButtonNumber!.Value;
-        if (menu.checkboxes.Count != 5 || button >= menu.checkboxes.Count || menu.checkboxes[button].name == "complete" ||
-            menu.getPriceFromButtonNumber(button) != request.Price || Game1.player.Money != request.ExpectedMoneyBefore)
+        if (!JojaConfirmationMatches(active, membership: false) ||
+            menu.checkboxes.Count != 5 || button >= menu.checkboxes.Count || menu.checkboxes[button].name == "complete")
         {
             CompleteJojaBlocked(active, "joja_project_menu_projection_drifted");
             return;
         }
         var checkbox = menu.checkboxes[button];
+        var center = checkbox.bounds.Center;
+        var hits = menu.checkboxes.Where(box => box.name != "complete" && box.containsPoint(center.X, center.Y));
+        if (!NativeJojaConfirmation.ProjectMatches(request, menu.getPriceFromButtonNumber(button),
+                hits.Select(box => box.name)))
+        {
+            CompleteJojaBlocked(active, "joja_project_checkbox_identity_drifted");
+            return;
+        }
         menu.receiveLeftClick(checkbox.bounds.Center.X, checkbox.bounds.Center.Y);
         if (!JojaPostconditionsMatch(request, membership: false))
         {
@@ -307,6 +340,19 @@ public sealed partial class ModEntry
         active.PurchaseIssued = true;
         active.SettlementTicks = 0;
     }
+
+    private static bool JojaOfferMatches(ActiveJojaDevelopment active, DialogueBox menu, bool membership) =>
+        JojaConfirmationMatches(active, membership) &&
+        menu.characterDialogue is { } offer && ReferenceEquals(offer.speaker, JojaMart.Morris) &&
+        NativeJojaConfirmation.OfferMatches(active.Mart, offer.answerQuestionBehavior, membership) &&
+        menu.responses is { Length: > 0 } &&
+        ReferenceEquals(menu.responses[0], offer.getResponseOptions().FirstOrDefault());
+
+    private static bool JojaConfirmationMatches(ActiveJojaDevelopment active, bool membership) =>
+        !Game1.eventUp && Game1.player.TilePoint == active.StandTile &&
+        ReferenceEquals(Game1.activeClickableMenu, active.ExpectedMenu) &&
+        active.Mart.doesTileHaveProperty(active.ActionTile.X, active.ActionTile.Y, "Action", "Buildings") == "JoinJoja" &&
+        JojaLivePreconditionsMatch(active.Pending.Request, membership, active.Mart, out _, active.GreetingCompleted);
 
     private static void AdvanceJojaDialogue(ActiveJojaDevelopment active, DialogueBox menu)
     {
@@ -329,7 +375,7 @@ public sealed partial class ModEntry
         var hostJoja = Game1.MasterPlayer.hasOrWillReceiveMail("JojaMember");
         var hostCc = Game1.MasterPlayer.hasOrWillReceiveMail("ccIsComplete") || Game1.MasterPlayer.hasCompletedCommunityCenter();
         var route = hostJoja && hostCc ? "conflicting_irreversible_flags" : hostJoja ? "joja_locked" : hostCc ? "community_center_locked" : "undecided";
-        if (Game1.player.Money != request.ExpectedMoneyBefore)
+        if (!NativeJojaConfirmation.BalanceMatches(request, Game1.player.Money))
         {
             reason = "joja_development_money_drifted";
             return false;

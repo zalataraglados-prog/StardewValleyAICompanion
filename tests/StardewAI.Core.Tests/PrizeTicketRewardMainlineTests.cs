@@ -9,6 +9,7 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -45,6 +46,48 @@ public sealed class PrizeTicketRewardMainlineTests
         AssertParameter(queue.NormalizedCommand.Parameters, "native_contract", NativeContract);
         if (fullInventory)
             AssertParameter(queue.NormalizedCommand.Parameters, "prize_ticket_pending_capacity_sufficient", "false");
+    }
+
+    [Theory]
+    [InlineData("collect_pending_ticket", "Town")]
+    [InlineData("redeem_prize", "ManorHouse")]
+    public void MenuOpeningDuringApproachBlocksEvenWithAnUnchangedFingerprint(string stage, string location)
+    {
+        var projection = Projection(stage, location, false);
+        var request = new TrainingExecutionRequest { PrizeTicketProjectionFingerprint = projection.ProjectionFingerprint };
+        Assert.True(NativePrizeSettlement.Ready(projection, request));
+        projection.MenuClear = false;
+        projection.ServiceStatus = "blocked";
+        Assert.Equal(request.PrizeTicketProjectionFingerprint, PrizeTicketRewardIdentity.ComputeProjectionFingerprint(projection));
+        Assert.False(NativePrizeSettlement.Ready(projection, request));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 3, true, true)]
+    [InlineData(0, 0, 3, true, false)]
+    [InlineData(2, 0, 3, true, false)]
+    [InlineData(1, 1, 3, true, false)]
+    [InlineData(1, 0, 4, true, false)]
+    [InlineData(1, 0, 3, false, false)]
+    public void DelayedPrizeRequiresUninterruptedTicketAndTrackEvidence(
+        int tickets, int pending, int claimed, bool samePrize, bool verified)
+    {
+        var snapshot = Snapshot("redeem_prize", "ManorHouse", true);
+        var available = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { OptionId }, true);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), available), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        var item = Assert.Single(queue.Items);
+        var request = LiveRequestFactory.Build(new(), JsonSerializer.SerializeToNode(item)!.AsObject(),
+            snapshot.StateHash, queue.QueueId, item.OptionId);
+        var observation = new NativePrizeSettlement();
+        observation.ObservePending(request, tickets, pending, claimed, samePrize);
+        observation.ObservePending(request, 1, 0, 3, true);
+        Assert.Equal(verified, observation.Matches(request, 0, 0, 4, rewardDelta: 3, trackAdvanced: true));
+        Assert.False(observation.Matches(request, 0, 0, 4, 3, false));
+        Assert.False(observation.Matches(request, 1, 0, 4, 3, true));
+        Assert.False(observation.Matches(request, 0, 0, 4, 2, true));
+        Assert.False(observation.Matches(request, 0, 0, 5, 3, true));
     }
 
     [Fact]

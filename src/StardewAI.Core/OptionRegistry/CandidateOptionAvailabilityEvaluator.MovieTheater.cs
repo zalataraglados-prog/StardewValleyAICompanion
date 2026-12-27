@@ -156,7 +156,11 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             {
                 MovieStageCandidate(objective, "watch_movie_concession", "MovieTheater", endpoint.X, endpoint.Y,
                     stand, 600, "native_movie_concession_purchased=true;fresh_snapshot_replan_required=true",
-                    new[] { Parameter("movie_action_raw", endpoint.ActionRaw), Parameter("movie_action_token", endpoint.ActionToken) })
+                    new[]
+                    {
+                        Parameter("movie_action_raw", endpoint.ActionRaw), Parameter("movie_action_token", endpoint.ActionToken),
+                        Parameter("price", reserve.ToString(CultureInfo.InvariantCulture))
+                    })
             };
         }
 

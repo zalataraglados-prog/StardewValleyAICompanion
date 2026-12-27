@@ -86,7 +86,7 @@ public sealed partial class ActionQueueCompiler
                 ReadStateFieldString(snapshot, "player", "location_id") != "MovieTheater" ||
                 !MovieActionTileMatches(row, "concession_action_tiles", x, y, "Concessions") ||
                 !MovieActionStandMatches(row, "concession_action_tiles", x, y, standX, standY) ||
-                !MovieConcessionMatches(row, guest, concession))
+                !MovieConcessionMatches(row, guest, concession, ReadIntParameter(action, "price")))
                 reasons.Add("movie_concession_projection_drifted");
         }
         else if (stage == "watch_movie_screening")
@@ -137,12 +137,13 @@ public sealed partial class ActionQueueCompiler
                 ReadInt(stand, "tile_x") == standX && ReadInt(stand, "tile_y") == standY &&
                 ReadBool(stand, "available") == true && ReadBool(stand, "path_reachable") == true));
 
-    private static bool MovieConcessionMatches(JsonElement projection, string guest, string concession) =>
+    private static bool MovieConcessionMatches(JsonElement projection, string guest, string concession, int? price) =>
+        price is > 0 &&
         projection.TryGetProperty("guest_options", out var rows) && rows.ValueKind == JsonValueKind.Array &&
         rows.EnumerateArray().Any(row => row.ValueKind == JsonValueKind.Object && ReadString(row, "guest_name") == guest &&
             row.TryGetProperty("concessions", out var concessions) && concessions.ValueKind == JsonValueKind.Array &&
             concessions.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&
-                ReadString(item, "concession_id") == concession));
+                ReadString(item, "concession_id") == concession && ReadInt(item, "price") == price));
 
     private static bool MovieInvitationReady(JsonElement projection, string guest, string concession)
     {

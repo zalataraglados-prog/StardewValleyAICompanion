@@ -224,9 +224,50 @@ public sealed partial class ModEntry
         }
     }
 
+    private static bool MoviePaymentReady(ActiveMovieTheater active)
+    {
+        var request = active.Pending.Request;
+        if (Game1.eventUp || Game1.currentMinigame is not null || active.Location.currentEvent is not null ||
+            !ReferenceEquals(Game1.currentLocation, active.Location) || Game1.player.TilePoint != active.Stand ||
+            !ReferenceEquals(Game1.getLocationFromName("MovieTheater"), active.Theater) ||
+            MovieTheaterLiveStartBlockReasons(request, active.Location, active.Theater,
+                active.Interaction, active.Stand, active.Guest).Count != 0)
+            return false;
+
+        var inviting = request.MovieStage == "watch_movie_invite_guest";
+        var concession = request.MovieStage == "watch_movie_concession";
+        if (!concession && !NativeMoviePayment.TicketsMatch(active.TicketCountBefore,
+                CountInventoryItems("(O)809"), inviting))
+            return false;
+        if (inviting)
+            return active.Guest?.Name == request.MovieGuestName &&
+                ReferenceEquals(Game1.getCharacterFromName(request.MovieGuestName), active.Guest) &&
+                !Game1.player.team.movieInvitations.Any(row => row.invitedNPC == active.Guest);
+
+        var own = Game1.player.team.movieInvitations.Where(row => row.farmer == Game1.player).Take(2).ToArray();
+        var invitation = own.FirstOrDefault();
+        var invited = invitation?.invitedNPC;
+        if (own.Length > 1 || (invitation is not null && invited is null) ||
+            !NativeMoviePayment.InvitationMatches(request.MovieGuestName, invited?.Name, invitation?.fulfilled == true,
+                invited is not null && MovieTheater.GetFirstInvitedPlayer(invited) == Game1.player, concession))
+            return false;
+
+        return !concession || ReferenceEquals(active.Location, active.Theater) &&
+            ReadMovieTheaterCurrentState(active.Theater) == 0 &&
+            MovieTheater.GetPatronNames()?.Contains(request.MovieGuestName) == true &&
+            active.QuotedConcessionPrice > 0 && Game1.player.Money == active.MoneyBefore &&
+            active.MoneyBefore >= active.QuotedConcessionPrice;
+    }
+
     private void BeginMovieTheaterNativeStage(ActiveMovieTheater active)
     {
         var request = active.Pending.Request;
+        if (request.MovieStage != "watch_movie_screening" &&
+            (Game1.activeClickableMenu is not null || Game1.dialogueUp || !MoviePaymentReady(active)))
+        {
+            CompleteMovieTheaterBlocked(active, "movie_theater_payment_preconditions_drifted");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (request.MovieStage == "watch_movie_invite_guest")
         {
@@ -260,6 +301,7 @@ public sealed partial class ModEntry
             SetMoviePhase(active, MovieRuntimePhase.WaitScreeningStart);
             return;
         }
+        active.ExpectedQuestion = Game1.activeClickableMenu as DialogueBox;
         SetMoviePhase(active, MovieRuntimePhase.WaitQuestion);
     }
 
@@ -271,24 +313,46 @@ public sealed partial class ModEntry
                 CompleteMovieTheaterBlocked(active, "movie_theater_native_question_timeout");
             return;
         }
-        var expectedQuestion = active.Pending.Request.MovieStage == "watch_movie_enter"
-            ? "EnterTheaterSpendTicket"
-            : "Concession";
-        if (!menu.isQuestion || Game1.currentLocation.lastQuestionKey != expectedQuestion)
+        var entering = active.Pending.Request.MovieStage == "watch_movie_enter";
+        var expectedQuestion = entering ? "EnterTheaterSpendTicket" : "Concession";
+        if (!ReferenceEquals(menu, active.ExpectedQuestion) || !menu.isQuestion || menu.characterDialogue is not null ||
+            Game1.currentLocation.lastQuestionKey != expectedQuestion || Game1.currentLocation.afterQuestion is not null ||
+            menu.responses is not { Length: 2 } || menu.responses[0]?.responseKey != "Yes" ||
+            menu.responses[1]?.responseKey != "No")
         {
             CompleteMovieTheaterBlocked(active, "movie_theater_native_question_identity_mismatch");
             return;
         }
+        if (menu.transitioning || menu.safetyTimer > 0 ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1)
+            return;
+        if (!MoviePaymentReady(active) || (entering && !Game1.player.Items.ContainsId("(O)809")))
+        {
+            CompleteMovieTheaterBlocked(active, "movie_theater_payment_preconditions_drifted");
+            return;
+        }
         if (!TryClickMovieDialogueResponse(menu, "Yes"))
             return;
-        SetMoviePhase(active, active.Pending.Request.MovieStage == "watch_movie_enter"
-            ? MovieRuntimePhase.WaitWarp
-            : MovieRuntimePhase.WaitConcessionShop);
+        if (entering)
+        {
+            // The native Yes handler ignores ReduceId's return value and warps even without a ticket.
+            active.TicketDebitObserved = CountInventoryItems("(O)809") == active.TicketCountBefore - 1;
+            if (!active.TicketDebitObserved)
+            {
+                CompleteMovieTheaterBlocked(active, "movie_theater_ticket_debit_not_observed");
+                return;
+            }
+            SetMoviePhase(active, MovieRuntimePhase.WaitWarp);
+            return;
+        }
+        active.ExpectedShop = Game1.activeClickableMenu as ShopMenu;
+        SetMoviePhase(active, MovieRuntimePhase.WaitConcessionShop);
     }
 
     private void TickMovieTheaterWarp(ActiveMovieTheater active)
     {
-        if (Game1.currentLocation is MovieTheater theater &&
+        if (active.TicketDebitObserved && Game1.currentLocation is MovieTheater theater &&
+            ReferenceEquals(theater, active.Theater) &&
             string.Equals(theater.NameOrUniqueName, "MovieTheater", StringComparison.Ordinal) &&
             CountInventoryItems("(O)809") == active.TicketCountBefore - 1)
         {
@@ -313,7 +377,9 @@ public sealed partial class ModEntry
                 CompleteMovieTheaterBlocked(active, "movie_theater_native_concession_shop_timeout");
             return;
         }
-        if (shop.ShopId != "Concessions" || shop.onPurchase is null || shop.readOnly)
+        if (!ReferenceEquals(shop, active.ExpectedShop) || shop.ShopId != "Concessions" ||
+            shop.onPurchase != active.Theater.OnPurchaseConcession || shop.readOnly ||
+            shop.currency != 0 || shop.heldItem is not null)
         {
             CompleteMovieTheaterBlocked(active, "movie_theater_concession_shop_contract_mismatch");
             return;
@@ -323,9 +389,11 @@ public sealed partial class ModEntry
         var request = active.Pending.Request;
         var index = shop.forSale.FindIndex(item => item is MovieConcession concession &&
             concession.Id == request.MovieConcessionId);
-        if (index < 0 || shop.forSale[index] is not MovieConcession selected ||
+        if (!MoviePaymentReady(active) || index < 0 || shop.forSale[index] is not MovieConcession selected ||
             !shop.itemPriceAndStock.TryGetValue(selected, out var stock) ||
-            stock.Price != selected.salePrice() || stock.Price <= 0 || Game1.player.Money < stock.Price)
+            stock.Stock < 1 || stock.TradeItem is not null ||
+            !NativeMoviePayment.ConcessionMatches(active.QuotedConcessionPrice, stock.Price, selected.salePrice(),
+                active.MoneyBefore, Game1.player.Money))
         {
             CompleteMovieTheaterBlocked(active, "movie_theater_concession_item_or_price_drifted");
             return;
@@ -545,6 +613,8 @@ public sealed partial class ModEntry
             return false;
         var bounds = menu.responseCC[index].bounds;
         menu.performHoverAction(bounds.Center.X, bounds.Center.Y);
+        if (menu.selectedResponse != index)
+            return false;
         menu.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
         return true;
     }

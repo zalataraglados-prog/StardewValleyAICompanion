@@ -7,11 +7,53 @@ using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed partial class MasterAnglerMainlineTests
 {
+    [Theory]
+    [InlineData(false, false, false, false, false, "WillyBoatDonateBatteries")]
+    [InlineData(true, false, false, false, false, "WillyBoatDonateHardwood")]
+    [InlineData(true, true, false, false, false, "WillyBoatDonateIridium")]
+    [InlineData(true, true, true, false, false, null)]
+    [InlineData(true, true, true, false, true, null)]
+    [InlineData(true, true, true, true, true, "WillyBoatTicket")]
+    [InlineData(false, true, true, true, true, null)]
+    public void GingerIslandBoatConfirmationHonorsCurrentRepairStage(
+        bool machine, bool hull, bool anchor, bool received, bool pending, string? action)
+    {
+        Assert.Equal(action, NativeBoatPayment.NextAction(machine, hull, anchor, received, pending));
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(200)]
+    public void GingerIslandDonationRechecksTheOrderedResourceBeforeNativeReduceId(int count)
+    {
+        var stacks = new[] { (3, count - 1, 0), (1, 1, 0) };
+        Assert.True(NativeBoatPayment.CanDonate(count, count, count, stacks, stacks.ToArray()));
+        Assert.False(NativeBoatPayment.CanDonate(count, count, count - 1, stacks, stacks[..1]));
+        Assert.False(NativeBoatPayment.CanDonate(count, count - 1, count - 1, stacks[..1], stacks[..1]));
+        Assert.False(NativeBoatPayment.CanDonate(count, count, count, stacks, stacks.Reverse().ToArray()));
+        Assert.False(NativeBoatPayment.CanDonate(count, count, count, stacks,
+            new[] { (3, count - 1, 0), (2, 1, 0) }));
+        Assert.False(NativeBoatPayment.CanDonate(count, count, count, stacks,
+            new[] { (3, count - 1, 0), (1, 1, 2) }));
+    }
+
+    [Fact]
+    public void GingerIslandTicketPreservesTheApprovedFareAndStartingBalance()
+    {
+        Assert.True(NativeBoatPayment.CanPay(1000, 1000, 1000));
+        Assert.True(NativeBoatPayment.CanPay(1000, 2500, 2500));
+        Assert.False(NativeBoatPayment.CanPay(1000, 999, 999));
+        Assert.False(NativeBoatPayment.CanPay(1000, 2500, 2499));
+        Assert.False(NativeBoatPayment.CanPay(1000, 2500, 2501));
+        Assert.False(NativeBoatPayment.CanPay(1001, 2500, 2500));
+    }
+
     [Fact]
     public void GingerIslandResortRouteFailsClosedAfterWesternTurtleDeadlineBoundary()
     {

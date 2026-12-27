@@ -4,11 +4,70 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class JojaDevelopmentMainlineTests
 {
+    [Theory]
+    [InlineData(0, 40000)]
+    [InlineData(1, 15000)]
+    [InlineData(2, 25000)]
+    [InlineData(3, 35000)]
+    [InlineData(4, 20000)]
+    public void NativeProjectClickRequiresExactlyOneMatchingPayableButton(int button, int price)
+    {
+        var request = new TrainingExecutionRequest { ButtonNumber = button, Price = price };
+        var name = button.ToString();
+        var other = ((button + 1) % 5).ToString();
+        Assert.True(NativeJojaConfirmation.ProjectMatches(request, price, new[] { name }));
+        Assert.False(NativeJojaConfirmation.ProjectMatches(request, price, new[] { other }));
+        Assert.False(NativeJojaConfirmation.ProjectMatches(request, price, new[] { name, other }));
+        Assert.False(NativeJojaConfirmation.ProjectMatches(request, price, new[] { "complete" }));
+        Assert.False(NativeJojaConfirmation.ProjectMatches(request, price, Array.Empty<string>()));
+        Assert.False(NativeJojaConfirmation.ProjectMatches(request, price + 1, new[] { name }));
+    }
+
+    [Theory]
+    [InlineData(5000, 5000)]
+    [InlineData(12000, 5000)]
+    [InlineData(30000, 15000)]
+    public void JojaConfirmationRechecksTheAuthorizedBalance(int balance, int price)
+    {
+        var request = new TrainingExecutionRequest
+        {
+            ExpectedMoneyBefore = balance, ExpectedMoneyAfter = balance - price, Price = price
+        };
+        Assert.True(NativeJojaConfirmation.BalanceMatches(request, balance));
+        Assert.False(NativeJojaConfirmation.BalanceMatches(request, balance - 1));
+        Assert.False(NativeJojaConfirmation.BalanceMatches(request, balance + 1));
+        Assert.False(NativeJojaConfirmation.BalanceMatches(new TrainingExecutionRequest
+        {
+            ExpectedMoneyBefore = balance, ExpectedMoneyAfter = balance, Price = price
+        }, balance));
+    }
+
+    [Fact]
+    public void JojaOfferBelongsToTheCurrentMartAndRequestedTransaction()
+    {
+        var mart = new OfferCallbacks();
+        Action<int> join = mart.signUpForJoja;
+        Action<int> form = mart.viewJojaNote;
+        Assert.True(NativeJojaConfirmation.OfferMatches(mart, join, true));
+        Assert.True(NativeJojaConfirmation.OfferMatches(mart, form, false));
+        Assert.False(NativeJojaConfirmation.OfferMatches(mart, join, false));
+        Assert.False(NativeJojaConfirmation.OfferMatches(mart, form, true));
+        Assert.False(NativeJojaConfirmation.OfferMatches(new OfferCallbacks(), form, false));
+        Assert.False(NativeJojaConfirmation.OfferMatches(mart, null, true));
+    }
+
+    private sealed class OfferCallbacks
+    {
+        public void signUpForJoja(int _) => throw new InvalidOperationException();
+        public void viewJojaNote(int _) => throw new InvalidOperationException();
+    }
+
     [Fact]
     public void MembershipFlowsThroughCandidatePlanAndActionQueue()
     {

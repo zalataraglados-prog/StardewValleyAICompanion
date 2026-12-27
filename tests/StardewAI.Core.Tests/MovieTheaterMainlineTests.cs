@@ -9,6 +9,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -41,6 +42,54 @@ public sealed class MovieTheaterMainlineTests
         Assert.Empty(item.BlockingReasons);
         Assert.Equal(LowOption, item.OptionId);
         Assert.Equal("watch_movie", Assert.Single(item.NormalizedCommand.Steps).StepType);
+    }
+
+    [Theory]
+    [InlineData(1, 1, false, true)]
+    [InlineData(1, 0, false, false)]
+    [InlineData(1, 2, false, false)]
+    [InlineData(2, 2, false, true)]
+    [InlineData(2, 2, true, true)]
+    [InlineData(2, 1, true, false)]
+    [InlineData(1, 1, true, false)]
+    public void NativeTicketCheckPrecedesTheIrreversibleClick(int before, int current, bool inviting, bool allowed) =>
+        Assert.Equal(allowed, NativeMoviePayment.TicketsMatch(before, current, inviting));
+
+    [Theory]
+    [InlineData("__alone__", null, false, false, false, true)]
+    [InlineData("__alone__", "Sam", false, true, false, false)]
+    [InlineData("Sam", null, false, false, false, false)]
+    [InlineData("Sam", "Sam", false, true, false, true)]
+    [InlineData("Sam", "Sam", false, false, false, false)]
+    [InlineData("Sam", "Sam", true, true, false, false)]
+    [InlineData("Sam", "Sam", true, true, true, true)]
+    [InlineData("Sam", "Sam", false, true, true, false)]
+    [InlineData("Sam", "Alex", true, true, true, false)]
+    public void OnlyTheAuthorizedVisitCanSpend(string guest, string? invited, bool fulfilled,
+        bool first, bool concession, bool allowed) =>
+        Assert.Equal(allowed, NativeMoviePayment.InvitationMatches(guest, invited, fulfilled, first, concession));
+
+    [Fact]
+    public void ConcessionUsesTheCompiledGuestQuoteAndOriginalBalance()
+    {
+        var snapshot = Snapshot("concession");
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), Evaluate(snapshot)), snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        var item = Assert.Single(queue.Items);
+        var request = LiveRequestFactory.Build(new(), JsonSerializer.SerializeToNode(item)!.AsObject(),
+            snapshot.StateHash, queue.QueueId, item.OptionId);
+        var quote = Assert.IsType<int>(request.Price);
+        Assert.Equal(120, quote);
+        Assert.True(NativeMoviePayment.ConcessionMatches(quote, 120, 120, 120, 120));
+        Assert.False(NativeMoviePayment.ConcessionMatches(quote, 150, 150, 200, 200));
+        Assert.False(NativeMoviePayment.ConcessionMatches(quote, 120, 150, 200, 200));
+        Assert.False(NativeMoviePayment.ConcessionMatches(quote, 120, 120, 200, 201));
+        Assert.False(NativeMoviePayment.ConcessionMatches(quote, 120, 120, 119, 119));
+        var parameters = Assert.Single(plan.Steps).Parameters;
+        parameters[Array.FindIndex(parameters, row => row.Name == "price")] = P("price", "150");
+        var rejected = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Contains("movie_concession_projection_drifted", Assert.Single(rejected.Items).BlockingReasons);
     }
 
     [Fact]

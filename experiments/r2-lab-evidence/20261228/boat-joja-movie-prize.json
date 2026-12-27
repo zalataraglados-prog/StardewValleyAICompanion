@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-28T03:30:43+08:00",
+  "proof": {
+    "revision": "b3b9e95a4140de624c9f844e7c08972ca71f4866",
+    "parent": "217c73b6bc991524db9500ce5fcb744837bc2b83",
+    "method": "offline_compiled_requests_payment_predicates_theater_question_doubles_and_IL",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7426,
+      "backend_focus": 749
+    },
+    "groups": 532,
+    "counts": {
+      "boat": 198,
+      "joja": 104,
+      "concession": 54,
+      "theater_entry": 72,
+      "prize": 104
+    },
+    "scope": "no live travel, native animations, multiplayer or overnight settlement",
+    "missing_ticket_clicks_after": 0,
+    "previews_match_integrated_results": true
+  },
+  "index_digest": "823c3b57ecf3dae4033aff4a59e3a03c461bfada9b0f9aae3dabcbebc213d315"
+}
