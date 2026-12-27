@@ -63,18 +63,7 @@ public sealed partial class ModEntry
             return;
         }
 
-        var jojaLocked = Game1.MasterPlayer.hasOrWillReceiveMail("JojaMember");
-        var ccLocked = Game1.MasterPlayer.hasOrWillReceiveMail("ccIsComplete") ||
-            Game1.MasterPlayer.hasCompletedCommunityCenter();
-        var liveRoute = jojaLocked && ccLocked
-            ? "conflicting_irreversible_flags"
-            : jojaLocked
-                ? "joja_locked"
-                : ccLocked
-                    ? "community_center_locked"
-                    : "undecided";
-        if (request.RouteState != liveRoute ||
-            liveRoute is not ("undecided" or "community_center_locked"))
+        if (!CommunityCenterClaimRouteMatches(request))
         {
             pending.Completion.SetResult(CommunityCenterRewardBlocked(
                 request,
@@ -259,7 +248,10 @@ public sealed partial class ModEntry
         if (Game1.activeClickableMenu is JunimoNoteMenu noteMenu)
         {
             if (active.ClaimMode != CommunityCenterRewardNoteMode ||
-                noteMenu.whichArea != active.AreaId)
+                noteMenu.whichArea != active.AreaId || noteMenu.fromGameMenu || noteMenu.fromThisMenu ||
+                noteMenu.scrambledText || noteMenu.heldItem is not null || noteMenu.specificBundlePage ||
+                !active.CommunityCenter.bundleMutexes[active.AreaId].IsLockHeld() ||
+                active.NoteMenu is not null && !ReferenceEquals(active.NoteMenu, noteMenu))
             {
                 CompleteCommunityCenterRewardBlocked(
                     active,
@@ -268,6 +260,7 @@ public sealed partial class ModEntry
             }
             if (!active.PresentButtonClicked)
             {
+                active.NoteMenu = noteMenu;
                 if (noteMenu.presentButton is null || !JunimoNoteMenu.canClick)
                 {
                     if (++active.MenuWaitTicks > 240)
@@ -281,6 +274,7 @@ public sealed partial class ModEntry
                 noteMenu.receiveLeftClick(
                     noteMenu.presentButton.bounds.Center.X,
                     noteMenu.presentButton.bounds.Center.Y);
+                active.RewardMenu = Game1.activeClickableMenu as ItemGrabMenu;
                 active.PresentButtonClicked = true;
                 active.MenuWaitTicks = 0;
                 return;
@@ -299,6 +293,14 @@ public sealed partial class ModEntry
 
         if (Game1.activeClickableMenu is ItemGrabMenu rewardMenu)
         {
+            if (!CommunityCenterRewardMenuMatches(active, rewardMenu))
+            {
+                CompleteCommunityCenterRewardBlocked(
+                    active,
+                    "community_center_bundle_reward_menu_source_drifted");
+                return;
+            }
+            active.RewardMenu = rewardMenu;
             if (!active.RewardClicked)
             {
                 var matches = rewardMenu.ItemsToGrabMenu.actualInventory
@@ -319,9 +321,21 @@ public sealed partial class ModEntry
                     return;
                 }
                 var component = rewardMenu.ItemsToGrabMenu.inventory[matches[0].index];
+                var center = component.bounds.Center;
+                var clicked = rewardMenu.ItemsToGrabMenu.inventory.FirstOrDefault(
+                    button => button.containsPoint(center.X, center.Y));
+                if (rewardMenu.heldItem is not null ||
+                    !NativeCommunityCenterClaim.CanGrab(matches[0].index, clicked?.name,
+                        Game1.player.couldInventoryAcceptThisItem(matches[0].item),
+                        CommunityCenterRewardConfirmationMatches(active)))
+                {
+                    CompleteCommunityCenterRewardBlocked(
+                        active,
+                        "community_center_bundle_reward_preclick_drifted");
+                    return;
+                }
                 rewardMenu.receiveLeftClick(
-                    component.bounds.Center.X,
-                    component.bounds.Center.Y);
+                    center.X, center.Y);
                 active.RewardClicked = true;
                 if (rewardMenu.heldItem is not null ||
                     !CommunityCenterRewardPostconditionsMatch(active))
@@ -332,6 +346,8 @@ public sealed partial class ModEntry
                     return;
                 }
                 rewardMenu.exitThisMenu();
+                // Native reOpenThisMenu constructs a new parent note on exit.
+                active.NoteMenu = Game1.activeClickableMenu as JunimoNoteMenu;
                 active.RewardMenuExitIssued = true;
                 return;
             }
@@ -376,11 +392,40 @@ public sealed partial class ModEntry
         }
     }
 
+    private static bool CommunityCenterRewardMenuMatches(
+        ActiveCommunityCenterRewardClaim active,
+        ItemGrabMenu menu)
+    {
+        if (!active.EntryIssued || active.RewardMenu is not null && !ReferenceEquals(active.RewardMenu, menu))
+            return false;
+        if (active.ClaimMode == CommunityCenterRewardNoteMode)
+        {
+            return active.PresentButtonClicked && active.NoteMenu is not null &&
+                active.RewardMenu is not null &&
+                ReferenceEquals(menu.context, active.NoteMenu) &&
+                ReferenceEquals(menu.behaviorOnItemGrab?.Target, active.NoteMenu);
+        }
+        return active.ClaimMode == CommunityCenterRewardChestMode &&
+            ReferenceEquals(menu.context, active.CommunityCenter) &&
+            ReferenceEquals(menu.behaviorOnItemGrab?.Target, active.CommunityCenter) &&
+            ReferenceEquals(menu.ItemsToGrabMenu.actualInventory, active.CommunityCenter.missedRewardsChest.Value.Items);
+    }
+
+    private static bool CommunityCenterRewardConfirmationMatches(ActiveCommunityCenterRewardClaim active)
+    {
+        var request = active.Pending.Request;
+        return Game1.player.TilePoint == active.StandTile && CommunityCenterClaimRouteMatches(request) &&
+            CommunityCenterRewardEndpointMatches(active.CommunityCenter, request, active.InteractionTile,
+                out _, requireHeldLock: true) &&
+            TryReadLiveCommunityCenterReward(active.CommunityCenter, request, out _, out _);
+    }
+
     private static bool CommunityCenterRewardEndpointMatches(
         CommunityCenter communityCenter,
         TrainingExecutionRequest request,
         Point target,
-        out string failure)
+        out string failure,
+        bool requireHeldLock = false)
     {
         failure = string.Empty;
         if (!request.BundleAreaId.HasValue || request.BundleAreaId.Value < 0 ||
@@ -399,20 +444,22 @@ public sealed partial class ModEntry
                 communityCenter,
                 request.BundleAreaId.Value,
                 noteTile);
+            var mutex = communityCenter.bundleMutexes[request.BundleAreaId.Value];
             if (!Game1.player.hasOrWillReceiveMail("canReadJunimoText") ||
                 interaction != target ||
                 !communityCenter.shouldNoteAppearInArea(request.BundleAreaId.Value) ||
                 !communityCenter.isJunimoNoteAtArea(request.BundleAreaId.Value) ||
-                communityCenter.bundleMutexes[request.BundleAreaId.Value].IsLocked())
+                (requireHeldLock ? !mutex.IsLockHeld() : mutex.IsLocked()))
             {
                 failure = "junimo_note_endpoint_unavailable";
                 return false;
             }
             return true;
         }
+        var chestMutex = communityCenter.missedRewardsChest.Value.mutex;
         if (request.RewardClaimMode != CommunityCenterRewardChestMode ||
             !communityCenter.missedRewardsChestVisible.Value ||
-            communityCenter.missedRewardsChest.Value.mutex.IsLocked() ||
+            (requireHeldLock ? !chestMutex.IsLockHeld() : chestMutex.IsLocked()) ||
             !string.Equals(
                 communityCenter.doesTileHaveProperty(
                     target.X,
@@ -568,11 +615,13 @@ public sealed partial class ModEntry
     {
         StopAllMovement();
         if (Game1.activeClickableMenu is ItemGrabMenu itemGrabMenu &&
-            itemGrabMenu.heldItem is null)
+            itemGrabMenu.heldItem is null && CommunityCenterRewardMenuMatches(active, itemGrabMenu))
         {
             itemGrabMenu.exitThisMenu();
+            active.NoteMenu = Game1.activeClickableMenu as JunimoNoteMenu;
         }
-        if (Game1.activeClickableMenu is JunimoNoteMenu noteMenu)
+        if (Game1.activeClickableMenu is JunimoNoteMenu noteMenu &&
+            ReferenceEquals(active.NoteMenu, noteMenu) && noteMenu.heldItem is null)
         {
             noteMenu.exitThisMenu();
         }
