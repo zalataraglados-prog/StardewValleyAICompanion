@@ -1864,6 +1864,28 @@
 
 **回归。** Core 全量 7193 项通过，其中直接检查本次回执的 5 项通过。Backend 定向 86 项通过。本轮未做实机送礼。[核验摘要](../experiments/r2-lab-evidence/20261227/social-dialogue.json) · Git LF 字节 SHA-256 `0232129e68204a7642ddd41972f0a5655e638936582260480765f943d1a7f816`。
 
+<a id="social-question-hold-20261227"></a>
+
+### 4.79 2026-12-27T19:25:13+08:00 人物提问期间保留原交谈或赠礼（合入后生效）
+
+接续[第 4.78 节](#social-dialogue-20261227)。在同一批输入上比较 [#634](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/634) 的 `46e50e57e9a824456dc242fac99b650cc2be7777` 和修订 `d018b7211218644b40da8b452055cf6d3a655f5c`。本轮验证排程、释放判定和后续候选变化，用隔离游戏 1.6.15 的原始快照和有标记的受控变体重放。没有把两份存档拼成一次自然游玩。
+
+**为什么会错过原目标。** 遇到人物提问，执行器应当停住。排程原先见不到可执行候选时，可能把手头的交谈或赠礼列入当天排除名单。无选择锁、启用执行反馈的重排分支会遇到这个问题。在先前 11:10 已能接触阿比盖尔的快照，两个对照都不绑定原任务。空名单时 25 个候选，第一步找阿比盖尔。仅传入先前分支产生的排除记录后剩 24 个候选，第一步改为走向皮埃尔。核到队列，未实跑整日。
+
+**现在怎样处理。** [可用性检查](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Social.cs)识别现场的原生人物提问。[排程](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)要求本地接触身份匹配且未被排除，只有唯一匹配的阻塞记录才能说明暂时没有接触动作。[释放判定](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.cs)再比对目标、物品和同一快照。提问仍开着时不派发关窗、代答、交谈或额外的等待。重复无进展继续遵守原停止上限。下一份快照重新判定，不沿用旧证据。
+
+| 对照 | 组数 | 结果 |
+| --- | ---: | --- |
+| 隔离实机留存 5 帧，每帧分别指定卡洛琳、阿比盖尔或无原目标 | 15 | 阿比盖尔五选一打开时保留另一名待接触人员卡洛琳。已经交谈的阿比盖尔未再次派发 |
+| 9:50 等阿比盖尔，玛妮普通对白，另设两项、五项问题和两份关窗后现场 | 5 | 两个受控问题均从排除改为保留。普通关窗仍保留已等 2 次、上次 9:30 的记录。关窗后的原帧均可从第 2 次接到第 3 次 |
+| 临时阻塞与不满足条件的对照 | 15 | 缺礼物、人物缺席、重试用尽、时钟未推进且仍需再等、事件或说话人证据不足均未借提问获得保护。受控 25:50 只在问题打开时暂存，菜单消失后由优先恢复流程接管，没有社交动作 |
+
+三组共 35 对，逐一核对修前、修后的状态指纹。两项和五项的玛妮对照只修改原菜单的两个提问标志及选项数。阿比盖尔五选一来自另一次隔离实机，保留了原版多页对白与已听过介绍的测试条件。当天排除对 11:10 选人的影响另做独立对照。
+
+**回归。** Core 7,193 项、Backend 定向 105 项通过，包括[新增 19 项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.SocialQuestionHold.cs)。赠礼、选择锁失效、重复无进展和过期证据由回归覆盖。未做实机赠礼，未实现自主插话或开启训练。
+
+[核验摘要](../experiments/r2-lab-evidence/20261227/social-question-hold.json) · Git LF 字节 SHA-256 `2b1000723ee927cee722946d99f7c35ffc47b1835fc8fcfa0e27be00ccf5041b`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
