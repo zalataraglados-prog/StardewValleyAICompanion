@@ -1,0 +1,137 @@
+{
+  "recorded_at": "2026-12-28T01:06:40+08:00",
+  "proof": {
+    "revision": "373e17c5bc0d61371ce145dcbffe1c61ac4916ec",
+    "test_scope": "Controlled snapshots and queue replay, no live transaction",
+    "tests": {
+      "core": 7285,
+      "backend_focused": 334,
+      "two_counters": 8,
+      "route_boundary": 6
+    },
+    "trade": {
+      "comparison": "d8092956 → 373e17c5",
+      "modes": [
+        "scoped",
+        "auto"
+      ],
+      "replays": 26,
+      "formerly_accepted_now_blocked": 10,
+      "valid_counter_restored": 2,
+      "accepted_unchanged": 6,
+      "rejected_unchanged": 8,
+      "independent_dispatch_controls": 8,
+      "retained_after_suppression": 0,
+      "replan_before_after": {
+        "economy.sell_items-same-preview": [
+          true,
+          true
+        ],
+        "economy.sell_items-same-counter": [
+          false,
+          true
+        ],
+        "economy.sell_items-price_up-preview": [
+          true,
+          false
+        ],
+        "economy.sell_items-price_up-counter": [
+          false,
+          false
+        ],
+        "economy.sell_items-price_down-preview": [
+          true,
+          false
+        ],
+        "economy.sell_items-price_down-counter": [
+          false,
+          false
+        ],
+        "economy.sell_items-stack_up-preview": [
+          true,
+          false
+        ],
+        "economy.sell_items-stack_up-counter": [
+          false,
+          false
+        ],
+        "economy.sell_items-stack_down-preview": [
+          true,
+          false
+        ],
+        "economy.sell_items-stack_down-counter": [
+          false,
+          false
+        ],
+        "economy.buy_supplies-same-counter": [
+          true,
+          true
+        ],
+        "economy.buy_supplies-price_up-counter": [
+          true,
+          false
+        ],
+        "economy.buy_supplies-price_down-counter": [
+          true,
+          true
+        ]
+      }
+    },
+    "menu_timer": {
+      "with_stock_identity": {
+        "pending": 4,
+        "blocked": 12
+      },
+      "without_stock_identity": {
+        "blocked": 6
+      },
+      "count_unit": "queue status"
+    },
+    "route_window": {
+      "comparison": "45f97797 → 373e17c5",
+      "modes": [
+        "scoped",
+        "auto"
+      ],
+      "service_close_hhmm": [
+        1630,
+        1700,
+        1740,
+        null
+      ],
+      "travel_minutes": 60,
+      "replays": 64,
+      "results": {
+        "unchanged_explicit_hours": 36,
+        "arrival_at_close_now_refused_and_released": 6,
+        "arrival_after_close_now_released": 6,
+        "unchanged_no_hours": 16
+      }
+    },
+    "fishing_supplies": {
+      "comparison": "5b137946 → 373e17c5",
+      "prices_tested": {
+        "(O)710": [
+          1500,
+          1499,
+          1,
+          1501
+        ],
+        "(O)685": [
+          5,
+          4,
+          1,
+          6
+        ]
+      },
+      "scope": "nonstandard prices simulated, completion predicate only",
+      "observations": {
+        "standard_unchanged": 2,
+        "rejected_negative_controls": 60,
+        "controlled_lower_now_recognized": 4,
+        "over_cap_refused": 2
+      }
+    }
+  },
+  "index_digest": "912a0fc491e78ddb4752a6c3738fed216af2cda24f5c0e4d8fd070120a4d18fd"
+}
