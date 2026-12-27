@@ -111,21 +111,11 @@ public sealed partial class BackendEndpointTests
             });
             Assert.True(held.Accepted, string.Join(",", held.Errors));
         }
-        var options = new LiveTrainingOptions
-        {
-            Root = Path.Combine(Path.GetTempPath(), "contact"), RunId = "test", Goal = "grandpa_max_score_year3",
-            BackendUrl = http.BaseAddress!.ToString().TrimEnd('/'), UseDailyPlan = true,
-            UseJointDailyCalendar = true, ContinueGlobalDailyPlanAfterCropTeacherRun = true,
-            UseProductExecutor = true, UseManagedCropTeacher = true, SkipTraining = true
-        };
         var locked = scenario != "locked" ? null : new JsonObject
         {
             ["kind"] = "social", ["option_id"] = "social.talk_npc", ["npc_name"] = "Alex", ["target_location"] = "Town"
         };
-        var daily = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
-            .GetMethod("BuildQueueFromDailyPlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
-        var (_, plan, queue, ranking) = await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)daily.Invoke(null,
-            [http, options, frame.StateHash, Array.Empty<JsonObject>(), null, null, null, null, null, null, false, locked, null])!;
+        var (_, plan, queue, ranking) = await ContactPlan(http, frame, locked);
         var items = queue["items"]!.AsArray().OfType<JsonObject>().ToArray();
         if (scenario is not ("talk" or "walk" or "gift"))
         {
@@ -149,6 +139,22 @@ public sealed partial class BackendEndpointTests
         Assert.True((string?)queue["status"] == "pending", plan.ToJsonString() + queue.ToJsonString());
         Assert.Equal("executor.social_interact", (string?)items.Last()["option_id"]);
         Assert.Equal(scenario == "walk", items.Any(i => (string?)i["option_id"] == "executor.move_to_tile"));
+    }
+
+    private static Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)> ContactPlan(
+        HttpClient http, SnapshotEnvelope frame, JsonObject? locked, params JsonObject[] suppressed)
+    {
+        var options = new LiveTrainingOptions
+        {
+            Root = Path.Combine(Path.GetTempPath(), "contact"), RunId = "test", Goal = "grandpa_max_score_year3",
+            BackendUrl = http.BaseAddress!.ToString().TrimEnd('/'), UseDailyPlan = true,
+            UseJointDailyCalendar = true, ContinueGlobalDailyPlanAfterCropTeacherRun = true,
+            UseProductExecutor = true, UseManagedCropTeacher = true, SkipTraining = true
+        };
+        var daily = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+            .GetMethod("BuildQueueFromDailyPlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+        return (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)daily.Invoke(null,
+            [http, options, frame.StateHash, suppressed, null, null, null, null, null, null, false, locked, null])!;
     }
 
     [Theory]

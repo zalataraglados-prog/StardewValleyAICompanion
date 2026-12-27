@@ -190,6 +190,32 @@ static partial class Program
                     rankedCandidates,
                     goalResolution,
                     exclusiveRecovery);
+        // An interrupted contact has a typed objective but no selected-queue lease. A new
+        // strategic direction can exclude its local terminal before the identity filter runs.
+        var resumeSocial = autonomousTeacher && !exclusiveRecovery &&
+            ReadString(goalResolution, "status") is "resolved" or "no_actionable_direction" &&
+            ReadString(goalResolution, "source_state_hash") == stateHash &&
+            ReadString(activeObjectiveContinuation, "kind") == "social" &&
+            ReadString(activeObjectiveContinuation, "option_id") is "social.talk_npc" or "social.gift_npc";
+        var resumedContact = resumeSocial
+            ? await RefreshLocalContactAsync(http, options, stateHash, activeObjectiveContinuation!)
+            : null;
+        if (resumedContact is not null)
+        {
+            // Retain the strategic proposal for audit. Only the refreshed row owns this decision.
+            effectiveGoalId = requestedGoalId;
+            primaryCandidateIds = [ReadString(resumedContact, "candidate_id")];
+            goalBoundCandidates = new JsonArray(resumedContact.DeepClone());
+            ranking["ranked_event_candidates"] = goalBoundCandidates.DeepClone();
+        }
+        else if (resumeSocial)
+        {
+            // A stale broad contact must not override a failed rebind. Travel still needs
+            // its original direction binding, route gates and typed identity.
+            goalBoundCandidates = new JsonArray(goalBoundCandidates.OfType<JsonObject>()
+                .Where(row => ReadString(row, "kind") == "route_connector_tile")
+                .Select(row => row.DeepClone()).ToArray());
+        }
         var unsuppressedCandidates = QueueReplanFilter.FilterSuppressedContinuations(
             goalBoundCandidates,
             suppressedObjectiveContinuations);
@@ -253,10 +279,12 @@ static partial class Program
                 ? "exclusive_recovery_preempts_objective_continuation"
                 : "typed_objective_identity_match;fail_closed_no_objective_switch"
         };
+        if (resumedContact is not null)
+            objectiveContinuationFilter["local_candidate_id"] = ReadString(resumedContact, "candidate_id");
         ranking["objective_continuation_filter"] = objectiveContinuationFilter;
         ranking["goal_resolution_binding_filter"] = new JsonObject
         {
-            ["active"] = !exclusiveRecovery &&
+            ["active"] = resumedContact is null && !exclusiveRecovery &&
                 !priorityStoryEventInterrupt &&
                 (string.Equals(
                         ReadString(goalResolution, "status"),
@@ -284,7 +312,9 @@ static partial class Program
             objectiveContinuationFilter.ToJsonString(JsonOptions));
         if (primaryCandidateIds is not null)
         {
-            ranking["goal_resolution_binding_filter"]!["policy"] = "global_joint_primary_goal_before_optional_work;shared_calendar_energy_and_resources";
+            ranking["goal_resolution_binding_filter"]!["policy"] = resumedContact is not null
+                ? "fresh_local_contact_for_existing_social_objective"
+                : "global_joint_primary_goal_before_optional_work;shared_calendar_energy_and_resources";
             ranking["goal_resolution_binding_filter"]!["primary_candidate_ids"] = JsonSerializer.SerializeToNode(primaryCandidateIds, JsonOptions);
         }
         ranking["released_objective_suppression"] = new JsonObject
@@ -359,7 +389,7 @@ static partial class Program
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
-        var nextExcluded = NextGlobalDailyExcludedDirections(
+        var nextExcluded = resumedContact is not null ? null : NextGlobalDailyExcludedDirections(
             options, stateHash, goalResolution, primaryCandidateIds, plan, queue,
             allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());
         if (nextExcluded is not null)
@@ -484,39 +514,8 @@ static partial class Program
                 selectedCandidate.RankedCandidate["parameters"]?.ToJsonString() ?? "[]")?.AsArray() ??
                 new JsonArray()
             : ContinuationRequestParameters(effectiveContinuation);
-        var availabilityRequest = JsonSerializer.Serialize(new
-        {
-            state_hash = stateHash,
-            refresh_teacher_gift = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
-                selectedCandidate.OptionId is "social.gift_npc" or "quest.advance",
-            candidates = new[]
-            {
-                new
-                {
-                    option_id = selectedCandidate.OptionId,
-                    explicit_confirmation_granted = options.DailyPlanExplicitConfirmationGranted,
-                    invocation_source = options.DailyPlanInvocationSource,
-                    parameters = requestParameters
-                }
-            }
-        }, JsonOptions);
-        var availabilityNode = await PostJsonStringAsync(
-            http,
-            options.BackendUrl + "/api/v1/planner/options/availability",
-            availabilityRequest);
-        var availability = JsonSerializer.Deserialize<OptionAvailabilityEnvelope>(
-            availabilityNode.ToJsonString(JsonOptions),
-            JsonOptions) ?? throw new InvalidOperationException(
-                "selected queue candidate availability response is empty");
-
-        // This is deterministic candidate materialization. It must never invoke
-        // the structured policy that selected the high-level queue.
-        var materialized = new EventCandidateRanker().Rank(
-            new BaselineTrainingReport(),
-            availability,
-            effectiveGoalId);
-        var materializedNodes = JsonNode.Parse(
-            JsonSerializer.Serialize(materialized, JsonOptions))?.AsArray() ?? new JsonArray();
+        var (availabilityNode, materializedNodes) = await MaterializeBoundOptionAsync(
+            http, options, stateHash, effectiveGoalId, selectedCandidate.OptionId, requestParameters);
         var effectiveLock = selectedCandidate with
         {
             ObjectiveContinuation = effectiveContinuation
@@ -569,6 +568,70 @@ static partial class Program
         var queue = response["action_queue"]?.AsObject() ?? throw new InvalidOperationException(
             "selected queue candidate response did not include action_queue");
         return (response, plan, queue, evidence);
+    }
+
+    private static async Task<JsonObject?> RefreshLocalContactAsync(HttpClient http, LiveTrainingOptions options,
+        string stateHash, JsonObject objective)
+    {
+        var optionId = ReadString(objective, "option_id");
+        if (string.IsNullOrWhiteSpace(ReadString(objective, "npc_name")) ||
+            optionId == "social.gift_npc" && (string.IsNullOrWhiteSpace(ReadString(objective, "qualified_item_id")) ||
+                !int.TryParse(ReadString(objective, "slot_index"), out var slot) || slot < 0))
+            return null;
+
+        var (availability, materialized) = await MaterializeBoundOptionAsync(http, options, stateHash, options.Goal,
+            optionId, ContinuationRequestParameters(objective));
+        if (ReadString(availability, "state_hash") != stateHash) return null;
+        var matches = QueueReplanFilter.FilterRankedCandidates(materialized, objective);
+        if (matches is not [JsonObject candidate] || candidate["available"]?.GetValue<bool>() != true ||
+            ReadString(candidate, "timeline_status") != "ready_now" || candidate["allowed_now"]?.GetValue<bool>() == false ||
+            candidate["allowed_today"]?.GetValue<bool>() == false ||
+            ReadString(candidate, "kind") is not ("social_talk_current" or "social_gift_current" or "social_continuation_retry_wait"))
+            return null;
+
+        // Last-observed-only routing is not evidence of an NPC or an actionable item here.
+        return candidate["parameters"]!.AsArray().OfType<JsonObject>().Any(p =>
+            ReadString(p, "name") == "social_legality_evidence") ? candidate : null;
+    }
+
+    private static async Task<(JsonObject Availability, JsonArray Materialized)> MaterializeBoundOptionAsync(
+        HttpClient http, LiveTrainingOptions options, string stateHash, string effectiveGoalId,
+        string optionId, JsonArray requestParameters)
+    {
+        var availabilityRequest = JsonSerializer.Serialize(new
+        {
+            state_hash = stateHash,
+            refresh_teacher_gift = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                optionId is "social.gift_npc" or "quest.advance",
+            candidates = new[]
+            {
+                new
+                {
+                    option_id = optionId,
+                    explicit_confirmation_granted = options.DailyPlanExplicitConfirmationGranted,
+                    invocation_source = options.DailyPlanInvocationSource,
+                    parameters = requestParameters
+                }
+            }
+        }, JsonOptions);
+        var availabilityNode = await PostJsonStringAsync(
+            http,
+            options.BackendUrl + "/api/v1/planner/options/availability",
+            availabilityRequest);
+        var availability = JsonSerializer.Deserialize<OptionAvailabilityEnvelope>(
+            availabilityNode.ToJsonString(JsonOptions),
+            JsonOptions) ?? throw new InvalidOperationException(
+                "selected queue candidate availability response is empty");
+
+        // This is deterministic candidate materialization. It must never invoke
+        // the structured policy that selected the high-level queue.
+        var materialized = new EventCandidateRanker().Rank(
+            new BaselineTrainingReport(),
+            availability,
+            effectiveGoalId);
+        var materializedNodes = JsonNode.Parse(
+            JsonSerializer.Serialize(materialized, JsonOptions))?.AsArray() ?? new JsonArray();
+        return (availabilityNode, materializedNodes);
     }
 
     private static string WithJointDailyCalendar(string request, LiveTrainingOptions options)

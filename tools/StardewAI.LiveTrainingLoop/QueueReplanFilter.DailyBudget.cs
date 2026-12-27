@@ -28,8 +28,8 @@ public static partial class QueueReplanFilter
             return false;
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        // Only defer travel from the ordinary planner, never a terminal action
-        // or an untyped fallback that happens to use the same option ID.
+        // Ordinary terminal actions aren't travel. Only the single explicitly rebound
+        // social objective can also exhaust its local approach or retry budget.
         return audit.All(node =>
         {
             if (node is not JsonObject item || !IsExclusiveTimeBudgetSkip(item) &&
@@ -43,9 +43,14 @@ public static partial class QueueReplanFilter
                 return false;
             var matches = rankedCandidates.OfType<JsonObject>()
                 .Where(candidate => ReadString(candidate, "candidate_id") == id).ToArray();
-            if (matches is not [var candidate] || ReadString(candidate, "kind") != "route_connector_tile" ||
-                !MatchesContinuation(candidate, continuation))
+            if (matches is not [var candidate] || !MatchesContinuation(candidate, continuation))
                 return false;
+            var kind = ReadString(candidate, "kind");
+            if (kind != "route_connector_tile")
+                return count == 1 && ReadString(filter, "local_candidate_id") == id &&
+                    ReadString(continuation, "kind") == "social" && ReadString(item, "kind") == kind &&
+                    kind is "social_talk_current" or "social_gift_current" or "social_continuation_retry_wait" &&
+                    (IsExclusiveTimeBudgetSkip(item) || ContainsOnlyReason(item["reasons"], "planned_return_unverified"));
             var rebound = ReadObjectiveContinuation(new JsonObject
             {
                 ["normalized_command"] = new JsonObject { ["parameters"] = candidate["parameters"]?.DeepClone() }

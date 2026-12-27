@@ -230,6 +230,15 @@ namespace StardewAI.Core.OptionRegistry
                     currentGameTime?.ToString() ?? string.Empty)
             });
 
+            // The wait step forwards only continuation.*. Preserve the actual gift binding
+            // so the next refresh can advance its retry counter without switching stacks.
+            if (optionId == "social.gift_npc" && candidate.SlotIndex is int slot &&
+                !string.IsNullOrWhiteSpace(candidate.QualifiedItemId))
+            {
+                parameters.Add(Parameter("continuation.slot_index", slot.ToString()));
+                parameters.Add(Parameter("continuation.qualified_item_id", candidate.QualifiedItemId));
+            }
+
             var retryBlock = currentGameTime is null
                 ? "social_continuation_game_time_unavailable"
                 : retryCount >= MaxSocialContinuationRetryCount

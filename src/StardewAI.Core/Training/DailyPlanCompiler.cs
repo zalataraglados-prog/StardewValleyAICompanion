@@ -343,6 +343,11 @@ namespace StardewAI.Core.Training
                 if (close is not null)
                     PlannedDayClose.Stamp(acceptedSteps, quote.ReserveMinutes, candidateMinutes,
                         PlannedDayClose.IsHomeAction(candidate), quote.Window);
+                // A resumed objective can select the retry itself as today's primary step.
+                // Mechanical refreshes of an existing lease still belong to the original selection.
+                if (primary && candidate.Kind == "social_continuation_retry_wait" &&
+                    acceptedSteps is [{ Kind: "wait_ticks" } retry])
+                    retry.Preconditions = retry.Preconditions.Append("candidate_id:" + candidate.CandidateId).ToArray();
                 if (acceptedSteps is [{ Kind: "buy_shop_item" } buy, { Kind: "close_menu" }] &&
                     candidate.OptionId == "economy.buy_supplies" &&
                     (pendingRequired.Contains(candidate.CandidateId) ||
