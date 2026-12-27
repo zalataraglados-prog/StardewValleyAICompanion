@@ -40,6 +40,10 @@ public sealed partial class TrainingExecutionRequest
     [JsonPropertyName("forge_shard_count_before")]
     public int? ForgeShardCountBefore { get; set; }
 
+    [JsonPropertyName("forge_shard_stacks_json")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ForgeShardStacksJson { get; set; }
+
     [JsonPropertyName("times_enchanted_before")]
     public long? TimesEnchantedBefore { get; set; }
 

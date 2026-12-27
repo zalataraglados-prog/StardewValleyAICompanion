@@ -102,6 +102,35 @@ public sealed class WorkshopReservationTests
     }
 
     [Fact]
+    public void CompiledForgeBindsLiveShardOrderAndRejectsStaleDispatchBinding()
+    {
+        var s = Snapshot("forge", 3, 10);
+        var root = JsonSerializer.SerializeToNode(s.State)!;
+        var stacks = JsonSerializer.SerializeToNode(new[] { new { slot_index = 2, stack = 10 }, new { slot_index = 3, stack = 1 } })!;
+        root["player"]!["forge"]!["value"]!["shard_native_stacks"] = stacks;
+        s.State = root.Deserialize<Dictionary<string, JsonElement>>()!;
+        s.StateHash = SnapshotHash.ComputeStateHash(s.State);
+        var ledger = ReservedSlotConsumptionTests.Reserve(new(), s, 3, "(O)848", 1);
+        var plan = Plan(s, "forge", ledger);
+        var step = Assert.Single(plan.Steps);
+        const string key = "forge_shard_stacks_json";
+        Assert.Equal(stacks.ToJsonString(), Assert.Single(step.Parameters, p => p.Name == key).Value);
+        var queue = new ActionQueueCompiler().Compile(plan, s, ledger);
+        Assert.Equal("pending", queue.Status);
+        var command = Assert.Single(queue.Items);
+        var order = Assert.Single(command.NormalizedCommand.Parameters, p => p.Name == key);
+        Assert.Equal(stacks.ToJsonString(), order.Value);
+        var service = new ActionQueueDispatchReadinessService();
+        Assert.True(service.Evaluate(queue, command, ledger, s.StateHash, s).Ready);
+        order.Value = "[]";
+        var stale = service.Evaluate(queue, command, ledger, s.StateHash, s);
+        Assert.False(stale.Ready);
+        Assert.Contains("forge_item_shard_order_drifted", stale.BlockingReasons);
+        step.Parameters = step.Parameters.Where(p => p.Name != key).ToArray();
+        Assert.Equal("blocked", new ActionQueueCompiler().Compile(plan, s, ledger).Status);
+    }
+
+    [Fact]
     public void RepeatedPlacementCannotReuseAnOldStackQuote()
     {
         var s = Snapshot("kit", 2, 2);
