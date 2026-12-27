@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.State;
 using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
@@ -42,6 +44,27 @@ public static class StageOneDailyMaintenancePreemptionPolicy
             CropMaintenanceCapacityEvaluator.WateringToolBlockReason(
                 field["status"]?.ToString(), can["projection_status"]?.ToString()) is { } reason)
             return new StageOneDailyMaintenancePreemptionDecision(false, reason, wateringCandidateCount);
+
+        if (wateringCandidateCount > 0 && snapshot["state"] is JsonObject state &&
+            state["player"]?["watering_can_state"]?["value"]?["water_left"] is JsonValue water &&
+            water.TryGetValue<int>(out var left) && left == 0 &&
+            state["locations"]?["collision_grid"]?["value"]?["watering_can_refill_tile_indices"] is JsonArray)
+        {
+            var route = new SnapshotEnvelope();
+            route.State["player"] = JsonSerializer.SerializeToElement(new
+            {
+                location_id = state["player"]!["location_id"], tile_x = state["player"]!["tile_x"],
+                tile_y = state["player"]!["tile_y"], watering_can_state = state["player"]!["watering_can_state"]
+            });
+            route.State["locations"] = JsonSerializer.SerializeToElement(new
+            {
+                collision_grid = state["locations"]!["collision_grid"],
+                route_action_branch_coverage = state["locations"]!["route_action_branch_coverage"]
+            });
+            route.State["current_location"] = JsonSerializer.SerializeToElement(new { crops = state["current_location"]!["crops"] });
+            if (CropMaintenanceCapacityEvaluator.RefillPreventsMaintenance(route))
+                return new(false, "watering_refill_route_unavailable", wateringCandidateCount);
+        }
 
         return new StageOneDailyMaintenancePreemptionDecision(
             wateringCandidateCount > 0,

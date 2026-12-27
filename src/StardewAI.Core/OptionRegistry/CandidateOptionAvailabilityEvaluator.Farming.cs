@@ -529,6 +529,8 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var locationId = ReadStateFieldString(snapshot, "player", "location_id");
+            var finite = WateringRefill.ReadSupply(snapshot, out var left, out _) && left != int.MaxValue;
+            var quoteSupply = finite && (left == 0 || WateringRefill.HasSourcesProjection(snapshot));
             return crops.Value.EnumerateArray()
                 .Where(crop => crop.ValueKind == JsonValueKind.Object && ReadBool(crop, "needs_watering") == true)
                 .Select(crop =>
@@ -545,6 +547,19 @@ namespace StardewAI.Core.OptionRegistry
                             Parameter("target_tile_y", y.ToString())
                         }
                     });
+                    var step = new SmallModelPlanStep
+                    {
+                        Kind = "water_crop", TargetLocation = locationId, TargetTileX = x, TargetTileY = y
+                    };
+                    var ticks = CropMaintenanceBudgetPolicy.WaterToolTicksPerTile;
+                    if (finite && left == 0 && blockReasons.Length == 0)
+                    {
+                        if (!AdjacentWorkApproach.TryBudget(snapshot, [], step, ticks) ||
+                            AdjacentWorkApproach.Read(step) is not { RefillWalkTiles: { } refill } quote)
+                            blockReasons = ["watering_refill_route_unavailable"];
+                        else
+                            ticks = AdjacentWorkApproach.Ticks(step.Kind, quote.MovementTileCount, refill);
+                    }
                     return new EventCandidate
                     {
                         CandidateId = "water:" + locationId + ":" + x + "," + y,
@@ -554,7 +569,9 @@ namespace StardewAI.Core.OptionRegistry
                         TileX = x,
                         TileY = y,
                         ExpectedEffect = "current_location.crops[" + x + "," + y + "].needs_watering=false",
-                        EstimatedTicks = CropMaintenanceBudgetPolicy.WaterToolTicksPerTile,
+                        EstimatedTicks = ticks,
+                        Parameters = quoteSupply
+                            ? [..step.Parameters, Parameter(WateringRefill.BeforeRefill, left.ToString())] : [],
                         EnergyCost = 2,
                         BlockReasons = blockReasons
                     };

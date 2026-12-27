@@ -10,7 +10,7 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 namespace StardewAI.Core.Infrastructure;
 
 // A reachable action can have a bounded cost without a unique next origin.
-internal readonly record struct AdjacentRouteQuote(int MovementTileCount, (int X, int Y)? End);
+internal readonly record struct AdjacentRouteQuote(int MovementTileCount, (int X, int Y)? End, int? RefillWalkTiles = null);
 
 // Planning evidence only. An explicit stand is binding only for actions
 // whose native executor takes one, not for tool approach hints.
@@ -54,16 +54,20 @@ internal static class AdjacentWorkApproach
     internal static AdjacentRouteQuote? Read(SmallModelPlanStep step)
     {
         if (ReadIntParameter(step.Parameters, Tiles(step.Kind)) is not int tiles) return null;
+        var refill = step.Kind == "water_crop" ? ReadIntParameter(step.Parameters, WateringRefill.Walk) : null;
         var prefix = Prefix(step.Kind);
         if (ReadParameter(step.Parameters, prefix + "end_recheck") == "true")
             return step.Parameters.Any(p => p.Name == prefix + "end_x" || p.Name == prefix + "end_y")
-                ? null : new(tiles, null);
+                ? null : new(tiles, null, refill);
         return ReadIntParameter(step.Parameters, prefix + "end_x") is int x &&
-            ReadIntParameter(step.Parameters, prefix + "end_y") is int y ? new(tiles, (x, y)) : null;
+            ReadIntParameter(step.Parameters, prefix + "end_y") is int y ? new(tiles, (x, y), refill) : null;
     }
 
-    internal static int Ticks(string kind, int tiles)
+    internal static int Ticks(string kind, int tiles, int? refillWalk = null)
     {
+        if (kind == "water_crop" && refillWalk.HasValue)
+            return CropMaintenanceBudgetPolicy.WateringTicks(2) +
+                CropMaintenanceBudgetPolicy.MovementTicks(tiles + refillWalk.Value);
         var operation = DirectOperationTicks(kind);
         if (operation > 0) return operation + tiles * ConnectorRouteExecutionBudgetPolicy.WalkTicksPerTile;
         var swing = kind is "water_crop" or "till_soil"
@@ -117,11 +121,13 @@ internal static class AdjacentWorkApproach
             estimatedTicks = (int)revised;
         }
         step.EstimatedMinutes = GameClockBudgetPolicy.TicksToGameMinutes(
-            System.Math.Max(estimatedTicks, Ticks(step.Kind, end.MovementTileCount)));
+            System.Math.Max(estimatedTicks, Ticks(step.Kind, end.MovementTileCount, end.RefillWalkTiles)));
         var walk = Value(Tiles(step.Kind), end.MovementTileCount);
         step.Parameters = end.End is { } tile
             ? [..step.Parameters, walk, Value(Prefix(step.Kind) + "end_x", tile.X), Value(Prefix(step.Kind) + "end_y", tile.Y)]
             : [..step.Parameters, walk, new() { Name = Prefix(step.Kind) + "end_recheck", Value = "true" }];
+        if (end.RefillWalkTiles is int refill)
+            step.Parameters = [..step.Parameters, Value(WateringRefill.Walk, refill)];
         return true;
 
         static SmallModelActionParameter Value(string key, int n) =>
@@ -133,32 +139,32 @@ internal static class AdjacentWorkApproach
         var step = steps[index];
         return Read(step) is { } quote && (quote.End.HasValue || index == steps.Count - 1) &&
             TryProject(snapshot, steps, index, step, out var route) &&
-            route == quote && step.EstimatedMinutes >= GameClockBudgetPolicy.TicksToGameMinutes(Ticks(step.Kind, quote.MovementTileCount));
+            route == quote && step.EstimatedMinutes >= GameClockBudgetPolicy.TicksToGameMinutes(
+                Ticks(step.Kind, quote.MovementTileCount, quote.RefillWalkTiles));
     }
 
-    // Missing evidence or a possible refill leaves the original maintenance prefix
-    // with its owner, but cannot certify a departure for a different objective.
+    // Missing tool evidence leaves the maintenance prefix with its original owner.
     private static bool TryProject(SnapshotEnvelope snapshot, IReadOnlyList<SmallModelPlanStep> steps,
         int count, SmallModelPlanStep step, out AdjacentRouteQuote? route)
     {
         route = null;
-        if (step.Kind == "water_crop" &&
-            (!ReadableStatus(ReadStateFieldStatus(snapshot, "player", "watering_can_state")) ||
-             !CropMaintenanceCapacityEvaluator.TryReadExactWateringCan(
-                 ReadStateFieldValue(snapshot, "player", "watering_can_state"), out _, out var left,
-                 out _, out var bottomless, out _) ||
-             bottomless != true && left <= steps.Take(count).Count(s => s.Kind is "water_crop" or "fill_pet_bowl")))
-            return true;
+        var refill = false;
+        if (step.Kind == "water_crop")
+        {
+            if (!WateringRefill.ReadSupply(snapshot, out var left, out var capacity)) return true;
+            var used = steps.Take(count).Count(s => s.Kind is "water_crop" or "fill_pet_bowl");
+            refill = WateringRefill.Due(used, left, capacity);
+        }
         var direct = DirectOperationTicks(step.Kind) > 0;
         if (PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
             ReadString(grid, "location_id") != step.TargetLocation ||
             !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "location_id")) ||
             !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_x")) ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y"))) return !direct && (count == 0 || step.Kind == "water_crop");
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "player", "tile_y"))) return !refill && !direct && (count == 0 || step.Kind == "water_crop");
         if (step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
             step.TargetTileX is not int x || step.TargetTileY is not int y) return false;
         if (PlanTileProjection.EndTile(snapshot, steps, count) is not { } origin)
-            return !direct && (count == 0 || step.Kind == "water_crop" && steps[count - 1].Kind == "water_crop");
+            return !refill && !direct && (count == 0 || step.Kind == "water_crop" && steps[count - 1].Kind == "water_crop");
         // The hoe and watering can (including the bowl) choose their own
         // adjacent approach. A hint in their price is not a stand instruction.
         (int X, int Y)? requested = null;
@@ -177,6 +183,8 @@ internal static class AdjacentWorkApproach
                 return false;
             limit = cap;
         }
+        if (refill)
+            return WateringRefill.TryRoute(snapshot, grid, origin, x, y, limit, out route);
         route = CropMaintenanceCapacityEvaluator.AdjacentWorkRoute(snapshot, grid, origin, x, y, limit, requested);
         return route.HasValue;
     }

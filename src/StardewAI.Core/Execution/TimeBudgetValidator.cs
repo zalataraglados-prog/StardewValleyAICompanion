@@ -210,7 +210,14 @@ namespace StardewAI.Core.Execution
                     if (ParameterInt(item, Infrastructure.AdjacentWorkApproach.Tiles(step.StepType)) is not int walk ||
                         walk is < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
                         return Unknown("joint_plan_step.v1.duration_unknown");
-                    var ticks = Infrastructure.AdjacentWorkApproach.Ticks(step.StepType, walk);
+                    int? refill = null;
+                    if (step.StepType == "water_crop" && Parameter(item, Infrastructure.WateringRefill.Walk) is not null)
+                    {
+                        refill = ParameterInt(item, Infrastructure.WateringRefill.Walk);
+                        if (refill is null or < 0 or > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles)
+                            return Unknown("joint_plan_step.v1.duration_unknown");
+                    }
+                    var ticks = Infrastructure.AdjacentWorkApproach.Ticks(step.StepType, walk, refill);
                     if (step.StepType is "collect_crab_pot" or "rummage_garbage")
                         return minutes >= TicksToMinutes(ticks) ? EstimateJointPlanStep(item)
                             : Unknown("joint_plan_step.v1.duration_unknown");

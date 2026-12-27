@@ -105,6 +105,20 @@ public sealed partial class DailyPlanCompiler
         private bool TryPriceApproach(PolicyEventCandidatePrediction candidate, bool adjacentWork,
             ref SmallModelPlanStep[] candidateSteps, ref int candidateMinutes)
         {
+            if (routeSnapshot is null && candidateSteps is [{ Kind: "water_crop" } water] &&
+                CandidateInt(candidate, WateringRefill.BeforeRefill) is int left)
+            {
+                // Without a snapshot only the first standalone quote has a known
+                // origin. Stop before an unpriced mid-queue refill and request fresh state.
+                if (steps.Count > 0 && steps.Count(s => s.Kind is "water_crop" or "fill_pet_bowl") >= left)
+                    return false;
+                if (left == 0)
+                {
+                    water.Parameters = candidate.Parameters.Where(p =>
+                        p.Name.StartsWith("budget.watering_", StringComparison.Ordinal)).ToArray();
+                    if (AdjacentWorkApproach.Read(water)?.RefillWalkTiles is null) return false;
+                }
+            }
             if (routeSnapshot is null) return true;
             if (steps.Count > 0 && !adjacentWork &&
                 (!RebindStationaryApproach(routeSnapshot, steps, candidate, ref candidateSteps) ||
@@ -118,7 +132,9 @@ public sealed partial class DailyPlanCompiler
             {
                 var originalMinutes = travel.EstimatedMinutes ?? TicksToMinutes(candidate.EstimatedTicks);
                 var priced = adjacentWork
-                    ? AdjacentWorkApproach.TryBudget(routeSnapshot, steps, travel, candidate.EstimatedTicks)
+                    ? AdjacentWorkApproach.TryBudget(routeSnapshot, steps, travel,
+                        travel.Kind == "water_crop" && CandidateInt(candidate, WateringRefill.Walk).HasValue
+                            ? Execution.CropMaintenanceBudgetPolicy.WaterToolTicksPerTile : candidate.EstimatedTicks)
                     : travel.Kind is "harvest_crop" or "collect_spawned_object"
                     ? TryBudgetCollection(routeSnapshot, steps, travel, candidate, collectionRoutes)
                     : Execution.ActionQueueCompiler.TryBudgetTravel(routeSnapshot, steps, travel,

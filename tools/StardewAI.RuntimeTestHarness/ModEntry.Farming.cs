@@ -77,7 +77,7 @@ public sealed partial class ModEntry : Mod
                 staminaBefore,
                 waterBefore,
                 started,
-                estimatedTicks,
+                EstimateWateringLegTicks(refillPath, refillTarget),
                 requested,
                 IsCropWatered(location, target));
             return;
@@ -96,7 +96,7 @@ public sealed partial class ModEntry : Mod
             return;
         }
 
-        activeNativeTool = ActiveNativeTool.Water(pending, location.NameOrUniqueName, target, path, can!, staminaBefore, waterBefore, started, estimatedTicks, requested, IsCropWatered(location, target));
+        activeNativeTool = ActiveNativeTool.Water(pending, location.NameOrUniqueName, target, path, can!, staminaBefore, waterBefore, started, EstimateWateringLegTicks(path, target), requested, IsCropWatered(location, target));
     }
 
     private static bool TryBuildWateringCanRefillPath(
@@ -719,7 +719,16 @@ public sealed partial class ModEntry : Mod
 
     private static int EstimateRuntimeToolTicks(Point target)
     {
-        return Math.Max(0, ManhattanDistance(Game1.player.TilePoint, target) - 1) * 30 + 85;
+        return EstimateToolLegTicks(Math.Max(0, ManhattanDistance(Game1.player.TilePoint, target) - 1));
+    }
+
+    private static int EstimateToolLegTicks(int tiles) => tiles * 30 + 85;
+
+    // TickNativeToolCore stops at first adjacency, even before the end of the path.
+    private static int EstimateWateringLegTicks(List<Point> path, Point target)
+    {
+        var first = path.FindIndex(tile => AreAdjacent(tile, target));
+        return EstimateToolLegTicks(first >= 0 ? first + 1 : path.Count);
     }
 
     private static string WaterCropRequestedEffect(Point target)

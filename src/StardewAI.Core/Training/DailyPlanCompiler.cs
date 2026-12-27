@@ -123,7 +123,10 @@ namespace StardewAI.Core.Training
                     audit.Add(CandidateAudit(
                         candidate,
                         "skipped",
-                        new[] { "rolling_horizon_fresh_replan_barrier" },
+                        steps.LastOrDefault() is { Kind: "water_crop" } last &&
+                        AdjacentWorkApproach.Read(last) is { End: null, RefillWalkTiles: not null }
+                            ? ["rolling_horizon_fresh_replan_barrier", "route_origin_recheck_required"]
+                            : new[] { "rolling_horizon_fresh_replan_barrier" },
                         candidateMinutes,
                         remainingMinutes,
                         remainingMinutes,

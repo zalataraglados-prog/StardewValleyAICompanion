@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
@@ -204,6 +205,160 @@ public sealed partial class DailyPlanRouteOriginTests
         var next = compiler.CompileJointRequest(new() { StateHash = fresh.StateHash, UseJointCalendar = true,
             RankedEventCandidates = [exit] }, fresh, 1510, 100, 100);
         Assert.Equal("traverse_connector", Assert.Single(next.Steps).Kind);
+    }
+
+    private static SnapshotEnvelope RefillWorld(int water, int[] sources, bool bottomless = false,
+        bool sealedSource = false, int x = 1)
+    {
+        var world = WateringWorld(water);
+        static object Field(object value) => new { value, status = "available" };
+        world.State["time"] = JsonSerializer.SerializeToElement(new { time = Field(600), season = Field("spring"), weather = Field("sun") });
+        var current = world.State["current_location"].Deserialize<JsonObject>()!;
+        current["planting_context"] = JsonSerializer.SerializeToNode(Field(new { hoe_dirt_tiles = Array.Empty<object>() }));
+        world.State["current_location"] = JsonSerializer.SerializeToElement(current);
+        var player = world.State["player"].Deserialize<JsonObject>()!;
+        player["inventory"] = JsonSerializer.SerializeToNode(Field(new[] { new { slot_index = 1, qualified_item_id = "(T)WateringCan", stack = 1 } }));
+        player["tile_x"]!["value"] = x;
+        player["watering_can_state"]!["value"]!["is_bottomless"] = bottomless;
+        world.State["player"] = JsonSerializer.SerializeToElement(player);
+        var locations = world.State["locations"].Deserialize<JsonObject>()!;
+        var grid = locations["collision_grid"]!["value"]!;
+        grid["watering_can_refill_tile_indices"] = JsonSerializer.SerializeToNode(sources.Select(i => 24 + i));
+        grid["notable_tiles"] = JsonSerializer.SerializeToNode(sources.SelectMany(i => sealedSource
+            ? new[] { (i, 1), (i, 0), (i, 2), (i - 1, 1), (i + 1, 1) } : [(i, 1)])
+            .Select(t => new { tile_x = t.Item1, tile_y = t.Item2, collision_blocked = true }));
+        world.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        return world;
+    }
+
+    [Fact]
+    public void EmptyCanQuotesBothLegsBeforeRankingAndCalendarAdmission()
+    {
+        var world = RefillWorld(0, [11]);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(world, ["farm.maintain_crops"], true);
+        Assert.Contains(options.Options.SelectMany(o => o.EventCandidates), c => c.Kind == "water_crop_tile" && c.Available);
+        var row = Assert.Single(new EventCandidateRanker().Rank(new(), options),
+            c => c.Kind == "water_crop_tile" && c.TileY == 1);
+        // Start (1,1), refill from (10,1), water from (6,1).
+        var ticks = CropMaintenanceBudgetPolicy.MovementTicks(9 + 4) + CropMaintenanceBudgetPolicy.WateringTicks(2);
+        var minutes = GameClockBudgetPolicy.TicksToGameMinutes(ticks);
+        var compiler = new DailyPlanCompiler();
+        Assert.Empty(compiler.CompileWithJointCalendar([row], world.StateHash, 600, availableMinutes: 3).Steps);
+        Assert.Equal(ticks, row.EstimatedTicks);
+        var exact = compiler.CompileWithJointCalendar([row], world.StateHash, 600, availableMinutes: minutes);
+        var queue = new ActionQueueCompiler().Compile(exact, world);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal(ticks, Assert.Single(queue.Items).NormalizedCommand.Steps.Single().EstimatedTicks);
+        Assert.Equal(minutes, new TimeBudgetValidator().Validate(new() { InGameTime = 600 }, queue).RequiredMinutes);
+        var request = WateringRequest();
+        request.RankedEventCandidates = [row];
+        request.RequiredCandidateIds = [row.CandidateId];
+        Assert.Empty(compiler.CompileJointRequest(request, world, 600, minutes - 1, 100).Steps);
+        var full = compiler.CompileJointRequest(request, world, 600, minutes, 100);
+        Assert.Equal(minutes, Assert.Single(full.Steps).EstimatedMinutes);
+        Assert.Equal((6, 1), Infrastructure.PlanTileProjection.EndTile(world, full.Steps, 1));
+    }
+
+    [Fact]
+    public void ExhaustionUsesLastStandOnceAndDispatchRechecksTheActualCan()
+    {
+        var compiler = new DailyPlanCompiler();
+        var actions = new ActionQueueCompiler();
+        var request = WateringRequest();
+        var first = RefillWorld(1, [11]);
+        var plan = compiler.CompileJointRequest(request, first, 600, 100, 100);
+        var queue = actions.Compile(plan, first);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal([175, 500], queue.Items.Select(i => i.NormalizedCommand.Steps.Single().EstimatedTicks));
+        var minutes = plan.Steps.Sum(s => s.EstimatedMinutes!.Value);
+        Assert.Equal(minutes, new TimeBudgetValidator().Validate(new() { InGameTime = 600 }, queue).RequiredMinutes);
+        Assert.Single(compiler.CompileJointRequest(request, first, 600, minutes - 1, 100).Steps);
+        var guard = new ActionQueueDispatchReadinessService();
+        bool Ready(int index, SnapshotEnvelope s) => guard.Evaluate(queue, queue.Items[index], new(), s.StateHash, s).Ready;
+        Assert.True(Ready(1, RefillWorld(0, [11], x: 4)));
+        Assert.False(Ready(1, RefillWorld(0, [16], x: 4)));
+        Assert.False(Ready(0, RefillWorld(0, [11])));
+        Assert.Contains("watering_route_changed", actions.Compile(plan, RefillWorld(1, [16])).CompilerDiagnostics);
+        plan.Steps[1].Parameters = plan.Steps[1].Parameters.Where(p => !p.Name.StartsWith("budget.watering_", StringComparison.Ordinal)).ToArray();
+        Assert.Contains("watering_route_changed", actions.Compile(plan, first).CompilerDiagnostics);
+        var empty = RefillWorld(0, [11]);
+        var refilled = compiler.CompileJointRequest(request, empty, 600, 100, 100);
+        Assert.Equal([560, 115], actions.Compile(refilled, empty).Items.Select(i => i.NormalizedCommand.Steps.Single().EstimatedTicks));
+    }
+
+    [Fact]
+    public void RefillOnlyRepeatsAtTheNextDepletionAndStandaloneRankingCannotPriceAChangedOrigin()
+    {
+        var world = RefillWorld(0, [15, 11]);
+        var player = world.State["player"].Deserialize<JsonObject>()!;
+        player["watering_can_state"]!["value"]!["capacity"] = 1;
+        world.State["player"] = JsonSerializer.SerializeToElement(player);
+        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(world, ["farm.maintain_crops"], true);
+        var ranked = new EventCandidateRanker().Rank(new(), options).Where(c => c.Kind == "water_crop_tile")
+            .OrderBy(c => c.TileY).ToArray();
+        Assert.Equal(2, ranked.Length);
+        ranked[0].Rank = 1;
+        ranked[1].Rank = 2;
+        var compiler = new DailyPlanCompiler();
+        Assert.Single(compiler.CompileWithJointCalendar(ranked, world.StateHash, 600).Steps);
+        var request = WateringRequest();
+        request.RankedEventCandidates = ranked;
+        request.RequiredCandidateIds = ranked.Select(c => c.CandidateId).ToArray();
+        var plan = compiler.CompileJointRequest(request, world, 600, 100, 100);
+        var queue = new ActionQueueCompiler().Compile(plan, world);
+        Assert.Equal("pending", queue.Status);
+        // Dry again from the first stand (6,1): 4 tiles to water, 5 back, not the initial leg.
+        Assert.Equal([560, 440], queue.Items.Select(i => i.NormalizedCommand.Steps.Single().EstimatedTicks));
+        Assert.Equal(plan.Steps.Sum(s => s.EstimatedMinutes),
+            new TimeBudgetValidator().Validate(new() { InGameTime = 600 }, queue).RequiredMinutes);
+    }
+
+    [Fact]
+    public void ExplicitWateringDoesNotBorrowOrRequireADailyRefillQuote()
+    {
+        var world = RefillWorld(0, [11]);
+        var plan = new DailyPlanCompiler().CompileJointRequest(WateringRequest(), world, 600, 100, 100);
+        plan.Steps = [plan.Steps[0]];
+        plan.Steps[0].Parameters = [];
+        plan.Steps[0].SafetyConstraints = ["target_crop_tile_from_transparent_farm_state"];
+        var queue = new ActionQueueCompiler().Compile(plan, world);
+        Assert.Equal("pending", queue.Status);
+        var guard = new ActionQueueDispatchReadinessService();
+        Assert.True(guard.Evaluate(queue, queue.Items[0], new(), world.StateHash, world).Ready);
+        var player = world.State["player"].Deserialize<JsonObject>()!;
+        player["watering_can_state"]!["value"]!["projection_status"] = "watering_can_missing";
+        world.State["player"] = JsonSerializer.SerializeToElement(player);
+        Assert.False(guard.Evaluate(queue, queue.Items[0], new(), world.StateHash, world).Ready);
+    }
+
+    [Fact]
+    public void LegacyGridCannotProveACheapRefillOrAMaintenanceReceipt()
+    {
+        var world = WateringWorld(0);
+        var compiler = new DailyPlanCompiler();
+        Assert.Empty(compiler.CompileJointRequest(WateringRequest(), world, 600, 3, 100).Steps);
+        var bound = Assert.Single(compiler.CompileJointRequest(WateringRequest(), world, 600, 120, 100).Steps);
+        Assert.Null(Infrastructure.PlanTileProjection.EndTile(world, [bound], 1));
+        var proof = Infrastructure.CropMaintenanceCapacityEvaluator.Evaluate(RefillWorld(0, [11]), "Farm",
+            [new(5, 1, false, true, false, false)]);
+        Assert.False(proof.WateringCanRefillRouteVerified);
+        Assert.False(proof.WaterBudgetFits);
+    }
+
+    [Fact]
+    public void UnreachableSourceIsNotAnEmptyCanShortcutOrABottomlessRestriction()
+    {
+        var compiler = new DailyPlanCompiler();
+        var request = WateringRequest();
+        foreach (var s in new[] { RefillWorld(0, []), RefillWorld(0, [11], sealedSource: true) })
+        {
+            Assert.Empty(compiler.CompileJointRequest(request, s, 600, 100, 100).Steps);
+            Assert.DoesNotContain(new CandidateOptionAvailabilityEvaluator().Evaluate(s, ["farm.maintain_crops"], true)
+                .Options.SelectMany(o => o.EventCandidates), c => c.Kind == "water_crop_tile" && c.Available);
+        }
+        Assert.Single(compiler.CompileJointRequest(request, RefillWorld(1, []), 600, 100, 100).Steps);
+        Assert.Equal([5, 3], compiler.CompileJointRequest(request, RefillWorld(0, [], true), 600, 8, 100)
+            .Steps.Select(step => step.EstimatedMinutes));
     }
 
     private static DailyPlanCompileRequest WateringRequest()

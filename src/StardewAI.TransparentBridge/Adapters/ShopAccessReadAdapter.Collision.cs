@@ -18,11 +18,17 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
         var width = layers.Length > 0 ? layers.Max(layer => layer.LayerWidth) : 0;
         var height = layers.Length > 0 ? layers.Max(layer => layer.LayerHeight) : 0;
         var notableTiles = new List<object>();
+        // Same first-layer bounds and row order as TryBuildWateringCanRefillPath.
+        // Index into this grid, without adding water to the collision mask.
+        var refills = new List<int>();
 
         for (var y = 0; y < height; y++)
         {
             for (var x = 0; x < width; x++)
             {
+                if (x < layers[0].LayerWidth && y < layers[0].LayerHeight &&
+                    location.CanRefillWateringCanOnTile(x, y))
+                    refills.Add(y * width + x);
                 var action = location.doesTileHaveProperty(x, y, "Action", "Buildings");
                 var touchAction = location.doesTileHaveProperty(x, y, "TouchAction", "Back");
                 var friendshipDoor = ReadFriendshipDoorGate(location, touchAction);
@@ -72,6 +78,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             width,
             height,
             compression = "blocked_or_action_or_warp_or_door_tiles_only",
+            watering_can_refill_tile_indices = refills,
             probe_rect_offset_x = 1,
             probe_rect_offset_y = 1,
             probe_rect_width = 62,
