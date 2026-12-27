@@ -2216,6 +2216,28 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `b3b9e95a` 的 Core 全量 7,426 项、Backend 定向 749 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/boat-joja-movie-prize.json) · Git LF 字节 SHA-256 `f71e01a512d834daa7b276df3e98bbad1910386437e991a2df82732bc949ec3e`。
 
+<a id="field-office-selection-20261228"></a>
+### 4.99 2026-12-28T03:36:56+08:00 姜岛办事处化石捐赠与调查确认（合入后生效）
+
+**时点。** 接续[第 4.98 节](#boat-joja-movie-prize-20261228)。原版 FieldOfficeMenu.donate 先消耗一件手持物，再登记展位。只在从背包拿起时核对化石，挡不住捐赠前换成另一堆同类物品。
+
+[办事处执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.FieldOffice.cs)在捐赠前再次核对办事处锁、原格是否腾空、手上是否仍为原来那堆及数量是否匹配，并按[展位映射](../tools/StardewAI.RuntimeTestHarness/NativeFieldOfficeSelection.cs)保留两组一物双位。只剩一件时允许消耗后空手，有余量时仅将原堆放回空着的原格。捐赠后检查失败不会撤销游戏已经记下的展品。花朵与海星调查只答自己打开且未被脚本或回调接管的题目。
+
+**验证。** 离线对照 294 组，含 130 组展位匹配、132 组捐赠与归还、32 组调查。覆盖 11 个展位、9 种化石，并核对原版菜单与编译后执行顺序。未实跑游戏菜单、多人抢锁、奖励发放或存档。
+
+修订 `c874aeff` 的 Core 全量 7,431 项、Backend 定向 749 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/field-office-selection.json) · Git LF 字节 SHA-256 `51727197d6c9907d890cb13702cf42da6b114849db71b06686a50090a67682ff`。
+
+<a id="fair-payment-20261228"></a>
+### 4.100 2026-12-28T03:39:48+08:00 秋季展览会报名扣费与转盘下注（合入后生效）
+
+**时点。** 接续[第 4.99 节](#field-office-selection-20261228)。钓鱼和弹弓在原版 Event.answerDialogue 接受报名时各扣 50 金，随后才进入小游戏。旧路径仅在进入交互时检查条件，余额或星星币在问答期间变化会污染赛后差额。原版按选项下标执行，仅凭文字或键名不能保证点击的仍是报名或绿色。
+
+[确认检查](../tools/StardewAI.RuntimeTestHarness/ModEntry.FairPayment.cs)重查节日、站位与摊位，并按[付款条件](../tools/StardewAI.RuntimeTestHarness/NativeFairPayment.cs)核对原问框、选项下标及适用的余额。转盘在[数字框确认](../tools/StardewAI.RuntimeTestHarness/ModEntry.FairWheelSpin.cs)前重查星星币、幸运等级、绿色标志、原菜单、回调与实际解析的赌注，提交后只接受本次打开的转盘。
+
+**验证。** 700 组离线对照包括 432 组金额、星星币、幸运与摊位组合，72 组问框与选项，96 组下注回调和 100 组结算。结算用菜单替身运行原结算方法，2、4、233、466 枚星星币各验证一次正常赢和输，20 组继续等待，72 组拦截。已核对原版扣款、回调、加减星星币及编译后点击顺序。未实跑节日、验证真实菜单时序或随机分布。
+
+修订 `12787a55` 的 Core 全量 7,436 项、Backend 定向 750 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/fair-payment.json) · Git LF 字节 SHA-256 `7ebdcef253b04ccdff946d77e57c04adfc5b153bd34a66dbc72e9a22e33643b9`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

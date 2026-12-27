@@ -105,7 +105,10 @@ public sealed partial class ModEntry
             var request = active.Pending.Request;
             if (!active.ActionIssued)
             {
-                if (!FieldOfficeSurveyLiveProjectionMatches(request, active.Office, active.IntentionallyWrong))
+                if (Game1.activeClickableMenu is not null || Game1.dialogueUp || Game1.eventUp ||
+                    active.Office.getSafariGuy() is null || active.Office.safariGuyMutex.IsLocked() ||
+                    active.Office.doesTileHaveProperty(active.ActionTile.X, active.ActionTile.Y, "Action", "Buildings") != request.FieldOfficeSurveyActionRaw ||
+                    !FieldOfficeSurveyLiveProjectionMatches(request, active.Office, active.IntentionallyWrong))
                 {
                     CompleteFieldOfficeSurveyBlocked(active, "field_office_survey_preopen_projection_drifted");
                     return;
@@ -121,7 +124,17 @@ public sealed partial class ModEntry
                     return;
                 }
                 active.ActionIssued = true;
+                active.ExpectedDialogue = Game1.activeClickableMenu as DialogueBox;
                 active.Cooldown = 8;
+                return;
+            }
+            if (!active.NumericAnswerIssued &&
+                (!NativeFieldOfficeSelection.OwnQuestion(active.ExpectedDialogue, Game1.activeClickableMenu,
+                    Game1.eventUp || active.ExpectedDialogue?.characterDialogue is not null, active.Office.afterQuestion is not null) ||
+                 Game1.player.TilePoint != active.StandTile ||
+                 !FieldOfficeSurveyLiveProjectionMatches(request, active.Office, active.IntentionallyWrong)))
+            {
+                CompleteFieldOfficeSurveyBlocked(active, "field_office_survey_confirmation_drifted");
                 return;
             }
             if (!active.PromptAnswered)
@@ -140,6 +153,7 @@ public sealed partial class ModEntry
                     return;
                 }
                 active.PromptAnswered = true;
+                active.ExpectedDialogue = Game1.activeClickableMenu as DialogueBox;
                 active.QuestionWaitTicks = 0;
                 active.Cooldown = 8;
                 return;
@@ -164,12 +178,18 @@ public sealed partial class ModEntry
                 active.WalnutDebrisSpawnObservedCount = active.Office.debris.Count(debris =>
                     !active.DebrisBefore.Contains(debris) && DebrisQualifiedItemId(debris) == "(O)73");
                 active.NumericAnswerIssued = true;
+                active.ExpectedDialogue = Game1.activeClickableMenu as DialogueBox;
                 active.Cooldown = 8;
                 return;
             }
 
             if (Game1.activeClickableMenu is DialogueBox resultDialogue)
             {
+                if (!ReferenceEquals(active.ExpectedDialogue, resultDialogue) || resultDialogue.isQuestion)
+                {
+                    CompleteFieldOfficeSurveyBlocked(active, "field_office_survey_unexpected_result_dialogue");
+                    return;
+                }
                 if (++active.ResultDialogueTicks % 12 == 0)
                     resultDialogue.receiveLeftClick(
                         resultDialogue.xPositionOnScreen + resultDialogue.width / 2,
@@ -236,7 +256,8 @@ public sealed partial class ModEntry
     private void CompleteFieldOfficeSurveyBlocked(ActiveFieldOfficeSurvey active, string reason)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is DialogueBox dialogue)
+        if (Game1.activeClickableMenu is DialogueBox dialogue && ReferenceEquals(active.ExpectedDialogue, dialogue) &&
+            active.Office.afterQuestion is null && !Game1.eventUp && !dialogue.isQuestion)
             dialogue.exitThisMenuNoSound();
         activeFieldOfficeSurvey = null;
         active.Pending.Completion.SetResult(FieldOfficeSurveyBlocked(active.Pending.Request, reason));

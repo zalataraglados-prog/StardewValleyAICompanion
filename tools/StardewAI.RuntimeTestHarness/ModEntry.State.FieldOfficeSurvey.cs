@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -43,6 +44,7 @@ public sealed partial class ModEntry
         public int ResultDialogueTicks { get; set; }
         public int SettlementWaitTicks { get; set; }
         public bool ActionIssued { get; set; }
+        public DialogueBox? ExpectedDialogue { get; set; }
         public bool PromptAnswered { get; set; }
         public bool NumericAnswerIssued { get; set; }
         public int WalnutDebrisSpawnObservedCount { get; set; }

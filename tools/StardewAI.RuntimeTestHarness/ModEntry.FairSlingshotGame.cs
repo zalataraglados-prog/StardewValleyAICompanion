@@ -69,6 +69,7 @@ public sealed partial class ModEntry
         public int MaxTicks => 6000;
         public string StartedAt { get; }
         public FairSlingshotStage Stage { get; set; }
+        public DialogueBox? Question { get; set; }
         public TargetGame? Game { get; set; }
         public GameLocation? TargetLocation { get; set; }
         public Slingshot? Slingshot { get; set; }
@@ -216,6 +217,13 @@ public sealed partial class ModEntry
 
     private void OpenFairSlingshotDialogue(ActiveFairSlingshotGame active)
     {
+        if (Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "slingshotGame"))
+        {
+            BlockFairSlingshotGame(active, "fair_slingshot_game_entry_context_changed");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (!active.Festival.checkAction(
                 new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
@@ -225,6 +233,7 @@ public sealed partial class ModEntry
             BlockFairSlingshotGame(active, "fair_slingshot_game_native_check_action_rejected");
             return;
         }
+        active.Question = Game1.activeClickableMenu as DialogueBox;
         active.Stage = FairSlingshotStage.WaitDialogue;
         active.StageTicks = 0;
     }
@@ -237,18 +246,26 @@ public sealed partial class ModEntry
                 BlockFairSlingshotGame(active, "fair_slingshot_game_dialogue_open_timeout");
             return;
         }
-        if (Game1.currentLocation.lastQuestionKey != "slingshotGame")
+        if (active.Location.lastQuestionKey != "slingshotGame")
         {
             BlockFairSlingshotGame(active, "fair_slingshot_game_dialogue_key_mismatch");
             return;
         }
+        if (!menu.isQuestion || menu.characterDialogue is not null || menu.responses is null ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "slingshotGame"))
+        {
+            BlockFairSlingshotGame(active, "fair_slingshot_game_entry_context_changed");
+            return;
+        }
         var responseIndex = Array.FindIndex(menu.responses, row => row.responseKey == "Play");
-        if (responseIndex < 0)
+        if (!NativeFairPayment.IsBoundResponse(active.Question, menu, active.Location.lastQuestionKey, responseIndex))
         {
             BlockFairSlingshotGame(active, "fair_slingshot_game_native_play_response_missing");
             return;
         }
         if (menu.transitioning || menu.safetyTimer > 0 || menu.responseCC is null ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
             responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)

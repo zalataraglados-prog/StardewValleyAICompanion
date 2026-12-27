@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-12-28T03:39:48+08:00",
+  "proof": {
+    "revision": "12787a559265f109f2fdf157b7f1d9f14e448efe",
+    "parent": "54018dd44b090611c84d9673e359b3dbee348f8e",
+    "method": "offline_compiled_requests_native_fee_and_wager_predicates_and_settlement_method_with_menu_doubles",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7436,
+      "backend_focus": 750
+    },
+    "groups": 700,
+    "counts": {
+      "payment": 432,
+      "prompt": 72,
+      "callback": 96,
+      "settlement": 100
+    },
+    "scope": "no live festival, currency transactions, timing, random draw or save changes",
+    "wagers": [
+      2,
+      4,
+      233,
+      466
+    ],
+    "settlement_results": {
+      "won": 4,
+      "lost": 4,
+      "waiting": 20,
+      "rejected": 72
+    }
+  },
+  "index_digest": "6b2d7231bd0ad6d6e665f46b59f52f381f26c94ba06b725c675243125d4acdeb"
+}

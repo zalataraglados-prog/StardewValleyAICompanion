@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using StardewAI.Contracts.Training;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -37,6 +38,10 @@ public sealed partial class ModEntry
         public int QuestionWaitTicks { get; set; }
         public int DialogueAdvanceTicks { get; set; }
         public bool DeskIssued { get; set; }
+        public DialogueBox? Question { get; set; }
+        public DialogueBox? ResultDialogue { get; set; }
+        public FieldOfficeMenu? Menu { get; set; }
+        public Item? SourceItem { get; set; }
         public bool DonateChosen { get; set; }
         public bool InventoryClicked { get; set; }
         public bool PieceClicked { get; set; }

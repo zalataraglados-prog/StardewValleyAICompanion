@@ -1,0 +1,25 @@
+{
+  "recorded_at": "2026-12-28T03:36:56+08:00",
+  "proof": {
+    "revision": "c874aeff5c38ff7d388ee556fac336a1d474e0ac",
+    "parent": "94b9b4d110587a65d67d1028a4f1315da225c045",
+    "method": "offline_native_exhibit_labels_compiled_requests_and_held_item_predicates",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7431,
+      "backend_focus": 749
+    },
+    "groups": 294,
+    "counts": {
+      "mapping": 130,
+      "donate": 132,
+      "survey": 32
+    },
+    "scope": "no live menu, multiplayer lock, reward delivery or save operations",
+    "exhibits": 11,
+    "distinct_fossils": 9,
+    "donation_request_combinations": 12,
+    "valid_survey_kinds": 2
+  },
+  "index_digest": "100956e79e3f5451487a388d810e8613befa5fc3b5027afcc3b66c7c71124e03"
+}

@@ -99,7 +99,10 @@ public sealed partial class ModEntry
             var request = active.Pending.Request;
             if (!active.DeskIssued)
             {
-                if (!FieldOfficeLiveProjectionMatches(request, active.Office))
+                if (Game1.activeClickableMenu is not null || Game1.dialogueUp || Game1.eventUp ||
+                    active.Office.safariGuyMutex.IsLocked() || active.Office.getSafariGuy() is null ||
+                    active.Office.doesTileHaveProperty(active.ActionTile.X, active.ActionTile.Y, "Action", "Buildings") != request.FieldOfficeDeskActionRaw ||
+                    !FieldOfficeLiveProjectionMatches(request, active.Office))
                 {
                     CompleteFieldOfficeDonationBlocked(active, "field_office_donation_preopen_projection_drifted");
                     return;
@@ -115,6 +118,7 @@ public sealed partial class ModEntry
                     return;
                 }
                 active.DeskIssued = true;
+                active.Question = Game1.activeClickableMenu as DialogueBox;
                 active.Cooldown = 8;
                 return;
             }
@@ -128,43 +132,64 @@ public sealed partial class ModEntry
                     CompleteFieldOfficeDonationBlocked(active, "field_office_donation_safari_question_missing");
                     return;
                 }
+                // Safari may be created asynchronously by the native mutex acquisition callback.
+                active.Question ??= dialogue;
                 var response = dialogue.responses?.FirstOrDefault(value => value.responseKey == "Donate");
-                if (response is null || !active.Office.answerDialogue(response) || Game1.activeClickableMenu is not FieldOfficeMenu)
+                if (!active.Office.safariGuyMutex.IsLockHeld() || Game1.player.TilePoint != active.StandTile ||
+                    !NativeFieldOfficeSelection.OwnQuestion(active.Question, dialogue,
+                        Game1.eventUp || dialogue.characterDialogue is not null, active.Office.afterQuestion is not null) ||
+                    response is null || !active.Office.answerDialogue(response) ||
+                    Game1.activeClickableMenu is not FieldOfficeMenu opened)
                 {
                     CompleteFieldOfficeDonationBlocked(active, "field_office_donation_native_donate_response_failed");
                     return;
                 }
                 active.DonateChosen = true;
+                active.Menu = opened;
                 active.Cooldown = 8;
                 return;
             }
-            if (!active.ExitClicked && Game1.activeClickableMenu is not FieldOfficeMenu menu)
+            if (!active.ExitClicked && (active.Menu is null || !ReferenceEquals(Game1.activeClickableMenu, active.Menu) ||
+                !active.Office.safariGuyMutex.IsLockHeld() || Game1.player.TilePoint != active.StandTile || Game1.eventUp))
             {
                 CompleteFieldOfficeDonationBlocked(active, "field_office_donation_native_menu_missing");
                 return;
             }
             if (!active.ExitClicked)
             {
-                var fieldOfficeMenu = (FieldOfficeMenu)Game1.activeClickableMenu;
+                var fieldOfficeMenu = active.Menu!;
                 var slot = request.InventorySlotIndex!.Value;
                 var piece = request.FieldOfficeTargetPieceIndex!.Value;
+                if (!ReferenceEquals(fieldOfficeMenu.inventory.actualInventory, Game1.player.Items) ||
+                    slot < 0 || slot >= Game1.player.Items.Count || slot >= fieldOfficeMenu.inventory.inventory.Count ||
+                    !int.TryParse(fieldOfficeMenu.inventory.inventory[slot].name, out var boundSlot) || boundSlot != slot)
+                {
+                    CompleteFieldOfficeDonationBlocked(active, "field_office_donation_slot_drifted");
+                    return;
+                }
+                var held = fieldOfficeMenu.heldItem;
+                var inSlot = Game1.player.Items[slot];
                 if (!active.InventoryClicked)
                 {
-                    if (slot < 0 || slot >= fieldOfficeMenu.inventory.inventory.Count || !FieldOfficeLiveProjectionMatches(request, active.Office))
+                    if (held is not null || !FieldOfficeLiveProjectionMatches(request, active.Office))
                     {
                         CompleteFieldOfficeDonationBlocked(active, "field_office_donation_menu_inventory_projection_drifted");
                         return;
                     }
+                    active.SourceItem = inSlot;
                     var component = fieldOfficeMenu.inventory.inventory[slot];
                     fieldOfficeMenu.receiveLeftClick(component.bounds.Center.X, component.bounds.Center.Y);
                     active.InventoryClicked = true;
-                    if (fieldOfficeMenu.heldItem?.QualifiedItemId != request.QualifiedItemId)
+                    if (!NativeFieldOfficeSelection.OnCursor(active.SourceItem, fieldOfficeMenu.heldItem,
+                            fieldOfficeMenu.heldItem?.Stack, Game1.player.Items[slot], request.ExpectedStackBefore))
                         CompleteFieldOfficeDonationBlocked(active, "field_office_donation_native_inventory_pickup_failed");
                     return;
                 }
                 if (!active.PieceClicked)
                 {
-                    if (piece < 0 || piece >= fieldOfficeMenu.pieceHolders.Count || fieldOfficeMenu.pieceHolders[piece].item is not null ||
+                    if (!NativeFieldOfficeSelection.OnCursor(active.SourceItem, held, held?.Stack, inSlot, request.ExpectedStackBefore) ||
+                        !FieldOfficeLiveProjectionMatches(request, active.Office, held) ||
+                        piece < 0 || piece >= fieldOfficeMenu.pieceHolders.Count || fieldOfficeMenu.pieceHolders[piece].item is not null ||
                         fieldOfficeMenu.pieceHolders[piece].label != request.ItemId)
                     {
                         CompleteFieldOfficeDonationBlocked(active, "field_office_donation_piece_holder_drifted");
@@ -173,17 +198,23 @@ public sealed partial class ModEntry
                     var holder = fieldOfficeMenu.pieceHolders[piece];
                     fieldOfficeMenu.receiveLeftClick(holder.bounds.Center.X, holder.bounds.Center.Y);
                     active.PieceClicked = true;
-                    if (!active.Office.piecesDonated[piece])
+                    if (!active.Office.piecesDonated[piece] || holder.item?.QualifiedItemId != request.QualifiedItemId)
                         CompleteFieldOfficeDonationBlocked(active, "field_office_donation_native_piece_click_failed");
                     return;
                 }
                 if (!active.RemainderReturned)
                 {
-                    if (fieldOfficeMenu.heldItem is not null)
+                    if (!NativeFieldOfficeSelection.OnCursor(active.SourceItem, held, held?.Stack, inSlot, request.ExpectedStackAfter))
+                    {
+                        CompleteFieldOfficeDonationBlocked(active, "field_office_donation_remainder_drifted");
+                        return;
+                    }
+                    if (held is not null)
                     {
                         var component = fieldOfficeMenu.inventory.inventory[slot];
                         fieldOfficeMenu.receiveLeftClick(component.bounds.Center.X, component.bounds.Center.Y);
-                        if (fieldOfficeMenu.heldItem is not null)
+                        if (!NativeFieldOfficeSelection.Returned(active.SourceItem, fieldOfficeMenu.heldItem,
+                                Game1.player.Items[slot], Game1.player.Items[slot]?.Stack, request.ExpectedStackAfter))
                         {
                             CompleteFieldOfficeDonationBlocked(active, "field_office_donation_remainder_return_failed");
                             return;
@@ -192,9 +223,15 @@ public sealed partial class ModEntry
                     active.RemainderReturned = true;
                     return;
                 }
+                if (!NativeFieldOfficeSelection.Returned(active.SourceItem, held, inSlot, inSlot?.Stack, request.ExpectedStackAfter))
+                {
+                    CompleteFieldOfficeDonationBlocked(active, "field_office_donation_returned_slot_drifted");
+                    return;
+                }
                 if (fieldOfficeMenu.okButton is null || !fieldOfficeMenu.readyToClose())
                     return;
                 fieldOfficeMenu.receiveLeftClick(fieldOfficeMenu.okButton.bounds.Center.X, fieldOfficeMenu.okButton.bounds.Center.Y);
+                active.ResultDialogue = Game1.activeClickableMenu as DialogueBox;
                 active.ExitClicked = true;
                 active.Cooldown = 8;
                 return;
@@ -202,6 +239,11 @@ public sealed partial class ModEntry
 
             if (Game1.activeClickableMenu is DialogueBox donationDialogue)
             {
+                if (!ReferenceEquals(donationDialogue, active.ResultDialogue) || donationDialogue.isQuestion)
+                {
+                    CompleteFieldOfficeDonationBlocked(active, "field_office_donation_unexpected_question");
+                    return;
+                }
                 if (++active.DialogueAdvanceTicks % 12 == 0)
                     donationDialogue.receiveLeftClick(
                         donationDialogue.xPositionOnScreen + donationDialogue.width / 2,
@@ -239,11 +281,11 @@ public sealed partial class ModEntry
         !string.IsNullOrWhiteSpace(request.ItemId) && !string.IsNullOrWhiteSpace(request.QualifiedItemId) &&
         !string.IsNullOrWhiteSpace(request.TargetRuntimeType);
 
-    private static bool FieldOfficeLiveProjectionMatches(TrainingExecutionRequest request, IslandFieldOffice office)
+    private static bool FieldOfficeLiveProjectionMatches(TrainingExecutionRequest request, IslandFieldOffice office, Item? held = null)
     {
         var slot = request.InventorySlotIndex!.Value;
         var piece = request.FieldOfficeTargetPieceIndex!.Value;
-        var item = slot >= 0 && slot < Game1.player.Items.Count ? Game1.player.Items[slot] : null;
+        var item = held ?? (slot >= 0 && slot < Game1.player.Items.Count ? Game1.player.Items[slot] : null);
         return item?.QualifiedItemId == request.QualifiedItemId && item.ItemId == request.ItemId &&
             (item.GetType().FullName ?? item.GetType().Name) == request.TargetRuntimeType &&
             item.Stack == request.ExpectedStackBefore && request.ExpectedStackAfter == item.Stack - 1 &&
@@ -254,7 +296,7 @@ public sealed partial class ModEntry
             office.plantsRestoredLeft.Value == request.FieldOfficePlantsRestoredLeftBefore &&
             office.plantsRestoredRight.Value == request.FieldOfficePlantsRestoredRightBefore &&
             Game1.player.hasOrWillReceiveMail("fieldOfficeFinale") == request.FieldOfficeFinaleReceivedBefore &&
-            FieldOfficeItemMatchesPiece(request.QualifiedItemId, piece);
+            NativeFieldOfficeSelection.FitsExhibit(request.QualifiedItemId, piece);
     }
 
     private static bool FieldOfficePostconditionsMatch(TrainingExecutionRequest request, IslandFieldOffice office)
@@ -274,20 +316,6 @@ public sealed partial class ModEntry
             office.plantsRestoredLeft.Value == request.FieldOfficePlantsRestoredLeftBefore &&
             office.plantsRestoredRight.Value == request.FieldOfficePlantsRestoredRightBefore;
     }
-
-    private static bool FieldOfficeItemMatchesPiece(string qualifiedItemId, int piece) => piece switch
-    {
-        0 or 2 => qualifiedItemId == "(O)823",
-        1 => qualifiedItemId == "(O)824",
-        3 => qualifiedItemId == "(O)822",
-        4 => qualifiedItemId == "(O)821",
-        5 => qualifiedItemId == "(O)820",
-        6 or 7 => qualifiedItemId == "(O)826",
-        8 => qualifiedItemId == "(O)825",
-        9 => qualifiedItemId == "(O)827",
-        10 => qualifiedItemId == "(O)828",
-        _ => false
-    };
 
     private static string FieldOfficeRewardJson(IslandFieldOffice office) => JsonSerializer.Serialize(
         office.uncollectedRewards.Select(item => new
@@ -346,9 +374,9 @@ public sealed partial class ModEntry
     private void CompleteFieldOfficeDonationBlocked(ActiveFieldOfficeDonation active, string reason)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is FieldOfficeMenu menu)
+        if (active.Menu is { } menu && ReferenceEquals(Game1.activeClickableMenu, menu) && menu.heldItem is null)
             menu.exitThisMenuNoSound();
-        if (active.Office.safariGuyMutex.IsLockHeld())
+        if (active.DeskIssued && Game1.activeClickableMenu is null && active.Office.safariGuyMutex.IsLockHeld())
             active.Office.safariGuyMutex.ReleaseLock();
         activeFieldOfficeDonation = null;
         active.Pending.Completion.SetResult(FieldOfficeBlocked(active.Pending.Request, reason));

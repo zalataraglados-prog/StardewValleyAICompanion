@@ -19,6 +19,7 @@ public sealed partial class ModEntry
     private static readonly FieldInfo? RuntimeFairWheelNumberCurrentField = RuntimePrivateField<NumberSelectionMenu>("currentValue");
     private static readonly FieldInfo? RuntimeFairWheelNumberPriceField = RuntimePrivateField<NumberSelectionMenu>("price");
     private static readonly FieldInfo? RuntimeFairWheelNumberTextBoxField = RuntimePrivateField<NumberSelectionMenu>("numberSelectedBox");
+    private static readonly FieldInfo? RuntimeFairWheelCallbackField = RuntimePrivateField<NumberSelectionMenu>("behaviorFunction");
 
     private enum FairWheelStage
     {
@@ -64,6 +65,8 @@ public sealed partial class ModEntry
         public int MaxTicks => 1300;
         public string StartedAt { get; }
         public FairWheelStage Stage { get; set; }
+        public DialogueBox? Question { get; set; }
+        public NumberSelectionMenu? NumberMenu { get; set; }
         public WheelSpinGame? Game { get; set; }
         public Vector2 LastPosition { get; set; }
         public Point LastObservedTile { get; set; }
@@ -212,6 +215,13 @@ public sealed partial class ModEntry
 
     private void OpenFairWheelDialogue(ActiveFairWheelSpin active)
     {
+        if (Game1.activeClickableMenu is not null || Game1.dialogueUp ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "wheelBet"))
+        {
+            BlockFairWheelSpin(active, "fair_wheel_entry_context_changed");
+            return;
+        }
         Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
         if (!active.Festival.checkAction(
                 new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y),
@@ -221,6 +231,7 @@ public sealed partial class ModEntry
             BlockFairWheelSpin(active, "fair_wheel_native_check_action_rejected");
             return;
         }
+        active.Question = Game1.activeClickableMenu as DialogueBox;
         active.Stage = FairWheelStage.WaitDialogue;
         active.StageTicks = 0;
     }
@@ -238,13 +249,21 @@ public sealed partial class ModEntry
             BlockFairWheelSpin(active, "fair_wheel_dialogue_key_mismatch");
             return;
         }
+        if (!menu.isQuestion || menu.characterDialogue is not null || menu.responses is null ||
+            !FairPaymentMatches(active.Pending.Request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "wheelBet"))
+        {
+            BlockFairWheelSpin(active, "fair_wheel_entry_context_changed");
+            return;
+        }
         var responseIndex = Array.FindIndex(menu.responses, row => row.responseKey == "Green");
-        if (responseIndex < 0)
+        if (!NativeFairPayment.IsBoundResponse(active.Question, menu, active.Location.lastQuestionKey, responseIndex))
         {
             BlockFairWheelSpin(active, "fair_wheel_green_response_missing");
             return;
         }
         if (menu.transitioning || menu.safetyTimer > 0 || menu.responseCC is null ||
+            menu.characterIndexInDialogue < menu.getCurrentString().Length - 1 ||
             responseIndex >= menu.responseCC.Count)
         {
             if (active.StageTicks > 180)
@@ -259,6 +278,7 @@ public sealed partial class ModEntry
             return;
         }
         menu.receiveLeftClick(bounds.Center.X, bounds.Center.Y);
+        active.NumberMenu = Game1.activeClickableMenu as NumberSelectionMenu;
         active.Stage = FairWheelStage.WaitNumberSelection;
         active.StageTicks = 0;
     }
@@ -272,6 +292,15 @@ public sealed partial class ModEntry
             return;
         }
         var request = active.Pending.Request;
+        if (!FairPaymentMatches(request, active.Location, active.Festival,
+                active.Stand, active.Interaction, "wheelBet") ||
+            !NativeFairPayment.IsBoundWager(active.NumberMenu, menu, active.Festival.specialEventVariable2,
+                RuntimeFairWheelCallbackField?.GetValue(menu) as Delegate,
+                new NumberSelectionMenu.behaviorOnNumberSelect(active.Festival.betStarTokens)))
+        {
+            BlockFairWheelSpin(active, "fair_wheel_wager_context_changed");
+            return;
+        }
         var minimum = ReadRuntimeFairWheelInt(menu, RuntimeFairWheelNumberMinimumField);
         var maximum = ReadRuntimeFairWheelInt(menu, RuntimeFairWheelNumberMaximumField);
         var price = ReadRuntimeFairWheelInt(menu, RuntimeFairWheelNumberPriceField);
@@ -294,6 +323,11 @@ public sealed partial class ModEntry
             active.StageTicks = 0;
             return;
         }
+        if (textBox.Text != request.FairWheelWagerStarTokens!.Value.ToString())
+        {
+            BlockFairWheelSpin(active, "fair_wheel_wager_text_changed");
+            return;
+        }
         if (ReadRuntimeFairWheelInt(menu, RuntimeFairWheelNumberCurrentField) != request.FairWheelWagerStarTokens)
         {
             if (active.StageTicks > 30)
@@ -301,11 +335,13 @@ public sealed partial class ModEntry
             return;
         }
         menu.receiveLeftClick(menu.okButton.bounds.Center.X, menu.okButton.bounds.Center.Y);
-        if (Game1.player.festivalScore != request.FairWheelFestivalScoreBefore || !active.Festival.specialEventVariable2)
+        if (Game1.activeClickableMenu is not WheelSpinGame game ||
+            Game1.player.festivalScore != request.FairWheelFestivalScoreBefore || !active.Festival.specialEventVariable2)
         {
             BlockFairWheelSpin(active, "fair_wheel_native_wager_submission_receipt_mismatch");
             return;
         }
+        active.Game = game;
         active.Stage = FairWheelStage.WaitWheel;
         active.StageTicks = 0;
     }
@@ -316,14 +352,14 @@ public sealed partial class ModEntry
         {
             var wager = ReadRuntimeFairWheelInt(game, RuntimeFairWheelWagerField);
             var timer = ReadRuntimeFairWheelInt(game, RuntimeFairWheelTimerField);
-            if (wager != active.Pending.Request.FairWheelWagerStarTokens || timer is < 0 or > 1000 ||
+            if (!ReferenceEquals(active.Game, game) ||
+                wager != active.Pending.Request.FairWheelWagerStarTokens || timer is < 0 or > 1000 ||
                 !active.Festival.specialEventVariable2 || game.arrowRotationVelocity <= 0d ||
                 game.arrowRotationDeceleration != -0.0006283185307179586d)
             {
                 BlockFairWheelSpin(active, "fair_wheel_native_instance_mismatch");
                 return;
             }
-            active.Game = game;
             active.InitialVelocity = game.arrowRotationVelocity;
             active.SawNativeWheel = true;
             active.Stage = FairWheelStage.WaitSettlement;
