@@ -1022,7 +1022,7 @@ app.MapPost("/api/v1/planner/daily-plan/compile", (DailyPlanCompileRequest reque
         else if (request.UseJointCalendar)
         {
             var currentRead = request.PlanDayClose || request.RankedEventCandidates.Any(c =>
-                c.Parameters?.Any(p => p.Name == TeacherBundleTrade.Marker) == true)
+                c.Kind == "load_machine_input_tile" || c.Parameters?.Any(p => p.Name == TeacherBundleTrade.Marker) == true)
                 ? new StrategyCommitmentRead(snapshot!, commitmentRepository.Get) : null;
             plan = dailyPlanCompiler.CompileJointRequest(request, snapshot!, jointTime!.Value, availableMinutes, energyBudget,
                 currentRead?.Ledger, currentRead);

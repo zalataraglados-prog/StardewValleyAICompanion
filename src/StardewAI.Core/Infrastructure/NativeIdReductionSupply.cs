@@ -37,7 +37,7 @@ internal static class NativeIdReductionSupply
     }
 
     internal static string? ReadLimit(SnapshotEnvelope snapshot, MaterialReservation[] held, long owner, JsonElement detail,
-        string id, int total, string orderField, string prefix, out int available)
+        string id, int total, string orderField, string prefix, out int available, ISet<int>? afterBarrier = null)
     {
         available = 0;
         var playerNode = "player:" + snapshot.PlayerId.Value;
@@ -79,7 +79,11 @@ internal static class NativeIdReductionSupply
             if (row.ValueKind != JsonValueKind.Object || NullableReadInt(row, "slot_index") is not int slot ||
                 !seen.Remove(slot) || stacks[slot].Stack != NullableReadInt(row, "stack"))
                 return prefix + "_trade_order_invalid";
-            if (blocked) continue;
+            if (blocked)
+            {
+                afterBarrier?.Add(slot);
+                continue;
+            }
             available += stacks[slot].AvailableQuantity;
             blocked = stacks[slot].AvailableQuantity < stacks[slot].Stack;
         }
