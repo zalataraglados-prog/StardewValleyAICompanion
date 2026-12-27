@@ -133,9 +133,8 @@ public sealed partial class ModEntry : Mod
         var beforeMenuType = Game1.activeClickableMenu?.GetType().Name ?? "none";
         var beforeDialogueOpen = Game1.dialogueUp;
         var beforeDialogueSpeakerName = Game1.currentSpeaker?.Name ?? string.Empty;
-        var beforeCurrentDialogue = npc.CurrentDialogue;
-        var beforeDialogueCount = beforeCurrentDialogue?.Count ?? 0;
-        var beforeDialogueKey = beforeCurrentDialogue is not null && beforeCurrentDialogue.Count > 0 ? beforeCurrentDialogue.Peek().TranslationKey : string.Empty;
+        var beforeDialogue = ReadExistingSocialDialogue(npc);
+        var (beforeDialogueCount, beforeDialogueKey) = beforeDialogue;
 
         var beforeTalkedToToday = false;
         var beforeGiftsToday = 0;
@@ -299,10 +298,11 @@ public sealed partial class ModEntry : Mod
         var afterNpcSleeping = afterNpcMember is not null ? afterNpcMember.isSleeping.Value : (bool?)null;
         var afterNpcOrdinary = afterNpcMember is not null ? afterNpcMember.IsVillager && !afterNpcMember.IsMonster : (bool?)null;
         var afterPlayerTile = Game1.player.TilePoint;
-        var afterCurrentDialogue = afterNpcMember?.CurrentDialogue;
-        var afterDialogueCount = afterCurrentDialogue?.Count;
-        var afterDialogueKey = afterCurrentDialogue is not null && afterCurrentDialogue.Count > 0
-            ? afterCurrentDialogue.Peek().TranslationKey : string.Empty;
+        var afterDialogue = ReadExistingSocialDialogue(afterNpcMember);
+        var (afterDialogueCount, afterDialogueKey) = afterDialogue;
+        var hasDialogueChange = afterDialogue.ChangedFrom(beforeDialogue) ||
+            afterDialogueOpen != beforeDialogueOpen ||
+            !string.Equals(afterDialogueSpeakerName, beforeDialogueSpeakerName, StringComparison.Ordinal);
 
         var afterTalkedToToday = false;
         var afterGiftsToday = 0;
@@ -373,10 +373,6 @@ public sealed partial class ModEntry : Mod
             var friendshipDeltaMatches = talk.Matches(expectedFriendshipDelta, afterPoints - beforePoints,
                 completed, afterTalkedToToday);
             var hasTalkChange = afterTalkedToToday != beforeTalkedToToday;
-            var hasDialogueChange = afterDialogueCount != beforeDialogueCount ||
-                !string.Equals(afterDialogueKey, beforeDialogueKey, StringComparison.Ordinal) ||
-                afterDialogueOpen != beforeDialogueOpen ||
-                !string.Equals(afterDialogueSpeakerName, beforeDialogueSpeakerName, StringComparison.Ordinal);
             var hasFriendshipChange = afterPoints != beforePoints;
             var socialTransitionObserved = hasTalkChange || hasDialogueChange || hasFriendshipChange ||
                 afterMenuOpen != beforeMenuOpen ||
@@ -550,10 +546,6 @@ public sealed partial class ModEntry : Mod
                 }
             }
 
-            var hasDialogueChange = afterDialogueCount != beforeDialogueCount ||
-                !string.Equals(afterDialogueKey, beforeDialogueKey, StringComparison.Ordinal) ||
-                afterDialogueOpen != beforeDialogueOpen ||
-                !string.Equals(afterDialogueSpeakerName, beforeDialogueSpeakerName, StringComparison.Ordinal);
             var hasFriendshipChange = afterPoints != beforePoints;
             var hasGiftCounterChange = afterGiftsToday != beforeGiftsToday || afterGiftsThisWeek != beforeGiftsThisWeek;
             var hasSocialEffect = hasDialogueChange || hasFriendshipChange || hasGiftCounterChange ||
@@ -665,6 +657,10 @@ public sealed partial class ModEntry : Mod
         return reasons.Distinct(StringComparer.Ordinal).ToArray();
     }
 
+    private static SocialDialogueReceipt ReadExistingSocialDialogue(NPC? npc) =>
+        SocialDialogueReceipt.Read(npc?.TemporaryDialogue, Game1.npcDialogues,
+            npc is { IsVillager: true } ? npc.Name : null, static line => line?.TranslationKey);
+
     private static TrainingExecutionResult BuildSocialBlockedResult(
         TrainingExecutionRequest request, bool npcResolved, NPC? npc, string primitiveKind, params string[] reasons)
     {
@@ -718,10 +714,7 @@ public sealed partial class ModEntry : Mod
             }
         }
 
-        var blockedCurrentDialogue = npc is not null ? npc.CurrentDialogue : null;
-        var beforeDialogueCount = blockedCurrentDialogue?.Count;
-        var beforeDialogueKey = beforeDialogueCount.GetValueOrDefault(0) > 0 && blockedCurrentDialogue is not null
-            ? blockedCurrentDialogue.Peek().TranslationKey : string.Empty;
+        var (beforeDialogueCount, beforeDialogueKey) = ReadExistingSocialDialogue(npc);
 
         var safePlayerTile = safePlayer?.TilePoint;
         var safeLocationName = safeLocation?.NameOrUniqueName ?? string.Empty;
@@ -818,7 +811,7 @@ public sealed partial class ModEntry : Mod
         int beforeSelectedSlot, int afterSelectedSlot,
         bool beforeMenuOpen, bool afterMenuOpen, string beforeMenuType, string afterMenuType,
         bool beforeDialogueOpen, bool afterDialogueOpen,
-        int beforeDialogueCount, int? afterDialogueCount,
+        int? beforeDialogueCount, int? afterDialogueCount,
         string beforeDialogueKey, string afterDialogueKey,
         string beforeDialogueSpeakerName, string afterDialogueSpeakerName,
         int beforePoints, int afterPoints, bool beforeTalkedToToday, bool afterTalkedToToday,

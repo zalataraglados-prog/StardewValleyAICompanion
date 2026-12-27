@@ -92,13 +92,30 @@ public sealed class SocialNativeSourceGuardTests
     }
 
     [Fact]
+    public void SocialDiagnosticsDoNotLoadOrAdvanceNpcDialogue()
+    {
+        var source = RuntimeHarnessSources.All;
+        var social = Slice(source, "private TrainingExecutionResult ExecuteSocialInteract", "private static TrainingExecutionResult BuildSocialInteractResult");
+        Assert.DoesNotContain(".CurrentDialogue", social, StringComparison.Ordinal);
+        Assert.DoesNotContain(".loadCurrentDialogue(", social, StringComparison.Ordinal);
+        Assert.DoesNotContain(".updatedDialogueYet", social, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Pop(", social, StringComparison.Ordinal);
+        Assert.DoesNotContain(".Clear(", social, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SocialExecutorRecordsDialogueCountAndTranslationKey()
     {
         var source = RuntimeHarnessSources.All;
         var socialSource = Slice(source, "private TrainingExecutionResult ExecuteSocialInteract", "private static TrainingExecutionResult BuildSocialBlockedResult");
 
-        Assert.Contains("beforeDialogueCount = beforeCurrentDialogue?.Count ?? 0", socialSource, StringComparison.Ordinal);
-        Assert.Contains("beforeDialogueKey = beforeCurrentDialogue is not null && beforeCurrentDialogue.Count", socialSource, StringComparison.Ordinal);
+        var blocked = Slice(source, "private static TrainingExecutionResult BuildSocialBlockedResult", "private static TrainingExecutionResult BuildSocialInteractResult");
+        Assert.Contains("ReadExistingSocialDialogue(npc)", socialSource, StringComparison.Ordinal);
+        Assert.Contains("ReadExistingSocialDialogue(afterNpcMember)", socialSource, StringComparison.Ordinal);
+        Assert.Contains("ReadExistingSocialDialogue(npc)", blocked, StringComparison.Ordinal);
+        Assert.Contains("npc?.TemporaryDialogue", socialSource, StringComparison.Ordinal);
+        Assert.Contains("Game1.npcDialogues", socialSource, StringComparison.Ordinal);
+        Assert.Contains("afterDialogue.ChangedFrom(beforeDialogue)", socialSource, StringComparison.Ordinal);
         Assert.Contains(".TranslationKey", socialSource, StringComparison.Ordinal);
         Assert.Contains("afterDialogueCount", socialSource, StringComparison.Ordinal);
         Assert.Contains("afterDialogueKey", socialSource, StringComparison.Ordinal);
