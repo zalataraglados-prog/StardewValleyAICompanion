@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NativeProductBoundary = StardewAI.Core.Infrastructure.NativeExecutionFrameReader.NativeProductBoundary;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;

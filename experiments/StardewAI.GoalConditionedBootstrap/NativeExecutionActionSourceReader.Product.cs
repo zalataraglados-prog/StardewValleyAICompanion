@@ -1,3 +1,4 @@
+using NativeProductBoundary = StardewAI.Core.Infrastructure.NativeExecutionFrameReader.NativeProductBoundary;
 using StardewAI.Contracts.Training;
 using static StardewAI.GoalConditionedBootstrap.NativeExecutionSourceSupport;
 

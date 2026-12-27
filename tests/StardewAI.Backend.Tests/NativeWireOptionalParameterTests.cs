@@ -51,6 +51,26 @@ public sealed class NativeWireOptionalParameterTests
         Verify(wire, command);
     }
 
+    [Theory]
+    [InlineData("expected_dialogue_key", "expected_dialogue_key", "Marnie")]
+    [InlineData("dialogue_response_key", "dialogue_response_key", "Supplies")]
+    [InlineData("expected_shop_id", "expected_shop_id", "AnimalShop")]
+    [InlineData("expected_mine_level_after", "expected_mine_level_after", "0")]
+    [InlineData("expected_bomb_object_hits", "expected_bomb_object_hits", "2")]
+    [InlineData("bomb_qualified_item_id", "bomb_qualified_item_id", "(O)287")]
+    [InlineData("route_wait_until_time", "wait_until_time", "930")]
+    [InlineData("route_wait_max_slices", "wait_max_slices", "3")]
+    public void WireProjectionAndReplayCheckTheSameFieldIndependently(string queueName, string field, string value)
+    {
+        var (wire, command) = Fixture(queueName, value);
+        Assert.Equal(field, TrainingExecutionParameterBindings.Resolve(queueName)!.Name);
+        Assert.Equal(value, wire[field]!.ToString());
+        Verify(wire, command);
+        wire[field] = "wrong";
+        var error = Assert.Throws<TargetInvocationException>(() => Verify(wire, command));
+        Assert.IsType<InvalidDataException>(error.InnerException);
+    }
+
     private static (JsonObject Wire, NormalizedCommand Command) Fixture(string name, string value)
     {
         var command = new NormalizedCommand { Parameters = [new() { Name = name, Value = value }] };

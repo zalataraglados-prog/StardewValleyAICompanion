@@ -84,25 +84,25 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("slingshot_ammo_qualified_item_id")]
         public string SlingshotAmmoQualifiedItemId { get; set; } = string.Empty;
 
-        [JsonPropertyName("bomb_slot_index")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.BombSlotIndex)]
         public int? BombSlotIndex { get; set; }
 
-        [JsonPropertyName("bomb_qualified_item_id")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.BombQualifiedItemId)]
         public string BombQualifiedItemId { get; set; } = string.Empty;
 
-        [JsonPropertyName("bomb_radius_tiles")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.BombRadiusTiles)]
         public int? BombRadiusTiles { get; set; }
 
-        [JsonPropertyName("escape_tile_x")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.EscapeTileX)]
         public int? EscapeTileX { get; set; }
 
-        [JsonPropertyName("escape_tile_y")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.EscapeTileY)]
         public int? EscapeTileY { get; set; }
 
-        [JsonPropertyName("expected_bomb_object_hits")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.ExpectedBombObjectHits)]
         public int? ExpectedBombObjectHits { get; set; }
 
-        [JsonPropertyName("expected_bomb_monster_hits")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.ExpectedBombMonsterHits)]
         public int? ExpectedBombMonsterHits { get; set; }
 
         [JsonPropertyName("direction")]
@@ -433,7 +433,7 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("expected_unit_price")]
         public int? ExpectedUnitPrice { get; set; }
 
-        [JsonPropertyName("expected_shop_id")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Dialogue.ExpectedShopId)]
         public string ExpectedShopId { get; set; } = string.Empty;
 
         [JsonPropertyName("expected_stock_id")]
@@ -442,10 +442,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("expected_output_stack")]
         public int? ExpectedOutputStack { get; set; }
 
-        [JsonPropertyName("expected_dialogue_key")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Dialogue.ExpectedDialogueKey)]
         public string ExpectedDialogueKey { get; set; } = string.Empty;
 
-        [JsonPropertyName("dialogue_response_key")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Dialogue.DialogueResponseKey)]
         public string DialogueResponseKey { get; set; } = string.Empty;
 
         [JsonPropertyName("seed_id")]
@@ -1110,10 +1110,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("newly_appearing_note_area_ids_json")]
         public string NewlyAppearingNoteAreaIdsJson { get; set; } = string.Empty;
 
-        [JsonPropertyName("expected_mine_level_delta")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.ExpectedMineLevelDelta)]
         public int? ExpectedMineLevelDelta { get; set; }
 
-        [JsonPropertyName("expected_mine_level_after")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.ExpectedMineLevelAfter)]
         public int? ExpectedMineLevelAfter { get; set; }
 
         [JsonPropertyName("expected_health_cost")]
@@ -1269,7 +1269,7 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("combat_consumable_count_after")]
         public int? CombatConsumableCountAfter { get; set; }
 
-        [JsonPropertyName("bomb_radius_tiles")]
+        [JsonPropertyName(TrainingExecutionParameterBindings.Mining.BombRadiusTiles)]
         public int? BombRadiusTiles { get; set; }
 
         [JsonPropertyName("bomb_escape_tile_x")]

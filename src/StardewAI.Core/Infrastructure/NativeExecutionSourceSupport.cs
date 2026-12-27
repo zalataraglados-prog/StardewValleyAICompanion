@@ -32,12 +32,9 @@ internal static class NativeExecutionSourceSupport
 
     internal static JsonElement Value(SnapshotEnvelope snapshot, string section, string name)
     {
-        Require(snapshot.State.TryGetValue(section, out var parent) && parent.ValueKind == JsonValueKind.Object &&
-            parent.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.Object &&
-            field.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String &&
-            status.GetString() is FieldStatus.Available or FieldStatus.Derived && field.TryGetProperty("value", out _),
+        Require(SnapshotValueReader.TryReadStrictStateFieldValue(snapshot, section, name, out var value),
             "snapshot_field_unavailable:" + section + "." + name);
-        return snapshot.State[section].GetProperty(name).GetProperty("value");
+        return value;
     }
 
     internal static string Identity(FieldEnvelope<string?>? field)

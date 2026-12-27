@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Reflection;
+using NativeProductBoundary = StardewAI.Core.Infrastructure.NativeExecutionFrameReader.NativeProductBoundary;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
 using StardewAI.Contracts.State;
@@ -12,7 +13,6 @@ namespace StardewAI.GoalConditionedBootstrap;
 
 internal static partial class NativeExecutionActionSourceReader
 {
-    private enum NativeProductBoundary { None, Tilling, NativeAction, WateringResources }
     internal static VerifiedNativeExecutionAction Read(string actionQueuePath, string executionReceiptPath, string afterSnapshotPath)
     {
         var frame = ReadFrame(actionQueuePath, executionReceiptPath, afterSnapshotPath, null);
@@ -32,7 +32,7 @@ internal static partial class NativeExecutionActionSourceReader
         string afterSnapshotPath, string? compiledStateHash, NativeProductBoundary productBoundary, bool appliedNativeWork)
     {
         var frame = NativeExecutionFrameReader.ReadFrame(actionQueuePath, executionReceiptPath, afterSnapshotPath,
-            compiledStateHash, (NativeExecutionFrameReader.NativeProductBoundary)(int)productBoundary, appliedNativeWork,
+            compiledStateHash, productBoundary, appliedNativeWork,
             QueueExecutionReceiptValidator.ReceiptPrimitiveIdentityMatches);
         return new(frame.Queue, frame.Item, frame.Result, frame.Request, frame.Before, frame.After,
             frame.Endpoint, frame.SourceSha256, frame.BeforeSnapshotPath, frame.AfterSnapshotPath) { SourcePaths = frame.SourcePaths };
