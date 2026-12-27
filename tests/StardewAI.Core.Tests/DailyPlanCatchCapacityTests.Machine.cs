@@ -17,11 +17,18 @@ public sealed partial class DailyPlanCatchCapacityTests
     [InlineData(996, 999, 0, true)]
     [InlineData(997, 998, 1, true)]
     [InlineData(999, 999, 1, true)]
-    public void CrabPotDoubleNeedsOnePileAfterTheEarlierPickup(int first, int second, int empty, bool fits)
+    [InlineData(998, 998, 1, false, "372", 1)]
+    [InlineData(998, 998, 1, false, "372", 1, 2)]
+    [InlineData(998, 998, 1, false, "393")]
+    [InlineData(998, 998, 2, true, "372", 1, 2)]
+    [InlineData(998, 997, 1, true, "393")]
+    [InlineData(997, 998, 1, true, "372", 1)]
+    public void CrabPotDoubleNeedsOnePileAfterTheEarlierPickup(int first, int second, int empty, bool fits,
+        string pickupId = "372", int grade = 0, int quantity = 1)
     {
         var snapshot = CrabPotMainlineTests.Snapshot(CrabPotMainlineTests.StateJson(outputQuantity: 2));
         var state = JsonSerializer.SerializeToNode(snapshot.State)!;
-        var (source, _) = Forage(empty, first, "16");
+        var (source, _) = Forage(empty, first, "16", quantity: quantity);
         var player = state["player"]!;
         foreach (var key in new[] { "inventory", "inventory_capacity" })
             player[key] = JsonSerializer.SerializeToNode(source.State["player"].GetProperty(key));
@@ -35,8 +42,9 @@ public sealed partial class DailyPlanCatchCapacityTests
         var clam = source.State["current_location"].GetProperty("objects").GetProperty("value")[0].Deserialize<JsonObject>()!;
         clam["tile_x"] = 20;
         clam["tile_y"] = 11;
-        clam["item_id"] = "372";
-        clam["qualified_item_id"] = "(O)372";
+        clam["item_id"] = pickupId;
+        clam["qualified_item_id"] = "(O)" + pickupId;
+        clam["projected_harvest_quality"] = grade;
         clam["crab_pot_collect_status"] = "not_applicable";
         state["current_location"]!["objects"]!["value"]!.AsArray().Add(clam);
         snapshot.State = state.Deserialize<Dictionary<string, JsonElement>>()!;

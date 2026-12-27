@@ -32,7 +32,7 @@ public sealed partial class DailyPlanCompiler
             var id = ReadParameter(step.Parameters, harvest ? "harvest_item_qualified_id" : "qualified_item_id");
             var amount = harvest ? 1 : ReadIntParameter(step.Parameters, "quantity");
             List<(int Slot, int Space, string Group)>? piles = step.Kind == "collect_crab_pot" &&
-                amount > 1 && accepted.Count > 0 ? new() : null;
+                amount > 1 ? new() : null;
             if (string.IsNullOrWhiteSpace(id) ||
                 amount is not int quantity || quantity <= 0 ||
                 step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
@@ -52,7 +52,8 @@ public sealed partial class DailyPlanCompiler
             // CrabPot.checkForAction checks the double against a single pile or a free
             // slot before adding it. Insertion itself may split, so don't charge that
             // temporary slot to later work. Machine output has no such precondition.
-            var needsEmpty = piles is not null && prior > 0 && prior + quantity <= room &&
+            // An unrelated pickup can take the last free slot even when prior is zero.
+            var needsEmpty = piles is not null && prior + quantity <= room &&
                 piles.All(p => p.Group.Length == 0) && !FitsOnePile(piles, prior, quantity);
             return new(key, prior + quantity, after, needsEmpty ? NewSlots + 1 : after);
         }
