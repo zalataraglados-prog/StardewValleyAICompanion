@@ -13,6 +13,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     private static bool RouteDatePermitsEntry(JsonElement gate) =>
         ReadBool(gate, "allowed_on_capture_date") != false &&
         ReadBool(gate, "adventure_guild_notice") != true &&
+        ReadBool(gate, "wizard_house_locked") != true &&
         ReadBool(gate, "festival_closed") != true &&
         ReadBool(gate, "seed_shop_wednesday_closed") != true &&
         ReadBool(gate, "fish_shop_gone_fishing_closed") != true &&

@@ -128,6 +128,90 @@ public sealed partial class SocialTransparentPlanningTests
                 p => p.Name == "continuation.target_location" && p.Value == location);
     }
 
+    private static SnapshotEnvelope TowerRoute(string kind = "introduction", bool? letter = false,
+        bool membership = false, bool allRooms = false, bool? statueGone = null, bool? nativeLock = null)
+    {
+        var frame = QuestContactRoute(kind, "WizardHouse");
+        var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+        var edges = locations["route_graph"]!["value"]!["edges"]!.AsArray();
+        edges[1] = JsonNode.Parse("""
+            {"kind":"warp","from_location":"Farm","from_x":6,"from_y":5,"target_location":"Forest","target_x":2,"target_y":3,"resolved":true}
+            """);
+        var entrance = JsonNode.Parse("""
+            {"kind":"locked_door_warp","from_location":"Forest","from_x":3,"from_y":4,
+             "source_property":"Buildings.Action","target_location":"WizardHouse","target_x":8,"target_y":24,
+             "resolved":true,"gate":{"has_town_key":true,"allowed_now":true,"allowed_on_capture_date":true}}
+            """)!;
+        if (nativeLock.HasValue) entrance["gate"]!["wizard_house_locked"] = nativeLock.Value;
+        edges.Add(entrance);
+        if (statueGone.HasValue)
+        {
+            foreach (var (from, to) in new[] { ("Farm", "Railroad"), ("Railroad", "WitchWarpCave"),
+                ("WitchWarpCave", "WitchSwamp"), ("WitchSwamp", "WitchHut"),
+                ("WitchHut", "WizardHouseBasement"), ("WizardHouseBasement", "WizardHouse") })
+                edges.Add(JsonSerializer.SerializeToNode(new { kind = "warp", from_location = from,
+                    from_x = 5, from_y = 6, target_location = to, target_x = 3, target_y = 9, resolved = true }));
+            locations["dark_talisman_access"] = JsonSerializer.SerializeToNode(new { status = "available",
+                value = new { projection_status = "complete_locked_base_1.6.15_native_contract",
+                    railroad_statue = new { identity_exact = true, location_loaded = true, gone = statueGone } } });
+        }
+        frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var world = frame.State["world_progress"].Deserialize<JsonObject>()!;
+        world["community_center"]!["value"] = JsonSerializer.SerializeToNode(new { joja_membership_received = membership,
+                lifecycle = new { projection_status = "complete_locked_base_1.6.15", wizard_letter_received = letter,
+                    wizard_letter_pending = letter == false, all_area_completion_mails_received = allRooms } });
+        frame.State["world_progress"] = JsonSerializer.SerializeToElement(world);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        return frame;
+    }
+
+    [Theory]
+    [InlineData("introduction")]
+    [InlineData("gift")]
+    [InlineData("delivery")]
+    [InlineData("report")]
+    public void TowerEntryCannotBePurchasedWithTimeOrATownKey(string kind)
+    {
+        var frame = TowerRoute(kind);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var action = kind == "gift" ? "social.gift_npc" : "social.talk_npc";
+        var blocked = Assert.Single(evaluator.Evaluate(frame, [action]).Options[0].SocialCandidates);
+        Assert.False(blocked.Available);
+        Assert.False(blocked.AllowedToday);
+        Assert.Contains("social_cross_map_route_gate_unavailable_on_capture_date", blocked.BlockReasons);
+        var quest = evaluator.Evaluate(frame, ["quest.advance"]);
+        Assert.DoesNotContain(quest.Options[0].EventCandidates, c => c.Available);
+        var binding = new OptionAvailabilityCandidate { OptionId = action, Parameters =
+        [
+            new() { Name = "continuation.option_id", Value = action },
+            new() { Name = "continuation.npc_name", Value = "Abigail" },
+            new() { Name = "continuation.target_location", Value = "WizardHouse" }
+        ] };
+        Assert.DoesNotContain(evaluator.Evaluate(frame, [binding]).Options[0].SocialCandidates, c => c.Available);
+    }
+
+    [Theory]
+    [InlineData(true, false, false, null, null, true)]
+    [InlineData(false, true, false, null, null, true)]
+    [InlineData(false, false, true, null, null, true)]
+    [InlineData(null, false, false, null, null, true)]
+    [InlineData(null, false, false, null, true, false)]
+    [InlineData(false, false, false, null, false, true)]
+    [InlineData(false, false, false, false, null, false)]
+    [InlineData(false, false, false, true, null, true)]
+    public void TowerRouteRespectsNativeEvidenceAndIndependentEntrances(
+        bool? letter, bool membership, bool rooms, bool? gone, bool? nativeLock, bool expected)
+    {
+        var frame = TowerRoute("introduction", letter, membership, rooms, gone, nativeLock);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var contact = Assert.Single(evaluator.Evaluate(frame, ["social.talk_npc"]).Options[0].SocialCandidates);
+        Assert.Equal(expected, contact.Available);
+        var quest = evaluator.Evaluate(frame, ["quest.advance"]);
+        var plan = new DailyPlanCompiler().Compile(new EventCandidateRanker().Rank(new(), quest), frame.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal(expected, queue.Items.Any(s => s.OptionId == "executor.traverse_connector"));
+    }
+
     [Fact]
     public void RemoteNpcWithoutTransparentRouteIsBlockedForTalk()
     {

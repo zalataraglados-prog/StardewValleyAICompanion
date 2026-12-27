@@ -8,6 +8,12 @@ internal static class NativeShopGateRules
     private const int FishShopGoneFishingDoorTileIndex = 496;
     private const int GuildNoticeTileIndex = 1136;
 
+    // Forest.checkAction handles the tower before the normal LockedDoorWarp.
+    public static bool IsWizardHouseLocked(GameLocation location, int x, int y) =>
+        location is Forest &&
+        location.getTileIndexAt(x, y, "Buildings", "outdoors") == 901 &&
+        !Forest.isWizardHouseUnlocked();
+
     // Mountain.checkAction shows the notice before delegating to LockedDoorWarp.
     public static bool IsAdventureGuildNotice(GameLocation location, int x, int y) =>
         location is Mountain &&
