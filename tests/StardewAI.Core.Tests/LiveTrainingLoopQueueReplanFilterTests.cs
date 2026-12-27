@@ -1,4 +1,12 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
+using StardewAI.Contracts.Training;
+using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Core.Tests;
@@ -1452,6 +1460,136 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             "blocked"));
     }
 
+    [Theory]
+    [InlineData(false, 3, 35, true)]
+    [InlineData(false, 2, 35, false)]
+    [InlineData(false, 4, 35, false)]
+    [InlineData(false, 3, 20, false)]
+    [InlineData(false, 3, 40, false)]
+    [InlineData(true, 1, 150, true)]
+    [InlineData(true, 1, 125, true)]
+    [InlineData(true, 1, 175, false)]
+    public void ShopRouteAfterLeaseReleaseKeepsTheSameOrderAsTheSelectedRefresh(
+        bool buy, int count, int price, bool allowed)
+    {
+        var option = buy ? "economy.buy_supplies" : "economy.sell_items";
+        SnapshotEnvelope Source(int stack, int unitPrice) => buy
+            ? CandidateOptionAvailabilityEvaluatorTests.BuyPreviewSnapshot(JsonSerializer.Serialize(new
+            {
+                item_id = "378", qualified_item_id = "(O)378", price = unitPrice, stock = int.MaxValue,
+                infinite_stock = true, currency_balance = 500, executor_purchase_preview_enabled = true,
+                executor_block_reasons = Array.Empty<string>()
+            }))
+            : CandidateOptionAvailabilityEvaluatorTests.SellPreviewSnapshot(JsonSerializer.Serialize(new
+            {
+                slot_index = 0, item_id = "24", qualified_item_id = "(O)24", stack, category = -75,
+                context_tags = new[] { "category_vegetable" }, sell_to_store_price = unitPrice,
+                protected_from_auto_sell = false, auto_sell_protection_reasons = Array.Empty<string>(), is_empty = false
+            }));
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var ranker = new EventCandidateRanker();
+        JsonArray Rows(SnapshotEnvelope frame, SmallModelActionParameter[] parameters) =>
+            JsonSerializer.SerializeToNode(ranker.Rank(new(), evaluator.Evaluate(frame,
+                [new OptionAvailabilityCandidate { OptionId = option, Parameters = parameters }])))!.AsArray();
+        JsonObject? Route(SnapshotEnvelope frame, JsonArray candidates)
+        {
+            var plan = new DailyPlanCompiler().CompileJointRequest(new DailyPlanCompileRequest
+            {
+                StateHash = frame.StateHash, UseJointCalendar = true,
+                RankedEventCandidates = candidates.Deserialize<PolicyEventCandidatePrediction[]>()!
+            }, frame, 900, 540, 270);
+            var queue = new ActionQueueCompiler().Compile(plan, frame);
+            if (candidates.Count == 0)
+            {
+                Assert.Empty(queue.Items);
+                return null;
+            }
+            Assert.Equal("pending", queue.Status);
+            var step = Assert.Single(queue.Items);
+            Assert.Equal("executor.traverse_connector", step.OptionId);
+            return QueueReplanFilter.ReadObjectiveContinuation(JsonSerializer.SerializeToNode(step)!.AsObject());
+        }
+        var before = Source(buy ? 1 : 3, buy ? 150 : 35);
+        var order = Assert.IsType<JsonObject>(Route(before, Rows(before, [])));
+        if (buy) Assert.Equal("", order["stock_id"]!.ToString());
+        var after = Source(count, price);
+        var parameters = order.Where(p => p.Key != "kind").Select(p => new SmallModelActionParameter
+            { Name = "continuation." + p.Key, Value = p.Value!.ToString() }).ToArray();
+        var locked = SelectedQueueCandidateMatcher.FilterMaterializedCandidates(Rows(after, parameters),
+            new SelectedQueueCandidateLock(0, "prior", option, new(), order));
+        var fresh = Rows(after, []);
+        Assert.Single(fresh);
+        var resumed = QueueReplanFilter.FilterRankedCandidates(fresh, order);
+        Assert.Equal(allowed, Route(after, locked) is not null);
+        Assert.Equal(allowed, Route(after, resumed) is not null);
+        Assert.Empty(QueueReplanFilter.FilterSuppressedContinuations(fresh, [order]));
+        if (!allowed) return;
+        var conflicted = fresh.DeepClone().AsArray();
+        conflicted[0]![buy ? "unit_price" : "slot_index"] = buy ? price + 1 : 1;
+        Assert.Empty(QueueReplanFilter.FilterRankedCandidates(conflicted, order));
+    }
+
+    [Theory]
+    [InlineData(0, 3, 35, true)]
+    [InlineData(1, 3, 35, false)]
+    [InlineData(0, 2, 35, false)]
+    [InlineData(0, 3, 20, false)]
+    public void SaleContinuationAtOpenCounterRecognizesTheUnboundNumericSlot(int slot, int stack, int price, bool matches)
+    {
+        var order = new JsonObject
+        {
+            ["kind"] = "economy_sale", ["option_id"] = "economy.sell_items", ["shop_id"] = "SeedShop",
+            ["qualified_item_id"] = "(O)24", ["slot_index"] = "0", ["quantity"] = "3", ["expected_unit_price"] = "35"
+        };
+        var frame = CandidateOptionAvailabilityEvaluatorTests.SellSnapshot(JsonSerializer.Serialize(new
+        {
+            slot_index = slot, item_id = "24", qualified_item_id = "(O)24", stack, category = -75,
+            context_tags = new[] { "category_vegetable" }, sell_to_store_price = price,
+            protected_from_auto_sell = false, auto_sell_protection_reasons = Array.Empty<string>(), is_empty = false
+        }));
+        var player = frame.State["player"].Deserialize<JsonObject>()!;
+        player["money"] = JsonSerializer.SerializeToNode(new { status = "available", value = 500 });
+        frame.State["player"] = JsonSerializer.SerializeToElement(player);
+        var menus = frame.State["menus"].Deserialize<JsonObject>()!;
+        menus["sleep_prompt_context"] = JsonSerializer.SerializeToNode(new { status = "available", value = new { prompt_open = false } });
+        frame.State["menus"] = JsonSerializer.SerializeToElement(menus);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(frame, ["economy.sell_items"]);
+        var rows = JsonSerializer.SerializeToNode(new EventCandidateRanker().Rank(new(), availability))!.AsArray();
+        var row = Assert.Single(rows)!;
+        Assert.Equal(slot, row["slot_index"]!.GetValue<int>());
+        Assert.DoesNotContain("continuation.slot_index", row["parameters"]!.ToJsonString());
+        var selected = QueueReplanFilter.FilterRankedCandidates(rows, order);
+        Assert.Equal(matches ? 1 : 0, selected.Count);
+        Assert.Equal(slot == 0 ? 0 : 1, QueueReplanFilter.FilterSuppressedContinuations(rows, [order]).Count);
+        if (!matches) return;
+        var plan = new DailyPlanCompiler().Compile(selected.Deserialize<PolicyEventCandidatePrediction[]>()!, frame.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal("pending", queue.Status);
+        var sale = Assert.Single(queue.Items, item => item.OptionId == "executor.sell_shop_item");
+        Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(JsonSerializer.SerializeToNode(sale)!.AsObject(), order, "applied"));
+    }
+
+    [Theory]
+    [InlineData("150", true)]
+    [InlineData("125", true)]
+    [InlineData("175", false)]
+    [InlineData("", false)]
+    public void PurchaseWithoutSyncedStockStillNeedsTheBoundPriceLimitAtCompletion(string limit, bool matches)
+    {
+        var purchase = new JsonObject
+        {
+            ["kind"] = "economy_purchase", ["option_id"] = "economy.buy_supplies", ["shop_id"] = "Blacksmith",
+            ["qualified_item_id"] = "(O)378", ["quantity"] = "1", ["stock_id"] = "", ["max_unit_price"] = "150"
+        };
+        var item = QueueItem("copper", "executor.buy_shop_item", "0", "0", "(O)378");
+        var parameters = item["normalized_command"]!["parameters"]!.AsArray();
+        parameters.Add(Parameter("expected_shop_id", "Blacksmith"));
+        parameters.Add(Parameter("quantity", "1"));
+        parameters.Add(Parameter("max_unit_price", limit));
+        Assert.Equal(matches, QueueReplanFilter.CompletesObjectiveContinuation(item, purchase, "applied"));
+    }
+
     [Fact]
     public void SaleContinuationLocksExactStackUntilVerifiedNativeSaleApplies()
     {
@@ -2031,6 +2169,8 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             ["candidate_id"] = "purchase:" + shopId + ":" + qualifiedItemId,
             ["option_id"] = "economy.buy_supplies",
             ["kind"] = "buy_shop_item",
+            ["quantity"] = 1,
+            ["unit_price"] = maxUnitPrice,
             ["shop_id"] = shopId,
             ["qualified_item_id"] = qualifiedItemId,
             ["parameters"] = parameters
@@ -2084,6 +2224,8 @@ public sealed class LiveTrainingLoopQueueReplanFilterTests
             ["candidate_id"] = "sale:" + shopId + ":" + qualifiedItemId + ":" + slotIndex,
             ["option_id"] = "economy.sell_items",
             ["kind"] = "sell_shop_item",
+            ["quantity"] = 3,
+            ["unit_price"] = 35,
             ["shop_id"] = shopId,
             ["qualified_item_id"] = qualifiedItemId,
             ["slot_index"] = slotIndex,

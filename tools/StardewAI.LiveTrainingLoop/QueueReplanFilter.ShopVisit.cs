@@ -41,6 +41,22 @@ public static partial class QueueReplanFilter
         ReadParameter(order, "continuation.shop_id") == ReadParameter(order, "expected_shop_id") &&
         ReadParameter(order, "quantity") == "1" && ReadParameter(order, "continuation.quantity") == "1";
 
+    private static bool CompletedPurchaseQuoteMatches(JsonObject item, JsonObject order)
+    {
+        var exact = ReadParameter(item, "max_unit_price");
+        if (ReadString(order, "option_id") != CrabPotSupplyIdentity.OptionId)
+            return PurchaseLimitMatches(order, exact);
+
+        // A supply goal carries its spending ceiling through every leg. The
+        // buy command itself is pinned to the (possibly cheaper) live price.
+        var ceiling = ReadString(order, "max_unit_price");
+        return MatchesSupply(item, ReadString(order, "crab_pot_supply_kind")) &&
+            ReadParameter(item, "continuation.max_unit_price") == ceiling &&
+            ReadParameter(item, "expected_unit_price") == exact &&
+            int.TryParse(exact, out var price) && price > 0 &&
+            int.TryParse(ceiling, out var maximum) && price <= maximum;
+    }
+
     private static bool Flag(JsonObject row, string name, bool expected) =>
         row[name] is JsonValue value && value.TryGetValue<bool>(out var actual) && actual == expected;
 

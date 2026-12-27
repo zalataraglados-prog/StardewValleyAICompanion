@@ -33,7 +33,8 @@ namespace StardewAI.Core.OptionRegistry
         private static IEnumerable<ResolvedRoutePlan> FindResolvedRoutePlans(
             SnapshotEnvelope snapshot, string startLocation, string targetLocation, EventCandidate[] routeCandidates,
             Func<JsonElement, bool>? includeEdge = null,
-            string? followupParameter = ConnectorRouteExecutionBudgetPolicy.FollowupMinutes)
+            string? followupParameter = ConnectorRouteExecutionBudgetPolicy.FollowupMinutes,
+            int? serviceCloseExclusive = null)
         {
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
             if (!graph.HasValue ||
@@ -67,7 +68,7 @@ namespace StardewAI.Core.OptionRegistry
                 if (followupParameter is not null && firstConnectorCandidate is not null)
                 {
                     var parameters = firstConnectorCandidate.Parameters.ToList();
-                    var minutes = ProjectedRouteFollowupMinutes(path, firstConnectorCandidate, parameters);
+                    var minutes = ProjectedRouteFollowupMinutes(path, firstConnectorCandidate, parameters, serviceCloseExclusive);
                     if (minutes > 0)
                         parameters.Add(Parameter(followupParameter, minutes.ToString()));
                     if (minutes > 0 && path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
@@ -102,7 +103,7 @@ namespace StardewAI.Core.OptionRegistry
         }
 
         private static int ProjectedRouteFollowupMinutes(TransparentRouteEdge[] path,
-            EventCandidate first, List<SmallModelActionParameter> parameters)
+            EventCandidate first, List<SmallModelActionParameter> parameters, int? serviceCloseExclusive)
         {
             var minutes = 0;
             var gates = new ProjectedGateWindow();
@@ -136,6 +137,10 @@ namespace StardewAI.Core.OptionRegistry
                     ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(approachTiles));
                 gates.Include(next, knownPrefix ? minutes : null);
             }
+            // Reaching the destination at closing is already too late, even
+            // when every connector is unrestricted. Opening waits remain separate.
+            if (knownPrefix && serviceCloseExclusive is int close)
+                gates.IncludeHours(null, close, minutes);
             gates.AppendTo(parameters);
             return minutes;
         }

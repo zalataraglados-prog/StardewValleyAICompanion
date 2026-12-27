@@ -17,6 +17,8 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     [InlineData("two_selected")]
     [InlineData("different_item")]
     [InlineData("different_shop")]
+    [InlineData("different_quantity")]
+    [InlineData("over_limit")]
     [InlineData("duplicate_id")]
     public async Task SharedSelectionAllowsAlternativeCounterEndpointsButOnlyOneBoundCompiledChoice(string fault)
     {
@@ -70,7 +72,11 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
                     parameter.Value = "different-original-objective";
                 if (fault == "different_shop") candidate.ShopId = "different-original-objective";
             }
-        if (fault == "duplicate_id") availability.Options[0].EventCandidates[1].CandidateId = availability.Options[0].EventCandidates[0].CandidateId;
+        // The selected endpoint's live quote must match even when the other counter is still valid.
+        var first = availability.Options[0].EventCandidates[0];
+        if (fault == "different_quantity") first.Quantity = 2;
+        if (fault == "over_limit") first.UnitPrice = 21;
+        if (fault == "duplicate_id") availability.Options[0].EventCandidates[1].CandidateId = first.CandidateId;
         string Save(string name, object value) { var path = Path.Combine(source.RuntimePath, name); Fixture.Save(path, value); return path; }
         var selection = new CropTeacherSharedSourceSelection(source.SourcePath,
             Save("counter-original-plan.json", original), Save("counter-original-ranking.json", ranking),
@@ -99,6 +105,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     {
         CandidateId = "purchase:SeedShop:(O)427:(O)427:interact:SeedShop:" + x + ",18",
         Kind = "interact_endpoint", Available = true, LocationId = "SeedShop", ShopId = "SeedShop", TileX = x, TileY = 18,
+        Quantity = 1, UnitPrice = 20, TotalValue = 20,
         EstimatedTicks = x == 5 ? 60 : 120, ExpectedEffect = "move_to_adjacent=" + x + ",19;preview_interact=Buy",
         Parameters = new Dictionary<string, string>
         {

@@ -863,7 +863,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
                 currentTime.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    private static SnapshotEnvelope SellSnapshot(
+    internal static SnapshotEnvelope SellSnapshot(
         string inventoryItemOverride,
         string? sellContextOverride = null,
         string seedInventoryOverride = "[]")
