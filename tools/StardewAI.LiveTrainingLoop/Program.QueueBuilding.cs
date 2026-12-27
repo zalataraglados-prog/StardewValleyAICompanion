@@ -197,9 +197,9 @@ static partial class Program
             ReadString(goalResolution, "source_state_hash") == stateHash &&
             ReadString(activeObjectiveContinuation, "kind") == "social" &&
             ReadString(activeObjectiveContinuation, "option_id") is "social.talk_npc" or "social.gift_npc";
-        var resumedContact = resumeSocial
-            ? await RefreshLocalContactAsync(http, options, stateHash, activeObjectiveContinuation!)
-            : null;
+        var (resumedContact, questionBlocked) = resumeSocial
+            ? await RefreshLocalContactAsync(http, options, stateHash, activeObjectiveContinuation!, suppressedObjectiveContinuations)
+            : (null, false);
         if (resumedContact is not null)
         {
             // Retain the strategic proposal for audit. Only the refreshed row owns this decision.
@@ -281,6 +281,8 @@ static partial class Program
         };
         if (resumedContact is not null)
             objectiveContinuationFilter["local_candidate_id"] = ReadString(resumedContact, "candidate_id");
+        if (questionBlocked && continuationCandidates.Count == 0)
+            objectiveContinuationFilter["npc_question_state_hash"] = stateHash;
         ranking["objective_continuation_filter"] = objectiveContinuationFilter;
         ranking["goal_resolution_binding_filter"] = new JsonObject
         {
@@ -570,28 +572,48 @@ static partial class Program
         return (response, plan, queue, evidence);
     }
 
-    private static async Task<JsonObject?> RefreshLocalContactAsync(HttpClient http, LiveTrainingOptions options,
-        string stateHash, JsonObject objective)
+    private static async Task<(JsonObject? Contact, bool QuestionBlocked)> RefreshLocalContactAsync(
+        HttpClient http, LiveTrainingOptions options, string stateHash, JsonObject objective,
+        IReadOnlyCollection<JsonObject> suppressed)
     {
         var optionId = ReadString(objective, "option_id");
         if (string.IsNullOrWhiteSpace(ReadString(objective, "npc_name")) ||
             optionId == "social.gift_npc" && (string.IsNullOrWhiteSpace(ReadString(objective, "qualified_item_id")) ||
                 !int.TryParse(ReadString(objective, "slot_index"), out var slot) || slot < 0))
-            return null;
+            return (null, false);
 
         var (availability, materialized) = await MaterializeBoundOptionAsync(http, options, stateHash, options.Goal,
             optionId, ContinuationRequestParameters(objective));
-        if (ReadString(availability, "state_hash") != stateHash) return null;
+        if (ReadString(availability, "state_hash") != stateHash) return (null, false);
         var matches = QueueReplanFilter.FilterRankedCandidates(materialized, objective);
+        // Blocked rows never enter the ranking. Only an exact, unsuppressed match
+        // in the same availability response can explain the missing terminal.
+        if (matches.Count == 0 && availability["options"] is JsonArray optionsRead &&
+            optionsRead is [JsonObject option] && ReadString(option, "option_id") == optionId &&
+            option["social_candidates"] is JsonArray rows)
+        {
+            var blocked = new JsonArray();
+            foreach (var row in rows.OfType<JsonObject>())
+            {
+                if (ReadString(row, "availability_class") != "social_continuation_npc_question" ||
+                    row["available"]?.GetValue<bool>() != false) continue;
+                var copy = row.DeepClone().AsObject();
+                copy["option_id"] = optionId;
+                blocked.Add(copy);
+            }
+            var held = QueueReplanFilter.FilterRankedCandidates(
+                QueueReplanFilter.FilterSuppressedContinuations(blocked, suppressed), objective);
+            return (null, held.Count == 1);
+        }
         if (matches is not [JsonObject candidate] || candidate["available"]?.GetValue<bool>() != true ||
             ReadString(candidate, "timeline_status") != "ready_now" || candidate["allowed_now"]?.GetValue<bool>() == false ||
             candidate["allowed_today"]?.GetValue<bool>() == false ||
             ReadString(candidate, "kind") is not ("social_talk_current" or "social_gift_current" or "social_continuation_retry_wait"))
-            return null;
+            return (null, false);
 
         // Last-observed-only routing is not evidence of an NPC or an actionable item here.
-        return candidate["parameters"]!.AsArray().OfType<JsonObject>().Any(p =>
-            ReadString(p, "name") == "social_legality_evidence") ? candidate : null;
+        return (candidate["parameters"]!.AsArray().OfType<JsonObject>().Any(p =>
+            ReadString(p, "name") == "social_legality_evidence") ? candidate : null, false);
     }
 
     private static async Task<(JsonObject Availability, JsonArray Materialized)> MaterializeBoundOptionAsync(

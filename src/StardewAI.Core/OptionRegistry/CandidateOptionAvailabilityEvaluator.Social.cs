@@ -123,27 +123,48 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
             if (!string.IsNullOrWhiteSpace(continuationNpc))
             {
-                routed = routed
-                    .Select(candidate => IsContinuationNpc(candidate) &&
-                        !candidate.Available &&
-                        candidate.BlockReasons.Length > 0 &&
-                        candidate.BlockReasons.All(reason => reason == "social_menu_must_be_clear")
-                            ? SocialContinuationCloseMenu(optionId, candidate)
-                            : IsContinuationNpc(candidate) &&
-                        !candidate.Available &&
-                        string.Equals(candidate.LocationId, currentLocation, StringComparison.OrdinalIgnoreCase) &&
-                        candidate.BlockReasons.Length > 0 &&
-                        candidate.BlockReasons.All(IsRetryableSocialContinuationBlock)
-                            ? SocialContinuationRetryCandidate(
-                                snapshot,
-                                optionId,
-                                candidate,
-                                boundParameters)
-                            : candidate)
-                    .ToArray();
+                var question = optionId is "social.talk_npc" or "social.gift_npc" &&
+                    !string.IsNullOrWhiteSpace(currentLocation) && currentLocation == continuationTarget &&
+                    IsOpenCharacterQuestion(snapshot);
+                routed = routed.Select(candidate =>
+                {
+                    var reasons = candidate.BlockReasons;
+                    if (!IsContinuationNpc(candidate) || candidate.Available || reasons.Length == 0)
+                        return candidate;
+                    var local = string.Equals(candidate.LocationId, currentLocation, StringComparison.OrdinalIgnoreCase);
+                    if (reasons.Contains("social_menu_must_be_clear"))
+                    {
+                        var menuOnly = reasons.All(reason => reason == "social_menu_must_be_clear");
+                        if (question && local &&
+                            reasons.All(reason => reason == "social_menu_must_be_clear" || IsRetryableSocialContinuationBlock(reason)) &&
+                            (menuOnly || SocialRetryWindow(snapshot, boundParameters).Block.Length == 0))
+                        {
+                            // Keep the original blocked row, including gift identity. This is neither
+                            // a close command nor a retry: no action has spent the retry budget.
+                            candidate.AvailabilityClass = "social_continuation_npc_question";
+                            return candidate;
+                        }
+                        return menuOnly ? SocialContinuationCloseMenu(optionId, candidate) : candidate;
+                    }
+                    return local && reasons.All(IsRetryableSocialContinuationBlock)
+                        ? SocialContinuationRetryCandidate(snapshot, optionId, candidate, boundParameters)
+                        : candidate;
+                }).ToArray();
             }
             return routed;
         }
+
+        private static bool IsOpenCharacterQuestion(SnapshotEnvelope snapshot) =>
+            ReadableStatus(ReadStateFieldStatus(snapshot, "menus", "active_menu")) &&
+            ReadStateFieldValue(snapshot, "menus", "active_menu") is { ValueKind: JsonValueKind.Object } menu &&
+            ReadString(menu, "type") == "DialogueBox" && ReadBool(menu, "is_open") == true &&
+            ReadBool(menu, "event_up") == false && ReadBool(menu, "is_sleep_prompt") == false &&
+            ReadBool(menu, "is_tent_sleep_prompt") == false &&
+            ReadBool(menu, "dialogue_character_present") == true &&
+            !string.IsNullOrWhiteSpace(ReadString(menu, "dialogue_speaker_name")) &&
+            ReadBool(menu, "dialogue_is_question") == true &&
+            ReadBool(menu, "dialogue_character_is_question") == true &&
+            ReadIntOptional(menu, "dialogue_response_count") > 0;
 
         private static EventCandidate SocialContinuationCloseMenu(string optionId, EventCandidate candidate)
         {
@@ -183,13 +204,9 @@ namespace StardewAI.Core.OptionRegistry
                 "social_npc_sleeping";
         }
 
-        private static EventCandidate SocialContinuationRetryCandidate(
-            SnapshotEnvelope snapshot,
-            string optionId,
-            EventCandidate candidate,
-            SmallModelActionParameter[] boundParameters)
+        private static (int Count, int? GameTime, string Block) SocialRetryWindow(
+            SnapshotEnvelope snapshot, SmallModelActionParameter[] boundParameters)
         {
-            var npcName = ReadParameter(candidate.Parameters, "npc_name");
             var currentGameTime = ReadStateFieldIntOptional(
                 snapshot,
                 "time",
@@ -206,6 +223,25 @@ namespace StardewAI.Core.OptionRegistry
                 out var parsedRetryGameTime)
                     ? parsedRetryGameTime
                     : (int?)null;
+            var retryBlock = currentGameTime is null
+                ? "social_continuation_game_time_unavailable"
+                : retryCount >= MaxSocialContinuationRetryCount
+                    ? "social_continuation_retry_budget_exhausted"
+                    : retryCount > 0 &&
+                        priorRetryGameTime == currentGameTime
+                        ? "social_continuation_game_time_not_advancing"
+                        : string.Empty;
+            return (retryCount, currentGameTime, retryBlock);
+        }
+
+        private static EventCandidate SocialContinuationRetryCandidate(
+            SnapshotEnvelope snapshot,
+            string optionId,
+            EventCandidate candidate,
+            SmallModelActionParameter[] boundParameters)
+        {
+            var npcName = ReadParameter(candidate.Parameters, "npc_name");
+            var (retryCount, currentGameTime, retryBlock) = SocialRetryWindow(snapshot, boundParameters);
             var parameters = candidate.Parameters
                 .Where(parameter => parameter.Name is not
                     "continuation.option_id" and not
@@ -239,14 +275,6 @@ namespace StardewAI.Core.OptionRegistry
                 parameters.Add(Parameter("continuation.qualified_item_id", candidate.QualifiedItemId));
             }
 
-            var retryBlock = currentGameTime is null
-                ? "social_continuation_game_time_unavailable"
-                : retryCount >= MaxSocialContinuationRetryCount
-                    ? "social_continuation_retry_budget_exhausted"
-                    : retryCount > 0 &&
-                        priorRetryGameTime == currentGameTime
-                        ? "social_continuation_game_time_not_advancing"
-                        : string.Empty;
             if (!string.IsNullOrWhiteSpace(retryBlock))
             {
                 return new EventCandidate
