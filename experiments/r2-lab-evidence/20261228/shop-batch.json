@@ -1,0 +1,87 @@
+{
+  "recorded_at": "2026-12-28T01:22:00+08:00",
+  "proof": {
+    "revision": "2d67cd3be2835064fd3001cf7b207d78faa8ecf1",
+    "comparison_base": "f9c046a5b27c1ff65de11b69f9f97339a722097d",
+    "scope": "Planning, queue compilation and identity only. No live purchase or training.",
+    "entry_modes": [
+      "auto",
+      "mixed",
+      "pot",
+      "general"
+    ],
+    "historical_replay": {
+      "snapshots": 10,
+      "cases": 40,
+      "changed": 4,
+      "changed_by_mode": {
+        "general": 3,
+        "mixed": 1
+      },
+      "one_free_slot": {
+        "ordinary_before": [
+          "(O)685",
+          "(O)DeluxeBait",
+          "(O)219",
+          "(T)BambooPole"
+        ],
+        "ordinary_after": [
+          "(O)685"
+        ],
+        "mixed_before": [
+          "(O)710",
+          "(O)685"
+        ],
+        "mixed_after": [
+          "(O)710"
+        ],
+        "crab_pot_only": [
+          "(O)710"
+        ],
+        "autonomous": [
+          "executor.close_menu"
+        ]
+      }
+    },
+    "controlled_replay": {
+      "cases": 56,
+      "changed": 7,
+      "overlap": 1,
+      "before_inventory_overcommit": 6,
+      "before_stock_overcommit": 2,
+      "remaining_overcommit": 0,
+      "finite_with_sync_key_blocked": 8
+    },
+    "slot_control": {
+      "free_slots": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "orders_before": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "orders_after": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "note": "One free slot repeats the historical case. Other counts simulated."
+    },
+    "selection_checks": {
+      "Before": 78,
+      "After": 78
+    },
+    "tests": {
+      "core": 7302,
+      "backend_focused": 438,
+      "shop_cases_in_core": 17
+    }
+  },
+  "index_digest": "44fb8c02f4dee727df632baccb963bff05cd2fec7e6bc3c448714def9b7b5ce7"
+}

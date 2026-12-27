@@ -83,6 +83,9 @@ public sealed partial class DailyPlanCompiler
             }
 
             // Planning hint only: the action compiler independently reads the live quote and ledger.
+            if (!deferred && candidate.Kind == "buy_shop_item" && routeSnapshot is not null &&
+                ShopBatchBlock(routeSnapshot, steps, work) is { } shopBlock)
+                return new([], minutes, shopBlock);
             (int Currency, long Total)? payment = null;
             if (!deferred && candidate.Kind == "buy_shop_item" &&
                 CandidateInt(candidate, "budget.shop_currency") is int currency &&

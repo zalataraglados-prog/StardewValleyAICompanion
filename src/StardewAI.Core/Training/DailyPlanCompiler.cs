@@ -284,6 +284,14 @@ namespace StardewAI.Core.Training
 
                 var quote = pricing.Evaluate(candidate, candidateSteps, candidateMinutes,
                     remainingMinutes, remainingEnergy, rollingDeferred, departAt);
+                if (quote.Block is "payment_currency_reserved" or "shop_batch_stock_exhausted" or "shop_batch_inventory_full" &&
+                    candidateSteps is [{ Kind: "buy_shop_item" } root, { Kind: "buy_shop_item" } extra, { Kind: "close_menu" } cleanup] &&
+                    SnapshotValueReader.ReadParameter(extra.Parameters, "visit.dependency") == "first_use")
+                {
+                    // An earlier order can leave room for the primary purchase alone.
+                    quote = pricing.Evaluate(candidate, [root, cleanup], candidateMinutes - extra.EstimatedMinutes!.Value,
+                        remainingMinutes, remainingEnergy, rollingDeferred, departAt);
+                }
                 if (quote.Block is { } block)
                 {
                     audit.Add(CandidateAudit(candidate, "skipped", [block], quote.Minutes,

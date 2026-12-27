@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -23,12 +24,14 @@ public sealed partial class DailyPlanCompiler
         public Projection? Project(SnapshotEnvelope snapshot, SmallModelPlanStep[] work)
         {
             // A machine approach and its collection are one quote. Refuse or accept both.
-            if (work is not [.., { Kind: "collect_spawned_object" or "collect_machine_output" or "collect_crab_pot"
+            if (work is not [.., { Kind: "harvest_crop" or "collect_spawned_object" or "collect_machine_output" or "collect_crab_pot"
                 or "collect_fish_pond_output" or "collect_animal_product" } step])
                 return null;
-            var id = ReadParameter(step.Parameters, "qualified_item_id");
+            var harvest = step.Kind == "harvest_crop";
+            var id = ReadParameter(step.Parameters, harvest ? "harvest_item_qualified_id" : "qualified_item_id");
+            var amount = harvest ? 1 : ReadIntParameter(step.Parameters, "quantity");
             if (string.IsNullOrWhiteSpace(id) ||
-                ReadIntParameter(step.Parameters, "quantity") is not int quantity || quantity <= 0 ||
+                amount is not int quantity || quantity <= 0 ||
                 step.TargetLocation != ReadStateFieldString(snapshot, "player", "location_id") ||
                 BoundOutput(snapshot, step, id, quantity) is not { } output || output.Quality < 0 ||
                 output.ExistingRoom(snapshot, id) is not { } available)
@@ -50,6 +53,7 @@ public sealed partial class DailyPlanCompiler
         {
             var (section, field) = step.Kind switch
             {
+                "harvest_crop" => ("current_location", "crops"),
                 "collect_machine_output" => ("farm", "machines"),
                 "collect_animal_product" => ("farm", "animals"),
                 "collect_fish_pond_output" => ("farm", "buildings"),
@@ -70,6 +74,18 @@ public sealed partial class DailyPlanCompiler
 
             switch (step.Kind)
             {
+                case "harvest_crop":
+                    // Only this verified player Grab creates one known item directly
+                    // in the bag. Crop data's min stack is not an inventory receipt.
+                    if (id != SpringOnionHarvestPolicy.QualifiedItemId ||
+                        ReadParameter(step.Parameters, "harvest_method") != "Grab" ||
+                        ReadParameter(step.Parameters, "harvest_item_projection_status") != SpringOnionHarvestPolicy.Projection ||
+                        !ReadBool(source, "ready_for_harvest") || ReadBool(source, "is_garden_pot") ||
+                        !ActionQueueCompiler.IsSpringOnionGrab(source)) return null;
+                    var (botanist, level) = ActionQueueCompiler.SpringOnionSkills(snapshot);
+                    return SpringOnionHarvestPolicy.CertainQuality(botanist, level) is int quality
+                        ? new(quality) : null;
+
                 case "collect_machine_output":
                     if (ReadParameter(step.Parameters, "machine_location_id") != step.TargetLocation ||
                         ReadIntParameter(step.Parameters, "output_stack") != quantity ||

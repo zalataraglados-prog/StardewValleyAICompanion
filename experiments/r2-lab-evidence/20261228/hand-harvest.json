@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-12-28T01:27:42+08:00",
+  "proof": {
+    "revision": "cd482be7eef358f8dd6678ce198284c849137a61",
+    "comparison_base": "c89c919c011d39aa9faef92d51c425d2527ab3bc",
+    "scope": "Controlled snapshots. Joint planning, queue compilation and selection binding, not execution.",
+    "states": 19,
+    "root_orderings": 38,
+    "previous_two_steps": 38,
+    "now_recheck_after_first": 16,
+    "unchanged_two_steps": 22,
+    "reason": "inventory_recheck_after_pickup",
+    "counts_by_case": {
+      "noRoomOther": {
+        "1": 4
+      },
+      "twoFree": {
+        "2": 4
+      },
+      "stacks": {
+        "2": 4
+      },
+      "otherGrade": {
+        "1": 4
+      },
+      "fullStack": {
+        "1": 4
+      },
+      "repeated": {
+        "2": 4
+      },
+      "twoMore": {
+        "2": 4
+      },
+      "lastInStack": {
+        "1": 4
+      },
+      "randomQuality": {
+        "2": 2
+      },
+      "unknownTraits": {
+        "2": 4
+      }
+    },
+    "tests": {
+      "core": 7312,
+      "backend_focused": 439
+    }
+  },
+  "index_digest": "68c7168d9a55656a821f360368e381e7f376a91665e795785e907875f7db8ceb"
+}
