@@ -395,11 +395,12 @@ public sealed partial class NpcReadAdapter : ReadAdapterBase
 
         return npcs
             .Where(npc => npc is not null)
-            .SelectMany(npc => player.Items.Select((item, index) => ReadGiftTaste(npc, item, index, player)))
-            .Where(row => row is not null)
-            .Cast<object>()
-            .OrderBy(row => row.GetType().GetProperty("npc_name")?.GetValue(row)?.ToString(), StringComparer.Ordinal)
-            .ThenBy(row => (int)(row.GetType().GetProperty("slot_index")?.GetValue(row) ?? 0))
+            .SelectMany(npc => player.Items.Select((item, index) =>
+                (Name: npc.Name, Index: index, Value: ReadGiftTaste(npc, item, index, player))))
+            .Where(row => row.Value is not null)
+            .OrderBy(row => row.Name, StringComparer.Ordinal)
+            .ThenBy(row => row.Index)
+            .Select(row => row.Value!)
             .ToArray();
     }
 

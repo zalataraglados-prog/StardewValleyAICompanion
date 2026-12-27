@@ -352,28 +352,28 @@ namespace StardewAI.Core.OptionRegistry
             var resolution = new SocialGiftInventoryBindingResolver().Resolve(
                 snapshot,
                 npcName);
+            if (resolution.Bindings.Length == 0)
+                yield break;
+
+            var friendship = Friendship(snapshot, npcName);
+            var greenRainRejection = ReadStateFieldBool(snapshot, "time", "is_green_rain") &&
+                ReadStateFieldInt(snapshot, "time", "year") == 1 &&
+                !ReadBool(friendship, "is_married");
+            var tileX = ReadInt(npc, "tile_x");
+            var tileY = ReadInt(npc, "tile_y");
+            var npcLocationId = ReadString(npc, "location_id") ?? "";
+            var standTile = SelectReachableStandTile(snapshot, tileX, tileY, npcLocationId);
+            var hasValidStand = standTile.RouteDistance >= 0;
+            var routeDistanceTicks = hasValidStand ? standTile.RouteDistance * 12 : -1;
+            var plannerBudgetTicks = 120;
+            var estimatedTicks = hasValidStand ? routeDistanceTicks + plannerBudgetTicks : -1;
             foreach (var binding in resolution.Bindings)
             {
-                var reasons = new List<string>(baseReasons.Concat(
-                    binding.BlockReasons));
-                var friendship = Friendship(snapshot, npcName);
-                if (ReadStateFieldBool(snapshot, "time", "is_green_rain") &&
-                    ReadStateFieldInt(snapshot, "time", "year") == 1 &&
-                    !ReadBool(friendship, "is_married"))
-                {
+                var reasons = new List<string>(baseReasons.Concat(binding.BlockReasons));
+                if (greenRainRejection)
                     reasons.Add("social_gift_green_rain_year_one_rejection");
-                }
-
-                var tileX = ReadInt(npc, "tile_x");
-                var tileY = ReadInt(npc, "tile_y");
-                var npcLocationId = ReadString(npc, "location_id") ?? "";
-                var standTile = SelectReachableStandTile(snapshot, tileX, tileY, npcLocationId);
                 reasons.AddRange(standTile.BlockReasons);
                 var slotIndex = binding.SlotIndex;
-                var hasValidStand = standTile.RouteDistance >= 0;
-                var routeDistanceTicks = hasValidStand ? standTile.RouteDistance * 12 : -1;
-                var plannerBudgetTicks = 120;
-                var estimatedTicks = hasValidStand ? routeDistanceTicks + plannerBudgetTicks : -1;
                 yield return new EventCandidate
                 {
                     CandidateId = "social:gift:" + npcName + ":slot:" + slotIndex + ":" + binding.QualifiedItemId,
