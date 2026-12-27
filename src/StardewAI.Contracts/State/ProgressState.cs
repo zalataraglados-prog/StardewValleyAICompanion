@@ -146,7 +146,7 @@ namespace StardewAI.Contracts.State
         // A missing flag in an older projection is not evidence of an active, non-daily quest.
         private bool? accepted, completed, dailyQuest, destroy;
 
-        public static bool SupportsNativeLogProgress(string runtimeType, int type) =>
+        public static bool SupportsNativeLogProgress(string? runtimeType, int type) =>
             (runtimeType, type) is ("CraftingQuest", 2) or ("ItemDeliveryQuest", 3) or
                 ("SlayMonsterQuest", 4) or ("SocializeQuest", 5) or ("GoSomewhereQuest", 6) or
                 ("HaveBuildingQuest", 8) or ("ItemHarvestQuest" or "LostItemQuest" or "SecretLostItemQuest", 9);
