@@ -1,0 +1,367 @@
+{
+  "verified": "4015507c12632a2b92addea28c3cfcda137d52ca",
+  "recorded_at": "2026-12-27T09:16:19+08:00",
+  "scope": "Isolated game copies, controlled setup and outer driver. Production planning and training executor methods. No policy training. No full-day claim.",
+  "tests": {
+    "Backend": 3141,
+    "Core": 7188,
+    "Obs": 24
+  },
+  "tests_scope": {
+    "Core": "full",
+    "Backend": "filtered",
+    "Core_Backend_revision": "31f34576d0c46ddc0d2e9fb8fb5d0823205d9df0",
+    "Obs": "watering effect and related integration tests at verified revision",
+    "Obs_overlap_with_Backend": 19
+  },
+  "private_indices": {
+    "water-proof": {
+      "artifacts": 120,
+      "sha256": "3f079e3abfb632d45ec05f56909711921ec5bec4ec319e43474895e72cd935a6"
+    },
+    "social-proof": {
+      "artifacts": 82,
+      "sha256": "9e51e69d444530ce8700368c1a5a95064a14af40806d22ca7097d7c490de45ca"
+    },
+    "reward-proof": {
+      "artifacts": 35,
+      "sha256": "8b3473f5d15f6a36f829b93200cdd75351ae7fcbe2711057aacd42c1aa3afdd3"
+    }
+  },
+  "revision": "4015507c12632a2b92addea28c3cfcda137d52ca",
+  "baseline": "42072801565a39d8b1631987f8849ddf60e3d0b8",
+  "observations": [
+    {
+      "index": 0,
+      "time": 1000,
+      "water_left": null,
+      "wet": false,
+      "original": "executor.water_crop",
+      "replay": "executor.ship_inventory_item_to_bin",
+      "old_command": [
+        "watering_can_missing"
+      ]
+    },
+    {
+      "index": 1,
+      "time": 1010,
+      "water_left": null,
+      "wet": false,
+      "original": "executor.water_crop",
+      "replay": "executor.ship_inventory_item_to_bin",
+      "old_command": [
+        "watering_can_missing"
+      ]
+    },
+    {
+      "index": 2,
+      "time": 1020,
+      "water_left": null,
+      "wet": false,
+      "original": "executor.water_crop",
+      "replay": "executor.ship_inventory_item_to_bin",
+      "old_command": [
+        "watering_can_missing"
+      ]
+    },
+    {
+      "index": 3,
+      "time": 1000,
+      "water_left": null,
+      "wet": true,
+      "original": "executor.ship_inventory_item_to_bin",
+      "replay": "executor.ship_inventory_item_to_bin",
+      "old_command": [
+        "watering_can_missing",
+        "water_crop_not_needed_by_transparent_current_location_state"
+      ]
+    },
+    {
+      "index": 4,
+      "time": 1000,
+      "water_left": 40,
+      "wet": false,
+      "original": "executor.water_crop",
+      "replay": "executor.water_crop",
+      "old_command": []
+    },
+    {
+      "index": 5,
+      "time": 1010,
+      "water_left": 39,
+      "wet": true,
+      "original": "executor.move_to_tile",
+      "replay": "executor.move_to_tile",
+      "old_command": [
+        "water_crop_not_needed_by_transparent_current_location_state"
+      ]
+    },
+    {
+      "index": 6,
+      "time": 1000,
+      "water_left": 0,
+      "wet": false,
+      "original": "executor.water_crop",
+      "replay": "executor.water_crop",
+      "old_command": []
+    },
+    {
+      "index": 7,
+      "time": 1020,
+      "water_left": 39,
+      "wet": true,
+      "original": null,
+      "replay": "executor.move_to_tile",
+      "old_command": [
+        "water_crop_not_needed_by_transparent_current_location_state"
+      ]
+    }
+  ],
+  "original_missing_tool_blocks": 3,
+  "after_missing_tool_blocks": 0,
+  "verified_ship_then_manual_tool_return": true,
+  "watering_calibration": [
+    {
+      "fixed": false,
+      "features": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "reward": 0.09,
+      "policy": false
+    },
+    {
+      "fixed": true,
+      "features": [
+        1,
+        0,
+        1,
+        0
+      ],
+      "reward": 0.09,
+      "policy": false
+    }
+  ],
+  "short_route": {
+    "isolated_day1": true,
+    "normal_route": {
+      "actions": [
+        "water_crop",
+        "move_to_tile",
+        "ship_inventory_item_to_bin",
+        "traverse_connector",
+        "traverse_connector",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "traverse_connector",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "wait_ticks",
+        "move_to_tile",
+        "move_to_tile",
+        "move_to_tile",
+        "social_interact"
+      ],
+      "observed": [
+        [
+          600,
+          "Farm",
+          73,
+          14
+        ],
+        [
+          610,
+          "Farm",
+          67,
+          18
+        ],
+        [
+          620,
+          "Farm",
+          70,
+          14
+        ],
+        [
+          620,
+          "Farm",
+          70,
+          14
+        ],
+        [
+          630,
+          "BusStop",
+          11,
+          23
+        ],
+        [
+          640,
+          "Town",
+          0,
+          54
+        ],
+        [
+          720,
+          "Town",
+          0,
+          54
+        ],
+        [
+          810,
+          "Town",
+          0,
+          54
+        ],
+        [
+          900,
+          "Town",
+          0,
+          54
+        ],
+        [
+          910,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          920,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          940,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1000,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1010,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1030,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1040,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1100,
+          "SeedShop",
+          6,
+          29
+        ],
+        [
+          1110,
+          "SeedShop",
+          13,
+          18
+        ],
+        [
+          1110,
+          "SeedShop",
+          4,
+          19
+        ],
+        [
+          1110,
+          "SeedShop",
+          2,
+          19
+        ],
+        [
+          1110,
+          "SeedShop",
+          2,
+          19
+        ]
+      ],
+      "greetings_remaining": [
+        26,
+        25
+      ],
+      "target": "Abigail",
+      "friendship_after": 20,
+      "other_candidate_at_0940": "Marnie"
+    },
+    "controlled_walk": {
+      "positions": [
+        [
+          640,
+          "Town",
+          0,
+          54
+        ],
+        [
+          700,
+          "Town",
+          43,
+          57
+        ]
+      ],
+      "open_time": 900,
+      "approach_tiles": 46,
+      "entered": false
+    }
+  },
+  "reward_follow_up": {
+    "source": "a3ded4e40b3cede087874342d6d1575d96d66590",
+    "held": {
+      "states": 3,
+      "slot": "Bulletin Board/32",
+      "start_to_start_s": 4.166999,
+      "control": "existing Junimo at tile 46,13 until 1.6s after first response observed",
+      "receipts": [
+        [
+          "blocked",
+          "blocked"
+        ],
+        [
+          "applied",
+          "verified"
+        ]
+      ],
+      "after": {
+        "(O)787": 3,
+        "(O)296": 50
+      }
+    },
+    "stand": {
+      "states": 6,
+      "slot": "Bulletin Board/32",
+      "first_free_observed": 1.782871,
+      "rebound_request_diff": [
+        "created_at",
+        "queue_id",
+        "queue_item_id",
+        "request_nonce"
+      ],
+      "retry_then_already_claimed": [
+        1,
+        0,
+        0
+      ]
+    }
+  }
+}
