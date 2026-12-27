@@ -733,7 +733,8 @@ public sealed partial class ModEntry : Mod
         var water = FindTool<WateringCan>();
         var dirt = location.GetHoeDirtAtTile(tile);
         var cropState = dirt is not null
-            ? "has_hoe_dirt=true;has_crop=" + (dirt.crop is not null).ToString().ToLowerInvariant() + ";watered=" + dirt.isWatered().ToString().ToLowerInvariant() + ";needs_watering=" + dirt.needsWatering().ToString().ToLowerInvariant()
+            ? "has_hoe_dirt=true;has_crop=" + (dirt.crop is not null).ToString().ToLowerInvariant() +
+                ";" + CropWateringEffect.Fields(dirt.needsWatering(), dirt.isWatered())
             : "has_hoe_dirt=false";
         return "location=" + (Game1.currentLocation?.NameOrUniqueName ?? "none") + ";player.tile=" + Game1.player.TilePoint.X + "," + Game1.player.TilePoint.Y + ";target=" + target.X + "," + target.Y + ";" + cropState + ";water_left=" + (water?.WaterLeft.ToString() ?? "missing");
     }

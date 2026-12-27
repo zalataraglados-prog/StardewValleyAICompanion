@@ -50,6 +50,17 @@ public readonly record struct CropMaintenanceRouteEvaluation(
 
 public static class CropMaintenanceCapacityEvaluator
 {
+    // An unknown projection is not evidence of absence. An empty can can be
+    // refilled by the native action, independently of exact route budgeting.
+    public static string? WateringToolBlockReason(string? fieldStatus, string? projectionStatus) =>
+        ReadableStatus(fieldStatus) && projectionStatus == "watering_can_missing" ? projectionStatus : null;
+
+    internal static string? WateringToolBlockReason(SnapshotEnvelope snapshot) =>
+        ReadStateFieldValue(snapshot, "player", "watering_can_state") is { } can
+            ? WateringToolBlockReason(ReadStateFieldStatus(snapshot, "player", "watering_can_state"),
+                ReadString(can, "projection_status"))
+            : null;
+
     public static CropMaintenanceCapacityEvaluation Evaluate(
         SnapshotEnvelope snapshot,
         string locationId,

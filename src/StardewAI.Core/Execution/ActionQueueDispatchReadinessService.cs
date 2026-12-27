@@ -131,6 +131,20 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.Status = result.Ready ? "ready" : "blocked";
             return result;
         }
+        if (item.OptionId == "executor.water_crop")
+        {
+            // Later tiles may carry the original queue hash. Check the current
+            // frame for the tool and outstanding work at this exact target.
+            var command = item.NormalizedCommand;
+            result.BlockingReasons = item.Status != "pending" || command.OptionId != item.OptionId ||
+                snapshot is null || snapshot.StateHash != currentStateHash
+                ? ["dispatch_water_crop_state_drifted"]
+                : ActionQueueCompiler.ValidateWaterCropPlan(
+                    new SmallModelAction { OptionId = item.OptionId, Parameters = command.Parameters }, snapshot);
+            result.Ready = result.BlockingReasons.Length == 0;
+            result.Status = result.Ready ? "ready" : "blocked";
+            return result;
+        }
         var fishing = RequiresFishingCheck(item.OptionId, name => Parameter(item, name));
         var elevator = RequiresMineElevatorCheck(item.OptionId, name => Parameter(item, name));
         var gift = item.OptionId == "rewards.claim_starter_gift";

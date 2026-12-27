@@ -1,11 +1,55 @@
+using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Training;
 using StardewAI.GoalConditionedBootstrap;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Backend.Tests;
 
 public sealed class NativeWateringObservationContractTests
 {
+    [Theory]
+    [InlineData(true, false, "true")]
+    [InlineData(true, true, "false")]
+    [InlineData(false, false, "false")]
+    [InlineData(false, true, "false")]
+    public void WateringEffectSeparatesTodaysNeedFromGrowth(bool requiresWater, bool wet, string needed)
+    {
+        var fields = CropWateringEffect.Fields(requiresWater, wet).Split(';');
+        Assert.Contains("needs_watering=" + needed, fields);
+        Assert.Contains("requires_watering_for_growth=" + requiresWater.ToString().ToLowerInvariant(), fields);
+        Assert.Contains("watered=" + wet.ToString().ToLowerInvariant(), fields);
+    }
+
+    [Fact]
+    public void VerifiedWateringCarriesTheObservationIntoCalibrationWithoutPolicyCredit()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var options = new LiveTrainingOptions { Root = root.FullName };
+            var observed = CropWateringEffect.Fields(true, true) + ";water_left=39";
+            var execution = new JsonObject
+            {
+                ["option_id"] = "executor.water_crop", ["status"] = "applied", ["primitive_verification_status"] = "verified",
+                ["observed_effect"] = observed, ["watered_count"] = 1, ["energy_before"] = 250d, ["energy_after"] = 248d
+            };
+            var program = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!;
+            program.GetMethod("AppendRealExecutionRow", BindingFlags.NonPublic | BindingFlags.Static)!
+                .Invoke(null, [options, new JsonObject(), new JsonObject(), execution, "before", "queue", true]);
+            var row = JsonSerializer.Deserialize<TrainingFeatureRowEnvelope>(Assert.Single(File.ReadLines(options.DatasetPath)))!;
+            Assert.Equal(observed, row.ActionFeatures.ObservedEffect);
+            Assert.Equal("calibration_only", row.ActionFeatures.LearningScope);
+            Assert.True(row.ActionFeatures.ExcludeFromPolicyTraining);
+            Assert.Equal(0.09, row.Labels.TotalReward);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public void OrdinaryWireDoesNotRequestOrContainWateringMetadata()
     {
