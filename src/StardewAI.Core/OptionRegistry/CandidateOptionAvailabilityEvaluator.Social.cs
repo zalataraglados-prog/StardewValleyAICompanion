@@ -19,6 +19,51 @@ namespace StardewAI.Core.OptionRegistry
     {
         private const int MaxSocialContinuationRetryCount = 12;
 
+        // Only the fresh autonomous baseline gets current-map eligibility. This is neither a
+        // calibrated contact window nor permission to bypass the joint calendar or native rebind.
+        private static void AdmitCurrentTeacherContacts(SnapshotEnvelope snapshot, OptionAvailabilityEnvelope availability)
+        {
+            bool Known(string section, string field) => ReadableStatus(ReadStateFieldStatus(snapshot, section, field));
+            var location = ReadStateFieldString(snapshot, "player", "location_id");
+            if (string.IsNullOrWhiteSpace(location) || !Known("player", "location_id") ||
+                SnapshotGameClockBudgetReader.CurrentTime(snapshot) != availability.CurrentTime ||
+                !Known("player", "tile_x") || ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
+                !Known("player", "tile_y") || ReadStateFieldIntOptional(snapshot, "player", "tile_y") is null ||
+                !Known("locations", "collision_grid") || !Known("locations", "route_action_branch_coverage") ||
+                !Known("menus", "active_menu") || !Known("npcs", "social_interaction") ||
+                ReadStateFieldValue(snapshot, "npcs", "social_interaction") is not { ValueKind: JsonValueKind.Array } npcs)
+                return;
+
+            // A missing coordinate in legacy rows must not be mistaken for an observed zero.
+            var observed = npcs.EnumerateArray()
+                .Where(row => ReadString(row, "location_id") == location && ReadBool(row, "current_instance_loaded") == true)
+                .Select(row => (Name: ReadString(row, "name"), X: ReadIntOptional(row, "tile_x"), Y: ReadIntOptional(row, "tile_y")))
+                .Where(row => row.X.HasValue && row.Y.HasValue)
+                .ToHashSet();
+
+            // SocialCandidateBuilder already checked the NPC, action and reachable stand;
+            // SocialCandidatesCore has applied the current gift supply and reservation checks.
+            foreach (var option in availability.Options)
+            foreach (var contact in option.SocialCandidates)
+            {
+                if ((option.OptionId, contact.Kind) is not (("social.talk_npc", "social_talk_current") or
+                    ("social.gift_npc", "social_gift_current")) ||
+                    !contact.Available || contact.AvailabilityClass != "current_state_complete" ||
+                    contact.LocationId != location || ReadParameter(contact.Parameters, "target_location") != location ||
+                    contact.TileX is null || contact.TileY is null ||
+                    ReadIntParameter(contact.Parameters, "route_distance_tiles") is not >= 0 ||
+                    contact.BlockReasons.Length != 0 || contact.GateReasons.Length != 0 ||
+                    contact.AllowedNow.HasValue || contact.AllowedToday.HasValue || contact.WaitCost.HasValue ||
+                    contact.NextOpenTime.HasValue || contact.EffectiveOpenTime.HasValue || contact.ClosesAt.HasValue ||
+                    !observed.Contains((ReadParameter(contact.Parameters, "npc_name") ?? string.Empty,
+                        ReadIntParameter(contact.Parameters, "npc_tile_x"), ReadIntParameter(contact.Parameters, "npc_tile_y"))))
+                    continue;
+
+                contact.AllowedNow = true;
+                contact.AllowedToday = true;
+            }
+        }
+
         private EventCandidate[] SocialCandidates(
             SnapshotEnvelope snapshot,
             string optionId,
