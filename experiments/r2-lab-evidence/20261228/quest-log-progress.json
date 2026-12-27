@@ -1,0 +1,160 @@
+{
+  "recorded_at": "2026-12-28T00:21:46+08:00",
+  "game": "1.6.15",
+  "scope": "Native event probes, isolated game slice and offline controls. No training. Contact-route fix checked by replay only.",
+  "proof": {
+    "version": "23f71ebb765dc22ae25427dc2c7f70a9aca3c092",
+    "native_matched": [
+      "CraftingQuest",
+      "GoSomewhereQuest",
+      "HaveBuildingQuest",
+      "ItemDeliveryQuest",
+      "ItemHarvestQuest",
+      "LostItemQuest",
+      "SecretLostItemQuest",
+      "SlayMonsterQuest",
+      "SocializeQuest"
+    ],
+    "advancement": {
+      "SocializeQuest": "greet_npcs",
+      "HaveBuildingQuest": "construct_building",
+      "CraftingQuest": "craft_item",
+      "GoSomewhereQuest": "go_to_location",
+      "LostItemQuest": "find_lost_item",
+      "ItemDeliveryQuest": "deliver_to_npc",
+      "SecretLostItemQuest": "find_secret_lost_item",
+      "SlayMonsterQuest": "slay_monsters",
+      "ItemHarvestQuest": "harvest_items"
+    },
+    "progress": [
+      [
+        2,
+        28
+      ],
+      [
+        3,
+        28
+      ],
+      [
+        4,
+        28
+      ]
+    ],
+    "event_probes": 6,
+    "control_per_scene": {
+      "raw": "Marnie",
+      "same_set_nearest_first": "Marnie",
+      "replace_one": "Gus",
+      "unknown": null,
+      "daily_offer": null,
+      "destroyed": null,
+      "completed": null
+    },
+    "scenes": 2,
+    "waiting_frames": 3,
+    "wait_admitted": 2,
+    "quest_projections": {
+      "controlled_before": [
+        0,
+        0
+      ],
+      "revised_before": [
+        1,
+        1
+      ],
+      "both_after": [
+        0,
+        0
+      ]
+    },
+    "measured_game": {
+      "version": "ee6cce5f",
+      "commands": 22,
+      "location": "SeedShop",
+      "at": 1110,
+      "friendship": {
+        "Abigail": 20
+      },
+      "remaining": [
+        26,
+        25
+      ],
+      "automatic_other_contact": false,
+      "scope": "Isolated instrumented day slice, ordinary talk after original quest released."
+    },
+    "route_replay": {
+      "version": "eff7a235",
+      "prior_frame": [
+        "aggregate_route_gate_window_missed"
+      ],
+      "at": 630,
+      "location": "BusStop",
+      "same_frame_actions": {
+        "locked4": 1,
+        "reselect4": 0,
+        "mapOnly4": 0,
+        "sameNpcSocial4": 1
+      },
+      "continuation_funnel": [
+        50,
+        26,
+        0
+      ],
+      "later_rejection": [
+        "projected_social_schedule_conflict"
+      ],
+      "scope": "Offline planning against captured frames. Alternate paths did not execute. Detour remains open."
+    },
+    "contact_route_replay": {
+      "version": "c2df1ec2",
+      "source_frames": 9,
+      "comparisons": 14,
+      "contact_rows_checked": 16,
+      "first_map": "Farm",
+      "next_map": "BusStop",
+      "destination_previous": "Farm",
+      "destination_revised": "SeedShop",
+      "additional_unowned_route": [
+        1,
+        0
+      ],
+      "same_frame_actions": {
+        "locked4": 1,
+        "reselect4": 0,
+        "mapOnly4": 0,
+        "sameNpcSocial4": 1
+      },
+      "scope": "Preserve original queue and lock for resume tests. Free planning rebuilds the candidate from the original snapshot."
+    },
+    "shop_controls": {
+      "held_quest_actions": [
+        0,
+        0,
+        0
+      ],
+      "independent_local_review": [
+        [
+          "Marnie",
+          3
+        ],
+        [
+          "Marnie",
+          3
+        ],
+        [
+          "Gus",
+          19
+        ]
+      ],
+      "automatic_insertion_verified": false
+    },
+    "tests": {
+      "integration": "c2df1ec2f4497aa7c9b642375eaa907ea93bb8fe",
+      "core_all": 7262,
+      "backend_selected": 799,
+      "build_warnings": 2,
+      "contact_route_regressions_in_core": 8
+    }
+  },
+  "index_digest": "fb2553393ac31ee55266f89b6b42dce131c24e3f578f7464b22877f1b5be88be"
+}
