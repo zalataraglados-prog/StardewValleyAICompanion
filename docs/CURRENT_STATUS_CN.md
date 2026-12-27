@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-28T04:04:23+08:00 翻修、巫师外观、影院抓娃娃与展台取放（合入后生效）。** [第 4.101 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#renovation-shrine-crane-grange-20261228) 翻修和巫师外观仍由玩家明确选择。抓娃娃机只认本局，展品从拿起到放下都要核对物品、品质和数量。
+
 > **2026-12-28T03:39:48+08:00 秋季展览会报名扣费与转盘下注（合入后生效）。** [第 4.100 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fair-payment-20261228) 展览会钓鱼、弹弓和转盘在确认前检查原摊位与问题。转盘核对绿色选项、下注数量和回调，正常输赢均可结算。
 
 > **2026-12-28T03:36:56+08:00 姜岛办事处化石捐赠与调查确认（合入后生效）。** [第 4.99 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-office-selection-20261228) 姜岛办事处捐赠会核对手持化石、原格与展位。两种调查只回答自己打开的原问题。

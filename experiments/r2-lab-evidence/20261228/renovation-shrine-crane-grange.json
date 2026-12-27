@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-28T04:04:23+08:00",
+  "proof": {
+    "revision": "be0c75f9b8899d5d5ece7c345546d59a2675695a",
+    "parent": "931d85e213875aab177f4450394ca1b25eaeba3a",
+    "method": "offline_combined_compiled_requests_menu_doubles_and_confirmation_order",
+    "native_transactions": 0,
+    "tests": {
+      "core": 7455,
+      "backend_focus": 753
+    },
+    "groups": 734,
+    "counts": {
+      "renov": 288,
+      "wizard": 136,
+      "claw": 234,
+      "grange": 76
+    },
+    "scope": "no native play, save, player appearance change, festival, or actual purchase",
+    "independent_results_matched": 734,
+    "ordered_il_observations": 50,
+    "crane_entry_replays": 72,
+    "grange_input_checks": 20
+  },
+  "index_digest": "2db0208f12812110b2abd935c1315ec9e8448103f5913f6c3c91c88432c191bd"
+}

@@ -2238,6 +2238,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 修订 `12787a55` 的 Core 全量 7,436 项、Backend 定向 750 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/fair-payment.json) · Git LF 字节 SHA-256 `7ebdcef253b04ccdff946d77e57c04adfc5b153bd34a66dbc72e9a22e33643b9`。
 
+<a id="renovation-shrine-crane-grange-20261228"></a>
+### 4.101 2026-12-28T04:04:23+08:00 翻修、巫师外观、影院抓娃娃与展台取放（合入后生效）
+
+**时点。** 接续[第 4.100 节](#fair-payment-20261228)。这四条路径都可能在操作开始后换掉菜单或物品。只看最后的余额、分数或数量，既可能在扣款后才报错，也可能把别的操作记成本次成功。
+
+**玩家明确选择。** [房屋翻修](../tools/StardewAI.RuntimeTestHarness/ModEntry.HomeRenovations.cs)选中商店行时，原版会返还这一步暂扣的金额，点中房间区域时才按带正负号的价格和购买记录决定实付或退款。两处均复核所选项目，已冻结的菜单不能再次确认。[巫师祭坛](../tools/StardewAI.RuntimeTestHarness/ModEntry.PlayerCustomization.cs)则在答应改造、打开编辑器时扣 500 金。后续只操作本次打开的编辑器，中断不会自动退款。沙漠改造保留独立的免费入口。没有增加自主外观或翻修决策。
+
+**一局与一件。** [抓娃娃](../tools/StardewAI.RuntimeTestHarness/ModEntry.CraneGame.cs)核对影院原问题、回调和余额，第三次开始后提前退出不能冒充正常结束。三次抓空仍可通过，有奖时按本局奖品的种类、品质和数量核对入包。[展台](../tools/StardewAI.RuntimeTestHarness/ModEntry.GrangeDisplay.cs)移走展品后，空展位的分数无法证明取回的品质。拿起前、两击之间和关窗前分别核对展品、手持物和目的格，发生变化时停止，不代放来历不明的物品。
+
+**验证。** 合并版本重放 734 组，逐组与各项独立结果匹配，含翻修 288、外观 136、抓娃娃 234、展台 76。抓娃娃报名的 72 组中，错误回调由 24 次降为 0，余额改变后仍扣费由 8 次降为 0，3 组正常付款均保留。核对原版 1.6.15 及编译后的调用顺序。使用受控快照和菜单替身，未实跑翻修、外观、抓取、展台或多人锁。
+
+修订 `be0c75f9` 的 Core 全量 7,455 项、Backend 定向 753 项通过。[核验摘要](../experiments/r2-lab-evidence/20261228/renovation-shrine-crane-grange.json) · Git LF 字节 SHA-256 `bf0e39a3666523e295994e84f8007957722680638e430d60e7edf079a7bb04e0`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
