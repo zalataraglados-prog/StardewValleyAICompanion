@@ -99,12 +99,13 @@ public sealed partial class ModEntry
             if (movement == NativeObjectMovementStatus.Moving) return;
             var request = active.Pending.Request;
             var live = ReadLivePrizeTicketRewardProjection();
-            if (live is null || live.ProjectionFingerprint != request.PrizeTicketProjectionFingerprint ||
+            if (!NativePrizeSettlement.Ready(live, request) || Game1.eventUp || Game1.currentMinigame is not null ||
                 !PrizeTicketRewardEndpointMatches(active.Location, active.Target, active.Stand, request.PrizeTicketActionRaw, request.PrizeTicketStage))
             {
                 CompletePrizeTicketReward(active, false, "prize_ticket_reward_state_drifted_while_moving");
                 return;
             }
+            active.RewardTotalBefore = CountPrizeTicketRewardTotal(active.Location, request.PrizeTicketRewardQualifiedItemId);
             Game1.player.faceDirection(DirectionTo(Game1.player.TilePoint, active.Target));
             active.NativeHandled = active.Location.checkAction(
                 new TileLocation(active.Target.X, active.Target.Y),
@@ -129,6 +130,8 @@ public sealed partial class ModEntry
                 return;
             }
             active.Menu = menu;
+            active.Prize = menu.currentPrizeTrack[0];
+            active.NextPrize = menu.currentPrizeTrack[1];
             menu.receiveLeftClick(menu.mainButton.bounds.Center.X, menu.mainButton.bounds.Center.Y, playSound: true);
             if (!menu.gettingReward)
             {
@@ -140,13 +143,28 @@ public sealed partial class ModEntry
         }
 
         var executionRequest = active.Pending.Request;
-        if (checked((int)Game1.stats.Get("ticketPrizesClaimed")) == executionRequest.PrizeTicketClaimedCountBefore)
+        if (active.Menu is not { } original || !ReferenceEquals(Game1.activeClickableMenu, original) ||
+            !ReferenceEquals(Game1.currentLocation, active.Location))
+        {
+            CompletePrizeTicketReward(active, false, "prize_ticket_reward_settlement_context_lost");
             return;
+        }
+        if (original.gettingReward)
+        {
+            var current = original.currentPrizeTrack.FirstOrDefault();
+            active.Settlement.ObservePending(executionRequest, Game1.player.Items.CountId("PrizeTicket"),
+                checked((int)Game1.player.stats.Get("specialOrderPrizeTickets")),
+                checked((int)Game1.stats.Get("ticketPrizesClaimed")),
+                current is not null && ReferenceEquals(current, active.Prize) &&
+                current.QualifiedItemId == executionRequest.PrizeTicketRewardQualifiedItemId &&
+                current.Quality == executionRequest.PrizeTicketRewardQuality &&
+                current.Stack == executionRequest.PrizeTicketRewardStack);
+            return;
+        }
         var verifiedReceipt = PrizeTicketRedemptionReceipt(active);
-        if (active.Menu is not null && ReferenceEquals(Game1.activeClickableMenu, active.Menu) && active.Menu.readyToClose())
-            Game1.exitActiveMenu();
         CompletePrizeTicketReward(active, verifiedReceipt,
-            verifiedReceipt ? Array.Empty<string>() : new[] { "prize_ticket_redemption_receipt_mismatch" });
+            verifiedReceipt ? Array.Empty<string>() : new[] { active.Settlement.Drifted
+                ? "prize_ticket_reward_changed_before_native_settlement" : "prize_ticket_redemption_receipt_mismatch" });
     }
 
     private void CompletePrizeTicketReward(ActivePrizeTicketReward active, bool verified, params string[] reasons)
@@ -249,10 +267,10 @@ public sealed partial class ModEntry
     {
         var request = active.Pending.Request;
         var rewardAfter = CountPrizeTicketRewardTotal(active.Location, request.PrizeTicketRewardQualifiedItemId);
-        return Game1.player.Items.CountId("PrizeTicket") == request.PrizeTicketInventoryCountBefore - 1 &&
-            checked((int)Game1.player.stats.Get("specialOrderPrizeTickets")) == request.PrizeTicketPendingCountBefore &&
-            checked((int)Game1.stats.Get("ticketPrizesClaimed")) == request.PrizeTicketClaimedCountBefore + 1 &&
-            rewardAfter == active.RewardTotalBefore + request.PrizeTicketRewardStack;
+        return active.Settlement.Matches(request, Game1.player.Items.CountId("PrizeTicket"),
+            checked((int)Game1.player.stats.Get("specialOrderPrizeTickets")),
+            checked((int)Game1.stats.Get("ticketPrizesClaimed")), rewardAfter - active.RewardTotalBefore,
+            active.NextPrize is not null && ReferenceEquals(active.Menu?.currentPrizeTrack.FirstOrDefault(), active.NextPrize));
     }
 
     private static bool PrizeTicketRewardEndpointMatches(
@@ -399,7 +417,10 @@ public sealed partial class ModEntry
         public Point Stand { get; }
         public List<Point> Path { get; }
         public int MaxMovementTiles { get; }
-        public int RewardTotalBefore { get; }
+        public int RewardTotalBefore { get; set; }
+        public NativePrizeSettlement Settlement { get; } = new();
+        public Item? Prize { get; set; }
+        public Item? NextPrize { get; set; }
         public string StartedAt { get; } = DateTimeOffset.UtcNow.ToString("O");
         public int MaxTicks { get; } = 900;
         public int ElapsedTicks { get; set; }
