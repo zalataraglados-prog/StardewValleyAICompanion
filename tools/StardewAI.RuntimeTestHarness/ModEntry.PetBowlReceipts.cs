@@ -106,48 +106,75 @@ public sealed partial class ModEntry
         }
 
         var activeRunId = Environment.GetEnvironmentVariable("STARDEWAI_TRAINING_RUN_ID") ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(activeRunId)) return;
+        var receipts = new List<(string Path, PetBowlReceipt Receipt)>();
+        var errors = new List<Exception>();
         foreach (var receiptPath in Directory.GetFiles(receiptsDir, "pet_bowl_*.json"))
         {
-            var receipt = JsonSerializer.Deserialize<PetBowlReceipt>(File.ReadAllText(receiptPath, System.Text.Encoding.UTF8), JsonOptions);
-            if (receipt is null || receipt.Status != "pending" ||
-                string.IsNullOrWhiteSpace(activeRunId) || !string.Equals(receipt.RunId, activeRunId, StringComparison.Ordinal))
+            try
             {
-                continue;
+                var receipt = JsonSerializer.Deserialize<PetBowlReceipt>(File.ReadAllText(receiptPath), JsonOptions);
+                if (string.IsNullOrWhiteSpace(receipt?.RunId))
+                    throw new InvalidDataException("Missing pet bowl receipt run.");
+                if (receipt.RunId != activeRunId) continue;
+                var terminal = DelayedReceiptJournal.IsTerminal(receipt.ReceiptId, receipt.RequestNonce,
+                    receipt.Status, receipt.FeedbackAppended);
+                if (terminal && !receipt.FeedbackAppended && AppendDelayedPetBowlFeedback(receipt))
+                {
+                    receipt.FeedbackAppended = true;
+                    AtomicWritePetBowlReceipt(receiptPath, receipt);
+                }
+                receipts.Add((receiptPath, receipt));
             }
-            if (Game1.Date.TotalDays <= receipt.SourceTotalDays)
+            catch (Exception ex)
             {
-                continue;
-            }
-
-            var pet = Guid.TryParse(receipt.PetId, out var petId) ? Utility.findPet(petId) : null;
-            var bowl = FindReceiptPetBowl(receipt);
-            var friendship = pet?.friendshipTowardFarmer.Value;
-            var watered = bowl?.watered.Value;
-            var loveMail = Game1.player.mailReceived.Contains("petLoveMessage");
-            var adoptionMail = Game1.player.hasOrWillReceiveMail("MarniePetAdoption");
-            var exactlyNextDay = Game1.Date.TotalDays == receipt.SourceTotalDays + 1;
-            var exactSettlement = exactlyNextDay && friendship == receipt.ExpectedFriendshipAfter && watered == false &&
-                loveMail == receipt.ExpectedPetLoveMailAfter && adoptionMail == receipt.ExpectedMarnieAdoptionMailAfterOrPending;
-
-            receipt.Status = exactSettlement ? "completed" : exactlyNextDay ? "failed" : "ambiguous";
-            receipt.SettlementReason = exactSettlement
-                ? "native_Pet.dayUpdate_exact_friendship_bowl_and_mail_settlement"
-                : !exactlyNextDay
-                    ? "settlement_observed_after_more_than_one_day"
-                    : "native_Pet.dayUpdate_projection_mismatch";
-            receipt.SettledAt = DateTimeOffset.UtcNow.ToString("O");
-            receipt.SettledTotalDays = Game1.Date.TotalDays;
-            receipt.SettledFriendship = friendship;
-            receipt.SettledBowlWatered = watered;
-            receipt.SettledPetLoveMail = loveMail;
-            receipt.SettledMarnieAdoptionMailOrPending = adoptionMail;
-            AtomicWritePetBowlReceipt(receiptPath, receipt);
-            if (AppendDelayedPetBowlFeedback(receipt))
-            {
-                receipt.FeedbackAppended = true;
-                AtomicWritePetBowlReceipt(receiptPath, receipt);
+                Monitor.Log($"Failed to read pet bowl receipt {receiptPath}: {ex.Message}", LogLevel.Warn);
+                errors.Add(ex);
             }
         }
+        if (errors.Count > 0)
+            throw new AggregateException("Incomplete pet bowl receipt batch.", errors);
+
+        // A single pet day update cannot identify two independent waterings.
+        foreach (var group in receipts.GroupBy(x => (x.Receipt.SourceTotalDays, x.Receipt.PetId)))
+        {
+            if (Game1.Date.TotalDays <= group.Key.SourceTotalDays) continue;
+            foreach (var (receiptPath, receipt) in group.Where(x => x.Receipt.Status == "pending"))
+            {
+                SettlePetBowlReceipt(receipt, group.Count() > 1);
+                AtomicWritePetBowlReceipt(receiptPath, receipt);
+                if (AppendDelayedPetBowlFeedback(receipt))
+                {
+                    receipt.FeedbackAppended = true;
+                    AtomicWritePetBowlReceipt(receiptPath, receipt);
+                }
+            }
+        }
+    }
+
+    private void SettlePetBowlReceipt(PetBowlReceipt receipt, bool competingReceipts)
+    {
+        var pet = Guid.TryParse(receipt.PetId, out var petId) ? Utility.findPet(petId) : null;
+        var bowl = FindReceiptPetBowl(receipt);
+        var friendship = pet?.friendshipTowardFarmer.Value;
+        var watered = bowl?.watered.Value;
+        var loveMail = Game1.player.mailReceived.Contains("petLoveMessage");
+        var adoptionMail = Game1.player.hasOrWillReceiveMail("MarniePetAdoption");
+        var exactlyNextDay = Game1.Date.TotalDays == receipt.SourceTotalDays + 1;
+        var exactSettlement = exactlyNextDay && friendship == receipt.ExpectedFriendshipAfter && watered == false &&
+            loveMail == receipt.ExpectedPetLoveMailAfter && adoptionMail == receipt.ExpectedMarnieAdoptionMailAfterOrPending;
+
+        receipt.Status = !exactlyNextDay || competingReceipts ? "ambiguous" : exactSettlement ? "completed" : "failed";
+        receipt.SettlementReason = !exactlyNextDay ? "settlement_observed_after_more_than_one_day"
+            : competingReceipts ? "multiple_receipts_for_same_pet_day"
+            : exactSettlement ? "native_Pet.dayUpdate_exact_friendship_bowl_and_mail_settlement"
+            : "native_Pet.dayUpdate_projection_mismatch";
+        receipt.SettledAt = DateTimeOffset.UtcNow.ToString("O");
+        receipt.SettledTotalDays = Game1.Date.TotalDays;
+        receipt.SettledFriendship = friendship;
+        receipt.SettledBowlWatered = watered;
+        receipt.SettledPetLoveMail = loveMail;
+        receipt.SettledMarnieAdoptionMailOrPending = adoptionMail;
     }
 
     private PetBowl? FindReceiptPetBowl(PetBowlReceipt receipt)
@@ -163,11 +190,7 @@ public sealed partial class ModEntry
         try
         {
             var feedbackPath = Path.Combine(ResolveReceiptDirectory(), "delayed_pet_bowl_feedback.jsonl");
-            if (File.Exists(feedbackPath) && File.ReadLines(feedbackPath).Any(line =>
-                line.Contains("\"receipt_id\":\"" + receipt.ReceiptId + "\"", StringComparison.Ordinal)))
-            {
-                return true;
-            }
+            if (receipt.FeedbackAppended) return true;
             var row = new
             {
                 receipt_id = receipt.ReceiptId,
@@ -189,7 +212,7 @@ public sealed partial class ModEntry
                 settlement_reason = receipt.SettlementReason,
                 settled_at = receipt.SettledAt
             };
-            File.AppendAllText(feedbackPath, JsonSerializer.Serialize(row, JsonOptions) + "\n", System.Text.Encoding.UTF8);
+            DelayedReceiptJournal.AppendOnce(feedbackPath, row);
             return true;
         }
         catch (Exception ex)

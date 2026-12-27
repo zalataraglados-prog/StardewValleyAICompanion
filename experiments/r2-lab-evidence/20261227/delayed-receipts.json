@@ -1,0 +1,282 @@
+{
+  "verified": "209c36e79131a32c41e5cd4a00b45896bd6c2912",
+  "recorded_at": "2026-12-27T21:24:53+08:00",
+  "private_index": {
+    "artifacts": 76,
+    "sha256": "a77165d73095a6c3bb7d5ae42ca7d1e9c252105c304bbc2749df8b47e29a36d4"
+  },
+  "base": "63471f666859cf64ca6d03966a1d050c9f0514ab",
+  "scope": "Isolated execution of shipping and pet feedback methods with simulated calendar, counters, pet, bowl and mail. Counter matching does not verify income.",
+  "cases_before": [
+    {
+      "n": 1,
+      "delta": 1,
+      "statuses": [
+        "completed"
+      ],
+      "lines": 17,
+      "valid": 0,
+      "initial": 1,
+      "normal": 1,
+      "restore": true,
+      "final": 2
+    },
+    {
+      "n": 2,
+      "delta": 0,
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "lines": 34,
+      "valid": 0,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "n": 2,
+      "delta": 1,
+      "statuses": [
+        "completed",
+        "completed"
+      ],
+      "lines": 34,
+      "valid": 0,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "n": 2,
+      "delta": 2,
+      "statuses": [
+        "ambiguous",
+        "ambiguous"
+      ],
+      "lines": 34,
+      "valid": 0,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "kind": "pet",
+      "lines": 20,
+      "valid": 0,
+      "after_second": 2
+    },
+    {
+      "mode": "single",
+      "status": [
+        "completed"
+      ],
+      "flags": 1,
+      "count": 1
+    },
+    {
+      "mode": "twice",
+      "status": [
+        "completed",
+        "completed"
+      ],
+      "flags": 2,
+      "count": 2
+    },
+    {
+      "mode": "settled_missing",
+      "status": [
+        "completed"
+      ],
+      "flags": 0,
+      "count": 0
+    },
+    {
+      "mode": "already_written",
+      "status": [
+        "completed"
+      ],
+      "flags": 0,
+      "count": 1
+    },
+    {
+      "mode": "other_run",
+      "status": [
+        "pending"
+      ],
+      "flags": 0,
+      "count": 0
+    },
+    {
+      "mode": "late",
+      "status": [
+        "ambiguous"
+      ],
+      "flags": 1,
+      "count": 1
+    }
+  ],
+  "cases_after": [
+    {
+      "n": 1,
+      "delta": 1,
+      "statuses": [
+        "completed"
+      ],
+      "lines": 1,
+      "valid": 1,
+      "initial": 1,
+      "normal": 1,
+      "restore": true,
+      "final": 1
+    },
+    {
+      "n": 2,
+      "delta": 0,
+      "statuses": [
+        "failed",
+        "failed"
+      ],
+      "lines": 2,
+      "valid": 2,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "n": 2,
+      "delta": 1,
+      "statuses": [
+        "ambiguous",
+        "ambiguous"
+      ],
+      "lines": 2,
+      "valid": 2,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "n": 2,
+      "delta": 2,
+      "statuses": [
+        "completed",
+        "completed"
+      ],
+      "lines": 2,
+      "valid": 2,
+      "initial": 2,
+      "normal": 2,
+      "restore": false,
+      "final": 2
+    },
+    {
+      "kind": "pet",
+      "lines": 1,
+      "valid": 1,
+      "after_second": 1
+    },
+    {
+      "mode": "single",
+      "status": [
+        "completed"
+      ],
+      "flags": 1,
+      "count": 1
+    },
+    {
+      "mode": "twice",
+      "status": [
+        "ambiguous",
+        "ambiguous"
+      ],
+      "flags": 2,
+      "count": 2
+    },
+    {
+      "mode": "settled_missing",
+      "status": [
+        "completed"
+      ],
+      "flags": 1,
+      "count": 1
+    },
+    {
+      "mode": "already_written",
+      "status": [
+        "completed"
+      ],
+      "flags": 1,
+      "count": 1
+    },
+    {
+      "mode": "other_run",
+      "status": [
+        "pending"
+      ],
+      "flags": 0,
+      "count": 0
+    },
+    {
+      "mode": "late",
+      "status": [
+        "ambiguous"
+      ],
+      "flags": 1,
+      "count": 1
+    }
+  ],
+  "tests": {
+    "core_all": 7208,
+    "journal_included": 15,
+    "harness_build": true
+  },
+  "prior_primary_only_check": {
+    "build": "04c5b2377ed2e1ea2c59ff7b1d277a18ef5880fd",
+    "scope": "isolated game 1.6.15, no test detour or intercepted wait, no training",
+    "verified_actions": 20,
+    "remaining": [
+      26,
+      25
+    ],
+    "npc_points": {
+      "Abigail": 20
+    },
+    "end": 1120,
+    "observations": [
+      {
+        "approach": "npc_moved_before_interaction_dispatch",
+        "replanned": true,
+        "completed": false,
+        "npc": "",
+        "status": "applied"
+      },
+      {
+        "approach": "npc_approach_changed_again",
+        "replanned": false,
+        "completed": false,
+        "npc": "",
+        "status": "applied"
+      },
+      {
+        "approach": "confirm_contact_at_arrival",
+        "replanned": true,
+        "completed": false,
+        "npc": "",
+        "status": "applied"
+      },
+      {
+        "approach": null,
+        "replanned": false,
+        "completed": true,
+        "npc": "Abigail",
+        "status": "applied"
+      }
+    ]
+  }
+}

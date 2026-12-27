@@ -52,32 +52,25 @@ public sealed partial class ModEntry : Mod
                 {
                     var json = File.ReadAllText(receiptPath, System.Text.Encoding.UTF8);
                     var receipt = JsonSerializer.Deserialize<ShippingReceipt>(json, JsonOptions);
-                    if (receipt is null) continue;
+                    if (string.IsNullOrWhiteSpace(receipt?.RunId)) throw new InvalidDataException("Missing shipping receipt run.");
+                    if (string.IsNullOrWhiteSpace(activeRunId) ||
+                        !string.Equals(receipt.RunId, activeRunId, StringComparison.Ordinal))
+                        continue;
 
-                    var isTerminal = receipt.Status == "completed" || receipt.Status == "failed" || receipt.Status == "ambiguous" || receipt.Status == "timed_out";
+                    var isTerminal = DelayedReceiptJournal.IsTerminal(receipt.ReceiptId, receipt.RequestNonce,
+                        receipt.Status, receipt.FeedbackAppended);
 
                     if (receipt.Status == "pending")
                     {
-                        if (string.IsNullOrWhiteSpace(activeRunId) ||
-                            !string.Equals(receipt.RunId, activeRunId, StringComparison.Ordinal))
-                            continue;
-
                         if (receipt.ExpiresAt != null && DateTimeOffset.TryParse(receipt.ExpiresAt, out var expires) && DateTimeOffset.UtcNow > expires)
                         {
                             receipt.Status = "timed_out";
                             receipt.SettledAt = DateTimeOffset.UtcNow.ToString("O");
                             receipt.SettlementReason = "receipt_expired";
-                            if (!receipt.FeedbackAppended)
+                            AtomicWriteReceipt(receiptPath, receipt);
+                            if (AppendDelayedFeedback(receipt))
                             {
-                                AtomicWriteReceipt(receiptPath, receipt);
-                                if (AppendDelayedFeedback(receipt))
-                                {
-                                    receipt.FeedbackAppended = true;
-                                }
-                                AtomicWriteReceipt(receiptPath, receipt);
-                            }
-                            else
-                            {
+                                receipt.FeedbackAppended = true;
                                 AtomicWriteReceipt(receiptPath, receipt);
                             }
                         }
@@ -87,14 +80,20 @@ public sealed partial class ModEntry : Mod
                         if (AppendDelayedFeedback(receipt))
                         {
                             receipt.FeedbackAppended = true;
+                            AtomicWriteReceipt(receiptPath, receipt);
                         }
-                        AtomicWriteReceipt(receiptPath, receipt);
                     }
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Monitor.Log($"Cannot reconcile shipping receipt {receiptPath}: {ex.Message}", LogLevel.Warn);
+                }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            Monitor.Log($"Cannot reconcile shipping receipts: {ex.Message}", LogLevel.Warn);
+        }
     }
 
     private static void AtomicWriteReceipt(string receiptPath, ShippingReceipt receipt)
@@ -137,25 +136,6 @@ public sealed partial class ModEntry : Mod
             var dir = ResolveReceiptDirectory();
             var feedbackPath = Path.Combine(dir, "delayed_shipping_feedback.jsonl");
 
-            if (File.Exists(feedbackPath))
-            {
-                var existingLines = File.ReadAllLines(feedbackPath, System.Text.Encoding.UTF8);
-                foreach (var existingLine in existingLines)
-                {
-                    if (string.IsNullOrWhiteSpace(existingLine)) continue;
-                    try
-                    {
-                        var existingRow = JsonSerializer.Deserialize<JsonElement>(existingLine, JsonOptions);
-                        if (existingRow.TryGetProperty("receipt_id", out var existingId) &&
-                            string.Equals(existingId.GetString(), receipt.ReceiptId, StringComparison.Ordinal))
-                        {
-                            return true;
-                        }
-                    }
-                    catch { }
-                }
-            }
-
             var row = new
             {
                 receipt_id = receipt.ReceiptId,
@@ -174,8 +154,7 @@ public sealed partial class ModEntry : Mod
                 settled_at = receipt.SettledAt,
                 settled_game_date = receipt.SettledGameDate
             };
-            var line = JsonSerializer.Serialize(row, JsonOptions) + "\n";
-            File.AppendAllText(feedbackPath, line, System.Text.Encoding.UTF8);
+            DelayedReceiptJournal.AppendOnce(feedbackPath, row);
 
             return true;
         }
@@ -194,65 +173,76 @@ public sealed partial class ModEntry : Mod
         var activeRunId = Environment.GetEnvironmentVariable("STARDEWAI_TRAINING_RUN_ID") ?? string.Empty;
         var receiptFiles = Directory.GetFiles(receiptsDir, "ship_*.json");
         var errors = new List<Exception>();
+        var receipts = new List<(string Path, ShippingReceipt Receipt, int Day)>();
         foreach (var receiptPath in receiptFiles)
         {
             try
             {
-                var json = File.ReadAllText(receiptPath, System.Text.Encoding.UTF8);
-                var receipt = JsonSerializer.Deserialize<ShippingReceipt>(json, JsonOptions);
-                if (receipt is null || receipt.Status != "pending") continue;
-
+                var receipt = JsonSerializer.Deserialize<ShippingReceipt>(File.ReadAllText(receiptPath), JsonOptions)
+                    ?? throw new InvalidDataException("Missing shipping receipt.");
+                if (string.IsNullOrWhiteSpace(receipt.RunId)) throw new InvalidDataException("Missing shipping receipt run.");
                 if (string.IsNullOrWhiteSpace(activeRunId) ||
                     !string.Equals(receipt.RunId, activeRunId, StringComparison.Ordinal))
                     continue;
-
-                if (!int.TryParse(receipt.SourceDate, out var sourceDate)) continue;
-                var currentGameDate = Game1.Date.TotalDays;
-                if (currentGameDate <= sourceDate) continue;
-
-                var currentCount = GetBasicShippedCount(Game1.player, receipt.UnqualifiedItemId);
-                var expected = receipt.PreBasicShippedCount + receipt.Quantity;
-                var newStatus = "ambiguous";
-                var reason = string.Empty;
-
-                if (currentCount == expected)
-                {
-                    newStatus = "completed";
-                    reason = "basicShipped_incremented_by_expected_quantity";
-                }
-                else if (currentCount == receipt.PreBasicShippedCount)
-                {
-                    newStatus = "failed";
-                    reason = "basicShipped_did_not_increment";
-                }
-                else
-                {
-                    newStatus = "ambiguous";
-                    reason = "basicShipped_unexpected_delta:" + (currentCount - receipt.PreBasicShippedCount);
-                }
-
-                receipt.Status = newStatus;
-                receipt.SettledAt = DateTimeOffset.UtcNow.ToString("O");
-                receipt.SettlementReason = reason;
-                receipt.SettledBasicShippedCount = currentCount;
-                receipt.SettledGameDate = currentGameDate.ToString();
-                receipt.SettledSeason = Game1.currentSeason;
-                receipt.SettledDayOfMonth = Game1.dayOfMonth.ToString();
-                receipt.SettledYear = Game1.year.ToString();
-
-                AtomicWriteReceipt(receiptPath, receipt);
-
-                if (AppendDelayedFeedback(receipt))
+                var terminal = DelayedReceiptJournal.IsTerminal(receipt.ReceiptId, receipt.RequestNonce,
+                    receipt.Status, receipt.FeedbackAppended);
+                if (terminal && !receipt.FeedbackAppended && AppendDelayedFeedback(receipt))
                 {
                     receipt.FeedbackAppended = true;
                     AtomicWriteReceipt(receiptPath, receipt);
                 }
-                Monitor.Log($"Shipping receipt {receipt.ReceiptId} settled: {newStatus} ({reason}). basicShipped: {receipt.PreBasicShippedCount}->{currentCount}", LogLevel.Info);
+                if (!int.TryParse(receipt.SourceDate, out var sourceDate) ||
+                    string.IsNullOrWhiteSpace(receipt.UnqualifiedItemId))
+                    throw new InvalidDataException("Invalid shipping receipt date or item.");
+                receipts.Add((receiptPath, receipt, sourceDate));
             }
             catch (Exception ex)
             {
-                Monitor.Log($"Failed to process shipping receipt {receiptPath}: {ex.Message}", LogLevel.Warn);
+                Monitor.Log($"Failed to read shipping receipt {receiptPath}: {ex.Message}", LogLevel.Warn);
                 errors.Add(ex);
+            }
+        }
+
+        // An unreadable sibling may own part of the observed increment. Repair
+        // durable terminal receipts, but never award an incomplete batch.
+        if (errors.Count > 0)
+            throw new AggregateException("Incomplete shipping receipt batch.", errors);
+        foreach (var group in receipts.GroupBy(x => (x.Day, x.Receipt.UnqualifiedItemId)))
+        {
+            if (!group.Any(x => x.Receipt.Status == "pending")) continue;
+            var sourceDate = group.Key.Day;
+            var currentGameDate = Game1.Date.TotalDays;
+            if (currentGameDate <= sourceDate) continue;
+            var currentCount = GetBasicShippedCount(Game1.player, group.Key.UnqualifiedItemId);
+            var batch = group.Select(x => new DelayedReceiptJournal.Shipment(
+                x.Receipt.ReceiptId, x.Receipt.RequestNonce, x.Receipt.QualifiedItemId,
+                x.Receipt.PreBasicShippedCount, x.Receipt.Quantity, x.Receipt.SettledBasicShippedCount)).ToArray();
+            var (status, reason) = DelayedReceiptJournal.MatchCounter(batch, sourceDate, currentGameDate, currentCount);
+            foreach (var (receiptPath, receipt, _) in group.Where(x => x.Receipt.Status == "pending"))
+            {
+                try
+                {
+                    receipt.Status = status;
+                    receipt.SettledAt = DateTimeOffset.UtcNow.ToString("O");
+                    receipt.SettlementReason = reason;
+                    receipt.SettledBasicShippedCount = currentCount;
+                    receipt.SettledGameDate = currentGameDate.ToString();
+                    receipt.SettledSeason = Game1.currentSeason;
+                    receipt.SettledDayOfMonth = Game1.dayOfMonth.ToString();
+                    receipt.SettledYear = Game1.year.ToString();
+                    AtomicWriteReceipt(receiptPath, receipt);
+                    Monitor.Log($"Shipping receipt {receipt.ReceiptId} settled: {status} ({reason}). basicShipped: {receipt.PreBasicShippedCount}->{currentCount}", LogLevel.Info);
+                    if (AppendDelayedFeedback(receipt))
+                    {
+                        receipt.FeedbackAppended = true;
+                        AtomicWriteReceipt(receiptPath, receipt);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Monitor.Log($"Failed to process shipping receipt {receiptPath}: {ex.Message}", LogLevel.Warn);
+                    errors.Add(ex);
+                }
             }
         }
 

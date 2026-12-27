@@ -25,8 +25,10 @@ public sealed partial class NativeShippingSourceGuardTests
     public void ShipExecutorSourceHasReceiptLifecycleMethods()
     {
         var source = RuntimeHarnessSource;
-        Assert.Contains("basicShipped_incremented_by_expected_quantity", source, StringComparison.Ordinal);
-        Assert.Contains("basicShipped_did_not_increment", source, StringComparison.Ordinal);
+        var settlement = RuntimeHarnessSources.LoadFile("DelayedReceiptJournal.cs");
+        Assert.Contains("DelayedReceiptJournal.MatchCounter", source, StringComparison.Ordinal);
+        Assert.Contains("basicShipped_incremented_by_expected_quantity", settlement, StringComparison.Ordinal);
+        Assert.Contains("basicShipped_did_not_increment", settlement, StringComparison.Ordinal);
         Assert.Contains("\"pending\"", source, StringComparison.Ordinal);
         Assert.Contains("\"completed\"", source, StringComparison.Ordinal);
         Assert.Contains("\"failed\"", source, StringComparison.Ordinal);
@@ -297,7 +299,7 @@ public sealed partial class NativeShippingSourceGuardTests
         var reconcileSlice = Slice(source, "private void ReconcileShippingReceipts", "private static void AtomicWriteReceipt");
         Assert.Contains("isTerminal", reconcileSlice, StringComparison.Ordinal);
         Assert.Contains("!receipt.FeedbackAppended", reconcileSlice, StringComparison.Ordinal);
-        Assert.Contains("completed\" || receipt.Status == \"failed\"", reconcileSlice, StringComparison.Ordinal);
+        Assert.Contains("DelayedReceiptJournal.IsTerminal", reconcileSlice, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -305,12 +307,14 @@ public sealed partial class NativeShippingSourceGuardTests
     {
         var source = RuntimeHarnessSource;
         var feedbackSlice = Slice(source, "private bool AppendDelayedFeedback", "private void StartShipInventoryItemToBin");
-        Assert.Contains("File.ReadAllLines", feedbackSlice, StringComparison.Ordinal);
-        Assert.Contains("receipt_id", feedbackSlice, StringComparison.Ordinal);
-        Assert.Contains("TryGetProperty(\"receipt_id\"", feedbackSlice, StringComparison.Ordinal);
+        Assert.Contains("receipt_id = receipt.ReceiptId", feedbackSlice, StringComparison.Ordinal);
+        Assert.Contains("run_id = receipt.RunId", feedbackSlice, StringComparison.Ordinal);
+        Assert.Contains("request_nonce = receipt.RequestNonce", feedbackSlice, StringComparison.Ordinal);
+        Assert.Contains("DelayedReceiptJournal.AppendOnce(feedbackPath, row)", feedbackSlice, StringComparison.Ordinal);
         Assert.Contains("return true", feedbackSlice, StringComparison.Ordinal);
         Assert.Contains("return false", feedbackSlice, StringComparison.Ordinal);
-        Assert.Contains("File.AppendAllText", feedbackSlice, StringComparison.Ordinal);
+        Assert.Contains("DelayedReceiptJournal.AppendOnce(feedbackPath, row)",
+            RuntimeHarnessSources.LoadFile("ModEntry.PetBowlReceipts.cs"), StringComparison.Ordinal);
     }
 
     [Fact]

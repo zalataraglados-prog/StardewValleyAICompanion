@@ -38,6 +38,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialDialogueReceipt.cs" Link="SocialDialogueReceipt.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGreetingReceipt.cs" Link="SocialGreetingReceipt.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SocialGiftReceipt.cs" Link="SocialGiftReceipt.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\DelayedReceiptJournal.cs" Link="DelayedReceiptJournal.cs" />
     <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
   </ItemGroup>
@@ -231,6 +232,7 @@
     <Compile Include="SocialTransparentPlanningTests.BundleGifts.cs" />
     <Compile Include="SocialTransparentPlanningTests.QuestGift.cs" />
     <Compile Include="SocialDialogueReceiptTests.cs" />
+    <Compile Include="DelayedReceiptJournalTests.cs" />
     <Compile Include="SocialGiftReceiptTests.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipTeacher.cs" />
     <Compile Include="SocialTransparentPlanningTests.FriendshipRouteBudget.cs" />
