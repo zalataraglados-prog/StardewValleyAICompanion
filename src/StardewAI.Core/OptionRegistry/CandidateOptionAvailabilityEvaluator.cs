@@ -99,7 +99,8 @@ namespace StardewAI.Core.OptionRegistry
             bool protectProductionStock = false,
             StrategyCommitmentRead? commitmentRead = null,
             bool prepareLocalPlanting = false,
-            bool planDayClose = false)
+            bool planDayClose = false,
+            bool prepareCurrentContacts = false)
         {
             if (RequiresExclusiveRecovery(snapshot, planDayClose))
             {
@@ -125,6 +126,8 @@ namespace StardewAI.Core.OptionRegistry
             var trade = protectProductionStock
                 ? TeacherProductionTradeBudget.Create(snapshot, commitmentLedger, storage, commitmentRead) : null;
             var availability = EvaluateCandidates(snapshot, candidates, commitmentLedger, trade);
+            if (prepareCurrentContacts)
+                AdmitCurrentTeacherContacts(snapshot, availability);
             // The control plane still owns menu, dialogue and animation recovery.
             // Only suppress the clock-generated ordinary trip, including its repair prefix.
             if (planDayClose)
