@@ -51,8 +51,10 @@ public sealed partial class BackendEndpointTests
         return frame;
     }
 
-    [Fact]
-    public async Task BundleGiftLockedArrivalAndActualDispatchRecheckFreshStock()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BundleGiftLockedArrivalAndActualDispatchRecheckFreshStock(bool choice)
     {
         using var app = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
@@ -62,6 +64,13 @@ public sealed partial class BackendEndpointTests
         using var client = app.CreateClient();
         var single = ArrivalWithGift(1);
         var spare = ArrivalWithGift(2);
+        if (choice)
+        {
+            single.State["world_progress"] = ChoiceFrame(4, 1).State["world_progress"];
+            spare.State["world_progress"] = ChoiceFrame(4, 1, 2).State["world_progress"];
+            single.StateHash = SnapshotHash.ComputeStateHash(single.State);
+            spare.StateHash = SnapshotHash.ComputeStateHash(spare.State);
+        }
         foreach (var frame in new[] { single, spare })
             app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
         var program = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!;

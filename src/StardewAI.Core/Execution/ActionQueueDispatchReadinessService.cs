@@ -19,7 +19,7 @@ public sealed partial class ActionQueueDispatchReadinessService
         optionId == PreparedInventoryConsumptionContract.Consumer || WorkshopMaterialSupply.Applies(optionId) ||
         ReservedSlotConsumption.Applies(optionId, read?.Invoke("execution_option_id")) || CropSaleStockConsumptionPreflight.IsTrade(optionId) ||
         FarmInputSupply.Applies(optionId) || optionId == "executor.purchase_farmhouse_upgrade" ||
-        optionId == "executor.social_interact" && CropSaleStockConsumptionPreflight.ConsumesSocialItem(read?.Invoke("social_action_kind")) ||
+        CropSaleStockConsumptionPreflight.SocialItemKind(optionId, read ?? (_ => null)) != null ||
         DonationMaterialSupply.IsDonation(optionId, read ?? (_ => null)) ||
         optionId is "executor.read_book" or "executor.complete_fish_pond_request" or "executor.donate_museum_item" or "executor.craft_machine_item" or
             "executor.craft_storage_item" or "executor.craft_quest_item" or "executor.craft_crab_pot" or
@@ -178,11 +178,10 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.BlockingReasons = result.Ready ? [] : [ReservedSlotConsumption.Conflict];
             return result;
         }
-        // Bundle sales and gifts have a stronger proof below, including the current free stack.
+        // A gift's bundle proof is additional to any explicit claim on its slot.
         var trade = !bundleTrade && CropSaleStockConsumptionPreflight.IsTrade(item.OptionId);
         var house = item.OptionId == "executor.purchase_farmhouse_upgrade";
-        if (house || trade || !bundleTrade && item.OptionId == "executor.social_interact" &&
-            CropSaleStockConsumptionPreflight.ConsumesSocialItem(Parameter(item, "social_action_kind")))
+        if (house || trade || CropSaleStockConsumptionPreflight.SocialItemKind(item.OptionId, name => Parameter(item, name)) != null)
         {
             var command = item.NormalizedCommand;
             if (item.Status != "pending" || item.OptionId != command.OptionId ||
@@ -200,7 +199,8 @@ public sealed partial class ActionQueueDispatchReadinessService
                 result.BlockingReasons = ["dispatch_social_item_reserved_or_drifted"];
             result.Ready = result.BlockingReasons.Length == 0;
             result.Status = result.Ready ? "ready" : "blocked";
-            return result;
+            if (!result.Ready || !bundleTrade)
+                return result;
         }
         if (DonationMaterialSupply.IsDonation(item.OptionId, name => Parameter(item, name)))
         {
@@ -518,12 +518,13 @@ public sealed partial class ActionQueueDispatchReadinessService
     // the queue's original hash or a reservation's creation frame.
     private static bool SocialItemStillAvailable(ActionQueueItem item, SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger)
     {
-        if (IntParameter(item, "slot_index") is not int slot || slot < 0 ||
+        var prefix = item.OptionId == "executor.traverse_connector" ? "continuation." : "";
+        if (IntParameter(item, prefix + "slot_index") is not int slot || slot < 0 ||
             SnapshotValueReader.ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } bag ||
             bag.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object &&
                 SnapshotValueReader.ReadNullableInt(row, "slot_index") == slot).ToArray() is not [var source])
             return false;
-        var id = Parameter(item, "qualified_item_id");
+        var id = Parameter(item, prefix + "qualified_item_id");
         return !string.IsNullOrEmpty(id) && SnapshotValueReader.ReadString(source, "qualified_item_id") == id &&
             SnapshotValueReader.ReadNullableInt(source, "stack") is int count && count > 0 &&
             DonationMaterialSupply.Allows(snapshot, ledger, slot, id, count, 1, SnapshotValueReader.ReadNullableInt(source, "quality"));

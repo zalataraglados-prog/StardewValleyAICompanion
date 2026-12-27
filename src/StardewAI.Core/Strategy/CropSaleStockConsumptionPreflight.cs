@@ -42,8 +42,25 @@ internal sealed class PlayerMaterialClaimScope
 
 public static class CropSaleStockConsumptionPreflight
 {
-    internal static bool ConsumesSocialItem(string? kind) =>
-        kind is "gift" or "bouquet" or "propose_marriage" or "propose_roommate";
+    // A connector only checks supply for a bound gift. The terminal rechecks
+    // the slot on arrival; travel itself neither consumes nor reserves a unit.
+    internal static string? SocialItemKind(string optionId, Func<string, string?> read)
+    {
+        if (optionId == "executor.social_interact")
+        {
+            var kind = read("social_action_kind");
+            return kind is "gift" or "bouquet" or "propose_marriage" or "propose_roommate" ? kind : null;
+        }
+        if (optionId == "executor.quest_npc_interact")
+            return read("quest_interaction_kind") == "gift" ? "gift" : null;
+        if (optionId != "executor.traverse_connector") return null;
+        return read("continuation.option_id") switch
+        {
+            "quest.advance" when read("quest_interaction_kind") == "gift" => "gift",
+            "social.gift_npc" when !string.IsNullOrEmpty(read("continuation.slot_index")) => "gift",
+            _ => null
+        };
+    }
 
     internal static bool IsTrade(string optionId) =>
         optionId is "executor.sell_shop_item" or "executor.ship_inventory_item_to_bin";
@@ -61,14 +78,14 @@ public static class CropSaleStockConsumptionPreflight
     private static string[] Check(string optionId, SmallModelActionParameter[] parameters,
         SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger, bool liveTrade)
     {
-        var consumesOne = optionId is "social.gift_npc" or "social.advance_partnership" or "executor.consume_food" ||
-            optionId == "executor.social_interact" && parameters.Any(row => row.Name == "social_action_kind" &&
-                ConsumesSocialItem(row.Value));
+        var social = SocialItemKind(optionId, name => ReadParameter(parameters, name));
+        var consumesOne = social != null || optionId is "social.gift_npc" or "social.advance_partnership" or "executor.consume_food";
         var trade = IsTrade(optionId);
         if ((!consumesOne && !trade) || ledger is null || PlayerMaterialClaimScope.Read(ledger) is not { } scope)
             return Array.Empty<string>();
-        var slots = parameters.Where(row => row.Name == "slot_index").ToArray();
-        var items = parameters.Where(row => row.Name == "qualified_item_id").ToArray();
+        var prefix = optionId == "executor.traverse_connector" ? "continuation." : "";
+        var slots = parameters.Where(row => row.Name == prefix + "slot_index").ToArray();
+        var items = parameters.Where(row => row.Name == prefix + "qualified_item_id").ToArray();
         if (slots.Length != 1 || items.Length != 1 || string.IsNullOrWhiteSpace(items[0].Value) ||
             !int.TryParse(slots[0].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) || index < 0)
             return new[] { "crop_sale_stock_consumption_intent_unavailable" };
@@ -83,9 +100,12 @@ public static class CropSaleStockConsumptionPreflight
                 CultureInfo.InvariantCulture, out required) || required < 1)
                 return new[] { "reserved_material_trade_quantity_unavailable" };
         }
+        // A gift can be rebound after travel without a ledger edit. Its source
+        // is the current bag and matching material graph, not the last edit's frame.
+        var gift = optionId == "social.gift_npc" || social == "gift";
         if (snapshot.SaveId.Status != FieldStatus.Available || snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Value != ledger.SaveId || snapshot.PlayerId.Value != ledger.PlayerId ||
-            (!liveTrade && ledger.SourceStateHash != snapshot.StateHash) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+            (!liveTrade && !gift && ledger.SourceStateHash != snapshot.StateHash) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId)
             return new[] { scope.Unavailable };
         var supply = new MaterialSupplyProjection().Project(graph, ledger.MaterialReservations);

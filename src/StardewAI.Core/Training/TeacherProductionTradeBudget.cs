@@ -40,6 +40,7 @@ internal sealed class TeacherProductionTradeBudget
     private const string Reserved = "teacher_production_material_required";
     private readonly Dictionary<(string Item, int Slot), int> surplus = new();
     private Dictionary<(string Item, int Slot), TeacherBundleDemand.Limit> bundleFree = new();
+    internal TeacherBundleChoices Choices { get; } = new();
     private string bundleStamp = string.Empty;
     private readonly Dictionary<string, string> evidence = new(StringComparer.Ordinal);
     private readonly HashSet<string> noSurplus = new(StringComparer.Ordinal);
@@ -86,21 +87,51 @@ internal sealed class TeacherProductionTradeBudget
         return gaps;
     }
 
+    // Detached envelopes have no joint-calendar debits. Their proofs pin the
+    // snapshot and ledger revision, even if the ledger was created on an earlier
+    // frame. This check can only veto; each action still needs its own proof.
+    internal static bool PreservesChoices(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
+        SmallModelAction[] actions)
+    {
+        if (ledger is null || actions.Length < 2) return true;
+        var bound = actions.Where(a => a.Parameters.Any(p => p.Name == TeacherBundleTrade.Marker)).ToArray();
+        if (bound.Length < 2 || !bound.All(a =>
+            TeacherBundleTrade.Matches(a.OptionId, a.Parameters, snapshot.StateHash, ledger))) return true;
+        var choices = Allocate(snapshot, ledger, StorageExpansionDemandProjection.Evaluate(snapshot),
+            null, null, verifiedBatch: true)?.Choices;
+        if (choices?.Any != true) return true;
+        var spent = new Dictionary<int, int>();
+        foreach (var action in bound)
+        {
+            string? Value(string name) => action.Parameters.FirstOrDefault(p => p.Name == name)?.Value;
+            var trade = action.OptionId is "executor.ship_inventory_item_to_bin" or "executor.sell_shop_item";
+            if (!int.TryParse(Value("slot_index"), out var slot)) return false;
+            var quantity = 1;
+            if (trade && !int.TryParse(Value("quantity"), out quantity)) return false;
+            var ordinary = trade && Value(TeacherBundleTrade.Marker)?.StartsWith("first:", StringComparison.Ordinal) != true;
+            if (!choices.Allows(slot, quantity, s => spent.GetValueOrDefault(s), ordinary)) return false;
+            spent[slot] = spent.GetValueOrDefault(slot) + quantity;
+        }
+        return true;
+    }
+
     private static TeacherProductionTradeBudget? Allocate(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
-        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read, TeacherMaterialGaps? gaps)
+        StorageExpansionDemandResult? storage, StrategyCommitmentRead? read, TeacherMaterialGaps? gaps,
+        bool verifiedBatch = false)
     {
         var budget = new TeacherProductionTradeBudget(snapshot);
         var fallback = budget.development.Count > 0 ? budget : null;
         if (ledger is null || string.IsNullOrWhiteSpace(ledger.LedgerId) ||
             string.IsNullOrWhiteSpace(ledger.SourceStateHash) || string.IsNullOrWhiteSpace(snapshot.StateHash) ||
-            !(read?.Matches(snapshot, ledger) ?? (ledger.SourceStateHash == snapshot.StateHash)) ||
+            !verifiedBatch && !(read?.Matches(snapshot, ledger) ?? (ledger.SourceStateHash == snapshot.StateHash)) ||
             snapshot.PlayerId.Status != FieldStatus.Available ||
             snapshot.SaveId.Status != FieldStatus.Available || ledger.PlayerId != snapshot.PlayerId.Value ||
             ledger.SaveId != snapshot.SaveId.Value) return fallback;
         var needs = TeacherProductionDemand.Read(snapshot, ledger, storage)
             .Where(n => n.Quantity > 0 && !string.IsNullOrWhiteSpace(n.Item)).ToArray();
-        var bundles = TeacherBundleDemand.Read(snapshot).ToArray();
-        if ((needs.Length == 0 && bundles.Length == 0 && fallback is null) || !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
+        var bundles = TeacherBundleDemand.Read(snapshot, budget.Choices).ToArray();
+        if ((needs.Length == 0 && bundles.Length == 0 && !budget.Choices.Any && fallback is null) ||
+            !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) ||
             graph!.PlayerId.ToString(CultureInfo.InvariantCulture) != ledger.PlayerId ||
             graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
             player.NodeId != "player:" + ledger.PlayerId)
@@ -132,9 +163,10 @@ internal sealed class TeacherProductionTradeBudget
             .Where(group => group.ToArray() is [{ AccessKind: "placed_chest", SpecialChestType: "None",
                 ActorUseAuthorized: true, LockedByOtherPlayer: false }])
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
-        if (bundles.Length > 0)
+        if (bundles.Length > 0 || budget.Choices.Any)
         {
-            budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId, accessible, gaps);
+            budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId,
+                accessible, gaps, budget.Choices);
             budget.bundleStamp = TeacherBundleTrade.Stamp(snapshot.StateHash, ledger);
         }
         foreach (var group in needs.GroupBy(n => n.Item, StringComparer.Ordinal))
@@ -164,20 +196,22 @@ internal sealed class TeacherProductionTradeBudget
             budget.evidence[group.Key] = $"item={group.Key};required={required};stored={stored};free_in_bag={free};shortfall={missing};" +
                 "sources=" + string.Join(",", group.Select(n => n.Source).Distinct(StringComparer.Ordinal));
         }
+        budget.Choices.ShareProduction(budget.surplus);
         return budget.surplus.Count > 0 || budget.development.Count > 0 || budget.bundleFree.Count > 0 ? budget : null;
     }
 
     internal bool TradeSurplus(string item, int slot, int amount, bool shipping, bool collectionOnly) =>
         BundleSurplus(item, slot, amount, shipping) &&
-        (collectionOnly && shipping || !surplus.TryGetValue((item, slot), out var free) || amount <= free);
+        (collectionOnly && shipping || (!surplus.TryGetValue((item, slot), out var free) || amount <= free) &&
+            Choices.Allows(slot, amount, ordinaryTrade: true));
 
     private bool BundleSurplus(string item, int slot, int amount, bool shipping) =>
         bundleFree.TryGetValue((item, slot), out var limit) &&
-        amount == (shipping ? 1 : limit.Stack) && amount <= limit.Free;
+        amount == (shipping ? 1 : limit.Stack) && amount <= limit.Free && Choices.Allows(slot, amount);
 
     internal bool GiftSurplus(string item, int slot, int stack, int quality) =>
         bundleFree.TryGetValue((item, slot), out var limit) &&
-        limit.Free >= 1 && limit.Stack == stack && limit.Quality == quality;
+        limit.Free >= 1 && limit.Stack == stack && limit.Quality == quality && Choices.Allows(slot, 1);
 
     internal void GuardBundleGift(EventCandidate row)
     {
@@ -193,7 +227,7 @@ internal sealed class TeacherProductionTradeBudget
             item = row.Parameters.FirstOrDefault(p => p.Name == "continuation.qualified_item_id")?.Value ?? "";
         }
         if (slot is not int index || !bundleFree.TryGetValue((item, index), out var limit)) return;
-        if (limit.Free < 1)
+        if (limit.Free < 1 || !Choices.Allows(index, 1))
         {
             row.Available = false;
             row.AllowedNow = false;
@@ -241,6 +275,11 @@ internal sealed class TeacherProductionTradeBudget
                 if (reported.Add((item, slot ?? -1)))
                     notes.Add($"teacher_development_stock_retained;item={item};slot={slot};no_proven_net_surplus" +
                         (uses > 1 ? $";recurring_craft_outputs={uses}" : ""));
+                return true;
+            }
+            if (slot is int source && !Choices.Allows(source, quantity, ordinaryTrade: true))
+            {
+                if (reported.Add((item, source))) notes.Add($"teacher_bundle_material_required;item={item};slot={source}");
                 return true;
             }
             if (!slot.HasValue || !surplus.TryGetValue((item, slot.Value), out var left) || quantity <= left) return false;

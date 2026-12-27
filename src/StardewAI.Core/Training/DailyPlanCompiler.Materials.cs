@@ -16,7 +16,7 @@ public sealed partial class DailyPlanCompiler
     private readonly record struct MaterialDebit(string Node, int? Slot, string Item, int Amount,
         int? Stack = null, int? InventoryTotal = null);
 
-    private sealed class MaterialReservations
+    private sealed class MaterialReservations(TeacherBundleChoices? choices = null)
     {
         private const string Player = "player:";
         private readonly Dictionary<(string Node, int Slot), MaterialDebit> slots = new();
@@ -116,8 +116,18 @@ public sealed partial class DailyPlanCompiler
             return use.ToArray();
         }
 
-        public void Check(string kind, MaterialDebit[] use, List<string> reasons)
+        public void Check(PolicyEventCandidatePrediction candidate, MaterialDebit[] use, List<string> reasons)
         {
+            var kind = candidate.Kind;
+            if (choices?.Any == true && candidate.Parameters?.Any(p => p.Name == TeacherBundleTrade.Marker) == true &&
+                use is [{ Node: Player, Slot: int source } debitToCheck] &&
+                !choices.Allows(source, debitToCheck.Amount, slot => slots.GetValueOrDefault((Player, slot)).Amount,
+                    candidate.OptionId is "economy.sell_items" or "economy.ship_items" &&
+                    !candidate.Parameters.Any(p => p.Name == TeacherProductionTradeBudget.CollectionOnly)))
+            {
+                reasons.Add("teacher_bundle_material_required");
+                return;
+            }
             foreach (var debit in use)
             {
                 if (debit.Amount <= 0 || debit.Slot < 0)

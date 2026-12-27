@@ -67,7 +67,8 @@ namespace StardewAI.Core.Training
             PolicyEventCandidatePrediction? storagePreparation = null,
             SnapshotEnvelope? routeSnapshot = null,
             PolicyEventCandidatePrediction? localWork = null,
-            PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false)
+            PlannedDayClose? close = null, LocalComparison? comparison = null, bool refreshExtras = false,
+            TeacherBundleChoices? bundleChoices = null)
         {
             var steps = new List<SmallModelPlanStep>();
             var audit = new List<SmallModelPlanCandidateAudit>();
@@ -79,7 +80,7 @@ namespace StardewAI.Core.Training
             var rollingHorizonReplanBarrierAccepted = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
-            var materials = new MaterialReservations();
+            var materials = new MaterialReservations(bundleChoices);
             var shopSpending = new Dictionary<int, long>();
             var pricing = new CandidatePricing(routeSnapshot, steps, calendar, close, shopSpending);
             var reservedDebrisTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -191,6 +192,14 @@ namespace StardewAI.Core.Training
                 }
 
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                var sharedDonation = candidate.Kind == "donate_community_center_item" &&
+                    !string.IsNullOrEmpty(CandidateParameter(candidate, TeacherBundleChoices.DonationMarker));
+                if (sharedDonation && steps.Count > 0)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", ["shared_bundle_donation_fresh_snapshot_required"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 var localPlant = candidate.Kind == "plant_seed_tile" &&
                     !string.IsNullOrEmpty(CandidateParameter(candidate, LocalPlantingSupply.Marker));
                 if (localPlant && steps.Count > 0)
@@ -313,6 +322,7 @@ namespace StardewAI.Core.Training
                 candidateMinutes = quote.Minutes;
                 var primary = primaryCandidates?.Contains(candidate.CandidateId) == true;
                 var refresh = quote.Refresh || comparison?.Reasons.ContainsKey(candidate) == true ||
+                    sharedDonation ||
                     (localWork is not null && primary) || localPlant || storageSupport ||
                     candidate == sharedDeparture || departAt.HasValue || RequiresFreshContext(candidate, primary);
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
@@ -531,7 +541,7 @@ namespace StardewAI.Core.Training
                 reasons.Add("daily_plan_target_tile_already_reserved");
             }
 
-            materials.Check(candidate.Kind, use, reasons);
+            materials.Check(candidate, use, reasons);
 
             var debrisTarget = DebrisReservationKey(candidate);
             if (!string.IsNullOrWhiteSpace(debrisTarget) &&

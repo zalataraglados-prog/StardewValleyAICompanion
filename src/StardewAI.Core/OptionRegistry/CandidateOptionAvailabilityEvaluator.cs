@@ -285,6 +285,13 @@ namespace StardewAI.Core.OptionRegistry
             if (trade is not null && option.OptionId == "quest.advance")
                 foreach (var row in eventCandidates.Where(row => ReadParameter(row.Parameters, "quest_interaction_kind") == "gift"))
                     trade.GuardBundleGift(row);
+            if (trade?.Choices.Any == true && option.OptionId == "community_center.donate_bundle_items" &&
+                commitmentLedger != null)
+            {
+                var stamp = TeacherBundleTrade.Stamp(snapshot.StateHash, commitmentLedger);
+                foreach (var row in eventCandidates)
+                    trade.Choices.GuardDonation(row, stamp);
+            }
             var socialCandidates = SocialCandidatesCore(snapshot, option.OptionId, safety.MissingStateFactors,
                 candidate.Parameters, commitmentLedger, trade);
             var valueReasons = safety.MissingStateFactors.Length == 0

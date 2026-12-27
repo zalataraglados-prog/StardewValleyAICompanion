@@ -5,6 +5,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Strategy;
+using StardewAI.Core.Training;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Infrastructure;
@@ -32,6 +33,8 @@ internal static class DonationMaterialSupply
         var route = optionId == "executor.traverse_connector";
         var prefix = route ? "continuation." : "";
         var source = route ? ReadParameter(parameters, "continuation.option_id") : optionId;
+        if (source is "community_center.donate_bundle_items" or "executor.donate_community_center_item" &&
+            !TeacherBundleChoices.DonationStillBound(snapshot, ledger, parameters, prefix)) return false;
         var item = ReadParameter(parameters, prefix + "qualified_item_id");
         if (source is "quest.advance" or "executor.quest_drop_box_donate" or "executor.quest_npc_interact")
         {

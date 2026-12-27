@@ -1,0 +1,113 @@
+{
+  "kind": "controlled_snapshot_replay",
+  "baseline": "038836ea8590afe4cb7534a512dbb2776d15f700",
+  "verified": "94a896aec2abe86700109eb7e9ab5f8fad7c9525",
+  "recorded_at": "2026-12-27T07:30:13+08:00",
+  "replay_states": 10,
+  "farm_columns": [
+    "case",
+    "previously_filled",
+    "eligible_plus_filled",
+    "prior_ship_count",
+    "prior_remaining_plus_filled",
+    "new_ship_count",
+    "new_remaining_plus_filled",
+    "first_donation_route_item"
+  ],
+  "farm_cases": [
+    [
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      0,
+      null
+    ],
+    [
+      1,
+      3,
+      4,
+      1,
+      3,
+      1,
+      3,
+      null
+    ],
+    [
+      2,
+      4,
+      5,
+      1,
+      4,
+      0,
+      5,
+      "(O)723"
+    ],
+    [
+      3,
+      4,
+      5,
+      1,
+      5,
+      1,
+      5,
+      null
+    ],
+    [
+      4,
+      4,
+      6,
+      2,
+      4,
+      1,
+      5,
+      "(O)723"
+    ],
+    [
+      5,
+      0,
+      5,
+      4,
+      1,
+      0,
+      5,
+      "(O)715"
+    ],
+    [
+      6,
+      0,
+      6,
+      4,
+      2,
+      1,
+      5,
+      "(O)716"
+    ],
+    [
+      7,
+      4,
+      4,
+      1,
+      4,
+      1,
+      4,
+      null
+    ]
+  ],
+  "center": {
+    "gold_0": "donate_11_8_request_matches_prior_applied_payload",
+    "gold_5000": "crop_production_teacher_handoff_read_not_dispatched",
+    "gold_5000_without_purchase_candidates": "handoff_predicate_false_only"
+  },
+  "local_special_order_gift": "explicit_reservation_gap_reproduced_in_four_requests_without_game_execution",
+  "executed_actions": 0,
+  "training_rows": 0,
+  "tests": {
+    "Core": 7165,
+    "Backend": 179
+  },
+  "previous_evidence_sha256": "9e473607e181c30e3a02f286e989424cd22a596b682f53bbbe23e6e3d342b5df",
+  "private_index_sha256": "078c20c010dfb09edd75b382d0b28d65bffd67388498a41aa654bfd954ee5665"
+}

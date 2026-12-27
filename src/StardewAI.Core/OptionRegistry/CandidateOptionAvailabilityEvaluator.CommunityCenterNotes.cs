@@ -11,7 +11,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     // The tile may not exist until MakeMapModifications runs on entry. Older projections
     // without the native bits retain their previous behaviour rather than implying zero.
-    private static Dictionary<int, bool?>? RemoteCommunityCenterNotes(JsonElement progress, JsonElement rows)
+    internal static Dictionary<int, bool?>? RemoteCommunityCenterNotes(JsonElement progress, JsonElement rows)
     {
         if (!progress.TryGetProperty("bundles", out var bundles) || bundles.ValueKind != JsonValueKind.Object ||
             rows.GetArrayLength() != ReadInt(progress, "bundle_data_row_count") ||

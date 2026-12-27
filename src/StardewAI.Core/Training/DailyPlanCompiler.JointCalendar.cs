@@ -5,6 +5,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Training
 {
@@ -36,6 +37,10 @@ namespace StardewAI.Core.Training
                 StardewAI.Contracts.Goals.GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId)
                 ? CompareLocalWork(rows, snapshot, close, plannedLedger, currentRead,
                     availableMinutes.Value, energyBudget.Value, empty) : null;
+            var choices = plannedLedger is not null && rows.Any(c =>
+                c.Parameters?.Any(p => p.Name == TeacherBundleTrade.Marker) == true)
+                ? TeacherProductionTradeBudget.Create(snapshot, plannedLedger,
+                    StorageExpansionDemandProjection.Evaluate(snapshot), currentRead)?.Choices : null;
             var refreshExtras = request.CompareOptionalLocalWork && close is not null && primary is { Count: > 0 } &&
                 request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer;
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
@@ -45,7 +50,7 @@ namespace StardewAI.Core.Training
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
                 new JointCalendarBudget(currentTime), required, primary,
                 emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
-                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair);
+                close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair, bundleChoices: choices);
 
             var original = Schedule(null);
             if (required.Count != 0 || primary is not { Count: > 0 } ||

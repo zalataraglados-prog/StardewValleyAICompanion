@@ -31,7 +31,8 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         IsPreparationCandidate(directionId, candidate) ||
         IsUntimedPotWork(directionId, candidate) ||
         directionId == "complete_community_center" &&
-        candidate.Kind is "read_first_junimo_note" or "pay_community_center_vault_bundle";
+        (candidate.Kind is "read_first_junimo_note" or "pay_community_center_vault_bundle" ||
+         candidate.Kind == "donate_community_center_item" && candidate.AllowedToday is null);
 
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,

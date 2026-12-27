@@ -76,6 +76,11 @@ namespace StardewAI.Core.Execution
             }
 
             diagnostics.AddRange(ValidateExecutionTarget(modelOutput.ExecutionMode, modelOutput.Actor));
+            if (!TeacherProductionTradeBudget.PreservesChoices(snapshot, commitmentLedger, modelOutput.Actions))
+                diagnostics.Add("teacher_bundle_material_required");
+            if (modelOutput.Actions.Length > 1 && modelOutput.Actions.Any(a =>
+                a.Parameters.Any(p => p.Name == TeacherBundleChoices.DonationMarker)))
+                diagnostics.Add("shared_bundle_donation_fresh_snapshot_required");
             if (modelOutput.Actions.SkipLast(1).Any(a => WorkshopMaterialSupply.Applies(a.OptionId)))
                 diagnostics.Add("workshop_fresh_snapshot_required");
             // Each placement binds the observed stack before a native one-unit change.

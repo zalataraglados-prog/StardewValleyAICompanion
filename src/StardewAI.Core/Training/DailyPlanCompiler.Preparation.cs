@@ -29,7 +29,7 @@ public sealed partial class DailyPlanCompiler
                 return false;
 
             var use = MaterialReservations.Project(row);
-            materials.Check(row.Kind, use, conflicts);
+            materials.Check(row, use, conflicts);
             if (conflicts.Count != 0) return false;
             materials.Accept(use);
             calendar.Accept(cost);
