@@ -7,6 +7,7 @@ using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -145,6 +146,37 @@ public sealed class AdventureGuildRewardMainlineTests
             "tools", "StardewAI.RuntimeTestHarness", "ModEntry.AdventureGuildRewardFixture.cs"));
         Assert.Contains("single_item", fixture, StringComparison.Ordinal);
         Assert.Contains("specificMonstersKilled", fixture, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GuildClaimRequiresTheOriginalGoalIndexAndExactItem()
+    {
+        var goal = Goals()[0];
+        bool Matches(int index = 0, string id = "(H)56", string type = "StardewValley.Objects.Hat",
+            int stack = 1, int quality = 0, bool special = false) =>
+            NativeRewardClaim.GuildItemMatches(goal, index, id, type, stack, quality, special);
+        Assert.True(Matches());
+        Assert.False(Matches(index: 1));
+        Assert.False(Matches(id: "(H)57"));
+        Assert.False(Matches(type: "StardewValley.Object"));
+        Assert.False(Matches(stack: 2));
+        Assert.False(Matches(quality: 2));
+        Assert.False(Matches(special: true));
+    }
+
+    [Fact]
+    public void GuildClaimRejectsUnrelatedOrCombinedDialogueCallbacks()
+    {
+        var called = false;
+        Action callback = () => called = true;
+        var owner = typeof(AdventureGuildRewardMainlineTests);
+        var method = nameof(GuildClaimRejectsUnrelatedOrCombinedDialogueCallbacks);
+        Assert.True(NativeRewardClaim.GuildCallback(owner, callback, method));
+        Assert.False(NativeRewardClaim.GuildCallback(owner, callback + callback, method));
+        Assert.False(NativeRewardClaim.GuildCallback(owner, callback, "anotherAction"));
+        Assert.False(NativeRewardClaim.GuildCallback(typeof(object), callback, method));
+        Assert.False(NativeRewardClaim.GuildCallback(owner, null, method));
+        Assert.False(called);
     }
 
     private static PolicyEventCandidatePrediction Prediction(EventCandidate candidate) => new()

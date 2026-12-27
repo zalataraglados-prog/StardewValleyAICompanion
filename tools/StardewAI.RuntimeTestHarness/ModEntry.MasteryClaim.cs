@@ -108,6 +108,7 @@ public sealed partial class ModEntry
             var option = live?.ClaimableOptions.FirstOrDefault(row => row.SkillId == request.MasterySkillId);
             if (live is null || option is null || live.ProjectionFingerprint != request.MasteryProjectionFingerprint ||
                 option.OptionFingerprint != request.MasteryOptionFingerprint ||
+                !MasteryClaimRequestMatches(request, live, option, active.RecipeRewards, active.DirectRewards) ||
                 !MasteryClaimEndpointMatches(active.Location, active.Target, active.Stand, request.MasteryActionRaw, request.MasterySkillId ?? -1))
             {
                 CompleteMasteryClaim(active, false, "mastery_claim_state_drifted_while_moving");
@@ -233,8 +234,7 @@ public sealed partial class ModEntry
         MasteryClaimDirectRewardRef[] expectedDirectRewards)
     {
         var statsCsv = string.Join(",", live.Skills.OrderBy(row => row.SkillId).Select(row => row.MasteryStatValue));
-        return live.ServiceStatus == "ready" && live.CurrentLocationMatches && live.MenuClear &&
-            live.AllBaseSkillsLevelTen && live.UnspentMasteryLevels > 0 && !option.Claimed && option.Claimable &&
+        return NativeRewardClaim.CanClaimMastery(live, option) &&
             option.SkillKey == request.MasterySkillKey && live.MasteryExperience == request.MasteryExperienceBefore &&
             live.CurrentMasteryLevel == request.MasteryLevelBefore && live.MasteryLevelsSpent == request.MasteryLevelsSpentBefore &&
             option.MasteryStatValue == request.MasterySkillStatBefore && statsCsv == request.MasteryAllSkillStatsBeforeCsv &&

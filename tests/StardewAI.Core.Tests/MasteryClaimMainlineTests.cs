@@ -9,6 +9,7 @@ using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
 using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
+using StardewAI.RuntimeTestHarness;
 
 namespace StardewAI.Core.Tests;
 
@@ -149,6 +150,31 @@ public sealed class MasteryClaimMainlineTests
         var adapter = File.ReadAllText(FindRepositoryFile("src", "StardewAI.TransparentBridge", "Adapters", "PlayerReadAdapter.MasteryClaim.cs"));
         Assert.Contains("location?.map?.GetLayer", adapter, StringComparison.Ordinal);
         Assert.DoesNotContain("location?.Map?.GetLayer", adapter, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void MasteryArrivalRechecksMenuEvenWithTheSameProjectionFingerprint(int skillId)
+    {
+        var live = Projection(skillId);
+        var option = live.Skills[skillId];
+        Assert.True(NativeRewardClaim.CanClaimMastery(live, option));
+        live.MenuClear = false;
+        live.ServiceStatus = "blocked";
+        Assert.Equal(live.ProjectionFingerprint, MasteryClaimIdentity.ComputeProjectionFingerprint(live));
+        Assert.False(NativeRewardClaim.CanClaimMastery(live, option));
+        live.ServiceStatus = "ready";
+        Assert.False(NativeRewardClaim.CanClaimMastery(live, option));
+        live.MenuClear = true;
+        live.UnspentMasteryLevels = 0;
+        Assert.False(NativeRewardClaim.CanClaimMastery(live, option));
+        live.UnspentMasteryLevels = 1;
+        option.Claimed = true;
+        Assert.False(NativeRewardClaim.CanClaimMastery(live, option));
     }
 
     private static SnapshotEnvelope Snapshot(int selectedSkillId) => SnapshotFromProjection(Projection(selectedSkillId));
