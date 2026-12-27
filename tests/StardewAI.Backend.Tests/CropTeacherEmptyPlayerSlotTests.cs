@@ -23,6 +23,27 @@ public sealed class CropTeacherEmptyPlayerSlotTests
     }
 
     [Fact]
+    public void LegacyInventoryWithoutStackGroupsRetainsItsOriginalShape()
+    {
+        var before = InventoryRows(1);
+        var after = AfterRows(0);
+        foreach (var row in before.Concat(after)) row!.AsObject().Remove("stack_group");
+        Verify(Snapshot(before), Snapshot(after), 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void StackGroupBelongsToTheItemNotTheSlot(int remaining)
+    {
+        var before = InventoryRows(remaining + 1);
+        var after = AfterRows(remaining);
+        before[1]!["stack_group"] = "variant";
+        if (remaining > 0) after[1]!["stack_group"] = "variant";
+        Verify(Snapshot(before), Snapshot(after), remaining);
+    }
+
+    [Fact]
     public void RemainingSeedStackChangesOnlyStackAndPreservesAllMetadata()
     {
         Verify(Snapshot(InventoryRows(3)), Snapshot(AfterRows(2)), 2);
@@ -38,6 +59,10 @@ public sealed class CropTeacherEmptyPlayerSlotTests
     [InlineData(0, "unknown_metadata")]
     [InlineData(0, "other_row")]
     [InlineData(0, "compaction")]
+    [InlineData(0, "stack_group")]
+    [InlineData(0, "missing_group")]
+    [InlineData(1, "stack_group")]
+    [InlineData(1, "missing_group")]
     [InlineData(2, "color_null")]
     [InlineData(2, "color_flag")]
     [InlineData(2, "color_parent")]
@@ -59,6 +84,8 @@ public sealed class CropTeacherEmptyPlayerSlotTests
             case "color_tags": selected["donate_color_context"]!["preserved_parent_base_context_tags"] = new JsonArray("injected"); break;
             case "color_status": selected["donate_color_context"]!["projection_status"] = "injected"; break;
             case "context_tags": selected["context_tags"] = new JsonArray("injected"); break;
+            case "stack_group": selected["stack_group"] = "drift"; break;
+            case "missing_group": selected.AsObject().Remove("stack_group"); break;
             case "unknown_metadata": selected["unknown_metadata"]!["guarded"] = "drift"; break;
             case "other_row": afterRows[0]!["stack"] = 99; break;
             case "compaction": afterRows.RemoveAt(1); afterRows[1]!["slot_index"] = 6; break;
@@ -97,7 +124,7 @@ public sealed class CropTeacherEmptyPlayerSlotTests
         var row = JsonNode.Parse("""
             {
               "slot_index": 6, "item_id": "472", "qualified_item_id": "(O)472", "display_name": "Parsnip Seeds",
-              "stack": 1, "quality": 0, "category": -74, "maximum_stack_size": 999,
+              "stack": 1, "quality": 0, "category": -74, "maximum_stack_size": 999, "stack_group": "",
               "can_be_shipped": false, "can_be_trashed": true, "sell_to_store_price": 10, "sale_price": 10,
               "runtime_type": "StardewValley.Object", "special_state": { "retained": true }, "special_item": false,
               "context_tags": ["item_parsnip_seeds"], "base_tag_not_giftable": false,
@@ -120,7 +147,7 @@ public sealed class CropTeacherEmptyPlayerSlotTests
         var row = JsonNode.Parse("""
             {
               "slot_index": 6, "item_id": null, "qualified_item_id": null, "display_name": null,
-              "stack": null, "quality": null, "category": null, "maximum_stack_size": null,
+              "stack": null, "quality": null, "category": null, "maximum_stack_size": null, "stack_group": null,
               "can_be_shipped": null, "can_be_trashed": null, "sell_to_store_price": null, "sale_price": null,
               "runtime_type": null, "special_state": null, "special_item": null, "context_tags": null,
               "base_tag_not_giftable": null,

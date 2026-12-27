@@ -11,7 +11,7 @@ internal static partial class CropSeedResourceBoundary
         // PlayerReadAdapter.Collect emits a retained index with nullable item fields for a null Item.
         // Graph slots/quantity rows, in contrast, omit that removed physical item.
         foreach (var name in new[] { "item_id", "qualified_item_id", "display_name", "stack", "quality", "category",
-                     "maximum_stack_size", "can_be_shipped", "can_be_trashed", "sell_to_store_price", "sale_price",
+                     "maximum_stack_size", "stack_group", "can_be_shipped", "can_be_trashed", "sell_to_store_price", "sale_price",
                      "runtime_type", "special_state", "special_item", "context_tags", "base_tag_not_giftable",
                      "object_type", "object_quest_item", "object_big_craftable", "can_be_given_as_gift" })
             if (slot.ContainsKey(name)) slot[name] = null;
