@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
@@ -234,8 +235,6 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var safety = verifier.Verify(snapshot, option);
-            var reasons = new List<string>(safety.BlockingReasons);
-            var notes = new List<string>();
             var stockCandidates = candidate.OptionId == "inventory.transfer_item" && commitmentLedger?.PreparedMaterialTransfer is not null &&
                 candidate.Parameters.Any(row => CropSaleStockMaterialTransferBinding.IsControlParameter(row.Name))
                     ? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger) : null;
@@ -254,17 +253,12 @@ namespace StardewAI.Core.OptionRegistry
                 IsSaleContinuationCandidate(candidate)
                 ? new CompilerProbeResult()
                 : ProbeCompiler(snapshot, candidate, commitmentLedger);
-            var compilerReasons = compilerProbe.BlockingReasons;
             var safetyPolicy = SafetyPolicyGate.Evaluate(option, candidate, useNativeSinglePlayerScope ? snapshot : null);
             var eventCandidates = scopedEvents is not null
                 ? safety.MissingStateFactors.Length == 0 ? scopedEvents : Array.Empty<EventCandidate>()
                 : stockCandidates ?? EventCandidates(snapshot, option.OptionId, safety.MissingStateFactors, candidate.Parameters, commitmentLedger);
-            foreach (var row in eventCandidates.Where(c => c.Available && ObjectInteractionTrap.Blocks(snapshot, c)))
-            {
-                row.Available = false;
-                row.AllowedNow = row.AllowedToday = false;
-                row.BlockReasons = row.BlockReasons.Append(ObjectInteractionTrap.Reason).ToArray();
-            }
+            var notes = new List<string>();
+            ApplyInteractionTraps(snapshot, eventCandidates);
             // Includes the walnut prerequisite producer as well as direct geode processing.
             if (commitmentLedger?.MaterialReservations.Length > 0)
                 foreach (var row in eventCandidates.Where(c => c.Available && c.Kind == "crack_geode"))
@@ -297,6 +291,30 @@ namespace StardewAI.Core.OptionRegistry
             }
             var socialCandidates = SocialCandidatesCore(snapshot, option.OptionId, safety.MissingStateFactors,
                 candidate.Parameters, commitmentLedger, trade);
+            return AssessCandidates(snapshot, candidate, new AdmissionChecks(option, safety, compilerProbe, safetyPolicy),
+                eventCandidates, economicCandidates, socialCandidates, notes);
+        }
+
+        private static void ApplyInteractionTraps(SnapshotEnvelope snapshot, EventCandidate[] eventCandidates)
+        {
+            foreach (var row in eventCandidates.Where(c => c.Available && ObjectInteractionTrap.Blocks(snapshot, c)))
+            {
+                row.Available = false;
+                row.AllowedNow = row.AllowedToday = false;
+                row.BlockReasons = row.BlockReasons.Append(ObjectInteractionTrap.Reason).ToArray();
+            }
+        }
+
+        private readonly record struct AdmissionChecks(OptionSpec Option, SafetyResult Safety,
+            CompilerProbeResult Probe, SafetyPolicyResult Policy);
+
+        private static OptionAvailability AssessCandidates(SnapshotEnvelope snapshot, OptionAvailabilityCandidate candidate,
+            AdmissionChecks checks, EventCandidate[] eventCandidates, EconomicCandidate[] economicCandidates,
+            EventCandidate[] socialCandidates, List<string> notes)
+        {
+            var (option, safety, compilerProbe, safetyPolicy) = checks;
+            var reasons = new List<string>(safety.BlockingReasons);
+            var compilerReasons = compilerProbe.BlockingReasons;
             var valueReasons = safety.MissingStateFactors.Length == 0
                 ? ValueGateBlockingReasons(
                     snapshot,

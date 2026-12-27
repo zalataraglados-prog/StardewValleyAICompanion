@@ -35,8 +35,8 @@ public sealed partial class ActionQueueCompiler
                     .ToArray()
                 : action.Parameters.Where(p => p.Name is "target_depth" or "target_location_family").ToArray()
         };
-        var options = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, new[] { request }, true);
-        if (!options.Options.Where(o => o.Available).SelectMany(o => o.EventCandidates).Any(c =>
+        var option = CandidateOptionAvailabilityEvaluator.RecheckLocalElevator(snapshot, request);
+        if (!option.Available || !option.EventCandidates.Any(c =>
             c.Available && c.Kind == expectedKind && c.LocationId == ReadParameter(action, "target_location") &&
             c.Parameters.All(p => ReadParameter(action, p.Name) == p.Value)))
             return new[] { "mine_elevator_binding_drifted" };

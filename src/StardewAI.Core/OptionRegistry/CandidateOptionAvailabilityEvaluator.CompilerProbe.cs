@@ -53,6 +53,12 @@ namespace StardewAI.Core.OptionRegistry
             OptionAvailabilityCandidate candidate,
             StrategyCommitmentLedger? commitmentLedger = null)
         {
+            return ProbeCompiler(optionRegistry, compiler, snapshot, candidate, commitmentLedger);
+        }
+
+        private static CompilerProbeResult ProbeCompiler(OptionRegistry optionRegistry, ActionQueueCompiler compiler,
+            SnapshotEnvelope snapshot, OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger)
+        {
             var option = optionRegistry.GetRequired(candidate.OptionId);
             var parameterBound = candidate.Parameters.Length > 0 ||
                 option.ParameterSchema == ParameterSchemaPolicy.NoParameters;
@@ -61,7 +67,7 @@ namespace StardewAI.Core.OptionRegistry
                 return new CompilerProbeResult();
             }
 
-            var item = CompilerProbeItem(snapshot, candidate, commitmentLedger);
+            var item = CompilerProbeItem(compiler, snapshot, candidate, commitmentLedger);
             if (item is null)
             {
                 return new CompilerProbeResult
@@ -85,6 +91,12 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate,
             StrategyCommitmentLedger? commitmentLedger = null)
+        {
+            return CompilerProbeItem(compiler, snapshot, candidate, commitmentLedger);
+        }
+
+        private static ActionQueueItem? CompilerProbeItem(ActionQueueCompiler compiler, SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate candidate, StrategyCommitmentLedger? commitmentLedger)
         {
             var envelope = new SmallModelActionEnvelope
             {
@@ -127,17 +139,11 @@ namespace StardewAI.Core.OptionRegistry
                 .ToArray();
         }
 
-        private static string ReadParameter(IEnumerable<SmallModelActionParameter> parameters, string name)
-        {
-            return parameters
-                .FirstOrDefault(parameter => string.Equals(parameter.Name, name, StringComparison.Ordinal))
-                ?.Value ?? string.Empty;
-        }
+        private static string ReadParameter(IEnumerable<SmallModelActionParameter> parameters, string name) =>
+            ReadOrdinalParameter(parameters, name);
 
-        private static int? ReadParameterInt(IEnumerable<SmallModelActionParameter> parameters, string name)
-        {
-            return int.TryParse(ReadParameter(parameters, name), out var value) ? value : null;
-        }
+        private static int? ReadParameterInt(IEnumerable<SmallModelActionParameter> parameters, string name) =>
+            ReadOrdinalParameterInt(parameters, name);
 
         private static bool IsExecutorEnabled(string optionId)
         {

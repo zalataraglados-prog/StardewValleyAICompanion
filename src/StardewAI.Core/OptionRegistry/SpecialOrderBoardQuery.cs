@@ -9,9 +9,11 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry;
 
-public sealed partial class CandidateOptionAvailabilityEvaluator
+internal static class SpecialOrderBoardQuery
 {
-    internal EventCandidate[] SpecialOrderAcceptanceCandidates(SnapshotEnvelope snapshot, bool currentLocationOnly = false)
+    // Compilation may bind only to the exact current location. Planning can request a first route step.
+    internal static EventCandidate[] Read(SnapshotEnvelope snapshot,
+        Func<string, string, EventCandidate?>? firstRouteStep = null)
     {
         var state = ReadStateFieldValue(snapshot, "quests", "special_order_boards");
         if (!state.HasValue || state.Value.ValueKind != JsonValueKind.Array)
@@ -22,7 +24,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         var boards = state.Value.EnumerateArray()
             .Where(board => board.ValueKind == JsonValueKind.Object)
-            .Where(board => !currentLocationOnly || ReadString(board, "location_id") == currentLocation)
+            .Where(board => firstRouteStep != null || ReadString(board, "location_id") == currentLocation)
             .ToArray();
         if (boards.Length == 0)
         {
@@ -30,14 +32,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         }
 
         var candidates = boards
-            .SelectMany(board => SpecialOrderBoardCandidates(snapshot, board))
+            .SelectMany(board => SpecialOrderBoardCandidates(snapshot, board, firstRouteStep))
             .ToArray();
         return candidates.Length == 0
             ? new[] { BlockedSpecialOrderCandidate("no_special_order_board_stage_candidates") }
             : candidates;
     }
 
-    private EventCandidate[] SpecialOrderBoardCandidates(SnapshotEnvelope snapshot, JsonElement board)
+    private static EventCandidate[] SpecialOrderBoardCandidates(SnapshotEnvelope snapshot, JsonElement board,
+        Func<string, string, EventCandidate?>? firstRouteStep)
     {
         var boardType = ReadString(board, "board_type");
         var location = ReadString(board, "location_id");
@@ -50,7 +53,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var accepted = ReadBool(board, "accepted_this_cycle") == true;
         var menuOpen = ReadBool(board, "menu_open") == true;
         var dialogueReady = ReadBool(board, "dialogue_ready_for_board") == true;
-        var reasons = ReadDailyQuestStringArray(board, "blocked_diagnostics")
+        var reasons = ReadNonBlankStringArray(board, "blocked_diagnostics")
             .Where(reason => reason != "special_order_offers_not_materialized")
             .ToList();
         if ((actionToken, boardType) is not (("SpecialOrders", "") or ("QiChallengeBoard", "Qi") or
@@ -79,11 +82,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
         if (!string.Equals(currentLocation, location, StringComparison.OrdinalIgnoreCase))
         {
-            var route = FindResolvedRoutePlan(
-                snapshot,
-                currentLocation,
-                location,
-                RouteConnectorCandidates(snapshot))?.FirstActionCandidate;
+            var route = firstRouteStep?.Invoke(currentLocation, location);
             if (route is null)
             {
                 reasons.Add("special_order_board_route_unavailable");

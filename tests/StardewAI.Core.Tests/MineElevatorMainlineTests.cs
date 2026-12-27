@@ -11,6 +11,32 @@ namespace StardewAI.Core.Tests;
 
 public sealed class MineElevatorMainlineTests
 {
+    [Theory]
+    [InlineData("mining.use_elevator", "ordinary_mines", 25)]
+    [InlineData("mining.use_elevator", "ordinary_mines", 26)]
+    [InlineData("mining.use_elevator", "skull_cavern", 25)]
+    [InlineData("mining.reach_depth", "ordinary_mines", 27)]
+    public void LocalRecheckPreservesPlanningGatesAndFreshLanding(string optionId, string family, int target)
+    {
+        var snapshot = Snapshot(family, target);
+        var request = new OptionAvailabilityCandidate
+        {
+            OptionId = optionId,
+            Parameters = [
+                new() { Name = "target_depth", Value = target.ToString() },
+                new() { Name = "target_location_family", Value = family }
+            ]
+        };
+        var planned = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, [request], true).Options);
+        var rechecked = CandidateOptionAvailabilityEvaluator.RecheckLocalElevator(snapshot, request);
+        Assert.Equal(planned.Available, rechecked.Available);
+        Assert.Equal(planned.ExecutionAuthorization, rechecked.ExecutionAuthorization);
+        Assert.Equal(planned.CompileStatus, rechecked.CompileStatus);
+        Assert.Equal(planned.BindingStatus, rechecked.BindingStatus);
+        Assert.Equal(planned.BlockingReasons, rechecked.BlockingReasons);
+        Assert.Equal(JsonSerializer.Serialize(planned.EventCandidates), JsonSerializer.Serialize(rechecked.EventCandidates));
+    }
+
     [Fact]
     public void OfferedCheckpointCompilesThroughExistingCloseMenuPrimitive()
     {

@@ -298,6 +298,12 @@ namespace StardewAI.Core.OptionRegistry
                 _ => true
             };
 
+        internal static (int X, int Y)? CurrentInteractionStand(SnapshotEnvelope snapshot, int x, int y)
+        {
+            var stand = FindBestStandTile(snapshot, x, y);
+            return stand == null ? null : (stand.X, stand.Y);
+        }
+
         private static CandidateTile? FindBestStandTile(
             SnapshotEnvelope snapshot, int targetX, int targetY, string? action = null, string? direction = null,
             CurrentRouteDistanceIndex? routeIndex = null)
@@ -474,22 +480,6 @@ namespace StardewAI.Core.OptionRegistry
                 grid.Value.ValueKind == JsonValueKind.Object &&
                 ReadInt(grid.Value, "width") > 0 &&
                 ReadInt(grid.Value, "height") > 0;
-        }
-
-        private static bool ActiveMenuOpenForCandidate(SnapshotEnvelope snapshot)
-        {
-            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
-            if (!activeMenu.HasValue)
-            {
-                return false;
-            }
-
-            if (activeMenu.Value.ValueKind == JsonValueKind.String)
-            {
-                return !string.Equals(activeMenu.Value.GetString(), "none", StringComparison.OrdinalIgnoreCase);
-            }
-
-            return activeMenu.Value.ValueKind == JsonValueKind.Object && ReadBool(activeMenu.Value, "is_open") == true;
         }
 
         private static bool SleepPromptOpenForCandidate(SnapshotEnvelope snapshot)
@@ -721,23 +711,6 @@ namespace StardewAI.Core.OptionRegistry
             return null;
         }
 
-        private static string ActiveMenuTypeForCandidate(SnapshotEnvelope snapshot)
-        {
-            var activeMenu = ReadStateFieldValue(snapshot, "menus", "active_menu");
-            if (!activeMenu.HasValue)
-            {
-                return string.Empty;
-            }
-
-            if (activeMenu.Value.ValueKind == JsonValueKind.String)
-            {
-                var value = activeMenu.Value.GetString() ?? string.Empty;
-                return string.Equals(value, "none", StringComparison.OrdinalIgnoreCase) ? string.Empty : value;
-            }
-
-            return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
-        }
-
         private static bool RouteActionBranchBlockedAtCandidateTile(SnapshotEnvelope snapshot, int targetX, int targetY)
         {
             var row = ReadRouteActionBranchCandidateRow(snapshot, targetX, targetY);
@@ -748,28 +721,6 @@ namespace StardewAI.Core.OptionRegistry
         {
             var row = ReadRouteActionBranchCandidateRow(snapshot, targetX, targetY);
             return row.HasValue && string.Equals(ReadString(row.Value, "branch"), expectedActionType, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static JsonElement? ReadRouteActionBranchCandidateRow(SnapshotEnvelope snapshot, int targetX, int targetY)
-        {
-            var coverage = ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage");
-            if (!coverage.HasValue ||
-                coverage.Value.ValueKind != JsonValueKind.Object ||
-                !coverage.Value.TryGetProperty("rows", out var rows) ||
-                rows.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-
-            foreach (var row in rows.EnumerateArray())
-            {
-                if (row.ValueKind == JsonValueKind.Object && ReadInt(row, "tile_x") == targetX && ReadInt(row, "tile_y") == targetY)
-                {
-                    return row;
-                }
-            }
-
-            return null;
         }
 
         private static bool CollisionGridBlocksTile(

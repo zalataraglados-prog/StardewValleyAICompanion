@@ -43,7 +43,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var runtimeType = quest.ValueKind == JsonValueKind.Object ? ReadString(quest, "runtime_type") : string.Empty;
         var title = quest.ValueKind == JsonValueKind.Object ? ReadString(quest, "title") : string.Empty;
         var reward = quest.ValueKind == JsonValueKind.Object ? ReadInt(quest, "money_reward") : 0;
-        var reasons = ReadDailyQuestStringArray(claim, "blocked_diagnostics").ToList();
+        var reasons = ReadNonBlankStringArray(claim, "blocked_diagnostics").ToList();
         if (!claimable) reasons.Add("quest_reward_not_claimable");
         if (string.IsNullOrWhiteSpace(fingerprint) || string.IsNullOrWhiteSpace(runtimeType))
             reasons.Add("quest_reward_identity_incomplete");
