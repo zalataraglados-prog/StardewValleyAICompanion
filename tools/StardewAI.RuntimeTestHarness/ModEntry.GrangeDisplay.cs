@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 using StardewAI.Contracts.Training;
 using StardewModdingAPI;
 using StardewValley;
@@ -10,6 +11,9 @@ public sealed partial class ModEntry
 {
     private const string RuntimeGrangeNativeContract =
         "Event.checkAction(festival_fall16_buildings_349_350_351)->FarmerTeam.grangeMutex->StorageContainer(9x3,Event.onGrangeChange,Utility.highlightSmallObjects)->one_native_remove_or_place_click_pair->okButton->mutex_release";
+
+    private static readonly System.Reflection.FieldInfo? GrangeChangeField =
+        RuntimePrivateField<StorageContainer>("itemChangeBehavior");
 
     private sealed class ActiveGrangeDisplay : INativeObjectInteractionMovement
     {
@@ -24,6 +28,8 @@ public sealed partial class ModEntry
             Path = path;
             Item = item;
             SinkStackBefore = sinkStackBefore;
+            if (pending.Request.GrangeOperation == "remove")
+                SinkItem = Game1.player.Items[pending.Request.GrangeSinkInventorySlotIndex!.Value];
             MaxMovementTiles = maxMovementTiles;
             LastPosition = Game1.player.Position;
             LastObservedTile = Game1.player.TilePoint;
@@ -38,6 +44,9 @@ public sealed partial class ModEntry
         public List<Point> Path { get; }
         public Item Item { get; }
         public int SinkStackBefore { get; }
+        public Item? SinkItem { get; }
+        public Item? Lifted { get; set; }
+        public StorageContainer? Menu { get; set; }
         public int MaxMovementTiles { get; }
         public int MaxTicks => 2400;
         public string StartedAt { get; }
@@ -123,7 +132,7 @@ public sealed partial class ModEntry
             var sink = request.GrangeSinkInventorySlotIndex!.Value;
             var sinkItem = sink >= 0 && sink < Game1.player.Items.Count ? Game1.player.Items[sink] : null;
             sinkStackBefore = sinkItem?.Stack ?? 0;
-            if (item is null || item.QualifiedItemId != request.QualifiedItemId || item.ItemId != request.ItemId ||
+            if (item is null || item.Stack != 1 || item.QualifiedItemId != request.QualifiedItemId || item.ItemId != request.ItemId ||
                 item.GetType().FullName != request.GrangeItemRuntimeType || item.Quality != request.GrangeItemQuality ||
                 sink < 0 || sink >= Game1.player.Items.Count ||
                 sinkItem is not null && (!sinkItem.canStackWith(item) || sinkItem.Stack >= sinkItem.maximumStackSize()))
@@ -192,6 +201,12 @@ public sealed partial class ModEntry
             return;
         if (!active.OpenIssued)
         {
+            if (Game1.activeClickableMenu is not null || Game1.player.team.grangeMutex.IsLocked() ||
+                !GrangeTransferMatches(active, GrangePhase.Before))
+            {
+                BlockGrangeDisplay(active, "grange_display_before_open_drifted");
+                return;
+            }
             Game1.player.faceDirection(DirectionTo(active.Stand, active.Interaction));
             if (!active.Festival.checkAction(new xTile.Dimensions.Location(active.Interaction.X, active.Interaction.Y), Game1.viewport, Game1.player))
             {
@@ -223,9 +238,22 @@ public sealed partial class ModEntry
             BlockGrangeDisplay(active, "grange_display_mutex_not_held_with_menu");
             return;
         }
+        if ((active.Menu is not null && !ReferenceEquals(active.Menu, menu)) || !IsGrangeMenu(active, menu))
+        {
+            BlockGrangeDisplay(active, "grange_display_menu_changed");
+            return;
+        }
+        active.Menu = menu;
         var request = active.Pending.Request;
         if (!active.FirstClickIssued)
         {
+            if (menu.heldItem is not null || !GrangeTransferMatches(active, GrangePhase.Before) ||
+                !NativeGrangeTransfer.SinglePieceInput(request.GrangeOperation == "place", active.Item.Stack,
+                    Game1.oldKBState.IsKeyDown(Keys.LeftShift)))
+            {
+                BlockGrangeDisplay(active, "grange_display_before_pickup_drifted");
+                return;
+            }
             Point? position = request.GrangeOperation == "place"
                 ? InventorySlotScreenPosition(menu.inventory, request.GrangeInventorySlotIndex!.Value)
                 : InventorySlotScreenPosition(menu.ItemsToGrabMenu, request.GrangeDisplaySlotIndex!.Value);
@@ -239,12 +267,18 @@ public sealed partial class ModEntry
             else
                 menu.receiveLeftClick(position.Value.X, position.Value.Y);
             active.FirstClickIssued = true;
-            if (menu.heldItem?.QualifiedItemId != request.QualifiedItemId || menu.heldItem.Stack != 1)
+            active.Lifted = menu.heldItem;
+            if (!GrangeTransferMatches(active, GrangePhase.Lifted))
                 BlockGrangeDisplay(active, "grange_display_native_pickup_failed");
             return;
         }
         if (!active.SecondClickIssued)
         {
+            if (!GrangeTransferMatches(active, GrangePhase.Lifted))
+            {
+                BlockGrangeDisplay(active, "grange_display_cursor_or_destination_drifted");
+                return;
+            }
             Point? position = request.GrangeOperation == "place"
                 ? InventorySlotScreenPosition(menu.ItemsToGrabMenu, request.GrangeDisplaySlotIndex!.Value)
                 : InventorySlotScreenPosition(menu.inventory, request.GrangeSinkInventorySlotIndex!.Value);
@@ -255,12 +289,13 @@ public sealed partial class ModEntry
             }
             menu.receiveLeftClick(position.Value.X, position.Value.Y);
             active.SecondClickIssued = true;
-            var slotItem = Game1.player.team.grangeDisplay[request.GrangeDisplaySlotIndex!.Value];
-            var displayMatches = request.GrangeOperation == "place"
-                ? slotItem?.QualifiedItemId == request.QualifiedItemId && slotItem.Stack == 1
-                : slotItem is null;
-            if (menu.heldItem is not null || !displayMatches)
+            if (!GrangeTransferMatches(active, GrangePhase.Settled))
                 BlockGrangeDisplay(active, "grange_display_native_second_click_failed");
+            return;
+        }
+        if (!GrangeTransferMatches(active, GrangePhase.Settled))
+        {
+            BlockGrangeDisplay(active, "grange_display_before_close_drifted");
             return;
         }
         if (!menu.readyToClose() || menu.okButton is null)
@@ -277,14 +312,7 @@ public sealed partial class ModEntry
     private void CompleteGrangeDisplay(ActiveGrangeDisplay active)
     {
         var request = active.Pending.Request;
-        var displayItem = Game1.player.team.grangeDisplay[request.GrangeDisplaySlotIndex!.Value];
-        var inventoryVerified = request.GrangeOperation == "place"
-            ? GrangeInventoryStack(request.GrangeInventorySlotIndex!.Value, request.QualifiedItemId) == request.GrangeInventoryStackAfter
-            : GrangeInventoryStack(request.GrangeSinkInventorySlotIndex!.Value, request.QualifiedItemId) == active.SinkStackBefore + 1;
-        var verified = inventoryVerified && RuntimeScoreGrange() == request.GrangeScoreAfter &&
-            Game1.player.team.grangeDisplay.Count(item => item is not null) == request.GrangeOccupiedSlotsAfter &&
-            active.Festival.grangeJudged == request.GrangeJudged &&
-            (request.GrangeOperation == "place" ? displayItem?.QualifiedItemId == request.QualifiedItemId : displayItem is null) &&
+        var verified = GrangeTransferMatches(active, GrangePhase.Settled) &&
             Game1.activeClickableMenu is null && !Game1.player.team.grangeMutex.IsLockHeld();
         activeGrangeDisplay = null;
         StopAllMovement();
@@ -316,18 +344,73 @@ public sealed partial class ModEntry
     {
         activeGrangeDisplay = null;
         StopAllMovement();
-        if (Game1.activeClickableMenu is StorageContainer)
+        // FarmerTeam.Update releases the mutex after the menu closes. Never discard a cursor item.
+        if (active.Menu is { heldItem: null } menu && ReferenceEquals(Game1.activeClickableMenu, menu) &&
+            Game1.player.team.grangeMutex.IsLockHeld() && IsGrangeMenu(active, menu) && menu.readyToClose())
             Game1.exitActiveMenu();
-        if (Game1.player.team.grangeMutex.IsLockHeld())
-            Game1.player.team.grangeMutex.ReleaseLock();
         active.Pending.Completion.SetResult(BlockedWithPrimitive(active.Pending.Request, "manage_grange_display",
             "operation=" + active.Pending.Request.GrangeOperation, GrangeObservedEffect(), reason));
     }
 
-    private static int GrangeInventoryStack(int slot, string qualifiedItemId)
+    private enum GrangePhase { Before, Lifted, Settled }
+
+    private static bool IsGrangeMenu(ActiveGrangeDisplay active, StorageContainer menu) =>
+        ReferenceEquals(menu.inventory.actualInventory, Game1.player.Items) &&
+        NativeGrangeTransfer.OwnsMenu(active.Festival, GrangeChangeField?.GetValue(menu) as Delegate);
+
+    private static bool GrangeItemMatches(Item? item, TrainingExecutionRequest request) =>
+        item is not null && item.QualifiedItemId == request.QualifiedItemId && item.ItemId == request.ItemId &&
+        item.GetType().FullName == request.GrangeItemRuntimeType &&
+        NativeGrangeTransfer.MatchesValuation(request, item.Quality, item.sellToStorePrice(-1L),
+            item is StardewValley.Object obj ? RuntimeGrangeItemPoints(obj) : 0);
+
+    private static bool GrangeTransferMatches(ActiveGrangeDisplay active, GrangePhase phase)
     {
-        var item = slot >= 0 && slot < Game1.player.Items.Count ? Game1.player.Items[slot] : null;
-        return item?.QualifiedItemId == qualifiedItemId ? item.Stack : 0;
+        var request = active.Pending.Request;
+        var placing = request.GrangeOperation == "place";
+        var settled = phase == GrangePhase.Settled;
+        var display = Game1.player.team.grangeDisplay;
+        var index = request.GrangeDisplaySlotIndex!.Value;
+        var slot = (placing ? request.GrangeInventorySlotIndex : request.GrangeSinkInventorySlotIndex)!.Value;
+        if (active.Festival.grangeJudged != request.GrangeJudged || display.Count != 9 ||
+            slot < 0 || slot >= Game1.player.Items.Count)
+            return false;
+
+        // StorageContainer opens a shallow copy. Both lists must still describe the same exhibit.
+        if (!active.CloseIssued && active.Menu is { } menu)
+        {
+            var rows = menu.ItemsToGrabMenu.actualInventory;
+            if (rows.Count != display.Count || !ReferenceEquals(rows[index], display[index]) ||
+                !ReferenceEquals(menu.heldItem, phase == GrangePhase.Lifted ? active.Lifted : null))
+                return false;
+        }
+        var displayChanged = placing ? settled : phase != GrangePhase.Before;
+        var exhibit = placing ? (settled ? active.Lifted : null) : (displayChanged ? null : active.Item);
+        if (!ReferenceEquals(display[index], exhibit) ||
+            RuntimeScoreGrange() != (displayChanged ? request.GrangeScoreAfter : request.GrangeScoreBefore) ||
+            display.Count(row => row is not null) != (displayChanged ? request.GrangeOccupiedSlotsAfter : request.GrangeOccupiedSlotsBefore))
+            return false;
+
+        var inventoryItem = Game1.player.Items[slot];
+        if (phase == GrangePhase.Lifted &&
+            (active.Lifted?.Stack != 1 || !GrangeItemMatches(active.Lifted, request) ||
+             !placing && !ReferenceEquals(active.Lifted, active.Item)))
+            return false;
+
+        if (placing)
+        {
+            // Right click creates a one-item copy; a partial stack keeps the original instance.
+            var count = phase == GrangePhase.Before ? request.GrangeInventoryStackBefore : request.GrangeInventoryStackAfter;
+            return NativeGrangeTransfer.MatchesSlot(active.Item, inventoryItem, inventoryItem?.Stack, count) &&
+                (count == 0 || GrangeItemMatches(inventoryItem, request)) &&
+                (!settled || exhibit?.Stack == 1 && GrangeItemMatches(exhibit, request));
+        }
+        if (settled)
+            return NativeGrangeTransfer.MatchesSlot(active.SinkItem ?? active.Item, inventoryItem,
+                inventoryItem?.Stack, active.SinkStackBefore + 1) && GrangeItemMatches(inventoryItem, request);
+        return active.Item.Stack == 1 && GrangeItemMatches(active.Item, request) &&
+            NativeGrangeTransfer.MatchesSlot(active.SinkItem, inventoryItem, inventoryItem?.Stack, active.SinkStackBefore) &&
+            (inventoryItem is null || inventoryItem.canStackWith(active.Item) && inventoryItem.Stack < inventoryItem.maximumStackSize());
     }
 
     private static int RuntimeScoreGrange()
