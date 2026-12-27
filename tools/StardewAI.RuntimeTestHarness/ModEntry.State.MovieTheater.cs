@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.Menus;
 
 namespace StardewAI.RuntimeTestHarness;
 
@@ -43,6 +44,11 @@ public sealed partial class ModEntry
             LastObservedTile = Game1.player.TilePoint;
             TicketCountBefore = CountInventoryItems("(O)809");
             MoneyBefore = Game1.player.Money;
+            // Direct calibration requests predate the queue's explicit concession quote.
+            if (pending.Request.MovieStage == "watch_movie_concession")
+                QuotedConcessionPrice = pending.Request.Price ??
+                    MovieTheater.GetConcessionsForGuest(pending.Request.MovieGuestName)
+                        .FirstOrDefault(item => item.Id == pending.Request.MovieConcessionId)?.salePrice() ?? 0;
             PlayerLastSeenWeekBefore = Game1.player.lastSeenMovieWeek.Value;
             GuestLastSeenWeekBefore = guest?.lastSeenMovieWeek.Value;
             FriendshipBefore = guest is not null && Game1.player.friendshipData.TryGetValue(guest.Name, out var friendship)
@@ -76,6 +82,10 @@ public sealed partial class ModEntry
         public int PhaseTicks { get; set; }
         public int InputCooldown { get; set; }
         public int ConcessionPrice { get; set; }
+        public int QuotedConcessionPrice { get; }
+        public DialogueBox? ExpectedQuestion { get; set; }
+        public ShopMenu? ExpectedShop { get; set; }
+        public bool TicketDebitObserved { get; set; }
         public bool NativeCheckActionHandled { get; set; }
         public bool NativeReceiptObserved { get; set; }
         public bool SawScreeningEvent { get; set; }
