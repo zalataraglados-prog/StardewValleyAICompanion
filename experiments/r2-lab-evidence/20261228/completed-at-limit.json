@@ -1,0 +1,110 @@
+{
+  "recorded_at": "2026-12-28T11:36:51+08:00",
+  "proof": {
+    "after_limit_fix": {
+      "revision": "7fb87ce73fde14ed8320caf8feddfea59273a270",
+      "index_sha256": "1d4ae847b78d7fcc89208d76f11ce85dfe3fc790c06181e7be2f2c8238b4b2ee",
+      "queue_attempt_limit": 1,
+      "iterations": 2,
+      "prior_retention_limit": 3,
+      "retention_limit": 2,
+      "verified_commands": 1,
+      "parsnip_seeds": 15,
+      "decision_complete": true,
+      "resume_index": -1,
+      "second_iteration": {
+        "source_location": "FarmHouse",
+        "time": 600,
+        "verified_chunks": 9,
+        "unique_tiles": 5200,
+        "active_commitment_tiles": 6,
+        "seed_id": "474",
+        "ledger_revision": 3,
+        "available_before_reservation": 500,
+        "reserved": 480,
+        "purchased": 0
+      },
+      "save_attempts": 0,
+      "excluded_from_training": true
+    },
+    "parent": "9a836c2c3dd1a95657dc4d1ff0308acc4c05be1d",
+    "revision": "06334191985acf082f40d568ceab349b7cf69372",
+    "core": 529,
+    "backend": 1829,
+    "opening_before_limit_fix": {
+      "source_revision": "a2ce55ee5784c2b0ae61d24dbc36b8fcc8e1229d",
+      "index_sha256": "01f80ca32c7846f6a1689f350cd845f8989e82ca5624b58d6faa66519ec941e6",
+      "verified_commands": 1,
+      "parsnip_seeds": 15,
+      "requested_optional_departures": 0,
+      "stale_lease_index": 0,
+      "second_queue_items": 0,
+      "save_attempts": 0,
+      "excluded_from_training": true
+    },
+    "sealed_response_replay": {
+      "single_candidate": [
+        {
+          "limit": 1,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": false,
+          "marker": null,
+          "resume_index": 0
+        },
+        {
+          "limit": 1,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": true,
+          "marker": true,
+          "resume_index": -1
+        }
+      ],
+      "two_candidates": [
+        {
+          "limit": 1,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": false,
+          "marker": null,
+          "resume_index": 0
+        },
+        {
+          "limit": 1,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": false,
+          "marker": true,
+          "resume_index": 1
+        }
+      ],
+      "unchanged_controls": [
+        {
+          "limit": 2,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": true,
+          "marker": true,
+          "resume_index": -1
+        },
+        {
+          "limit": 24,
+          "commands": 1,
+          "applied_and_verified": true,
+          "queue_complete": true,
+          "marker": true,
+          "resume_index": -1
+        }
+      ],
+      "allowed_request_metadata": [
+        "created_at",
+        "request_nonce",
+        "save_isolation_path"
+      ],
+      "fresh_planning_on_two_source_frames": "crop_production_teacher"
+    },
+    "scope": "Recorded command responses were replayed offline. A separate native run stopped after planning in the second iteration. No purchase, tilling or training authorized by the trace."
+  },
+  "index_digest": "901c9e77807ac2d6c5cf38c0ad485f17d17a8d43500e84b0a1db96706382cd01"
+}
