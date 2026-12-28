@@ -13,6 +13,12 @@ using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
+    private static bool ShouldReviewManagedClose(CropTeacherRunStep next, LiveTrainingOptions options,
+        SnapshotEnvelope snapshot, bool returning) =>
+        CropTeacherRunPlanner.CanReviewDayClose(next, options) &&
+        (next.Stage == CropTeacherRunStageKinds.NativeSleep || !returning ||
+            next.TargetLocationId == next.HomeLocationId && ActionQueueCompiler.HasDirectHomeRoute(snapshot, next.HomeLocationId));
+
     private static async Task<ComposedCropDispatch> ReviewCropTeacherDayCloseAsync(
         HttpClient http, LiveTrainingOptions options, int iteration, CropTeacherManagedSeedOwner owner,
         SnapshotEnvelope snapshot, CropTeacherRunStep next, CropTeacherDailySelection? exhausted,
@@ -33,8 +39,12 @@ static partial class Program
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
         var (plan, ranking, lease) = built.Value;
-        if (next.Stage == CropTeacherRunStageKinds.RouteHome && !owner.ReturningToSleep &&
-            owner.LastWorkDrop(snapshot) is { } drop &&
+        if (next.Stage == CropTeacherRunStageKinds.RouteHome && owner.ReturningToSleep &&
+            (lease.Candidates.Count != 1 || !DailyPlanCompiler.IsHomeboundWork(snapshot,
+                plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!,
+                lease.CandidateAt(0).RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!)))
+            return new(null, true, excluded.Count > 0 ? exhausted : null);
+        if (next.Stage == CropTeacherRunStageKinds.RouteHome && owner.LastWorkDrop(snapshot) is { } drop &&
             await ReviewLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false) is { } pickup)
             (plan, ranking, lease) = pickup;
         inputs.Validate();
@@ -88,7 +98,7 @@ static partial class Program
             EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
     {
         // Compare only against new discretionary travel, never a retained objective,
-        // maintenance, a timed appointment or a return already in progress.
+        // maintenance, a timed appointment or the homeward leg itself.
         var first = lease.CandidateAt(0);
         if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
             !DailyPlanCompiler.CanPrecedeWithLocalDrop(first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!) ||

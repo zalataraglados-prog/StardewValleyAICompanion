@@ -2829,3 +2829,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实机。** `bae1eb15` 与本次交付的运行代码一致。同一晨档第 16 轮从 10,261 到 10,262，随后等待。第 18–23 轮六次购买，每次扣 80 金，背包花椰菜种子从 0 增至 6，余额从 500 降至 20。最后一次购买与关窗在同一轮，接着已回到镇上。此段未用于证明过夜、次日或训练许可。
 
 **回归。** [迟到请求](../tests/StardewAI.Core.Tests/ExecutorInputLifecycleTests.cs)修前 18 项中 1 项复现，修后 93 项相关检查及核心全套 7,493 项通过。后端初次运行时真实执行器占用默认端口，原测试对离线的假定失效。[就绪测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.cs)在测试宿主内分别返回在线和离线，未处理的回执仍阻止就绪。测试工作区首次复跑还缺两个命令行程序，补构建后后端全套 5,393 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/idle-release-check.json) 的 Git 原文（LF）SHA-256 为 `5f41f8de4def8cb326c238148695dc68accbb43d13fae0aee1a1a9692fcaa2ff`。
+
+<a id="homebound-work-20261229"></a>
+### 4.133 2026-12-29T04:44:01+08:00 返家最后一段复核同图工作（合入后生效）
+
+**实机。** 接[第 4.132 节](#idle-release-check-20261229)。运行版 `bae1eb15` 与基线 `37fd60fe` 的运行源码相同。春 1 日购种后六格已种植、浇水，交谈 25 人，介绍进度增加 23 人。第 196 轮 17:30 已到农场，有 43 木材、13 树液、122 体力和一个空格。农务完成且已从庄园启程，原返家状态持续到进屋，跳过了农场这一处。第 199 轮 18:00 睡觉。首日第 193 笔原生过夜及四文件保存通过，原链第 194 笔验收重新读档。春 2 日 06:00 的两批浇水命中原来六格。通用报告的 `native_save_boundary_verified` 仍为 false，本次依据托管分项，不作全程验收。
+
+**修订。** [第 4.114 节](#managed-day-close-20261228)禁止返程中不断重选，以防回头追任务。`c66f0f7c` 保留这条约束，在[原恢复路线](../src/StardewAI.Core/Execution/ActionQueueCompiler.Homeward.cs)确认仅剩一步过门直达自己的住处时，用[同一日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)复核。只接[已有本地收益比较](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)接纳的单个同图目标，逐步要求返家预留和最晚派发时间。继续使用原库存、时间、体力、已接选择及中断规则。共享工作交还后仍保留[返家状态](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.OriginalRoute.cs)，不重新开放跨图选择。
+<!-- audit_invalidation: scope=managed-close-skip-final-direct-home-leg; invalidated_at=2026-12-29T04:44:01+08:00; superseded_by=homebound-work-20261229; reason=return-lock-skipped-priced-local-work-on-home-approach; historical_only=true -->
+
+**原件对照。** 用原快照及对应账本恢复 26 个已完成方向和一次无效问候。第 190 轮庄园无新安排，第 192、194 轮镇上和森林保持返程，第 196 轮农场锁定 (34,31) 的树，队列先到 (34,32) 再砍。日程预计移动 63 分钟、动作 27 分钟、19:00 结束、剩 92 体力，另留 116 分钟。第 198 轮原屋内快照无新安排。五份均是原历史各自重放，未把砍树接进旧存档，未计木材入包。
+
+**回归。** [返家判断](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.HomeReturn.cs)修前 3 项中直达一项失败。修后 58 个后端定向、245 个[日程相关](../tests/StardewAI.Core.Tests/DailyPlanCatchCapacityTests.HomeReturn.cs)用例通过。核心全套 7,501 项、后端全套 5,396 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/homebound-work.json) 的 Git 原文（LF）SHA-256 为 `3bbab8b58a0fc5e0d7049c40257e53453fa260cb3d13911014e40e3b3c7000e4`。
