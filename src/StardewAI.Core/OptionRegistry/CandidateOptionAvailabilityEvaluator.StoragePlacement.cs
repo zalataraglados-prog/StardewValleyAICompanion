@@ -42,7 +42,7 @@ namespace StardewAI.Core.OptionRegistry
             return rows.EnumerateArray()
                 .Where(row =>
                     row.ValueKind ==
-                    JsonValueKind.Object && (!localOrdinaryOnly || StorageRole(row) == "ordinary_material"))
+                    JsonValueKind.Object && (!localOrdinaryOnly || CanUsePlacedStorage(snapshot, row, currentLocationId)))
                 .SelectMany(row => new[]
                     {
                         BuildStoragePlacementCandidate(

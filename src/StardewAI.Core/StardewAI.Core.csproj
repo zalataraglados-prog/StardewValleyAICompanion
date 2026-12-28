@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\StardewAI.Contracts\StardewAI.Contracts.csproj" />
@@ -14,4 +14,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\SharedNative\OrdinaryChestAccess.cs" Link="Native\OrdinaryChestAccess.cs" />
+  </ItemGroup>
 </Project>
