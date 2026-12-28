@@ -246,6 +246,55 @@ public sealed class DailyPlanPrimaryGoalTests
     }
 
     [Fact]
+    public void StarterGiftRetainsLocalWorkAndCommittedTravelButNotAnOptionalTrip()
+    {
+        var gift = Work("gift", 1, 5);
+        gift.OptionId = "rewards.claim_starter_gift";
+        gift.Kind = "claim_starter_gift";
+        gift.LocationId = "FarmHouse";
+        gift.ExpectedEffect = "starter_gift_outputs_added_to_inventory=true;fresh_snapshot_replan_required=true";
+        var exit = Connector("visit", "quest.advance", 2);
+        var local = Work("local", 3, 2);
+        local.LocationId = gift.LocationId;
+        var compiler = new DailyPlanCompiler();
+
+        var plan = compiler.CompileWithPrimaryGoal([gift, exit, local], "source", 600,
+            [], ["gift"], availableMinutes: 90, energyBudget: 10);
+        Assert.Equal(["gift", "local"], Accepted(plan));
+        var skipped = Assert.Single(plan.CandidateAudit, a => a.CandidateId == "visit");
+        Assert.Contains("departure_recheck_after_collection", skipped.Reasons);
+        Assert.Equal(skipped.RemainingMinutesBefore, skipped.RemainingMinutesAfter);
+        Assert.Equal(skipped.RemainingEnergyBefore, skipped.RemainingEnergyAfter);
+        Assert.Equal(["gift", "visit"], Accepted(compiler.CompileWithPrimaryGoal(
+            [gift, exit], "source", 600, ["gift"], ["visit"])));
+        Assert.Equal(["gift", "visit"], Accepted(compiler.CompileWithPrimaryGoal(
+            [gift, exit], "source", 600, ["gift", "visit"], ["gift"])));
+        Assert.Equal(["gift", "visit"], Accepted(compiler.CompileWithJointCalendar([gift, exit], "source", 600)));
+    }
+
+    [Theory]
+    [InlineData("community_center.donate_bundle_items", "claim_community_center_bundle_reward", "", true)]
+    [InlineData("rewards.claim_adventure_guild_reward", "claim_adventure_guild_reward", "", true)]
+    [InlineData("rewards.claim_prize_ticket", "claim_prize_ticket", "collect_pending_ticket", true)]
+    [InlineData("rewards.claim_prize_ticket", "claim_prize_ticket", "redeem_prize", false)]
+    [InlineData("quest.claim_reward", "claim_quest_reward", "", false)]
+    public void OnlyDefiniteInventoryRewardsReopenOptionalTravel(string option, string kind, string stage, bool recheck)
+    {
+        var reward = Work("reward", 1, 5);
+        reward.OptionId = option;
+        reward.Kind = kind;
+        if (stage.Length > 0)
+            reward.Parameters = [new() { Name = "prize_ticket_stage", Value = stage }];
+        var exit = Connector("visit", "quest.advance", 2);
+        exit.LocationId = reward.LocationId;
+        exit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        var plan = new DailyPlanCompiler().CompileWithPrimaryGoal(
+            [reward, exit], "source", 1000, [], ["reward"], availableMinutes: 90);
+        Assert.Equal(recheck ? ["reward"] : new[] { "reward", "visit" }, Accepted(plan));
+        Assert.Equal(recheck, plan.CandidateAudit[^1].Reasons.Contains("departure_recheck_after_collection"));
+    }
+
+    [Fact]
     public void LastBaitReopensOptionalTravelButNotLocalWorkOrCommittedTravel()
     {
         var bait = Work("bait", 1, 6);
