@@ -145,6 +145,18 @@ namespace StardewAI.Core.OptionRegistry
                             { Distance: 0, HasWaitWindow: true } stand && stand.Leg == heldLeg)
                         return SocialContinuationRetryCandidate(snapshot, optionId, candidate, boundParameters);
                     if (candidate.Available || reasons.Length == 0) return candidate;
+                    // An NPC already walking out can clear the gate without the farmer
+                    // opening it. Spend one normal retry, then require fresh live contact.
+                    if (local && currentLocation == continuationTarget &&
+                        optionId == "social.talk_npc" && candidate.Kind == "social_talk_current" &&
+                        reasons is [SocialCandidateBuilder.FriendshipGateBlock] &&
+                        ReadParameter(boundParameters, "continuation.option_id") == optionId &&
+                        string.IsNullOrEmpty(heldLeg) &&
+                        string.IsNullOrEmpty(ReadParameter(boundParameters, "continuation.retry_count")) &&
+                        string.IsNullOrEmpty(ReadParameter(boundParameters, "continuation.retry_game_time")) &&
+                        SocialCandidateBuilder.CurrentLegStand(snapshot, continuationNpc, currentLocation) is
+                            { HasWaitWindow: true })
+                        return SocialContinuationRetryCandidate(snapshot, optionId, candidate, boundParameters);
                     if (reasons.Contains("social_menu_must_be_clear"))
                     {
                         var menuOnly = reasons.All(reason => reason == "social_menu_must_be_clear");
