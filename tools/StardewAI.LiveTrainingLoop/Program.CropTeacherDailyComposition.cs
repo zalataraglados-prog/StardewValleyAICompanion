@@ -75,8 +75,7 @@ static partial class Program
         if (next.Stage != CropTeacherRunStageKinds.ExecuteCropBatch)
         {
             artifacts.Validate();
-            if (CropTeacherRunPlanner.CanReviewDayClose(next, options) &&
-                (next.Stage == CropTeacherRunStageKinds.NativeSleep || !owner.ReturningToSleep))
+            if (ShouldReviewManagedClose(next, options, snapshot, owner.ReturningToSleep))
                 return new(null, true, selection) { ReviewDayClose = true };
             return new(null, true, selection?.SuppressedForeignContinuations.Count > 0 ? selection : null);
         }

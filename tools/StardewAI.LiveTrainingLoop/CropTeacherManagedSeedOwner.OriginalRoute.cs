@@ -24,6 +24,10 @@ public sealed partial class CropTeacherManagedSeedOwner
         if (accepted.IsSupportingRoute && accepted.Record["route_native_control_observation"] is not null)
             return;
 
+        // Local work admitted on the last leg does not release the return.
+        // Rebuild this from accepted operations on reopen, just like the hops.
+        if (ReturningToSleep && accepted.IsSharedSourceReturn) return;
+
         ReturningToSleep = accepted.IsSupportingRoute &&
             RouteTransition(accepted.Record).TransitionKind == "supporting_route_to_sleep";
     }

@@ -9,6 +9,13 @@ namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    // Use the same walkability and gate checks as recovery, including for cabins.
+    public static bool HasDirectHomeRoute(SnapshotEnvelope snapshot, string home) =>
+        ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) &&
+        ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_graph")) &&
+        BuildRecoveryRoutePlan(snapshot).Step is { RemainingConnectorCount: 1 } leg &&
+        leg.Edge.TargetLocation == home;
+
     // Estimate from the end of work, not the original player tile. Never use the
     // source map's collision grid as evidence for a different map.
     internal static int? HomewardMinutes(SnapshotEnvelope snapshot, string map, int x, int y,

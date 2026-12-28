@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
@@ -18,6 +19,11 @@ public sealed partial class DailyPlanCompiler
     internal readonly record struct Product(string Item, int Quality);
     private sealed record LocalQuote(PolicyEventCandidatePrediction Row, (int X, int Y) Stand,
         int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed, bool ReturnPickup);
+
+    private const string LocalPair = "optional_local_pair_replan_after_first";
+    private const string LocalGap = "optional_local_production_gap";
+    private const string LocalPickup = "optional_local_return_pickup";
+    private const string LocalDetour = "optional_local_short_detour";
 
     private sealed class LocalComparison
     {
@@ -118,9 +124,8 @@ public sealed partial class DailyPlanCompiler
                 {
                     options.Add((first, cost, count));
                     if (first.Needed) result.Useful.Add(first.Row);
-                    result.Reasons[first.Row] = count == 2 ? "optional_local_pair_replan_after_first" :
-                        first.Needed ? "optional_local_production_gap" :
-                        first.ReturnPickup ? "optional_local_return_pickup" : "optional_local_short_detour";
+                    result.Reasons[first.Row] = count == 2 ? LocalPair :
+                        first.Needed ? LocalGap : first.ReturnPickup ? LocalPickup : LocalDetour;
                 }
             }
             // Never price one product in units of another. Promote a cheaper
@@ -134,6 +139,22 @@ public sealed partial class DailyPlanCompiler
             result.Preferred[best.Row] = anchor.Row;
         }
         return result;
+    }
+
+    // Do not extract a convenient prefix from a mixed calendar. Only a single
+    // locally priced action may interrupt the final leg, with its own escape.
+    public static bool IsHomeboundWork(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row)
+    {
+        var map = ReadStateFieldString(snapshot, "player", "location_id");
+        return !string.IsNullOrWhiteSpace(map) && row.LocationId == map && Discretionary(row) &&
+            plan.StateHash == snapshot.StateHash && plan.Steps.Length > 0 &&
+            plan.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var accepted] &&
+            accepted.CandidateId == row.CandidateId &&
+            accepted.Reasons.Any(r => r is LocalGap or LocalPair or LocalPickup or LocalDetour) &&
+            plan.Steps.All(step => step.TargetLocation == map &&
+                step.Parameters.Any(p => p.Name == PlannedDayClose.ReserveParameter && int.TryParse(p.Value, out var reserve) && reserve > 0) &&
+                step.Parameters.Any(p => p.Name == PlannedDayClose.DispatchParameter && int.TryParse(p.Value, out _)));
     }
 
     public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row)
