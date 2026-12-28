@@ -33,21 +33,21 @@ public sealed partial class CropTeacherManagedSeedOwner
     private string SupportingTransitionIntentHash(JsonObject record, ICropTeacherSupportingTransition? scope) =>
         PortfolioMutationRequestJournal.Hash(Encoding.UTF8.GetBytes(CreateSupportingTransitionIntent(record, scope).ToJsonString(JsonOptions)));
 
-    private static void ValidateSiteInputs(CropTeacherManagedSeedOperation operation,
-        ICropTeacherSupportingPreparation start, ICropTeacherSupportingTransition? outcome)
+    private static void ValidateSupportingInputs(CropTeacherManagedSeedOperation operation,
+        ICropTeacherSupportingPreparation? start, ICropTeacherSupportingTransition? outcome)
     {
-        if (outcome is null)
+        if (operation.InstalledOutcome is not null || (start is not null && outcome is not null))
         {
-            start.ValidateInputsUnchanged();
+            if (!ReferenceEquals(start, operation.OriginalStart) || !ReferenceEquals(outcome, operation.SupportingTransition))
+                throw new InvalidDataException("Supporting phase does not match the installed native outcome.");
+            ValidateInstalledOutcome(operation);
             return;
         }
 
-        // InstallOriginalSupportingOutcome binds the start, verified outcome and
-        // additional artifacts together. Invoke that whole check afresh on every call.
-        if (operation.InstalledSite is not { } site || !ReferenceEquals(start, operation.OriginalStart) ||
-            !ReferenceEquals(site.Scope, outcome) || !ReferenceEquals(site.Guard, operation.RuntimeArtifactGuard))
-            throw new InvalidDataException("Installed site outcome lost its original evidence guard.");
-        site.Guard();
+        // Directly admitted results and pending preparations have no combined evidence guard.
+        start?.ValidateInputsUnchanged();
+        outcome?.ValidateInputsUnchanged();
+        if (operation.SharedSourceStart is not null) operation.RuntimeArtifactGuard?.Invoke();
     }
 
     private void ValidateSupportingTransition(CropTeacherManagedSeedOperation operation)
@@ -63,15 +63,13 @@ public sealed partial class CropTeacherManagedSeedOwner
         }
         if (operation.SharedSourceStart is { } yielded)
         {
-            yielded.ValidateInputsUnchanged();
-            operation.SharedSourceReturn?.ValidateInputsUnchanged();
-            operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, yielded, operation.SharedSourceReturn);
             if (SupportingTransitionIntentHash(operation.Record, operation.SharedSourceReturn) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed shared source yield changed its admitted selected intent.");
         }
         else if (operation.SharedSourceReturn is { } shared)
         {
-            shared.ValidateInputsUnchanged();
+            ValidateSupportingInputs(operation, null, shared);
             if (SupportingTransitionIntentHash(operation.Record, shared) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed shared source return changed its admitted original intent.");
         }
@@ -84,46 +82,38 @@ public sealed partial class CropTeacherManagedSeedOwner
         else if (operation.IsTerminalShipping)
         {
             ValidateTerminalProductionReference(operation.Record);
-            operation.TerminalStart!.ValidateInputsUnchanged();
-            operation.Terminal?.ValidateInputsUnchanged();
-            if (operation.Terminal is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, operation.TerminalStart, operation.Terminal);
             if (SupportingTransitionIntentHash(operation.Record, operation.Terminal) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed terminal shipping changed its admitted original intent.");
         }
         else if (operation.IsControlRecovery)
         {
-            operation.ControlStart!.ValidateInputsUnchanged();
-            operation.Control?.ValidateInputsUnchanged();
-            if (operation.Control is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, operation.ControlStart, operation.Control);
             if (SupportingTransitionIntentHash(operation.Record, operation.Control) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed crop control changed its admitted original intent.");
         }
         else if (operation.IsSiteClearance)
         {
-            ValidateSiteInputs(operation, operation.ClearanceStart!, operation.Clearance);
+            ValidateSupportingInputs(operation, operation.ClearanceStart, operation.Clearance);
             if (SupportingTransitionIntentHash(operation.Record, operation.Clearance) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed site clearance changed its admitted original intent.");
         }
         else if (operation.IsSiteTilling)
         {
-            ValidateSiteInputs(operation, operation.TillingStart!, operation.Tilling);
+            ValidateSupportingInputs(operation, operation.TillingStart, operation.Tilling);
             if (SupportingTransitionIntentHash(operation.Record, operation.Tilling) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed site till changed its admitted original intent.");
         }
         else if (operation.IsSupportingRoute) ValidateSupportingRoute(operation);
         else if (operation.IsOvernight)
         {
-            operation.OvernightStart!.ValidateInputsUnchanged();
-            operation.Overnight?.ValidateInputsUnchanged();
-            if (operation.Overnight is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, operation.OvernightStart, operation.Overnight);
             if (SupportingTransitionIntentHash(operation.Record, operation.Overnight) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed crop overnight changed its admitted original intent.");
         }
         else if (operation.IsHarvest)
         {
-            operation.HarvestStart!.ValidateInputsUnchanged();
-            operation.Harvest?.ValidateInputsUnchanged();
-            if (operation.Harvest is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, operation.HarvestStart, operation.Harvest);
             if (SupportingTransitionIntentHash(operation.Record, operation.Harvest) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed crop harvest changed its admitted original intent.");
         }
@@ -131,9 +121,7 @@ public sealed partial class CropTeacherManagedSeedOwner
         {
             if (operation.Watering is null && operation.WateringStart is null)
                 throw new InvalidOperationException("Managed crop operation has no supporting transition.");
-            operation.WateringStart?.ValidateInputsUnchanged();
-            operation.Watering?.ValidateInputsUnchanged();
-            if (operation.WateringStart is not null && operation.Watering is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSupportingInputs(operation, operation.WateringStart, operation.Watering);
             var scope = operation.Watering;
             if (SupportingTransitionIntentHash(operation.Record, scope) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed crop watering maintenance changed its admitted original intent.");

@@ -72,9 +72,7 @@ public sealed partial class CropTeacherManagedSeedOwner
 
     private void ValidateSupportingRoute(CropTeacherManagedSeedOperation operation)
     {
-        operation.RouteStart?.ValidateInputsUnchanged();
-        operation.SupportingRoute?.ValidateInputsUnchanged();
-        if (operation.RouteStart is not null && operation.SupportingRoute is not null) operation.RuntimeArtifactGuard?.Invoke();
+        ValidateSupportingInputs(operation, operation.RouteStart, operation.SupportingRoute);
         if (SupportingRouteIntentHash(operation.Record, operation.SupportingRoute) != Text(operation.Record, "original_intent_sha256"))
             throw new InvalidDataException("Managed crop supporting route changed its admitted original intent.");
     }
