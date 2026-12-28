@@ -1360,6 +1360,12 @@ static partial class Program
         executionRequest.MinigameMaxAttempts = ReadQueueParameterInt(item, "minigame_max_attempts");
 
         var socialNpcName = ReadQueueParameterString(item, "npc_name");
+        if (optionId == "executor.close_menu" &&
+            ReadQueueParameterString(item, StardewAI.Core.Infrastructure.BoundContactDialogue.ParameterName) is { Length: > 0 } speaker)
+        {
+            executionRequest.InteractionKind = "managed_contact_dialogue";
+            socialNpcName = speaker;
+        }
         var socialActionKind = ReadQueueParameterString(item, "social_action_kind");
         var socialObservedNpcTileX = ReadQueueParameterInt(item, "npc_tile_x");
         var socialObservedNpcTileY = ReadQueueParameterInt(item, "npc_tile_y");

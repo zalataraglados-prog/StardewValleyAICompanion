@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
@@ -9,6 +10,21 @@ namespace StardewAI.LiveTrainingLoop;
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
+    // Never search older contacts: only the operation that installed the
+    // current accepted head may own its still-open dialogue.
+    internal ActionQueueItem? LastAcceptedContact(string stateHash)
+    {
+        if (Pending is not null || HeadRecoveryRequired ||
+            lastAcceptedOperation?.SharedSourceReturn is not { AppliedNativeWorkQueue: true } previous ||
+            previous.VerifiedNativeWorkItems.LastOrDefault() is not { OptionId: "executor.social_interact" or
+                "executor.quest_npc_interact" } contact) return null;
+        ValidateState();
+        previous.ValidateInputsUnchanged();
+        if (previous.AfterStateHash != stateHash || !SamePath(previous.AfterSnapshotPath, CurrentSnapshotPath))
+            throw new InvalidDataException("Contact dialogue does not belong to the accepted native head.");
+        return contact;
+    }
+
     private (IReadOnlySet<string> Completed, IReadOnlyDictionary<string, JsonObject> Continuations,
         IReadOnlyDictionary<string, ManagedContactArrival> Arrivals) ReadAcceptedDailyProgress(
         (int Sequence, string Path, string Hash, JsonObject Certificate)[] history, int anchor,

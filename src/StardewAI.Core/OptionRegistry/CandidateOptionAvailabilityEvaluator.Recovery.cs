@@ -51,6 +51,13 @@ namespace StardewAI.Core.OptionRegistry
                 {
                     Parameter("execution_option_id", "executor.close_menu")
                 };
+                var speaker = ReadParameter(requestParameters, Infrastructure.BoundContactDialogue.ParameterName);
+                if (!string.IsNullOrWhiteSpace(speaker))
+                {
+                    if (speaker != Infrastructure.BoundContactDialogue.Speaker(snapshot))
+                        closeMenuReasons = closeMenuReasons.Append("contact_dialogue_speaker_changed").ToArray();
+                    closeMenuParameters.Add(Parameter(Infrastructure.BoundContactDialogue.ParameterName, speaker));
+                }
                 if (Infrastructure.IncubatorSnapshotProjection
                     .IsBirthMessage(snapshot))
                 {

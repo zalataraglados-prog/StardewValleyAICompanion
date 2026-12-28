@@ -847,6 +847,7 @@ namespace StardewAI.Core.Training
                 "social_route.position_source",
                 "social_route.future_schedule_projection",
                 "social_continuation_dialogue_recovery",
+                Infrastructure.BoundContactDialogue.ParameterName,
                 "profession_choice_id",
                 "profession_choice_source",
                 "continuation.movie_id",
