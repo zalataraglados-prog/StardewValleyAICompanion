@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T06:25:23+08:00 复浇实测、问候改期和作业后的拾取（合入后生效）。** [第 4.137 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-drop-and-greeting-20261229) 补充第 4.136 节实机浇水，修正当天排除问候和独立作业漏查掉落的条件。
 - **2026-12-29T06:02:59+08:00 就地拾取按实测路径计时，跨图经过农田时复核浇水（合入后生效）。** [第 4.136 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#pickup-and-arrival-maintenance-20261229) 收录拾取报价对照、独立晨档路过农场漏检、目标保留及两组回归。
 - **2026-12-29T05:41:35+08:00 普通内门通行与晚间返家派发（合入后生效）。** [第 4.135 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#interior-and-home-route-20261229) 补入春 2 日活动室开关门对照、返家与普通跨图的同路段对照及续跑止点。
 - **2026-12-29T05:09:03+08:00 同图拾取与问候的选择复核（合入后生效）。** [第 4.134 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#same-map-review-20261229) 补充同组可达碎块、同图等候与离店前重算，区分新队列和实机成果。

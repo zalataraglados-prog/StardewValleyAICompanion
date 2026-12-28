@@ -147,6 +147,37 @@ public static partial class QueueReplanFilter
             int.TryParse(maximum, out var cap) && int.TryParse(limit, out var price) && price >= 0 && price <= cap;
     }
 
+    // A different strategic direction can remove the route before the objective
+    // filter sees it. Release the trip; do not suppress the person for the day.
+    // No permission to execute is granted here. Selection and route gates run again.
+    public static bool IsDisplacedGreeting(JsonObject objective, JsonObject? ranking, string stateHash,
+        IReadOnlyCollection<JsonObject> suppressed)
+    {
+        if (ReadString(objective, "kind") != "social" || ReadString(objective, "option_id") != "social.talk_npc" ||
+            string.IsNullOrWhiteSpace(stateHash) || string.IsNullOrWhiteSpace(ReadString(objective, "npc_name")) ||
+            string.IsNullOrWhiteSpace(ReadString(objective, "target_location")) ||
+            !ShouldReleaseUnavailableContinuation(objective, ranking) ||
+            ranking?["objective_continuation_filter"] is not JsonObject filter ||
+            !JsonNode.DeepEquals(filter["objective"], objective) || (bool?)filter["exclusive_recovery_override"] == true ||
+            ranking["goal_resolution"] is not JsonObject resolution || ReadString(resolution, "status") != "resolved" ||
+            ReadString(resolution, "source_state_hash") != stateHash ||
+            resolution["bound_candidate_ids"] is not JsonArray { Count: > 0 } ids ||
+            ranking["ranked_event_candidates"] is not JsonArray candidates)
+            return false;
+
+        var routes = candidates.OfType<JsonObject>().Where(row =>
+            ReadString(row, "kind") == "route_connector_tile" && ReadString(row, "option_id") == "social.talk_npc" &&
+            MatchesContinuation(row, objective)).Take(2).ToArray();
+        return routes is [var route] && !string.IsNullOrWhiteSpace(ReadString(route, "candidate_id")) &&
+            !ids.Any(id => (string?)id == ReadString(route, "candidate_id")) &&
+            !suppressed.Any(done => MatchesSuppression(route, done)) &&
+            ReadString(route, "timeline_status") == "ready_now" && (bool?)route["available"] == true &&
+            (bool?)route["allowed_now"] == true && (bool?)route["allowed_today"] == true &&
+            ReadCandidateParameter(route, "route.connector_resolved") == "true" &&
+            ReadCandidateParameter(route, "continuation.target_location") == ReadString(objective, "target_location") &&
+            ReadCandidateParameter(route, "social_route.position_source") == "npcs.social_interaction.current_loaded_instance";
+    }
+
     public static JsonArray FilterRankedCandidates(JsonArray rankedCandidates, JsonObject? continuation)
     {
         if (continuation is null)

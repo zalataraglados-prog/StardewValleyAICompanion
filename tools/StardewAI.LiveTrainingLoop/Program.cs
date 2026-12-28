@@ -179,6 +179,7 @@ var stageOneCollectionControlQueueCount = 0;
 var lastStageOneCollectionTeacherFallbackSignature = string.Empty;
 JsonObject? activeObjectiveContinuation = null;
 SpecialOrderBoardContinuation? pendingBoard = null;
+FieldWorkDrop? pendingWorkDrop = null;
 JsonObject? deferredObjectiveContinuationForCapacityRecovery = null;
 var suppressedObjectiveContinuations = new List<JsonObject>();
 var suppressionDayKey = string.Empty;
@@ -275,6 +276,8 @@ if (continueManagedOwner)
 
 for (var attemptOrdinal = 1; ; attemptOrdinal++)
 {
+    var previousWorkDrop = pendingWorkDrop;
+    pendingWorkDrop = null;
     var previousBoard = pendingBoard;
     pendingBoard = null;
     if (options.StopAfterManagedCropSavedDay is { } savedDay &&
@@ -1484,6 +1487,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         dailyMaintenancePreemption.ShouldPreempt
                             ? null
                             : activeObjectiveContinuation);
+                if (previousWorkDrop is not null && boardPlan is null && !dailyMaintenancePreemption.ShouldPreempt &&
+                    mandatoryMenuRecovery is null && activeObjectiveContinuation is null && !inventoryCapacityRecoveryControlActive &&
+                    useDailyPlanDecisionLease && !HasPriorityStoryEventInterrupt(beforeSnapshot) &&
+                    await ReviewFieldWorkDropAsync(http, options, previousWorkDrop, beforeSnapshot,
+                        dailyPlan.Plan, dailyPlan.Queue, dailyPlan.Ranking) is { } pickup)
+                    dailyPlan = pickup;
                 if (activeObjectiveContinuation is null)
                     dailyPlan = WithNativeFestivalExitWait(options, snapshotJson, lastStateHash, dailyPlan);
                 if (dailyPlan.Ranking["native_festival_exit_wait"] is JsonObject festivalExit)
@@ -1739,7 +1748,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     var deferredForCollection = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
                         QueueReplanFilter.TryDeferBaitUntilCollection(
                             suppressedObjectiveContinuations, releasedContinuation, dailyPlanRanking);
-                    if (!deferredForCollection)
+                    var displacedGreeting = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                        QueueReplanFilter.IsDisplacedGreeting(releasedContinuation, dailyPlanRanking, lastStateHash,
+                            suppressedObjectiveContinuations);
+                    if (!deferredForCollection && !displacedGreeting)
                         QueueReplanFilter.AddSuppressedContinuation(suppressedObjectiveContinuations, releasedContinuation);
                     activeObjectiveContinuation = null;
                     noProgressBackoff.Reset();
@@ -1750,10 +1762,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         lastStateHash,
                         lastQueueId,
                         "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
-                            "no_available_continuation_candidate") + " option_id=" +
+                            displacedGreeting ? "greeting_route_outside_current_goal" : "no_available_continuation_candidate") +
+                        " option_id=" +
                         releasedOptionId +
                         (deferredForCollection ? " deferred_until=verified_pot_collection_or_day_change" :
-                            " suppressed_until_day_change=true") + " suppressed_count=" +
+                            displacedGreeting ? " suppressed_until_day_change=false" : " suppressed_until_day_change=true") + " suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                     continue;
@@ -1902,6 +1915,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
         {
             if (QueueReplanFilter.IsGlobalBaselineTeacher(options))
                 pendingBoard = SpecialOrderBoardContinuation.FromVerifiedOpen(execution, beforeSnapshot);
+            if (useDailyPlanDecisionLease && cropManagedOperationForExecution is null &&
+                cropTeacherManagedOwner.Current is null && !inventoryCapacityRecoveryControlActive &&
+                deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
+                pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution);
             var completedCandidateRepresentative =
                 QueueReplanFilter.LastTrainingVerifiedCompletedSelectedCandidateStep(
                     execution);

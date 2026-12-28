@@ -1,0 +1,176 @@
+{
+  "recorded_at": "2026-12-29T06:25:23+08:00",
+  "proof": {
+    "revision": "fb7b1425860219f9d790f7c7e8cf2f2ec663ac27",
+    "base": "64cfa19136f13346bb81224b4b8d3b73fbadbb9c",
+    "tests": {
+      "contact-red": {
+        "total": 6,
+        "failed": 1,
+        "passed": 5,
+        "executed": 6
+      },
+      "contact-focus": {
+        "total": 150,
+        "failed": 0,
+        "passed": 150,
+        "executed": 150
+      },
+      "field-pre": {
+        "total": 26,
+        "failed": 0,
+        "passed": 26,
+        "executed": 26
+      },
+      "field-test": {
+        "total": 45,
+        "failed": 0,
+        "passed": 45,
+        "executed": 45
+      },
+      "backend": {
+        "total": 5428,
+        "failed": 0,
+        "passed": 5428,
+        "executed": 5428
+      }
+    },
+    "arrival": {
+      "runtime_revision": "7741813374e8a632fce355d344a7f0d5cf5a8afe",
+      "rows": [
+        {
+          "i": 1,
+          "time": 600,
+          "weather": "sun",
+          "where": "Farm",
+          "water": 34,
+          "energy": 270,
+          "wet": [],
+          "id": "social:talk:Abigail:route:FarmHouse:3,12"
+        },
+        {
+          "i": 2,
+          "time": 600,
+          "weather": "sun",
+          "where": "Farm",
+          "water": 30,
+          "energy": 262,
+          "wet": [
+            [
+              70,
+              17
+            ],
+            [
+              70,
+              18
+            ],
+            [
+              71,
+              16
+            ],
+            [
+              71,
+              17
+            ]
+          ],
+          "id": "water:Farm:71,17"
+        },
+        {
+          "i": 3,
+          "time": 600,
+          "weather": "sun",
+          "where": "Farm",
+          "water": 28,
+          "energy": 258,
+          "wet": [
+            [
+              70,
+              17
+            ],
+            [
+              70,
+              18
+            ],
+            [
+              71,
+              16
+            ],
+            [
+              71,
+              17
+            ],
+            [
+              72,
+              18
+            ],
+            [
+              73,
+              18
+            ]
+          ],
+          "id": "water:Farm:73,18"
+        }
+      ],
+      "source_files": 191
+    },
+    "displaced_greetings": {
+      "runtime_revision": "7741813374e8a632fce355d344a7f0d5cf5a8afe",
+      "cases": [
+        {
+          "i": 4,
+          "candidate": "social:talk:Abigail:route:Farm:80,15",
+          "bound_npc": false,
+          "before": 0,
+          "after": 1,
+          "granted": false
+        },
+        {
+          "i": 7,
+          "candidate": "social:talk:Caroline:route:BusStop:44,22",
+          "bound_npc": false,
+          "before": 0,
+          "after": 1,
+          "granted": false
+        }
+      ],
+      "source_files": 4
+    },
+    "immediate_pickup": {
+      "runtime_revision": "fa8b46ad1b1cbebe63383cdd6cdc8b35c0888b55",
+      "iteration": 75,
+      "next_iteration": 76,
+      "source_files": 62,
+      "matching_boundary_state": true,
+      "wood_sap_horseradish_free_slots": [
+        [
+          43,
+          13,
+          0,
+          1
+        ],
+        [
+          62,
+          19,
+          1,
+          0
+        ]
+      ],
+      "actual_craft_gate": "blocked_output_cannot_fit_after_material_consumption",
+      "replay": {
+        "drop": "pickup-debris:Forest:4:61,13:(O)92",
+        "detour_minutes": 14,
+        "ranked_open_time": null,
+        "ranked_close_time": null,
+        "eligible": true,
+        "status": "pending",
+        "first": "executor.pickup_debris",
+        "id": "pickup-debris:Forest:4:61,13:(O)92",
+        "deferred": "collect-spawned-object:Forest:66,25:(O)16"
+      },
+      "quoted_minutes": 7,
+      "verified_item_credit": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "0ca35696ec72a9b499d09c240beb5c28f63dd0c3c26f87e8b0fb070538a3ecd3"
+}
