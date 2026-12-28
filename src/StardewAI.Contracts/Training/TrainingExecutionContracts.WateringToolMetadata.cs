@@ -55,4 +55,16 @@ public sealed class NativeWateringToolMetadataCall
     [JsonPropertyName("facing_direction")] public int? FacingDirection { get; set; }
     [JsonPropertyName("tool_power")] public int? ToolPower { get; set; }
     [JsonPropertyName("inventory_history_value")] public bool? InventoryHistoryValue { get; set; }
+    [JsonPropertyName("equip")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public NativeWateringEquipObservation? Equip { get; set; }
+}
+
+// Only for the native Farmer.Update transition. The call's item is CurrentTool on entry.
+public sealed class NativeWateringEquipObservation
+{
+    [JsonPropertyName("selected_slot_index")] public int? SelectedSlotIndex { get; set; }
+    [JsonPropertyName("previous_equipped_is_null")] public bool? PreviousEquippedIsNull { get; set; }
+    [JsonPropertyName("previous_equipped_reference_id")] public string? PreviousEquippedReferenceId { get; set; }
+    [JsonPropertyName("equipped_reference_id")] public string? EquippedReferenceId { get; set; }
 }
