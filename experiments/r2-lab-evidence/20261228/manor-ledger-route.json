@@ -1,0 +1,62 @@
+{
+  "recorded_at": "2026-12-28T22:31:22+08:00",
+  "proof": {
+    "revision": "ef07e3fb0721a67f862834662f6884fb42182360",
+    "base": "948703e89e0c98301bf3c44fbde2d914514f3e68",
+    "observed": {
+      "revision": "83915c53cbe2e52ab425ab5ff518583b32bc172c",
+      "day": 1,
+      "time": 1650,
+      "iteration": 189,
+      "native_receipts": 191,
+      "managed_acceptances": 178,
+      "interactions": 23,
+      "new_introductions": 21,
+      "remaining": 5,
+      "connector": [
+        "ManorHouse",
+        "Town"
+      ],
+      "money": [
+        20,
+        20
+      ],
+      "wallet_delta": {
+        "is_current_location": [
+          true,
+          false
+        ],
+        "service_status": [
+          "ready",
+          "route_to_manor_house_required"
+        ]
+      }
+    },
+    "replay": {
+      "original": "rejected_player.multiplayer_wallet",
+      "modified": "verified_original_supporting_route_hop_to_Town",
+      "entry_control": "projection_only",
+      "raw_persistent_fields": [
+        "player.multiplayer_wallet"
+      ]
+    },
+    "tests": {
+      "before": {
+        "total": 25,
+        "failed": 2,
+        "passed": 23,
+        "manor": 25
+      },
+      "combined": {
+        "total": 138,
+        "failed": 0,
+        "passed": 138,
+        "manor": 31
+      }
+    },
+    "new_build_live_verified": false,
+    "overnight_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "012b1b2b877b3bf2a851fe1fd0c8fb2d0c008298a96b7d174d6727c3e18ac420"
+}
