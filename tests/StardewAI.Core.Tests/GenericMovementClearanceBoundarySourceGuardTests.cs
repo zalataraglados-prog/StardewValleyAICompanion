@@ -1,3 +1,5 @@
+using StardewAI.RuntimeTestHarness;
+
 namespace StardewAI.Core.Tests;
 
 public sealed class GenericMovementClearanceBoundarySourceGuardTests
@@ -157,6 +159,37 @@ public sealed class GenericMovementClearanceBoundarySourceGuardTests
         Assert.Contains("nativeContact = waitForSoftObstacle &&", follower, StringComparison.Ordinal);
         Assert.Contains("IsNextNativeStepBlockedByCharacter(location, direction)", follower, StringComparison.Ordinal);
         Assert.Contains("if (allowReplan &&", softObstacles, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CenteringAllowsOneNativeUpdateAfterContactClearsWithoutResettingTheLimit()
+    {
+        Assert.False(NativeMovementStall.CenteringTimedOut(45, false, false));
+        Assert.True(NativeMovementStall.CenteringTimedOut(46, false, false));
+        Assert.False(NativeMovementStall.CenteringTimedOut(46, true, false));
+        Assert.False(NativeMovementStall.CenteringTimedOut(94, true, true));
+        Assert.False(NativeMovementStall.CenteringTimedOut(95, false, true));
+        Assert.True(NativeMovementStall.CenteringTimedOut(96, false, false));
+        Assert.False(NativeMovementStall.CenteringTimedOut(180, true, true));
+        Assert.True(NativeMovementStall.CenteringTimedOut(181, true, true));
+        Assert.True(NativeMovementStall.CenteringTimedOut(181, false, true));
+    }
+
+    [Fact]
+    public void TileCenteringKeepsNativePressureWithoutCompletingAtTheTileEdge()
+    {
+        var movement = File.ReadAllText(FindRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.cs"));
+        var start = movement.IndexOf("private void SettleFarmerOnTile(", StringComparison.Ordinal);
+        var end = movement.IndexOf("private bool TryTriggerConnectorAction(", start, StringComparison.Ordinal);
+        var settling = movement[start..end];
+
+        Assert.Contains("IsNextNativeStepBlockedByCharacter(Game1.currentLocation, direction)", settling, StringComparison.Ordinal);
+        Assert.Contains("NativeMovementStall.CenteringTimedOut(", settling, StringComparison.Ordinal);
+        Assert.Contains("move.Tick > move.MaxTicks", settling, StringComparison.Ordinal);
+        Assert.DoesNotContain("CompleteMove(", settling, StringComparison.Ordinal);
+        Assert.DoesNotContain("StopAllMovement(", settling, StringComparison.Ordinal);
+        Assert.Contains("if (!IsFarmerCenteredOnTile(move.TargetTile))", movement, StringComparison.Ordinal);
     }
 
     [Fact]

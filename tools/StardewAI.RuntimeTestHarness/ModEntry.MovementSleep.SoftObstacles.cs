@@ -211,7 +211,7 @@ public sealed partial class ModEntry
             }
         }
 
-        if (move.SoftObstacleTicks > 180)
+        if (move.SoftObstacleTicks > NativeMovementStall.PushLimit)
         {
             CompleteBlockedMove(move, "movement_soft_obstacle_timeout");
             return;
