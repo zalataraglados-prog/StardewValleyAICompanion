@@ -1,0 +1,149 @@
+{
+  "recorded_at": "2026-12-29T04:44:01+08:00",
+  "proof": {
+    "revision": "c66f0f7c49794de5613114ec0b280fcfa1943b70",
+    "base": "37fd60fe507f50431e039a9492c98cb0d22d9f76",
+    "tests": {
+      "door-red": {
+        "total": 3,
+        "failed": 1,
+        "passed": 2,
+        "executed": 3
+      },
+      "door-green": {
+        "total": 58,
+        "failed": 0,
+        "passed": 58,
+        "executed": 58
+      },
+      "local-green": {
+        "total": 245,
+        "failed": 0,
+        "passed": 245,
+        "executed": 245
+      },
+      "core": {
+        "total": 7501,
+        "failed": 0,
+        "passed": 7501,
+        "executed": 7501
+      },
+      "backend": {
+        "total": 5396,
+        "failed": 0,
+        "passed": 5396,
+        "executed": 5396
+      }
+    },
+    "original": {
+      "runtime_revision": "bae1eb156bbd3e7aa0939f6437af1a0ff3ec00ab",
+      "production_matches_base": true,
+      "day": 1,
+      "unique_contacts": 25,
+      "introductions_added": 23,
+      "returning_wood": 43,
+      "returning_sap": 13,
+      "energy": 122,
+      "first_day_owned_acceptances": 193,
+      "native_steps": 208,
+      "events": 30236,
+      "snapshots": 110,
+      "owned_save_verified": true,
+      "general_save_boundary_verified": false,
+      "next_day": 2,
+      "reload_acceptance": 194,
+      "reload_same_chain": true,
+      "watered_again": [
+        [
+          71,
+          16
+        ],
+        [
+          70,
+          17
+        ],
+        [
+          71,
+          17
+        ],
+        [
+          70,
+          18
+        ],
+        [
+          72,
+          18
+        ],
+        [
+          73,
+          18
+        ]
+      ]
+    },
+    "replay": {
+      "checked_prior_objectives": 26,
+      "failed_approaches": 1,
+      "frames": [
+        {
+          "iteration": 190,
+          "location": "ManorHouse",
+          "clock": 1700,
+          "returning": false,
+          "review": true,
+          "next_in_live_run": "executor.traverse_connector",
+          "selection_in_replay": null,
+          "source_index_digest": "bebf951ea6f3355fb592df0799f9f875cfc7639d29d1baac25f0d169b467dc32"
+        },
+        {
+          "iteration": 192,
+          "location": "Town",
+          "clock": 1700,
+          "returning": true,
+          "review": false,
+          "next_in_live_run": "executor.traverse_connector",
+          "selection_in_replay": null,
+          "source_index_digest": "0b344ea403db625e82c3a0b847cd922566653983bbfd64ac9125abcce9d38786"
+        },
+        {
+          "iteration": 194,
+          "location": "Forest",
+          "clock": 1710,
+          "returning": true,
+          "review": false,
+          "next_in_live_run": "executor.traverse_connector",
+          "selection_in_replay": null,
+          "source_index_digest": "ccc508c3e7b62f905c663ccc88038f175c83af1d1438f9019b2df032beb3e4a2"
+        },
+        {
+          "iteration": 196,
+          "location": "Farm",
+          "clock": 1730,
+          "returning": true,
+          "review": true,
+          "next_in_live_run": "executor.traverse_connector",
+          "selection_in_replay": "chop-wild-tree:Farm:34,31",
+          "source_index_digest": "87bf8902a3bdd397cdd2b862da27cec27c97025e3abf656803bb98411457d7eb"
+        },
+        {
+          "iteration": 198,
+          "location": "FarmHouse",
+          "clock": 1800,
+          "returning": true,
+          "review": true,
+          "next_in_live_run": "executor.sleep",
+          "selection_in_replay": null,
+          "source_index_digest": "4fad8b2552418390d9ff3bf55a5f0a788873099f20d379ee97519590257fb497"
+        }
+      ],
+      "selected_queue": "pending",
+      "work_minutes": 90,
+      "home_reserve_minutes": 116,
+      "projected_finish": 1900,
+      "projected_energy": 92,
+      "execution_performed": false,
+      "credit_for_new_wood": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "0833b97132b585798418d75b707cad867ddecf0c5aab114110792c88b422ff8e"
+}
