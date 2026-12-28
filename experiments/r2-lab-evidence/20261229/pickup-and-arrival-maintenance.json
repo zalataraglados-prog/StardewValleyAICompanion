@@ -1,0 +1,101 @@
+{
+  "recorded_at": "2026-12-29T06:02:59+08:00",
+  "proof": {
+    "revision": "7741813374e8a632fce355d344a7f0d5cf5a8afe",
+    "base": "e8b4076517043d12ed5c45dd3ec625992719bf14",
+    "tests": {
+      "budget-red": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "budget-final": {
+        "total": 76,
+        "failed": 0,
+        "passed": 76,
+        "executed": 76
+      },
+      "core": {
+        "total": 7514,
+        "failed": 0,
+        "passed": 7514,
+        "executed": 7514
+      },
+      "backend": {
+        "total": 5409,
+        "failed": 0,
+        "passed": 5409,
+        "executed": 5409
+      },
+      "water-red": {
+        "total": 2,
+        "failed": 1,
+        "passed": 1,
+        "executed": 2
+      },
+      "water-focus": {
+        "total": 137,
+        "failed": 1,
+        "passed": 136,
+        "executed": 137
+      },
+      "water-flags": {
+        "total": 137,
+        "failed": 0,
+        "passed": 137,
+        "executed": 137
+      },
+      "water-boundary": {
+        "total": 139,
+        "failed": 0,
+        "passed": 139,
+        "executed": 139
+      },
+      "combined": {
+        "total": 5413,
+        "failed": 0,
+        "passed": 5413,
+        "executed": 5413
+      }
+    },
+    "local_pickup": {
+      "runtime_revision": "bae1eb156bbd3e7aa0939f6437af1a0ff3ec00ab",
+      "iteration": 376,
+      "source_files": 64,
+      "clock": 1830,
+      "available_minutes": 30,
+      "safety_and_close_minutes": 420,
+      "prior_required_minutes": 120,
+      "revised_required_minutes": 5,
+      "estimated_ticks": 210,
+      "reviewed_group": 6,
+      "queue": "pending",
+      "steps": 1,
+      "item_credit": false
+    },
+    "arrival": {
+      "runtime_revision": "fa8b46ad1b1cbebe63383cdd6cdc8b35c0888b55",
+      "iteration": 1,
+      "sources": 9,
+      "maintenance_inputs": 83,
+      "old_positions": [
+        "FarmHouse",
+        "Farm",
+        "BusStop"
+      ],
+      "new_positions": [
+        "FarmHouse",
+        "Farm"
+      ],
+      "water": 34,
+      "needs": 6,
+      "pending_first_batch": 4,
+      "objective": "Abigail",
+      "objective_completed": false,
+      "actual_water_credit": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f7044a2b6a22ede69cb0ad54581aee4d3a878da319641dcfe265c31de7dddbfd"
+}
