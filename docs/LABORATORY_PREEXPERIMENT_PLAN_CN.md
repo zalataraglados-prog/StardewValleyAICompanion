@@ -2918,3 +2918,19 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 修前修后重放同一帧，均保留原拒绝及第 126 笔锚点。修后重载选出 Linus 的待执行路线。没有补记 Jodi 的问候，没有原生派发。[托管用例](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.QueuedRoute.cs)覆盖首项限制、未推进、换人、证据变化、无托管、非时间类拒绝与介绍任务，扩大回归 1,931 项通过。
 
 **回归。** [交谈](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ContactExit.cs)定向 51 项，后端 5,446 项通过。[门禁](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.CompileChain.cs)修前 7 项中 1 项失败，修后定向 300 项与[后端定向](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DoorGreeting.cs) 55 项通过。交谈与门禁合测核心 7,521 项、后端 5,452 项通过。接入托管修复后 `0e780b11` 后端 5,460 项通过，核心源码未再变动。[验收摘要](../experiments/r2-lab-evidence/20261229/dialogue-and-locked-room.json) 的 Git 原文（LF）SHA-256 为 `b18d2670ed3170a7ea5356ecd5634f8b9a96b0f2026f2339fac8e39daee486c5`。
+
+<a id="villager-push-20261229"></a>
+### 4.139 2026-12-29T07:07:41+08:00 普通村民挡在脚边时保留原生推挤（合入后生效）
+
+**为什么出口明明是空的，角色却走不动。** 独立春 2 日 `2ca2842a` 刚和乔迪说完话，准备离店去找乔治。第 38 至 41 轮都在 (14,13) 往 (14,14) 走。玩家站立中心 (935,834)，脚下碰撞框下沿 850，与玛妮碰撞框上沿相接。她的碰撞框下沿 882，尚未进入下一格的 896。只看下一格会以为路是空的，但角色再走一步就碰到她。四轮原件共核对 153 份文件，录制 9,473 条事件、34 份快照，四份晨档没有改变。
+
+原版 1.6.15 普通村民需持续推挤约 1,500 毫秒。旧[移动流程](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)只对宠物处理这种接触，普通移动连续停滞超过 45 次更新即终止。录制中停留在这格时连续向下的输入分别为 46、44、44、44 次，每次中间都松开，重新出发仍会卡住。
+<!-- audit_invalidation: scope=clear-destination-tile-excludes-villager-contact; invalidated_at=2026-12-29T07:07:41+08:00; superseded_by=villager-push-20261229; reason=next-pixel-step-intersects-villager-before-the-next-tile; historical_only=true -->
+
+**调整。** [碰撞检查](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.SoftObstacles.cs)核对当前未重叠、下一步刚接触的普通村民。沿原方向保持移动，复用已有的 180 次上限。由游戏处理是否能通过。普通移动沿用原有宠物处理。骑乘时不新增村民推挤，忽略不可见、允许通过、特殊守卫和怪物等情形。[共用跟随路径](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.PathFollower.cs)仅在原调用允许等待活动障碍时采用这一判断。没有改位置、通行标记或门禁。
+
+**同一晨档实跑。** 使用原四份存档独立启动春 2 日，不迁移托管历史。第 1 至 37 轮中有执行回执的 34 轮，目标、步骤顺序和状态都相同。第 38 轮均从 10:50 杂货店 (23,17) 出发，起步时玛妮位置一致。新局经过 (14,13) 时保持向下输入 106 次，随即进入 (14,14)，再到 (14,15)。录制可证同格持续输入和通过，不能逐帧读出游戏内部的碰撞计时器。核对前 9,421 条连续录制事件及相关原件，共 383 份文件。
+
+从杂货店出门到镇上、进乔治家、走到交谈位置、问候乔治四步均有已验证回执。第二至四步派发前游戏状态有更新，逐项核对请求来源和实际结果，不要求派发帧静止。乔治从未交谈变为当日已交谈，友好度 20 → 40。仅据此验收这一段动作。
+
+**回归。** 从同一处碰撞记录提取坐标，在隔离的几何对照程序中调用修前、修后判定。13 项共有输入仅普通村民由未识别变为识别，修后增加骑乘反例，共 14 项。几何对照不运行游戏更新。[源码边界](../tests/StardewAI.Core.Tests/GenericMovementClearanceBoundarySourceGuardTests.cs)等定向 26 项、核心 7,521 项通过。运行模组构建通过。实机使用 `6baca309`，整理到 `67f9ba91` 后核对代码和测试没有变化。[验收摘要](../experiments/r2-lab-evidence/20261229/villager-push.json) 的 Git 原文（LF）SHA-256 为 `904c4304fabe04fbb58f7c0a9a51bf68eb8460fe6ef54924ec3f018cf5322a30`。

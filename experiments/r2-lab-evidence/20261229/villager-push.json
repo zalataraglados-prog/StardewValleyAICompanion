@@ -1,0 +1,196 @@
+{
+  "recorded_at": "2026-12-29T07:07:41+08:00",
+  "proof": {
+    "revision": "67f9ba91066dc47eb9d6462e6b347ff057ce2d19",
+    "base": "754d13e77713c393b4c1ab74cc51bf94938b267b",
+    "tests": {
+      "core": {
+        "total": 7521,
+        "failed": 0,
+        "passed": 7521,
+        "executed": 7521
+      },
+      "push-test": {
+        "total": 26,
+        "failed": 0,
+        "passed": 26,
+        "executed": 26
+      }
+    },
+    "prior": {
+      "code": "2ca2842a49a69093fa34e2106d597279c850e440",
+      "morning": 2,
+      "blocked": [
+        38,
+        39,
+        40,
+        41
+      ],
+      "objective": "social:talk:George:route:SeedShop:6,30",
+      "player_center": [
+        935,
+        834
+      ],
+      "villager_bounds": [
+        898,
+        850,
+        48,
+        32
+      ],
+      "down_ticks": [
+        46,
+        44,
+        44,
+        44
+      ],
+      "demo_events": 9473,
+      "demo_snapshots": 34,
+      "files": 153,
+      "save_changed": false
+    },
+    "probe": {
+      "before": {
+        "blocked": false,
+        "pet": true,
+        "opposite": false,
+        "invisible": false,
+        "passable": false,
+        "other": false,
+        "special": false,
+        "henchman": false,
+        "monster": false,
+        "clear": false,
+        "overlap": false,
+        "invincible": false,
+        "temporary": false
+      },
+      "after": {
+        "blocked": true,
+        "pet": true,
+        "opposite": false,
+        "invisible": false,
+        "passable": false,
+        "other": false,
+        "special": false,
+        "henchman": false,
+        "monster": false,
+        "clear": false,
+        "overlap": false,
+        "mounted": false,
+        "invincible": false,
+        "temporary": false
+      }
+    },
+    "formal_product_training_authorized": false,
+    "live": {
+      "revision": "6baca309027b3f9506a84904536ea05ca0382d23",
+      "matching_execution_reports_before_iteration_38": 34,
+      "checks": 383,
+      "steps": [
+        {
+          "action": "executor.traverse_connector",
+          "location": "Town",
+          "elapsed": 464,
+          "drift": false
+        },
+        {
+          "action": "executor.traverse_connector",
+          "location": "JoshHouse",
+          "elapsed": 266,
+          "drift": true
+        },
+        {
+          "action": "executor.move_to_tile",
+          "location": "JoshHouse",
+          "elapsed": 134,
+          "drift": true
+        },
+        {
+          "action": "executor.social_interact",
+          "location": "JoshHouse",
+          "elapsed": 0,
+          "drift": true
+        }
+      ],
+      "start": [
+        1050,
+        "SeedShop",
+        23,
+        17,
+        "SeedShop",
+        864,
+        1182
+      ],
+      "spans": [
+        [
+          21320,
+          21340,
+          [
+            [
+              14,
+              12
+            ],
+            [
+              "S"
+            ]
+          ],
+          1050
+        ],
+        [
+          21341,
+          21446,
+          [
+            [
+              14,
+              13
+            ],
+            [
+              "S"
+            ]
+          ],
+          1050
+        ],
+        [
+          21447,
+          21458,
+          [
+            [
+              14,
+              14
+            ],
+            [
+              "S"
+            ]
+          ],
+          1050
+        ],
+        [
+          21459,
+          21470,
+          [
+            [
+              14,
+              15
+            ],
+            [
+              "S"
+            ]
+          ],
+          1050
+        ]
+      ],
+      "down_ticks_on_source_tile": 106,
+      "verified_greeting": "George",
+      "friendship": [
+        20,
+        40
+      ],
+      "talked_today": [
+        false,
+        true
+      ],
+      "event_prefix": 9421
+    }
+  },
+  "index_digest": "370e67a1742c88daf4daa86f09b85550b2b918206ad8443566818eaa8cae31cd"
+}
