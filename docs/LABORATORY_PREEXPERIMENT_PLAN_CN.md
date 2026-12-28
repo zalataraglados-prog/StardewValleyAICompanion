@@ -2357,6 +2357,37 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/completed-at-limit.json) · Git LF 字节 SHA-256 `ee2bc7bfc9e5d1a375fe45fffde636d13c1a67cd698efc97ed06988fe6818332`。
 
+<a id="site-evidence-recheck-20261228"></a>
+### 4.110 2026-12-28T14:19:10+08:00 减少锄地和清障验收中的重复读取（合入后生效）
+
+**原始记录与问题。** 使用[第 4.108 节](#starter-gift-departure-20261228)报告的 `d5c2d145` 隔离实跑，取第 29 轮锄地和第 39 轮清障。原生结果已装入当前操作后，[外层校验](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SupportingTransition.cs)会检查准备文件、动作结果，随后又调用[安装结果时登记的校验函数](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.OriginalSupporting.Outcome.cs)检查相同内容。该函数还要核对额外的原件，不能整体去掉。
+
+**修订范围。** 在 `dc077e94` 中把已装入的锄地、清障结果与完整校验函数配对。只在同一次同步调用内去重，校验函数缺失或被换掉时拒绝。结果装入前仍独立核对执行声明。写入、账本变更、异步回读、重新启动和最终接受各自重新检查，不共享上一次的成功结果。保留压缩请求、快照分块、文件前后身份和附加物证检查。[第 4.109 节](#completed-at-limit-20261228)的恢复和停止条件不变。
+
+| 同一封存样本 | 仅外层验收，修前 → 修后 | 含结果重建，修前 → 修后 |
+|---|---:|---:|
+| 锄地 | 18.78 → 11.26 秒 | 29.94 → 22.63 秒 |
+| 清障 | 18.59 → 11.43 秒 | 28.30 → 20.90 秒 |
+
+**核验。** 每类操作各作一次离线配对重放。外层调用中，13 份准备文件各核验 50 → 29 次，5 份新增结果文件各核验 18 → 11 次。逻辑内容哈希合计 740 → 432 次，文件哈希 1498 → 875 次。跟踪中各阶段所验路径集合保持一致，起始记录、账本回复和接受记录共六份均与原件逐字节相同。跟踪次数不能换算成实际磁盘读取次数。计时未包含游戏动作、真实网络往返、落盘和前一操作遗留的回调，不能据此推算整局提速。
+
+**回归。** 同一份[测试程序](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.SiteOutcomeGuard.cs)加载修前组件时，两例都测到双倍核验，加载修后组件均通过。Core 144 项、Backend 1599 项通过，覆盖替换校验函数、原件缺失、保持修改时间的替换、分块变化、重启和账本回复丢失。未改变动作选择、种植承诺和训练准入。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/site-evidence-recheck.json) · Git LF 字节 SHA-256 `7f5b5c0663acfe6c93d313f367cc6f44e384572bcb1f95ee74bfec6285a08687`。
+
+<a id="purchase-wait-cap-20261228"></a>
+### 4.111 2026-12-28T14:48:08+08:00 购种途中一次动作上限下的等待进度（合入后生效）
+
+**本次实跑覆盖到哪里。** 在 `7fb87ce7` 的单次隔离游戏中，[第 4.109 节](#completed-at-limit-20261228)的礼包领取正常结清。种植计划在 06:00 为 6 包花椰菜预留 480 金。购种队列只发出了一条等待命令，实际等待 1,800 ticks，时钟走到 06:40。前后仍在屋内原地，500 金、270 体力、15 包防风草和 0 包花椰菜均未改变。账本第 3 → 4 版登记了采购准备，资金预留仍有效。原验收拒绝该回执，现场在此停止。08:30 是出发时间的估计值，尚未取得实际出门或到达农场的时刻。
+
+**为什么接不上。** [#496](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/496)允许购买途中保留已核验的中间进度，但其中的 [applied 路径](../experiments/StardewAI.GoalConditionedBootstrap/QueueExecutionReceiptValidator.AppliedProgress.cs)要求有明确的下轮重试标志。[执行器](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)用完本轮最后一次机会就停止派发，保留 `max_queue_item_attempts_reached`，不生成上述标志。这时礼包已经领完，采购仍处于等待阶段，恢复位置应为 0。不能借用领取完成条件结清采购。
+
+**修订和边界。** `c399a507` 为[购种验收](../experiments/StardewAI.GoalConditionedBootstrap/QueueExecutionReceiptValidator.LimitedPurchaseWait.cs)补充一条受限路径。仅在明确允许采购进度、单候选和单项等待确已用完一次上限时，核对原命令、采购目标、恢复位置、上下层停止原因、验证结果、原地时钟推进和前后快照。仍沿用原有商品与资源核验。默认严格入口、主动重试、日程、预算和购种完成条件保持不变。此前没有领取后等待实跑的判断仅适用于旧场次。新场次未证明已到农场、已购买或应先整地。
+
+**验收。** 核对原始队列、回执、两版账本和快照分块等 75 项。使用同一份程序和相同输入对照 16 组，只有原回执从拒收改为接受进度。主动重试对照仍通过，默认入口和其余拒绝对照共 14 组仍拒绝。时间或状态被换掉时仍由各自的边界检查拦截。Core 定向 707 项、Backend 定向 52 项通过，包括[限额等待反例](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.LimitedWait.cs)和[正常与丢失结算回信的恢复](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.Recovery.cs)。修后核验为离线重放和测试夹具，未重新启动游戏、修改存档或授权训练。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/purchase-wait-cap.json) · Git LF 字节 SHA-256 `dea78b8ee4153d58fbdf2cdb29f87089e76f3299b8871f9dffd1a7aa94506674`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
