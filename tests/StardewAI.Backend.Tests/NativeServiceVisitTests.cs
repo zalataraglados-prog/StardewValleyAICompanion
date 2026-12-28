@@ -7,7 +7,7 @@ using static StardewAI.Backend.Tests.NativeServiceRouteFixture;
 
 namespace StardewAI.Backend.Tests;
 
-public sealed class NativeServiceVisitTests
+public sealed partial class NativeServiceVisitTests
 {
     private const string Joja = "joja_development";
 
@@ -252,7 +252,8 @@ public sealed class NativeServiceVisitTests
 
     private static void Edit(SnapshotEnvelope snapshot, string domain, Action<JsonObject> apply)
     {
-        var node = JsonNode.Parse(snapshot.State[domain].GetRawText())!.AsObject();
+        var node = snapshot.State.TryGetValue(domain, out var current)
+            ? JsonNode.Parse(current.GetRawText())!.AsObject() : new JsonObject();
         apply(node);
         snapshot.State[domain] = JsonSerializer.SerializeToElement(node);
         snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);

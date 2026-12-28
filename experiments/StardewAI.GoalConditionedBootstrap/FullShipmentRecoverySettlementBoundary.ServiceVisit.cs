@@ -23,10 +23,16 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
             !TryStateValue(after, "player", "location_id", out var to) || to.ValueKind != JsonValueKind.String)
             return false;
 
+        if (string.IsNullOrWhiteSpace(from.GetString()) || string.IsNullOrWhiteSpace(to.GetString()) ||
+            from.GetString() == to.GetString()) return false;
         var service = Door(from.GetString(), to.GetString());
         if (service is not null) return CompareService(before, after, service);
         service = Door(to.GetString(), from.GetString());
-        return service is not null && CompareService(after, before, service);
+        if (service is not null) return CompareService(after, before, service);
+        if (!TryProject(before, out var expected) || !TryProject(after, out var observed)) return false;
+        var rows = PersistentStateRows(after).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        return AlignQuestStands(before, rows) &&
+            expected == observed! with { PersistentStateSha256 = HashCanonical(rows) };
     }
 
     private static string? Door(string? outside, string? inside) => (outside, inside) switch
@@ -59,6 +65,7 @@ internal static partial class FullShipmentRecoverySettlementBoundaryProjector
         view[flag] = false;
         var rows = PersistentStateRows(inside).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
         rows[domain + "." + field] = JsonSerializer.SerializeToElement(copy);
+        AlignQuestStands(outside, rows);
         return expected == observed! with { PersistentStateSha256 = HashCanonical(rows) };
     }
 

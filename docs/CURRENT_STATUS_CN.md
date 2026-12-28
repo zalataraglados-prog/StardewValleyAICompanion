@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T03:00:18+08:00 返家过图时区分临时站位与真实委托变更（合入后生效）。** [第 4.130 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quest-access-stands-20261229) 前 181 笔托管通过。第 182 笔保留原拒绝，未计为回家、过夜或次日接管。
 > **2026-12-29T02:39:56+08:00 普通问候进店前按日程余量复查掉落（合入后生效）。** [第 4.129 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#greeting-door-drops-20261229) 镇上砍树后，保留店门时段可排入一次拾取。未将待执行指令计作库存。
 > **2026-12-29T00:56:13+08:00 同一个人的普通问候和介绍任务共用一次安排（合入后生效）。** [第 4.128 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-greeting-20261229) 同一原帧的 17 项旧日程审核逐项吻合。合版去掉乔迪重复的 23 分钟预留，玛鲁的两个入口均能阻止重复追赶。
 > **2026-12-29T00:49:03+08:00 核对跨门时的服务地点与持久资源（合入后生效）。** [第 4.127 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-service-visit-20261229) 第 176 轮离开 Joja 超市的原件重放通过。保留原局 167 笔签收，未追认后续。
