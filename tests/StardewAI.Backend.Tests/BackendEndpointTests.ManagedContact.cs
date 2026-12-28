@@ -169,6 +169,7 @@ public sealed partial class BackendEndpointTests
                 contact = Assert.Single(third.Queue["items"]!.AsArray())!.AsObject();
             }
             Assert.True(QueueReplanFilter.CompletesObjectiveContinuation(contact, objective, "applied"));
+            VerifyManagedContactJournal(contact, lease.CandidateAt(0), objective);
             Assert.False(QueueReplanFilter.CompletesObjectiveContinuation(contact, objective, "blocked"));
         }
         finally { dir.Delete(true); }
