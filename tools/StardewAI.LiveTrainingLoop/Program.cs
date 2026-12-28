@@ -896,11 +896,15 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 " accepted_deposit_count=" + managedOwner.AcceptedTerminalDepositCount + " native_dispatch_performed=false");
         }
         CropTeacherOtherGoalPreparation? selectedOtherForExecution = null;
+        ManagedCropControl? managedTerminalControl = null;
         if (options.UseJointDailyCalendar && managedOwner is not null && cropTeacherManagedOwner.TerminalSelection is null)
         {
             cropTeacherManagedOwner.DailySelection = await RestoreCropTeacherDailySelectionAsync(managedOwner,
                 cropStep.TotalDay, cropTeacherManagedOwner.DailySelection).ConfigureAwait(false);
-            if (CropTeacherRunPlanner.ShouldComposeDailyDispatch(cropStep,
+            if (cropStep.Stage != CropTeacherRunStageKinds.Complete)
+                managedTerminalControl = await TryPrepareManagedContactDialogueAsync(http, options, iteration,
+                    managedOwner, typedSnapshot, beforeSnapshot).ConfigureAwait(false);
+            if (managedTerminalControl is null && CropTeacherRunPlanner.ShouldComposeDailyDispatch(cropStep,
                 cropTeacherManagedOwner.DailySelection?.TotalDay == cropStep.TotalDay, options))
             {
                 var composed = await ComposeCropTeacherDailyDispatchAsync(http, options, iteration, activeCropTeacherRunPlan,
@@ -940,7 +944,6 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 }
             }
         }
-        ManagedCropControl? managedTerminalControl = null;
         if (cropStep.Stage == CropTeacherRunStageKinds.Complete && managedOwner is not null && selectedOtherForExecution is null)
         {
             if (options.UseJointDailyCalendar && cropTeacherManagedOwner.TerminalSelection is null)
@@ -1840,6 +1843,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             await RecordCropTeacherSharedOutcomeAsync(options, iteration, cropTeacherManagedOwner.Current!,
                 sharedSourceOperationForExecution, completedSelection, execution).ConfigureAwait(false);
             AppendProgress(options, ownedInterruptSelectionForExecution is null ? "crop_teacher_joint_daily_other_goal_returned" :
+                ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "recovery.stabilize_day"
+                    ? "crop_teacher_owned_contact_close_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "story.advance_event"
                     ? "crop_teacher_owned_story_interrupt_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "inventory.transfer_item"

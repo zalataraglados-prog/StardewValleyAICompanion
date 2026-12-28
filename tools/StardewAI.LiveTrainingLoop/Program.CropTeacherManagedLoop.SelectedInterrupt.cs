@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 using StardewAI.LiveTrainingLoop;
 
 static partial class Program
@@ -29,6 +30,11 @@ static partial class Program
         if (prepared.OtherGoalPreparation is not { QueueStatus: "pending", SourceSelection: { } source } work)
             throw new InvalidDataException("Original control interrupt selection is not dispatchable: " + prepared.BlockReason);
         var queue = artifacts.Read<JsonObject>(work.QueuePath);
+        if (original.InterruptKind == "managed_contact_close" &&
+            (ExecutableQueueItems(queue) is not [var close] || ReadString(close, "option_id") != "executor.close_menu" ||
+             ReadQueueParameterString(close, BoundContactDialogue.ParameterName) is not { Length: > 0 } speaker ||
+             speaker != BoundContactDialogue.Speaker(snapshot)))
+            throw new InvalidDataException("Recompiled managed close lost the selected speaker.");
         artifacts.Validate();
         var operation = await owner.AdmitNativeSharedSourceYieldAsync(source,
             Path.Combine(options.SnapshotDir, $"execution-{iteration:D4}.json"),

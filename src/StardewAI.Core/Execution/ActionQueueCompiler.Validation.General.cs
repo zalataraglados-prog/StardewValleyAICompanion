@@ -119,6 +119,10 @@ namespace StardewAI.Core.Execution
                 return new[] { "close_menu_sleep_prompt_unsupported" };
             }
 
+            var speaker = ReadParameter(action, Infrastructure.BoundContactDialogue.ParameterName);
+            if (!string.IsNullOrWhiteSpace(speaker) && speaker != Infrastructure.BoundContactDialogue.Speaker(snapshot))
+                return new[] { "contact_dialogue_speaker_changed" };
+
             if (!ActiveMenuOpen(snapshot))
             {
                 return Array.Empty<string>();

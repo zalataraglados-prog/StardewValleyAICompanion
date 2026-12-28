@@ -2495,6 +2495,15 @@ Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/Sta
 
 **验证。** 修订 `1b9dd8e1` 定向 340 项通过，包含上述 11 项。五组受控交互以本地、跨图、修正后站位和直接到位为条件，核对命令来源和原目标，跨图保留第 8 次与 10:40。缺少选项、错误人物和旧重试信息按各自判据拒收。[回归用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContactProof.cs)还核对站位和步骤错绑。模拟站位及游戏响应均只用于对照，不能认定已在原生游戏完成交谈、过夜或次日接管。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-terminal-contact.json) · Git LF 字节 SHA-256 `b8a3eb3ae6c1503875488f218b01e35f5be36b2a62edd9d518534a97b70d816c`。
 
+<a id="managed-contact-dialogue-20261228"></a>
+### 4.119 2026-12-28T18:55:54+08:00 托管交谈后先处理当前对白（合入后生效）
+
+**旧版现场。** [第 4.117 节](#managed-social-wait-20261228)的改选在 `2a3139bb` 上得到一次独立实跑记录。为阿比盖尔短等一次后走到格斯旁，走位没有计作问候。第 55 轮格斯好感 0 → 20，介绍任务剩余人数 26 → 25，阿比盖尔仍在名单。格斯的对话框尚未关闭，第 56 轮却沿用该状态恢复阿比盖尔并将她标为当天不可用。第 57 轮返家路线被 `active_menu_must_be_closed_before_action` 拦下，未动身。该记录不验证[第 4.118 节](#managed-terminal-contact-20261228)后来补充的交互命令字段。
+
+**修订。** `1e199408` 在托管的联合日程再次选目标之前，核对[最近验收的交谈](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.History.cs)和[当前对话](../src/StardewAI.Core/Infrastructure/BoundContactDialogue.cs)。只有同存档、同玩家、同日、原地、同一人物的普通对白能[单独安排收尾](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherContactDialogue.cs)。保留暂停任务的身份与重试记录。队列仍受原有操作与时间预算检查。[游戏执行入口](../tools/StardewAI.RuntimeTestHarness/ModEntry.Dialogue.cs)再次核对说话人，遇到提问、答复回调或其他菜单不能代选。已完成问候与对白是否关闭分开判断。
+
+**验证范围。** 用第 55 轮验收状态和第 80 版账本重编。第 56、57 轮两份新采样只校验是否仍可关窗，不替代原始输入。三帧人物均为格斯，首帧处于过渡，另两帧过渡结束。重编只生成一条 `executor.close_menu`，执行请求限定格斯，不绑定新的日程目标。15 个单条件变化均拒绝。Core 7,490 项、Backend 定向 429 项通过，游戏执行器构建通过。[受控用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContactDialogue.cs)单独检查关窗后再次编排时的重试信息。此次离线检查没有派发，不能据此认定已实际关窗、完成原任务或过夜。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-contact-dialogue.json) · Git LF 字节 SHA-256 `b1b2c31ed12410def69c6a36ed83206e8b8017c1b478c78641f234a8337c6830`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

@@ -35,6 +35,15 @@ public sealed partial class ModEntry : Mod
         }
 
         var menu = Game1.activeClickableMenu;
+        if (pending.Request.InteractionKind == "managed_contact_dialogue" &&
+            (menu is not DialogueBox contact || string.IsNullOrWhiteSpace(pending.Request.SocialNpcName) ||
+             contact.characterDialogue?.speaker?.Name != pending.Request.SocialNpcName ||
+             contact.responses is { Length: > 0 } || !CanAdvanceOrdinaryDialogue(contact)))
+        {
+            pending.Completion.SetResult(BlockedWithPrimitive(pending.Request, "close_menu",
+                "menus.active_menu.is_open=false", CloseMenuObservedEffect(), "contact_dialogue_speaker_changed"));
+            return;
+        }
         if (!seedCounter.AllowsClose(pending.Request, menu, (menu as ShopMenu)?.ShopId))
         {
             pending.Completion.SetResult(BlockedWithPrimitive(pending.Request, "close_menu",
