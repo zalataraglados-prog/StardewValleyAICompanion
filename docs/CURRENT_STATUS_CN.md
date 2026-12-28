@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T00:49:03+08:00 核对跨门时的服务地点与持久资源（合入后生效）。** [第 4.127 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#route-service-visit-20261229) 第 176 轮离开 Joja 超市的原件重放通过。保留原局 167 笔签收，未追认后续。
 > **2026-12-28T22:51:13+08:00 砍树等作业结束后复查新掉落（合入后生效）。** [第 4.126 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-drop-review-20261228) 原第 175 轮直接去找人，组合重放可先生成一条拾取指令。实际回收数量仍待实机核对。
 
 > **2026-12-28T22:47:01+08:00 人物换地点停稳后重新评估未完成的问候（合入后生效）。** [第 4.125 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#settled-contact-recheck-20261228) 潘姆在酒吧停稳后可重选，山姆仍在移动，原失败项继续跳过。原件重放到第一步编译，尚未据此确认实机交谈。
