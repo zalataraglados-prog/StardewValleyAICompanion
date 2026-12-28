@@ -137,17 +137,25 @@ public sealed class GenericMovementClearanceBoundarySourceGuardTests
     }
 
     [Fact]
-    public void NativeApproachThatClipsPetKeepsThePushWithoutReplanningTheSameTile()
+    public void NativeApproachThatClipsAPetOrVillagerKeepsThePushWithoutReplanningTheSameTile()
     {
         var movement = File.ReadAllText(FindRepositoryFile(
             "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.cs"));
         var softObstacles = File.ReadAllText(FindRepositoryFile(
             "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.SoftObstacles.cs"));
 
-        Assert.Contains("IsNextNativeStepBlockedByPet(Game1.currentLocation, direction)", movement, StringComparison.Ordinal);
+        Assert.Contains("IsNextNativeStepBlockedByCharacter(Game1.currentLocation, direction)", movement, StringComparison.Ordinal);
         Assert.Contains("TickTileMoveSoftObstacle(move, currentTile, nextTile, allowReplan: false)", movement, StringComparison.Ordinal);
         Assert.Contains("farmer.nextPosition(direction)", softObstacles, StringComparison.Ordinal);
         Assert.Contains("next.Intersects(bounds) && !current.Intersects(bounds)", softObstacles, StringComparison.Ordinal);
+        Assert.Contains("character is not Pet", softObstacles, StringComparison.Ordinal);
+        Assert.Contains("character.GetType() != typeof(NPC)", softObstacles, StringComparison.Ordinal);
+        Assert.Contains("character.IsMonster", softObstacles, StringComparison.Ordinal);
+        Assert.Contains("farmer.isRidingHorse()", softObstacles, StringComparison.Ordinal);
+        var follower = File.ReadAllText(FindRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.PathFollower.cs"));
+        Assert.Contains("nativeContact = waitForSoftObstacle &&", follower, StringComparison.Ordinal);
+        Assert.Contains("IsNextNativeStepBlockedByCharacter(location, direction)", follower, StringComparison.Ordinal);
         Assert.Contains("if (allowReplan &&", softObstacles, StringComparison.Ordinal);
     }
 

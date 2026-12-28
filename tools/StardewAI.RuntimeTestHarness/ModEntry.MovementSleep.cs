@@ -513,9 +513,9 @@ public sealed partial class ModEntry : Mod
         }
         if (direction == pathDirection &&
             (!movedSinceLastTick || move.SoftObstacleTicks > 0) &&
-            IsNextNativeStepBlockedByPet(Game1.currentLocation, direction))
+            IsNextNativeStepBlockedByCharacter(Game1.currentLocation, direction))
         {
-            // The tile is clear, but the approach clips a pet. The tile-only
+            // The tile is clear, but the next step clips a character. The tile-only
             // replan would select the same step and restart the native push.
             TickTileMoveSoftObstacle(move, currentTile, nextTile, allowReplan: false);
             return;
