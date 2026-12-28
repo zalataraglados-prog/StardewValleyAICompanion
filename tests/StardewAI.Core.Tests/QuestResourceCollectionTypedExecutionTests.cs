@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
@@ -419,6 +422,41 @@ public sealed partial class CandidateOptionAvailabilityEvaluatorTests
             queue.Status == "pending",
             string.Join(";", queue.Items.SelectMany(queueItem => queueItem.BlockingReasons)));
         Assert.Empty(item.BlockingReasons);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void QuestDebrisBindsOneReachableChunkPerGroup(bool specialOrder)
+    {
+        var frame = specialOrder ? SpecialOrderCollectionSnapshot(FarmDebrisDomainState())
+            : ResourceCollectionSnapshot(FarmDebrisDomainState());
+        foreach (var map in new[] { "farm", "current_location" })
+        {
+            var state = frame.State[map].Deserialize<JsonObject>()!;
+            var row = state["debris"]!["value"]![0]!;
+            row["debris_type"] = "RESOURCE";
+            row["chunk_count"] = 3;
+            row["chunks"] = JsonSerializer.SerializeToNode(new[] { 20, 19, 19 }
+                .Select((x, index) => new { chunk_index = index, tile_x = x, tile_y = 20 }));
+            frame.State[map] = JsonSerializer.SerializeToElement(state);
+        }
+        var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+        locations["collision_grid"]!["value"]!["notable_tiles"] = JsonSerializer.SerializeToNode(
+            new[] { new { tile_x = 20, tile_y = 20, collision_blocked = true } });
+        frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(frame, new[] { "quest.advance" });
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        Assert.Equal(19, candidate.TileX);
+        Assert.Equal(3, candidate.Quantity);
+        var ranked = new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability);
+        var plan = new DailyPlanCompiler().Compile(ranked, frame.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal("pending", queue.Status);
+        var item = Assert.Single(queue.Items.Where(i => i.OptionId == "executor.pickup_debris"));
+        Assert.Equal("Farm(19,20):debris_index=0", Assert.Single(item.NormalizedCommand.Steps).Target);
     }
 
     [Fact]

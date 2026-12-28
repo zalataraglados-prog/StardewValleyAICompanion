@@ -2841,3 +2841,17 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **原件对照。** 用原快照及对应账本恢复 26 个已完成方向和一次无效问候。第 190 轮庄园无新安排，第 192、194 轮镇上和森林保持返程，第 196 轮农场锁定 (34,31) 的树，队列先到 (34,32) 再砍。日程预计移动 63 分钟、动作 27 分钟、19:00 结束、剩 92 体力，另留 116 分钟。第 198 轮原屋内快照无新安排。五份均是原历史各自重放，未把砍树接进旧存档，未计木材入包。
 
 **回归。** [返家判断](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.HomeReturn.cs)修前 3 项中直达一项失败。修后 58 个后端定向、245 个[日程相关](../tests/StardewAI.Core.Tests/DailyPlanCatchCapacityTests.HomeReturn.cs)用例通过。核心全套 7,501 项、后端全套 5,396 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/homebound-work.json) 的 Git 原文（LF）SHA-256 为 `3bbab8b58a0fc5e0d7049c40257e53453fa260cb3d13911014e40e3b3c7000e4`。
+
+<a id="same-map-review-20261229"></a>
+### 4.134 2026-12-29T05:09:03+08:00 同图拾取与问候的选择复核（合入后生效）
+
+**地面掉落。** 接[第 4.131 节](#existing-pile-pickup-20261229)。首日镇上原件 `b4063870` 第 159、178 轮，第 0、23 组首块受阻，同组的 (112,36) 和 (117,21) 分别能走 4、5 步抵达。先前只读首块。[读取碎块](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Farming.cs)后，[本地拾取](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.LocalDrops.cs)共用可达性计算，[日程](../src/StardewAI.Core/Training/DailyPlanCompiler.cs)在同一快照按地图与组索引只留一笔。两处备选均能重新绑定并生成待执行队列，伪造索引 9999 被拒。原完整选择仍优先第 2 和 37 组，不据备选计新增入包。
+<!-- audit_invalidation: scope=pickup-first-chunk-as-group-representative; invalidated_at=2026-12-29T05:09:03+08:00; superseded_by=same-map-review-20261229; reason=blocked-first-chunk-hid-reachable-member; historical_only=true -->
+
+**等候时的同店问候。** 接[第 4.133 节](#homebound-work-20261229)的春 2 日。原局 `bae1eb15` 在店里等阿比盖尔，皮埃尔当天还没打过招呼。两人都已认识，原先只允许插入初识。[等待复核](../tools/StardewAI.LiveTrainingLoop/Program.SocialWaitIntroduction.cs)和[托管绑定](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedWait.cs)保留初识优先约束。普通交友须同一原目标、双方已认识且当天仍未交谈，已有等待回执且时钟推进后才允许安排一次独立问候，保留原选择。第 224、225、226 轮分别核对 45 份相同输入，均从没有插入变为先走到皮埃尔旁边再交谈，预计 25 加 1 分钟。三份是同一机会的独立重放。
+<!-- audit_invalidation: scope=managed-wait-introductions-only; invalidated_at=2026-12-29T05:09:03+08:00; superseded_by=same-map-review-20261229; reason=both-known-untalked-contacts-excluded-during-real-wait; historical_only=true -->
+
+**离店前重算。** 原局第 233 轮从 (3,20) 去见皮埃尔后，起点将变成 (3,17)，卡洛琳的报价从 33 格变成 36 格。原先因起点改变跳过同图目标后仍接了亚历克斯的出店路线。`79d85d69` 在普通交友已排同图问候且下一人确因换起点需重算时，先完成已排部分，再依据实到位置复核。维持原步数上限，保留必选、限时及有截止门槛的判断。第 233 轮 66 项输入相同，修后只接皮埃尔，后续其他普通出店人选也不能顶替。第 236 轮 69 项输入相同，按实到位置均可先排罗宾、艾米丽、卡洛琳，再考虑离开。活动室关门时的可达性另验。
+<!-- audit_invalidation: scope=untimed-greeting-exit-after-reprice-refusal; invalidated_at=2026-12-29T05:09:03+08:00; superseded_by=same-map-review-20261229; reason=exit-preempted-required-same-map-recheck; historical_only=true -->
+
+**回归。** 拾取修前核心、后端各 4 项中 3 项失败，修后分别通过 244、77 项及 2 项原件重放。问候修前等候 23 项中失败 2 项，离店两次反例分别在 3、4 项中失败 1 项。修后通过[等候相关](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedWait.cs) 90 项和[日程相关](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.cs) 154 项。组合版核心 7,508 项、后端 5,408 项通过。未在原局改写历史或计入新交谈。[验收摘要](../experiments/r2-lab-evidence/20261229/same-map-review.json) 的 Git 原文（LF）SHA-256 为 `c11cad0a811d2fba7235ab5b3b512a7e141ad73dd1fb510c0d6f208fb362a839`。

@@ -985,7 +985,8 @@ namespace StardewAI.Core.OptionRegistry
         private static EventCandidate[] PickupDebrisCandidates(SnapshotEnvelope snapshot) =>
             ReadPickupDebris(snapshot, bindIndex: false);
 
-        private static EventCandidate[] ReadPickupDebris(SnapshotEnvelope snapshot, bool bindIndex)
+        private static EventCandidate[] ReadPickupDebris(SnapshotEnvelope snapshot, bool bindIndex,
+            Func<JsonElement, int, int, bool>? includeTile = null)
         {
             var locationId = ReadStateFieldString(snapshot, "player", "location_id");
             var debris = ReadStateFieldValue(snapshot, "current_location", "debris");
@@ -1001,12 +1002,37 @@ namespace StardewAI.Core.OptionRegistry
 
             var playerX = ReadStateFieldInt(snapshot, "player", "tile_x");
             var playerY = ReadStateFieldInt(snapshot, "player", "tile_y");
+            var routes = new Lazy<Func<int, int, int>?>(() => DebrisDistances(snapshot));
+            if (bindIndex && routes.Value is null) return Array.Empty<EventCandidate>();
+
+            // Chunks are alternative destinations for one physical group. Keep the
+            // first on ties and retain the legacy quest projection on sparse maps.
+            (int X, int Y, int Distance)? SelectTile(JsonElement item)
+            {
+                if (!item.TryGetProperty("chunks", out var chunks) || chunks.ValueKind != JsonValueKind.Array)
+                    return null;
+                var steps = bindIndex || chunks.GetArrayLength() > 1 ? routes.Value : null;
+                (int X, int Y, int Distance)? best = null;
+                foreach (var chunk in chunks.EnumerateArray())
+                {
+                    if (chunk.ValueKind != JsonValueKind.Object ||
+                        ReadIntOptional(chunk, "tile_x") is not int x || ReadIntOptional(chunk, "tile_y") is not int y ||
+                        includeTile?.Invoke(item, x, y) == false) continue;
+                    if (steps is null) return (x, y, Math.Abs(playerX - x) + Math.Abs(playerY - y));
+                    var distance = steps(x, y);
+                    if (distance >= 0 && (best is null || distance < best.Value.Distance))
+                        best = (x, y, distance);
+                }
+                return best;
+            }
+
             return debris.Value.EnumerateArray()
-                .Where(item => item.ValueKind == JsonValueKind.Object)
+                .Where((item, i) => item.ValueKind == JsonValueKind.Object &&
+                    (!bindIndex || ReadIntOptional(item, "debris_index") == i))
                 .Select(item =>
                 {
                     var index = ReadInt(item, "debris_index");
-                    var tile = FirstDebrisChunkTile(item);
+                    var tile = SelectTile(item);
                     var qualifiedItemId = ReadString(item, "qualified_item_id");
                     var itemId = ReadString(item, "item_id");
                     var itemQuality = ReadInt(item, "item_quality");
@@ -1032,7 +1058,7 @@ namespace StardewAI.Core.OptionRegistry
 
                     var x = tile?.X ?? 0;
                     var y = tile?.Y ?? 0;
-                    var distance = tile is null ? 0 : Math.Abs(playerX - x) + Math.Abs(playerY - y);
+                    var distance = tile?.Distance ?? 0;
                     return new EventCandidate
                     {
                         CandidateId = "pickup-debris:" + locationId + ":" + index + ":" + x + "," + y + ":" + (string.IsNullOrWhiteSpace(qualifiedItemId) ? itemId : qualifiedItemId),

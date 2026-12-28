@@ -68,12 +68,11 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         // Prefer one walk into a dense group, not a queue of indices that
         // natural attraction can invalidate together during the first walk.
-        var local = ReachableDrops(after).Where(row =>
+        var local = ReachableDrops(after, (item, col, line) =>
         {
-            var key = new DailyPlanCompiler.Product(row.QualifiedItemId, ReadOrdinalParameterInt(row.Parameters, "item_quality")!.Value);
-            var tile = (X: row.TileX!.Value, Y: row.TileY!.Value);
-            return products.ContainsKey(key) && Nearby(tile.X, tile.Y) &&
-                (!oldTiles.TryGetValue(key, out var occupied) || !occupied.Contains(tile));
+            var key = new DailyPlanCompiler.Product(ReadString(item, "qualified_item_id"), ReadInt(item, "item_quality"));
+            return products.ContainsKey(key) && Nearby(col, line) &&
+                (!oldTiles.TryGetValue(key, out var occupied) || !occupied.Contains((col, line)));
         }).ToArray();
         return local.OrderByDescending(row => local.Where(other =>
                 Math.Abs(row.TileX!.Value - other.TileX!.Value) + Math.Abs(row.TileY!.Value - other.TileY!.Value) <= 1)
@@ -84,25 +83,24 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     private static EventCandidate[] RefreshLocalDrop(SnapshotEnvelope snapshot, SmallModelActionParameter[] p)
     {
         if (p.GroupBy(pair => pair.Name).Any(group => group.Count() != 1) ||
-            ReadOrdinalParameter(p, DropReviewState) != snapshot.StateHash)
+            ReadOrdinalParameter(p, DropReviewState) != snapshot.StateHash ||
+            ReadOrdinalParameterInt(p, "target_tile_x") is not int targetX ||
+            ReadOrdinalParameterInt(p, "target_tile_y") is not int targetY)
             return Array.Empty<EventCandidate>();
-        return ReachableDrops(snapshot).Where(row =>
+        // Recheck the bound chunk tile, not a new nearest tile from the same group.
+        return ReachableDrops(snapshot, (_, x, y) => x == targetX && y == targetY).Where(row =>
             row.Parameters.All(pair => ReadOrdinalParameter(p, pair.Name) == pair.Value)).ToArray();
     }
 
-    private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot)
+    private static Func<int, int, int>? DebrisDistances(SnapshotEnvelope snapshot)
     {
         if (PlanTileProjection.RouteOrigin(snapshot, Array.Empty<SmallModelPlanStep>(), "") is not { } origin ||
             PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
-            !grid.TryGetProperty("notable_tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array ||
-            !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "debris")) ||
-            ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } drops ||
-            ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
-            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
-            yield break;
+            !grid.TryGetProperty("notable_tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array)
+            return null;
         var width = ReadInt(grid, "width");
         var height = ReadInt(grid, "height");
-        if (width <= 0 || height <= 0) yield break;
+        if (width <= 0 || height <= 0) return null;
         var excluded = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
         RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
         foreach (var tile in tiles.EnumerateArray())
@@ -110,11 +108,20 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 excluded.Add(RouteGridPathfinder.Key(ReadInt(tile, "tile_x"), ReadInt(tile, "tile_y")));
         var distances = RouteGridPathfinder.DistancesFrom(origin.X, origin.Y, width, height,
             RouteGridPathfinder.ReadBlockedTiles(grid), excluded);
-        foreach (var row in ReadPickupDebris(snapshot, bindIndex: true))
+        return (x, y) => distances.Length == width * height && RouteGridPathfinder.InBounds(x, y, width, height)
+            ? distances[y * width + x] : -1;
+    }
+
+    private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot, Func<JsonElement, int, int, bool> includeTile)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "debris")) ||
+            ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } drops ||
+            ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
+            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
+            yield break;
+        foreach (var row in ReadPickupDebris(snapshot, bindIndex: true, includeTile))
         {
             if (!row.Available || row.TileX is not int x || row.TileY is not int y ||
-                !RouteGridPathfinder.InBounds(x, y, width, height) || distances.Length != width * height ||
-                distances[y * width + x] is not (>= 0 and var distance) ||
                 ReadOrdinalParameterInt(row.Parameters, "debris_index") is not int index ||
                 index < 0 || index >= drops.GetArrayLength()) continue;
             var debris = drops[index];
@@ -124,7 +131,6 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 ReadString(debris, "pickup_executor_status") != "covered_by_current_location_debris_pickup" ||
                 ReadString(debris, "item_projection_status") is not ("exact_item_registry_projection" or "exact_live_item"))
                 continue;
-            row.EstimatedTicks = Math.Max(60, distance * 60 + 30);
             if (GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes) continue;
             // With no free slot, a same-ID variant is not proof of stack space.
             if (ReadInt(capacity, "empty_slots") <= 0)

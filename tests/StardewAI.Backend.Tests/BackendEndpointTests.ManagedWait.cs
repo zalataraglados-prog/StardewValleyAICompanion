@@ -11,6 +11,14 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class BackendEndpointTests
 {
     [Theory]
+    [InlineData("dailyPair", true)]
+    [InlineData("afterIntroductions", true)]
+    [InlineData("alreadyTalked", false)]
+    [InlineData("unknownFriend", false)]
+    [InlineData("duplicateFriend", false)]
+    [InlineData("dailySuppressed", false)]
+    [InlineData("dailyUnbound", false)]
+    [InlineData("otherPending", false)]
     [InlineData("alternative", true)]
     [InlineData("adjacent", true)]
     [InlineData("released", true)]
@@ -46,9 +54,26 @@ public sealed partial class BackendEndpointTests
         }
         var frame = IntroductionFrame(4, scenario == "adjacent" ? 5 : 24,
             scenario == "originalReady" ? "ready" : scenario, false);
+        if (scenario is "dailyPair" or "dailySuppressed" or "dailyUnbound" or "duplicateFriend" or
+            "afterIntroductions" or "alreadyTalked" or "unknownFriend" or "otherPending")
+        {
+            var quests = frame.State["quests"].Deserialize<JsonObject>()!;
+            var rows = quests["active_quests"]!["value"]!.AsArray();
+            rows[0]!["per_type_fields"]!["who_to_greet"] = new JsonArray(scenario == "otherPending" ? "Lewis" : "Willy");
+            if (scenario == "afterIntroductions") rows.Clear();
+            frame.State["quests"] = JsonSerializer.SerializeToElement(quests);
+            var npcs = frame.State["npcs"].Deserialize<JsonObject>()!;
+            var friends = npcs["friendships"]!["value"]!.AsArray();
+            foreach (var person in friends)
+                person!["talked_to_today"] = scenario == "alreadyTalked" && (string?)person["npc_name"] == "Abigail";
+            if (scenario == "unknownFriend") friends.RemoveAt(1);
+            if (scenario == "duplicateFriend") friends.Add(friends[1]!.DeepClone());
+            frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+            frame.StateHash = StardewAI.Contracts.State.SnapshotHash.ComputeStateHash(frame.State);
+        }
         store.Snapshots[frame.StateHash] = frame;
         var waiting = await ContactPlan(http, frame, objective);
-        if (scenario == "notBound")
+        if (scenario is "notBound" or "dailyUnbound")
             plan["primary_candidate_ids"] = new JsonArray("social:talk:Abigail");
 
         var root = Directory.CreateTempSubdirectory("managed-social-wait-");
@@ -83,7 +108,7 @@ public sealed partial class BackendEndpointTests
             type.GetProperty("ForeignObjectiveContinuations")!.SetValue(parent, continuations);
             var other = SocialObjective(false);
             other["npc_name"] = "Lewis";
-            if (scenario == "suppressed")
+            if (scenario is "suppressed" or "dailySuppressed")
                 type.GetProperty("SuppressedForeignContinuations")!.SetValue(parent, new[] { other });
             var options = JointStockOptions(http, scenario != "scoped");
             if (scenario == "explicit") options.DailyPlanCandidateId = original.CandidateId;

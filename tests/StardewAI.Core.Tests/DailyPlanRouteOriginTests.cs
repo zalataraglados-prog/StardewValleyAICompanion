@@ -51,6 +51,72 @@ public sealed partial class DailyPlanRouteOriginTests
             PrimaryCandidateIds = ["exit"], RankedEventCandidates = [pickup, exit] };
     }
 
+    [Theory]
+    [InlineData(true, 1, false, true)]
+    [InlineData(false, 1, false, false)]
+    [InlineData(true, 19, false, false)]
+    [InlineData(true, 1, true, false)]
+    public void OrdinaryDepartureWaitsForAChangedLocalGreetingOrigin(bool compare, int stand, bool timed, bool recheck)
+    {
+        var world = World(startX: 10);
+        PolicyEventCandidatePrediction Greeting(string name, int rank, int x)
+        {
+            var row = DailyPlanJointCalendarTests.Work("social:talk:" + name, rank, 1);
+            row.OptionId = "social.talk_npc";
+            row.Kind = "social_talk_current";
+            row.TileX = x;
+            row.TileY = 2;
+            row.EnergyCost = 0;
+            row.Available = true;
+            row.Parameters =
+            [
+                new() { Name = "route_distance_tiles", Value = Math.Abs(x - 10).ToString() },
+                new() { Name = "stand_tile_x", Value = x.ToString() }, new() { Name = "stand_tile_y", Value = "1" },
+                new() { Name = "npc_tile_x", Value = x.ToString() }, new() { Name = "npc_tile_y", Value = "2" },
+                new() { Name = "npc_name", Value = name }, new() { Name = "target_location", Value = "Farm" }
+            ];
+            return row;
+        }
+        var first = Greeting("Pierre", 1, 14);
+        var second = Greeting("Caroline", 2, stand);
+        var exit = DailyPlanPrimaryGoalTests.Connector("social:talk:Alex:route:Farm:23,1", "social.talk_npc", 3);
+        exit.LocationId = "Farm";
+        exit.TileX = 23;
+        exit.TileY = 1;
+        exit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        exit.Parameters = [..exit.Parameters, new() { Name = "npc_name", Value = "Alex" },
+            new() { Name = "continuation.npc_name", Value = "Alex" }, new() { Name = "target_location", Value = "Town" }];
+        if (timed) exit.Parameters = [..exit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "990" }];
+        var request = new DailyPlanCompileRequest
+        {
+            GoalId = "goal.social.raise_friendships", StateHash = world.StateHash,
+            ExecutionMode = "training_singleplayer", UseJointCalendar = true,
+            PlanDayClose = true, CompareOptionalLocalWork = compare,
+            RankedEventCandidates = [first, second, exit],
+            PrimaryCandidateIds = [first.CandidateId, second.CandidateId, exit.CandidateId]
+        };
+        var result = new DailyPlanCompiler().CompileJointRequest(request, world, 1100, 700, 100);
+        Assert.Equal("accepted", result.CandidateAudit[0].Decision);
+        if (stand == 1) Assert.Contains("route_origin_recheck_required", result.CandidateAudit[1].Reasons);
+        else Assert.Equal("accepted", result.CandidateAudit[1].Decision);
+        Assert.Equal(recheck ? "skipped" : "accepted", result.CandidateAudit[2].Decision);
+        if (!recheck) return;
+        Assert.Contains("local_greeting_recheck_before_departure", result.CandidateAudit[2].Reasons);
+
+        // A lower-ranked visit through the same exit must not consume the leg
+        // we just deferred. Its service window was not the original appointment.
+        var later = JsonSerializer.Deserialize<PolicyEventCandidatePrediction>(JsonSerializer.Serialize(exit))!;
+        later.CandidateId = "social:talk:Evelyn:route:Farm:23,1";
+        later.Rank = 4;
+        later.Parameters.Single(p => p.Name == "npc_name").Value = "Evelyn";
+        later.Parameters.Single(p => p.Name == "continuation.npc_name").Value = "Evelyn";
+        later.Parameters = [..later.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "990" }];
+        request.RankedEventCandidates = [first, second, exit, later];
+        request.PrimaryCandidateIds = [first.CandidateId, second.CandidateId, exit.CandidateId, later.CandidateId];
+        var fallback = new DailyPlanCompiler().CompileJointRequest(request, world, 1100, 700, 100);
+        Assert.Equal("skipped", fallback.CandidateAudit[3].Decision);
+    }
+
     [Fact]
     public void LocalStopCannotMakeAnUnaffordableExitFitByChangingWalkRates()
     {
