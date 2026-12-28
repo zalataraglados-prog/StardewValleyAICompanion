@@ -2443,6 +2443,25 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 **回归。** Core 7,490 项、Backend 定向 55 项通过，包括[全局日历、无工作、晚归与显式控制](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDayClose.cs)以及[耗尽旧选择和保存事务](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.DailySelection.cs)。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-day-close.json) · Git LF 字节 SHA-256 `5bd6d7d15b467ecb89cbc57356a799b0cd39c9bf00da4f0986a4a57573694a88`。
 
+<a id="managed-work-priority-20261228"></a>
+### 4.115 2026-12-28T16:27:35+08:00 联合日程保留主目标与采购用途（合入后生效）
+
+**原因。** [第 4.113 节](#managed-joint-stock-20261228)验证了留料，但留下一个新现象。旧版第 46 轮的同一份状态和账本在只修留料后，已解析出 20 个社交候选，却在两格必浇地之后排入郁金香球茎采购（`(O)427`）。那是编出的路线，没有实际花钱。为排入必做农务，[联合编排](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)清除了筛选条件，连带省略主目标和交易用途审查。只去掉普通采购，仍可选中草原之王。保留原候选并传回主目标，才选中社交路线。由此结清[第 4.114 节](#managed-day-close-20261228)的采购待查项。
+
+**适用范围。** `c5482923` 对托管单人全局自主联合日程保留必做农务，同时核对当前状态对应的主目标、交易用途与资源预留。保留明确安排的采购和能兼容的后续工作。主项安排不下时，不允许无关的同出口行程顶替。旧计划刷新时，[原选择记录](../tools/StardewAI.LiveTrainingLoop/SelectedQueueDecisionLease.cs)按来源状态和原候选判断采购、小游戏是否确有目标依据。仅找到新报价或相同出口不能补出用途。明确指定范围和恢复流程仍走原入口。
+
+**对照与边界。** 在 `dedb7ad9` 的历史状态上分开核对。所有回放均未下发到游戏、未改账本、未训练。
+
+| 输入 | 结果 |
+|---|---|
+| 第 46 轮，账本 70 | 保留农场 (72,18)、(73,18) 的浇水。排除两条无用途采购，传入全部 20 项社交候选，选中前往阿比盖尔的路线 |
+| 第 47 轮，账本 71，刷新上述选择 | 仍为阿比盖尔，只编出过图首段。尚未交谈 |
+| 同一第 47 轮输入，分别代入只修留料时的采购、去采购对照中的小游戏 | 两条都能找到对应候选，但都缺少原目标依据，退出重排 |
+| 原第 47、48 轮的黏土、石头出货 | 都未下发，未记为完成 |
+| 第 48、50 轮后的旧版状态 | 再验第 4.114 节两处收工复核，结果一致 |
+
+**回归。** Backend 定向 181 项通过，其中新增 [10 项联合优先级用例](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ManagedPriority.cs)。以上历史状态和替换选择的对照不能拼成一条修订后的实机轨迹。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-work-priority.json) · Git LF 字节 SHA-256 `5bf91f3dc6e4860785a97284d0aab064fe3e222979e8cbce28ba77e23b5fd2a5`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
