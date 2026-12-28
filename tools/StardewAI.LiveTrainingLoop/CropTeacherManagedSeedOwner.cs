@@ -57,10 +57,10 @@ public sealed class CropTeacherManagedSeedOperation
     internal CropTeacherTerminalShipping? Terminal { get; set; }
     internal CropTeacherNativeSavedContentReadback? SavedReadback { get; }
     internal CropTeacherSiteTillCompilation? TillingStart { get; }
-    internal CropTeacherSiteTilling? Tilling => InstalledSite?.Scope as CropTeacherSiteTilling;
+    internal CropTeacherSiteTilling? Tilling => InstalledOutcome?.Scope as CropTeacherSiteTilling;
     internal CropTeacherSiteClearanceCompilation? ClearanceStart { get; }
-    internal CropTeacherSiteClearance? Clearance => InstalledSite?.Scope as CropTeacherSiteClearance;
-    internal (ICropTeacherSupportingTransition Scope, Action Guard)? InstalledSite { get; set; }
+    internal CropTeacherSiteClearance? Clearance => InstalledOutcome?.Scope as CropTeacherSiteClearance;
+    internal (ICropTeacherSupportingPreparation Start, ICropTeacherSupportingTransition Scope, Action Guard)? InstalledOutcome { get; set; }
     internal CropTeacherSharedSourceReturn? SharedSourceReturn { get; set; }
     internal bool NativeSharedObjectiveCompleted { get; set; }
     internal CropTeacherSharedSourcePreparation? SharedSourceStart { get; set; }

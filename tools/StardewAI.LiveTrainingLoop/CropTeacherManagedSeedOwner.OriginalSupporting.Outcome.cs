@@ -10,7 +10,7 @@ public sealed partial class CropTeacherManagedSeedOwner
 
     private async Task EnsureOriginalSupportingOutcomeAsync(CropTeacherManagedSeedOperation operation, CropTeacherHarvest? verifiedHarvest = null)
     {
-        if (operation.SupportingTransition is not null) { operation.RuntimeArtifactGuard?.Invoke(); return; }
+        if (operation.SupportingTransition is not null) { ValidateInstalledOutcome(operation); return; }
         var outcome = ReadOriginalSupportingOutcome(operation, deferOvernightSave: operation.IsOvernight, verifiedHarvest: verifiedHarvest);
         if (operation.IsOvernight)
         {
@@ -24,7 +24,7 @@ public sealed partial class CropTeacherManagedSeedOwner
 
     private void LoadOriginalSupportingOutcome(CropTeacherManagedSeedOperation operation)
     {
-        if (operation.SupportingTransition is not null) { operation.RuntimeArtifactGuard?.Invoke(); return; }
+        if (operation.SupportingTransition is not null) { ValidateInstalledOutcome(operation); return; }
         InstallOriginalSupportingOutcome(operation, ReadOriginalSupportingOutcome(operation));
     }
 
@@ -98,23 +98,38 @@ public sealed partial class CropTeacherManagedSeedOwner
         var path = NativeSupportingPath(operation, "result");
         if (!JsonNode.DeepEquals(outcome.Result, outcome.Artifacts.Read<JsonObject>(path)))
             throw new InvalidDataException(operation.IsWateringMaintenance ? "Original watering native result differs from its independently verified receipt boundary." : "Original route native result differs from its independently verified receipt boundary.");
+        var start = operation.OriginalStart ?? throw new InvalidDataException("Original supporting preparation is missing.");
         Action validate = () =>
-        { operation.OriginalStart!.ValidateInputsUnchanged(); outcome.Scope.ValidateInputsUnchanged(); outcome.Artifacts.Validate(); };
+        {
+            start.ValidateInputsUnchanged();
+            outcome.Scope.ValidateInputsUnchanged();
+            outcome.Artifacts.Validate();
+        };
         if (outcome.Scope is CropTeacherSupportingRoute route) operation.SupportingRoute = route;
         else if (outcome.Scope is CropTeacherWateringMaintenance watering) operation.Watering = watering;
         else if (outcome.Scope is CropTeacherHarvest harvest) operation.Harvest = harvest;
         else if (outcome.Scope is CropTeacherOvernight overnight) operation.Overnight = overnight;
         else if (outcome.Scope is CropTeacherControlRecovery control) operation.Control = control;
         else if (outcome.Scope is CropTeacherTerminalShipping terminal) operation.Terminal = terminal;
-        else if (outcome.Scope is CropTeacherSiteTilling or CropTeacherSiteClearance)
-            operation.InstalledSite = (outcome.Scope, validate);
         else if (outcome.Scope is CropTeacherSharedSourceReturn shared)
         {
             operation.SharedSourceReturn = shared;
             operation.NativeSharedObjectiveCompleted = outcome.Result["native_shared_objective_completed"]?.GetValue<bool>() == true;
         }
-        else throw new InvalidDataException("Owned crop outcome has an unsupported supporting type.");
+        else if (outcome.Scope is not (CropTeacherSiteTilling or CropTeacherSiteClearance))
+            throw new InvalidDataException("Owned crop outcome has an unsupported supporting type.");
+        operation.InstalledOutcome = (start, outcome.Scope, validate);
         operation.RuntimeArtifactGuard = validate;
-        operation.RuntimeArtifactGuard();
+        ValidateInstalledOutcome(operation);
+    }
+
+    private static void ValidateInstalledOutcome(CropTeacherManagedSeedOperation operation)
+    {
+        if (operation.InstalledOutcome is not { } bound ||
+            !ReferenceEquals(bound.Start, operation.OriginalStart) ||
+            !ReferenceEquals(bound.Scope, operation.SupportingTransition) ||
+            !ReferenceEquals(bound.Guard, operation.RuntimeArtifactGuard))
+            throw new InvalidDataException("Installed supporting outcome lost its original evidence guard.");
+        bound.Guard();
     }
 }
