@@ -23,16 +23,36 @@ public static partial class QueueReplanFilter
             rankedCandidates, count, ReadString(filter, "local_candidate_id"));
     }
 
-    internal static bool MatchesBlockedManagedRoute(JsonObject accepted, string state, JsonObject evidence,
-        JsonObject plan, JsonObject queue) =>
-        JsonNode.DeepEquals(accepted, evidence["objective"]) && ReadString(evidence, "state_hash") == state &&
-        evidence["blocked_route_candidates"] is JsonArray { Count: 1 } routes &&
-        routes[0] is JsonObject route && ReadString(route, "kind") == "route_connector_tile" &&
-        ReadString(plan, "state_hash") == state && plan["steps"] is JsonArray { Count: 0 } &&
-        JsonNode.DeepEquals(plan["candidate_audit"], queue["candidate_audit"]) &&
-        queue["candidate_audit"] is JsonArray { Count: 1 } audit &&
-        audit[0] is JsonObject row && ReadString(row, "kind") == "route_connector_tile" &&
-        MatchesTimeBlockedCompile(accepted, queue, state, routes, 1);
+    internal static bool MatchesBlockedManagedRoute(SelectedQueueCandidateLock selected,
+        IReadOnlyDictionary<string, JsonObject> continuations, bool ownerAdvanced, string state,
+        JsonObject evidence, JsonObject plan, JsonObject queue)
+    {
+        if (ReadString(evidence, "selected_candidate_id") != selected.CandidateId ||
+            ReadString(evidence, "selected_option_id") != selected.OptionId ||
+            !TryReadInt(evidence, "selected_queue_index", out var index) || index != selected.QueueIndex)
+            return false;
+
+        // Another item can consume the travel window before the first connector.
+        // Only a later, already leased trip can use its original typed objective.
+        // A trip in progress must still match the accepted cursor, never a fallback.
+        if (!continuations.TryGetValue(selected.CandidateId, out var objective))
+        {
+            if (!ownerAdvanced || index <= 0 || ReadString(selected.RankedCandidate, "kind") != "route_connector_tile" ||
+                evidence["availability"] is not JsonObject availability || ReadString(availability, "state_hash") != state ||
+                !TryReadInt(evidence, "selected_candidate_count", out var count) || count != 1 ||
+                selected.ObjectiveContinuation is not { } planned || !MatchesContinuation(selected.RankedCandidate, planned))
+                return false;
+            objective = planned;
+        }
+        return JsonNode.DeepEquals(objective, evidence["objective"]) && ReadString(evidence, "state_hash") == state &&
+            evidence["blocked_route_candidates"] is JsonArray { Count: 1 } routes &&
+            routes[0] is JsonObject route && ReadString(route, "kind") == "route_connector_tile" &&
+            ReadString(plan, "state_hash") == state && plan["steps"] is JsonArray { Count: 0 } &&
+            JsonNode.DeepEquals(plan["candidate_audit"], queue["candidate_audit"]) &&
+            queue["candidate_audit"] is JsonArray { Count: 1 } audit &&
+            audit[0] is JsonObject row && ReadString(row, "kind") == "route_connector_tile" &&
+            MatchesTimeBlockedCompile(objective, queue, state, routes, 1);
+    }
 
     internal static bool MatchesTimeBlockedCompile(JsonObject continuation, JsonObject queue,
         string stateHash, JsonArray rankedCandidates, int count, string? localId = null)

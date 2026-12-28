@@ -54,7 +54,7 @@ static partial class Program
             ? SuppressUnavailableSelection(selection, candidate, prepared.Evidence, arrival)
                 ?? throw new InvalidDataException("Unmatched arrival must not dispatch a different contact.")
             : ReleaseUnavailableCropTeacherSelection(selection, candidate, prepared.Evidence, prepared.Queue)
-                ?? ReleaseBlockedManagedRoute(options, selection, candidate, prepared.Evidence, prepared.Plan, prepared.Queue);
+                ?? ReleaseBlockedManagedRoute(options, owner, selection, candidate, prepared.Evidence, prepared.Plan, prepared.Queue);
         await WritePortfolioJournalFileAsync(planPath, prepared.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(queuePath, prepared.Queue.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(evidencePath, prepared.Evidence.ToJsonString(JsonOptions)).ConfigureAwait(false);
