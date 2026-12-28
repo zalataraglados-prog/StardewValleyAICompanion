@@ -2388,6 +2388,30 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/purchase-wait-cap.json) · Git LF 字节 SHA-256 `dea78b8ee4153d58fbdf2cdb29f87089e76f3299b8871f9dffd1a7aa94506674`。
 
+<a id="installed-support-guards-20261228"></a>
+### 4.112 2026-12-28T15:18:38+08:00 七类托管动作的重复校验（合入后生效）
+
+**问题和范围。** [第 4.110 节](#site-evidence-recheck-20261228)处理了锄地与清障。在同一入口安装的其他七类动作中，外层检查、阶段检查和完整回调还在重复验证准备文件及结果。修订 `c612a9fb` 在[安装结果](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.OriginalSupporting.Outcome.cs)时绑定原准备、已验证结果和完整校验函数。只有三者仍匹配时，[同一次同步检查](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SupportingTransition.cs)才只执行一次完整回调。直接接收的结果、原生声明、尚未完成的共享准备和存档回读保留各自验证。所有权、前序状态、原意图、终端生产凭证和共享标记仍独立检查。写入、异步回读、恢复等边界不复用上一次的校验结果。
+
+**怎么测。** 同一份测试程序切换修前和修后的托管组件。每个样本分别统计完整回调、阶段检查、独立状态和外层调用，15 个样本共 120 份跟踪。同一夹具内逐路径核对两种哈希的次数。下表为一次外层调用的逻辑内容哈希次数，斜线表示两个夹具的不同读数。
+
+| 动作 | 样本数 | 修前 | 修后 |
+|---|---:|---:|---:|
+| 浇水 | 2 | 36 / 39 | 12 / 13 |
+| 收获 | 2 | 121 | 44 |
+| 过夜 | 2 | 73 | 28 |
+| 中途路线 | 1 | 49 | 27 |
+| 出货 | 2 | 70 | 34 |
+| 恢复控制 | 2 | 36 | 12 |
+| 共享任务交还 | 2 | 54 | 18 |
+| 锄地、清障对照 | 各 1 | 38 / 37 | 38 / 37 |
+
+**前序证据。** 收获前已返回农场，过夜前已回家。[前序状态](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.Progress.cs)会[重新核对刚走过的路线](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SupportingTransition.Recovery.cs)。这段路线也减少了重复检查，两个场景的前序内容哈希各从 22 降到 11。两项额外测试分别替换前一段路线回执的一个字节并恢复原修改时间。当前动作本身的校验仍通过，前序和外层均拒绝，恢复原件后才通过。
+
+**结论。** 不含两项对照，13 例外层调用的内容哈希合计 832 → 324 次，文件哈希 1,676 → 656 次。只统计调用次数，未测磁盘实际读取量或整局用时。Core 定向 144 项、Backend 定向 54 项通过，包括[七类结果的检查与反例](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.InstalledOutcomeGuard.cs)。[第 4.111 节](#purchase-wait-cap-20261228)的采购等待语义不变。整日实跑沿用合入本次修订前的版本，不作为本次性能或训练证据。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/installed-support-guards.json) · Git LF 字节 SHA-256 `7b5548516ad687c6d444c0f7b5f232e036e0c1460db3b17f8011561ba3cf8b51`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

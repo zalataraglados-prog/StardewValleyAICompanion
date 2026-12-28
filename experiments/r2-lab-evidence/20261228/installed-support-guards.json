@@ -1,0 +1,387 @@
+{
+  "recorded_at": "2026-12-28T15:18:38+08:00",
+  "proof": {
+    "revision": "f4917fe0b52bfa39aca61296d143020765fc8975",
+    "parent": "12418746142b1db47e8a2f54cce346161b0f8e99",
+    "patch": "c612a9fbb0018ce6676002ade634959780a78523",
+    "paired": {
+      "before_compiled_at": "5660e0fed32dfdf95d37e7f65f1f0b61e0d10a95",
+      "same_test_program_sha256": "9168f8d4977e4e1220a848c715c25092406e554b36b5c1d8d797bb64b53d55fd",
+      "different_assembly": "StardewAI.LiveTrainingLoop.dll",
+      "before_sha256": "9bc0cbbc85146ab7aefd6ee67e709b7e44e015f1b518e0f0072aa7df9816be6d",
+      "after_sha256": "cc29398dc1dde2733ab8d55c17b052376ed1ddb4d49e3f5bb690bfa936897e4d",
+      "cases": 15,
+      "changed_cases": 13,
+      "controls": [
+        "Till",
+        "Clearance"
+      ],
+      "observations": 120,
+      "measurement_order": [
+        "logical_artifact_hash",
+        "file_hash"
+      ],
+      "each_case": "RequireOperation count = independent state + one full guard after. Before = independent state + three guards except controls. Each transition compared per input path within each case. Fixture roots and generated digest suffixes vary between runs.",
+      "totals_excluding_controls": {
+        "contents_before": 832,
+        "contents_after": 324,
+        "files_before": 1676,
+        "files_after": 656
+      },
+      "cases_by_kind": [
+        {
+          "kind": "Clearance",
+          "guard": [
+            37,
+            75
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            37,
+            75
+          ],
+          "after": [
+            37,
+            75
+          ]
+        },
+        {
+          "kind": "Control",
+          "guard": [
+            12,
+            24
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            36,
+            72
+          ],
+          "after": [
+            12,
+            24
+          ]
+        },
+        {
+          "kind": "Control",
+          "guard": [
+            12,
+            24
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            36,
+            72
+          ],
+          "after": [
+            12,
+            24
+          ]
+        },
+        {
+          "kind": "Harvest",
+          "guard": [
+            33,
+            66
+          ],
+          "independent_before": [
+            22,
+            44
+          ],
+          "independent_after": [
+            11,
+            22
+          ],
+          "before": [
+            121,
+            242
+          ],
+          "after": [
+            44,
+            88
+          ]
+        },
+        {
+          "kind": "Harvest",
+          "guard": [
+            33,
+            66
+          ],
+          "independent_before": [
+            22,
+            44
+          ],
+          "independent_after": [
+            11,
+            22
+          ],
+          "before": [
+            121,
+            242
+          ],
+          "after": [
+            44,
+            88
+          ]
+        },
+        {
+          "kind": "Overnight",
+          "guard": [
+            17,
+            34
+          ],
+          "independent_before": [
+            22,
+            44
+          ],
+          "independent_after": [
+            11,
+            22
+          ],
+          "before": [
+            73,
+            146
+          ],
+          "after": [
+            28,
+            56
+          ]
+        },
+        {
+          "kind": "Overnight",
+          "guard": [
+            17,
+            34
+          ],
+          "independent_before": [
+            22,
+            44
+          ],
+          "independent_after": [
+            11,
+            22
+          ],
+          "before": [
+            73,
+            146
+          ],
+          "after": [
+            28,
+            56
+          ]
+        },
+        {
+          "kind": "Route",
+          "guard": [
+            11,
+            22
+          ],
+          "independent_before": [
+            16,
+            34
+          ],
+          "independent_after": [
+            16,
+            34
+          ],
+          "before": [
+            49,
+            100
+          ],
+          "after": [
+            27,
+            56
+          ]
+        },
+        {
+          "kind": "Shared",
+          "guard": [
+            18,
+            37
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            54,
+            111
+          ],
+          "after": [
+            18,
+            37
+          ]
+        },
+        {
+          "kind": "Shared",
+          "guard": [
+            18,
+            37
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            54,
+            111
+          ],
+          "after": [
+            18,
+            37
+          ]
+        },
+        {
+          "kind": "Terminal",
+          "guard": [
+            18,
+            36
+          ],
+          "independent_before": [
+            16,
+            34
+          ],
+          "independent_after": [
+            16,
+            34
+          ],
+          "before": [
+            70,
+            142
+          ],
+          "after": [
+            34,
+            70
+          ]
+        },
+        {
+          "kind": "Terminal",
+          "guard": [
+            18,
+            36
+          ],
+          "independent_before": [
+            16,
+            34
+          ],
+          "independent_after": [
+            16,
+            34
+          ],
+          "before": [
+            70,
+            142
+          ],
+          "after": [
+            34,
+            70
+          ]
+        },
+        {
+          "kind": "Till",
+          "guard": [
+            38,
+            77
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            38,
+            77
+          ],
+          "after": [
+            38,
+            77
+          ]
+        },
+        {
+          "kind": "Watering",
+          "guard": [
+            12,
+            24
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            36,
+            72
+          ],
+          "after": [
+            12,
+            24
+          ]
+        },
+        {
+          "kind": "Watering",
+          "guard": [
+            13,
+            26
+          ],
+          "independent_before": [
+            0,
+            0
+          ],
+          "independent_after": [
+            0,
+            0
+          ],
+          "before": [
+            39,
+            78
+          ],
+          "after": [
+            13,
+            26
+          ]
+        }
+      ]
+    },
+    "checks": {
+      "core": 144,
+      "backend_focus": 54,
+      "independent_previous_route_tamper": 2
+    },
+    "scope": "Isolated tests only. Counts of hash calls, not physical disk reads or gameplay latency. No change to action selection, queue limits, settlement, recorded runs or training."
+  },
+  "index_digest": "1f7820dcb51d54e0d2c459e056803931d8ab197c827f8339d81668073c11d8de"
+}
