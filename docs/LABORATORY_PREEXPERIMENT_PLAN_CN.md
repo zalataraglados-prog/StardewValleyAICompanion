@@ -2462,6 +2462,17 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 **回归。** Backend 定向 181 项通过，其中新增 [10 项联合优先级用例](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ManagedPriority.cs)。以上历史状态和替换选择的对照不能拼成一条修订后的实机轨迹。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-work-priority.json) · Git LF 字节 SHA-256 `5bf91f3dc6e4860785a97284d0aab064fe3e222979e8cbce28ba77e23b5fd2a5`。
 
+<a id="managed-contact-arrival-20261228"></a>
+### 4.116 2026-12-28T17:30:23+08:00 托管日程到站后复核交互对象（合入后生效）
+
+**实跑断点。** [第 4.115 节](#managed-work-priority-20261228)只确认了社交路线入选。在含该修订的首日实跑中，第 61 轮玩家用 311 tick 到达皮埃尔杂货店的 (13,18)。阿比盖尔已经从 (14,18) 移到 (6,20)。旧队列还要求向原位置交谈，下一项受到原生检查阻止，整段无法验收。到站和打过招呼仍需分别判断。第 53 到 60 轮的连续等待另行核对。
+
+**调整。** `e83259ba` 让[托管日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedContact.cs)保留整项时间和资格审查，只派发走近这一步。交还后从[已验记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.History.cs)恢复原意图，再按当前站位、目标、授权和物品状态判断。原目标仍符合要求时允许交互，移动后至多修正一次站位。再移动、离图或条件失效时交回日程，不能代换对象或冒记完成。本地候选保留精确身份，跨图任务保留原承诺。
+
+**证据范围。** 在修订 `ebcb496b` 上，由同一组 102 份输入对照第 61 轮。修订前复现原走位和交谈，修订后只派走位，候选、预算审查、8 次等待和 10:40 的上次重试时间不变。另取到站原帧，配合原操作前账本单独重编，只得到去 (6,19) 的修正走位。旧失败回执仍以相同理由拒收。此对照没有补造已验收的走位账本，也未证明实际对话、过夜或次日接管。
+
+**回归。** Backend 定向 280 项通过，含 [19 项到站测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContact.cs)，覆盖交谈、送礼、任务报告、交物、订单赠礼和已授权的伴侣动作。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-contact-arrival.json) · Git LF 字节 SHA-256 `b7271f7ba97b1dc6e526fb468561a34f2ad71abdbc420212fbab962628fb1866`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
