@@ -1075,6 +1075,21 @@ static partial class Program
                 : CompletesDailyCandidate();
             execution["selected_queue_candidate_completed"] = selectedCandidateCompleted;
 
+            // The contact succeeded. Rebinding the next trip inside its open dialogue
+            // would manufacture a rejected movement. Leave the close to normal recovery.
+            if (useDailyPlan && selectedCandidateCompleted && completedContinuationThisStep &&
+                seedPrefix is null && !wholeQueueBoundary && activeObjectiveContinuation is null &&
+                itemIndex + 1 < queueItems.Length && afterSnapshot.Fresh &&
+                executionRequest.OptionId == "executor.social_interact" &&
+                string.IsNullOrWhiteSpace(options.ExecutorOptionId) && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                item["runtime_priority_interrupt"] is null && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot) &&
+                QueueReplanFilter.ShouldYieldAfterTalk(
+                    item, selectedQueueIndex, queueItems[itemIndex + 1], execution, currentBeforeSnapshot))
+            {
+                execution["selected_queue_redecision_required"] = true;
+                execution["queue_replan_stop_reason"] = "completed_talk_waiting_for_dialogue_close";
+            }
+
             await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
             stepResults.Add(JsonNode.Parse(execution.ToJsonString(JsonOptions)));
             finalExecution = execution;
