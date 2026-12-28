@@ -83,6 +83,8 @@ public sealed partial class ModEntry : Mod
         public string LocationId { get; }
         public bool AllowsLocationChange => Pending.Request.OptionId == "executor.traverse_connector";
         public bool ConnectorActionAttempted { get; set; }
+        public Point? OpeningInteriorDoor { get; set; }
+        public int InteriorDoorRequestedAt { get; set; }
         public int Tick { get; set; }
         public int PathIndex { get; set; }
         public int? CurrentDirection { get; set; }

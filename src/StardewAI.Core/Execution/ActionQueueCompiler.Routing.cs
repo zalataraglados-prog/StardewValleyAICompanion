@@ -1092,6 +1092,8 @@ namespace StardewAI.Core.Execution
                 standX,
                 standY);
 
+            var passable = new HashSet<string>(blocked, StringComparer.Ordinal);
+            InteriorDoorTransit.AllowPassage(snapshot, grid.Value, passable);
             return standTiles
                 .Where(tile =>
                      TileInBounds(tile.X, tile.Y, width, height) &&
@@ -1099,7 +1101,7 @@ namespace StardewAI.Core.Execution
                      !unsupported.Contains(TileKey(tile.X, tile.Y)) &&
                      !connectorTiles.Contains(
                          TileKey(tile.X, tile.Y)))
-                .Select(tile => ShortestPathLength(startX.Value, startY.Value, tile.X, tile.Y, width, height, blocked, unsupported))
+                .Select(tile => ShortestPathLength(startX.Value, startY.Value, tile.X, tile.Y, width, height, passable, unsupported))
                 .Where(length => length.HasValue)
                 .OrderBy(length => length)
                 .FirstOrDefault();

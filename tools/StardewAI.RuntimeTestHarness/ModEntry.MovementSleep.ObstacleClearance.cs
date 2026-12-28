@@ -43,7 +43,8 @@ public sealed partial class ModEntry : Mod
             out _,
             avoidSoftObstacles,
             allowRemovableObstacles: false,
-            ordinaryMoveWarpTiles: OrdinaryMoveWarpTiles(move.Pending.Request, Game1.currentLocation));
+            ordinaryMoveWarpTiles: OrdinaryMoveWarpTiles(move.Pending.Request, Game1.currentLocation),
+            allowInteriorDoors: move.Pending.Request.OptionId is "executor.move_to_tile" or "executor.traverse_connector");
         if (path is null)
         {
             return false;

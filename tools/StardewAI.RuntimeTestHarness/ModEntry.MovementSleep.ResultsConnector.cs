@@ -416,7 +416,8 @@ public sealed partial class ModEntry : Mod
             {
                 if (avoidSoftObstacles && IsTileOccupiedByCharacter(location, tile)) continue;
                 path = tile == startTile ? new List<Point>() : TryBuildTilePath(
-                    location, startTile, tile, maxTiles, out _, avoidSoftObstacles, allowRemovableObstacles: false);
+                    location, startTile, tile, maxTiles, out _, avoidSoftObstacles, allowRemovableObstacles: false,
+                    allowInteriorDoors: true);
                 if (path is not null) return tile;
             }
         }
