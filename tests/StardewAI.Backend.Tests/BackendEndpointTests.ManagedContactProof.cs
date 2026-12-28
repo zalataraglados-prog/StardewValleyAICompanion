@@ -96,8 +96,32 @@ public sealed partial class BackendEndpointTests
             Assert.False(refresh.Released);
             var terminal = Assert.Single(refresh.Queue["items"]!.AsArray())!.AsObject();
             Assert.Equal("executor.social_interact", (string?)terminal["option_id"]);
-            if (routed) VerifyManagedContactJournal(terminal, lease.CandidateAt(0), target);
-            else Assert.Null(QueueReplanFilter.ReadObjectiveContinuation(terminal));
+            if (!routed)
+            {
+                Assert.Null(QueueReplanFilter.ReadObjectiveContinuation(terminal));
+                return;
+            }
+            VerifyManagedContactJournal(terminal, lease.CandidateAt(0), target);
+            var steps = refresh.Plan["steps"]!.AsArray();
+            Assert.Equal(2, steps.Count);
+            Assert.Equal("move_to_tile", (string?)steps[0]!["kind"]);
+            Assert.Equal((string?)terminal["source_action_id"], (string?)steps[1]!["step_id"]);
+            Assert.DoesNotContain(steps[0]!["parameters"]!.AsArray(),
+                p => (string?)p!["name"] == "continuation.option_id");
+            Assert.Contains(steps[1]!["parameters"]!.AsArray(),
+                p => (string?)p!["name"] == "continuation.option_id");
+
+            var match = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+                .GetMethod("ManagedContactTerminalStep", BindingFlags.NonPublic | BindingFlags.Static)!;
+            var current = JsonSerializer.SerializeToNode(after)!.AsObject();
+            object? Matched() => match.Invoke(null, [refresh.Plan, terminal, current]);
+            Assert.Same(steps[1], Matched());
+            steps[0]!["target_tile_x"] = 10;
+            Assert.Null(Matched());
+            steps.RemoveAt(0);
+            Assert.Same(steps[0], Matched());
+            steps[0]!["step_id"] = "another-contact";
+            Assert.Null(Matched());
         }
         finally { root.Delete(true); }
     }
