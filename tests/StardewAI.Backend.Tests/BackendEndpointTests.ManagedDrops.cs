@@ -214,6 +214,38 @@ public sealed partial class BackendEndpointTests
         Assert.Null(await ReviewDrop(http, options, frame, drop, plan, lease));
     }
 
+    private static void VerifyDropBudget(SnapshotEnvelope frame, JsonObject queue, int ticks)
+    {
+        var source = queue.Deserialize<ActionQueueEnvelope>()!;
+        var model = new Core.WorldModel.WorldModelProjector().Project(frame, source.GoalId, source.ExecutionMode);
+        var validator = new TimeBudgetValidator();
+        var minutes = GameClockBudgetPolicy.TicksToGameMinutes(ticks);
+        var report = validator.Validate(model, source);
+        Assert.Equal(minutes, report.RequiredMinutes);
+        Assert.Equal(ticks, Assert.Single(Assert.Single(source.Items).NormalizedCommand.Steps).EstimatedTicks);
+        Assert.True(report.FitsRequired);
+        Assert.True(minutes > 1);
+        // A shorter quote, a different group or a stale origin cannot buy the walk for one minute.
+        foreach (var (name, value) in new[] { ("estimated_minutes", "1"), ("debris_index", "999"),
+            ("budget.candidate_minutes", "1"), ("drop_review_state", "stale") })
+        {
+            var copy = queue.Deserialize<ActionQueueEnvelope>()!;
+            copy.Items.Single().NormalizedCommand.Parameters.Single(p => p.Name == name).Value = value;
+            Assert.False(validator.Validate(model, copy).FitsRequired);
+        }
+
+        var tight = queue.Deserialize<ActionQueueEnvelope>()!;
+        var reserve = tight.Items.Single().NormalizedCommand.Parameters.Single(p => p.Name == "budget.planned_close_reserve");
+        reserve.Value = (int.Parse(reserve.Value) + report.AvailableMinutes - minutes).ToString();
+        Assert.True(validator.Validate(model, tight).FitsRequired);
+        reserve.Value = (int.Parse(reserve.Value) + 1).ToString();
+        Assert.False(validator.Validate(model, tight).FitsRequired);
+
+        var legacy = source.Items.Single().NormalizedCommand;
+        legacy.Parameters = legacy.Parameters.Where(p => p.Name != "drop_review_state").ToArray();
+        Assert.Equal("unknown_option_rule.v1", Assert.Single(validator.Validate(model, source).Items).Estimator);
+    }
+
     [Fact]
     public async Task ManagedDropsRequireFreshSinglePickupAndDoNotWalkTwice()
     {
@@ -240,6 +272,7 @@ public sealed partial class BackendEndpointTests
         var item = Assert.Single(queue["items"]!.AsArray());
         Assert.Equal("executor.pickup_debris", item!["option_id"]!.GetValue<string>());
         Assert.Equal("pending", queue["status"]!.GetValue<string>());
+        VerifyDropBudget(frame, queue, drop.EstimatedTicks);
         Assert.Empty((await Compile(DropFrame("empty")))["items"]!.AsArray());
         Assert.Empty((await Compile(DropFrame("stale")))["items"]!.AsArray());
     }

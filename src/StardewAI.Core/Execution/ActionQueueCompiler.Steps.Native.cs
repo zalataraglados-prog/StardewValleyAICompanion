@@ -208,6 +208,9 @@ namespace StardewAI.Core.Execution
             };
         }
 
+        internal static string IndexedDebrisTarget(string location, int x, int y, int index) =>
+            $"{location}({x},{y}):debris_index={index}";
+
         private static CompiledActionStep[] CompilePickupDebrisStep(
             SmallModelAction action,
             SnapshotEnvelope snapshot)
@@ -230,13 +233,23 @@ namespace StardewAI.Core.Execution
             {
                 targetLocation = "current_location";
             }
+            var ticks = 30;
+            if (ReadParameter(action, CandidateOptionAvailabilityEvaluator.DropReviewState) is { } source)
+            {
+                if (source != snapshot.StateHash || debrisIndex is not >= 0 ||
+                    CandidateOptionAvailabilityEvaluator.ReviewedDropTicks(
+                        snapshot, debrisIndex.Value, x.Value, y.Value, qualifiedItemId) is not int measured)
+                    return Array.Empty<CompiledActionStep>();
+                ticks = measured;
+            }
             return new[]
             {
                 Step(
                     "pickup_debris",
-                    targetLocation + "(" + x.Value + "," + y.Value + "):" + (debrisIndex.HasValue ? "debris_index=" + debrisIndex.Value : qualifiedItemId),
+                    debrisIndex.HasValue ? IndexedDebrisTarget(targetLocation, x.Value, y.Value, debrisIndex.Value)
+                        : $"{targetLocation}({x.Value},{y.Value}):{qualifiedItemId}",
                     "current_location.debris[" + (debrisIndex.HasValue ? debrisIndex.Value.ToString() : x.Value + "," + y.Value) + "].chunk_count_decreases_or_removed=true;player.inventory.updated",
-                    30)
+                    ticks)
             };
         }
 

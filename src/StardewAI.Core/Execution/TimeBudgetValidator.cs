@@ -185,6 +185,9 @@ namespace StardewAI.Core.Execution
 
         private DurationEstimate EstimateDuration(ActionQueueItem item)
         {
+            if (item.OptionId == "executor.pickup_debris" &&
+                Parameter(item, OptionRegistry.CandidateOptionAvailabilityEvaluator.DropReviewState) is { } source)
+                return EstimateReviewedPickup(item, source);
             var stampedInteraction = item.OptionId is "executor.pan_ore_spot" or "executor.pet_interact" or
                 "executor.fill_pet_bowl" or "executor.rummage_garbage" &&
                 Parameter(item, Infrastructure.AdjacentWorkApproach.Tiles(item.OptionId["executor.".Length..])) is not null;
@@ -378,6 +381,24 @@ namespace StardewAI.Core.Execution
                         waitTicks.Value * Math.Clamp(waitMaxSlices, 1, 3)),
                     "bounded_wait_ticks.v2")
                 : EstimateCompiledSteps(item, "bounded_wait_compiled_steps.v1");
+        }
+
+        private static DurationEstimate EstimateReviewedPickup(ActionQueueItem item, string source)
+        {
+            var command = item.NormalizedCommand;
+            if (string.IsNullOrWhiteSpace(source) || source != command.StateHash || command.OptionId != item.OptionId ||
+                !command.Parameters.Any(p => p.Name == "safety_constraint" && p.Value == "daily_plan_joint_calendar_checked") ||
+                ParameterInt(item, "budget.accepted_candidate_index") is not >= 0 ||
+                Parameter(item, "plan_step_kind") != "pickup_debris" ||
+                command.Steps is not [{ StepType: "pickup_debris", EstimatedTicks: >= 60 } step] ||
+                ParameterInt(item, "debris_index") is not int index || index < 0 ||
+                ParameterInt(item, "target_tile_x") is not int x || ParameterInt(item, "target_tile_y") is not int y ||
+                Parameter(item, "target_location") is not { Length: > 0 } location ||
+                step.Target != ActionQueueCompiler.IndexedDebrisTarget(location, x, y, index) ||
+                ParameterInt(item, "estimated_minutes") is not int minutes || minutes < TicksToMinutes(step.EstimatedTicks) ||
+                ParameterInt(item, "budget.candidate_minutes") is not int total || total < minutes)
+                return Unknown("joint_reviewed_pickup.v1.duration_unknown");
+            return Fixed(minutes, "joint_reviewed_pickup.v1");
         }
 
         private static DurationEstimate EstimateJointPlanStep(ActionQueueItem item)
