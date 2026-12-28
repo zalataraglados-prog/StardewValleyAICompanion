@@ -2868,3 +2868,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=managed-home-route-first-leg-only; invalidated_at=2026-12-29T05:41:35+08:00; superseded_by=interior-and-home-route-20261229; reason=shared-first-leg-lost-home-destination-at-dispatch; historical_only=true -->
 
 **验证。** [内门](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.CompileChain.cs)修前 6 项中普通门正例失败，修后定向 356 项通过。后端初测缺两项命令行构建产物，另有一项源码检查因换行失败，补齐构建并保留原检查，新增检查后定向 38 项、后端 5,409 项通过。[晚间派发](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.ManagedLateDay.cs)补测先复现拒绝，修后定向 150 项通过。`fa8b46ad` 组合版核心 7,514 项、后端 5,409 项全过。未以队列重放替代实机到家或写档。[验收摘要](../experiments/r2-lab-evidence/20261229/interior-and-home-route.json) 的 Git 原文（LF）SHA-256 为 `51f8de370c1263b26c3414a12e4bf2f860b8d4e7df988660a226831ede0ea9c9`。
+
+<a id="pickup-and-arrival-maintenance-20261229"></a>
+### 4.136 2026-12-29T06:02:59+08:00 就地拾取按实测路径计时，跨图经过农田时复核浇水（合入后生效）
+
+**砍树后拾取。** 接[第 4.134 节](#same-map-review-20261229)与[第 4.135 节](#interior-and-home-route-20261229)。托管春 2 日原局 `bae1eb15` 第 376 轮，18:30 森林砍树后，日程为 (60,13) 的第 6 组树液报价 5 分钟。扣除 420 分钟安全和收工预留还剩 30 分钟。旧派发把它当作未知动作计 120 分钟，拒绝就地拾取。原局后来走去拿野山葵，木材从 43 增至 62，树液从 13 增至 19，最后一个空格被占用。此段只说明沿途入包，未证明缺失材料，也未证明修后会做箱子。
+
+修前修后核对同一组 64 份输入。[编译器](../src/StardewAI.Core/Execution/ActionQueueCompiler.Steps.Native.cs)复用[可达碎块判定](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.LocalDrops.cs)复算当前快照确定的物品、组和格子，走近和拾取共 210 次更新，对应 5 分钟。[时间校验](../src/StardewAI.Core/Execution/TimeBudgetValidator.cs)保留返家预留和联合日程约束，报价不能低于该行程。原件重放只生成一次待执行拾取。未绑定就地复核的旧命令沿用原规则。
+<!-- audit_invalidation: scope=reviewed-local-pickup-unknown-duration; invalidated_at=2026-12-29T06:02:59+08:00; superseded_by=pickup-and-arrival-maintenance-20261229; reason=same-approved-walk-charged-as-unknown-option; historical_only=true -->
+
+**连续跨图与浇水。** `fa8b46ad` 使用独立春 2 日晨档，没有移植上一局的托管账本。第 1 轮 6:00 从屋内去见阿比盖尔，经过农场直达公交站。当前地图需要浇水的作物依次为 0、6、0，水壶有 34 份水。原先只有每轮起点检查，途经农场时直接接着跨图。[运行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)在全局自主日程中只对已核实的跨图到达使用[既有浇水判定](../tools/StardewAI.LiveTrainingLoop/StageOneDailyMaintenancePreemptionPolicy.cs)。须有尚未完成的目标和新快照，保留剧情优先、恢复动作和独立托管队列的边界。命中后结束本轮行走，把原目标交回日程，不能算作已经交谈。
+<!-- audit_invalidation: scope=check-daily-maintenance-only-at-outer-turn-origin; invalidated_at=2026-12-29T06:02:59+08:00; superseded_by=pickup-and-arrival-maintenance-20261229; reason=two-verified-transitions-skipped-the-only-dry-farm-frame; historical_only=true -->
+
+同一组 9 份输入重放，旧版两次跨图，修后一次，止在农场并保留阿比盖尔。单独复核 83 份输入，农场帧识别 6 格缺水，首批编出 4 次浇水。未将两份春 2 日证据串成一次连续游玩，未将待执行队列记为实浇。
+
+**回归。** [拾取](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)修前独立用例应为 7 分钟却算成 120，修后 76 项通过，保留时间刚好够与差 1 分钟两侧检查。核心 7,514 项、拾取版后端 5,409 项通过。[跨图](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ArrivalMaintenance.cs)修前干地失败、湿地通过。首次修复仍漏填未完成标志，补齐后 137 项通过，加上水壶缺失和本轮只剩一次派发机会两例后 139 项通过。组合版 `77418133` 后端 5,413 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/pickup-and-arrival-maintenance.json) 的 Git 原文（LF）SHA-256 为 `805e23a7d655611af7aaaaf95ba792e6c1d64e3934f8e709aa437322bd78fcfa`。

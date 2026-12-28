@@ -27,34 +27,30 @@ static partial class Program
 
     private static bool QueueContainsRecoveryWork(JsonObject queue)
     {
-        return (queue["items"] as JsonArray)?.Any(node =>
+        return (queue["items"] as JsonArray)?.OfType<JsonObject>().Any(IsRecoveryItem) == true;
+    }
+
+    private static bool IsRecoveryItem(JsonObject item)
+    {
+        if (string.Equals(
+                ReadString(item, "option_id"),
+                "recovery.stabilize_day",
+                StringComparison.Ordinal) ||
+            ReadString(item, "source_action_id").StartsWith(
+                "recovery_",
+                StringComparison.Ordinal))
         {
-            var item = node?.AsObject();
-            if (item is null)
-            {
-                return false;
-            }
+            return true;
+        }
 
-            if (string.Equals(
-                    ReadString(item, "option_id"),
-                    "recovery.stabilize_day",
-                    StringComparison.Ordinal) ||
-                ReadString(item, "source_action_id").StartsWith(
-                    "recovery_",
-                    StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            return (item["normalized_command"]?["parameters"] as JsonArray)?.Any(parameterNode =>
-            {
-                var parameter = parameterNode?.AsObject();
-                var name = ReadString(parameter, "name");
-                var value = ReadString(parameter, "value");
-                return string.Equals(name, "recovery_step_kind", StringComparison.Ordinal) ||
-                    string.Equals(name, "precondition", StringComparison.Ordinal) &&
-                    value.StartsWith("candidate_id:recovery:", StringComparison.Ordinal);
-            }) == true;
+        return (item["normalized_command"]?["parameters"] as JsonArray)?.Any(parameterNode =>
+        {
+            var parameter = parameterNode?.AsObject();
+            var name = ReadString(parameter, "name");
+            var value = ReadString(parameter, "value");
+            return string.Equals(name, "recovery_step_kind", StringComparison.Ordinal) ||
+                string.Equals(name, "precondition", StringComparison.Ordinal) &&
+                value.StartsWith("candidate_id:recovery:", StringComparison.Ordinal);
         }) == true;
     }
 

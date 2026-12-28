@@ -92,6 +92,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             row.Parameters.All(pair => ReadOrdinalParameter(p, pair.Name) == pair.Value)).ToArray();
     }
 
+    // Reviewed pickups own the approach. Reprice the selected member of the group
+    // on the compiler's exact snapshot, even if another member is closer.
+    internal static int? ReviewedDropTicks(SnapshotEnvelope snapshot, int index, int x, int y, string id) =>
+        ReachableDrops(snapshot, (_, tx, ty) => tx == x && ty == y)
+            .FirstOrDefault(row => ReadOrdinalParameterInt(row.Parameters, "debris_index") == index &&
+                row.QualifiedItemId == id)?.EstimatedTicks;
+
     private static Func<int, int, int>? DebrisDistances(SnapshotEnvelope snapshot)
     {
         if (PlanTileProjection.RouteOrigin(snapshot, Array.Empty<SmallModelPlanStep>(), "") is not { } origin ||

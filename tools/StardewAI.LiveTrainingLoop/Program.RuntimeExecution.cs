@@ -763,12 +763,23 @@ static partial class Program
                     EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(
                         itemIndex + 1 < queueItems.Length ? queueItems[itemIndex + 1] : null));
 
-            if (replanDecision.ShouldStop)
+            // A single refresh can traverse the entire farm between two outer-loop
+            // maintenance checks. Keep the objective, but release its walking queue
+            // so the next fresh frame gets the same maintenance pass as a normal turn.
+            var dueOnArrival = useDailyPlan && seedPrefix is null && !wholeQueueBoundary &&
+                executionRequest.OptionId == "executor.traverse_connector" && activeObjectiveContinuation is not null &&
+                string.IsNullOrWhiteSpace(options.ExecutorOptionId) && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                afterSnapshot.Fresh && executionStatus == "applied" && QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
+                execution["product_replan_required"]?.GetValue<bool>() != true && !IsRecoveryItem(item) &&
+                item["runtime_priority_interrupt"] is null && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot) &&
+                StageOneDailyMaintenancePreemptionPolicy.Evaluate(currentBeforeSnapshot).ShouldPreempt;
+            if (replanDecision.ShouldStop || dueOnArrival)
             {
-                if (contactReview.Stop) execution["selected_queue_redecision_required"] = true;
+                if (contactReview.Stop || dueOnArrival) execution["selected_queue_redecision_required"] = true;
+                if (dueOnArrival) execution["selected_queue_candidate_completed"] = false;
                 // The attempt limit prevents another dispatch, not settlement of the
                 // verified terminal step. Interrupts and owned queues settle separately.
-                if (useDailyPlan && seedPrefix is null && !wholeQueueBoundary &&
+                if (!dueOnArrival && useDailyPlan && seedPrefix is null && !wholeQueueBoundary &&
                     attemptedCount == options.MaxQueueItemAttempts && afterSnapshot.Fresh &&
                     QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
                     execution["product_replan_required"]?.GetValue<bool>() != true &&
@@ -776,7 +787,8 @@ static partial class Program
                     CompletesDailyCandidate())
                     execution["selected_queue_candidate_completed"] = true;
                 execution["queue_replan_applied"] = false;
-                execution["queue_replan_stop_reason"] = replanDecision.Reason;
+                execution["queue_replan_stop_reason"] = dueOnArrival
+                    ? StageOneDailyMaintenancePreemptionPolicy.PreemptionReason : replanDecision.Reason;
                 await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
                 stepResults.Add(JsonNode.Parse(execution.ToJsonString(JsonOptions)));
                 finalExecution = execution;
