@@ -137,9 +137,10 @@ internal static partial class QueueExecutionReceiptValidator
             reasons.Add("continuation_receipt_item_count_or_block_mismatch");
         }
 
-        var continuation = ReadContinuationState(receiptPath, reasons);
+        var continuation = ReadContinuationState(receiptPath, reasons, allowAppliedVerifiedProgress ? queue : null);
         var appliedProgress = allowAppliedVerifiedProgress &&
-            IsAppliedVerifiedContinuationProgress(receipt, continuation);
+            (IsAppliedVerifiedContinuationProgress(receipt, continuation) ||
+             IsLimitedSeedPurchaseWait(receipt, continuation, before, after));
         var verifiedPending = appliedProgress || continuation is not null &&
             continuation.PrimitiveVerificationStatus == "verified" &&
             receipt.AfterSnapshotFresh &&
@@ -312,7 +313,8 @@ internal static partial class QueueExecutionReceiptValidator
 
     private static ContinuationState? ReadContinuationState(
         string receiptPath,
-        List<string> reasons)
+        List<string> reasons,
+        ActionQueueEnvelope? progressQueue)
     {
         try
         {
@@ -378,7 +380,9 @@ internal static partial class QueueExecutionReceiptValidator
                 completed.GetArrayLength() == 1 &&
                     hasActiveObjectiveContinuation &&
                     BootstrapArtifactGuard.EqualJson(
-                        activeContinuation, completed[0]));
+                        activeContinuation, completed[0]),
+                progressQueue is not null && stopReason == AttemptLimit && hasActiveObjectiveContinuation &&
+                    MatchesLimitedPurchaseWait(root, activeContinuation, progressQueue));
         }
         catch (JsonException)
         {
@@ -420,7 +424,7 @@ internal static partial class QueueExecutionReceiptValidator
     {
         value = 0;
         return root.TryGetProperty(name, out var property) &&
-            property.TryGetInt32(out value);
+            property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out value);
     }
 
     private sealed record ContinuationState(
@@ -433,7 +437,8 @@ internal static partial class QueueExecutionReceiptValidator
         int CompletedObjectiveCount,
         int ResumeIndex,
         bool QueueProgressVerified,
-        bool CompletedContinuationMatchesActive);
+        bool CompletedContinuationMatchesActive,
+        bool BoundLimitedPurchaseWait);
 
     private static bool IsRecoverablePriorityStoryInterruptStep(
         QueueExecutionStepReceipt step)

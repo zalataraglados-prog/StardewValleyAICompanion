@@ -7,18 +7,21 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class CropTeacherSeedPurchaseSettlementTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ManagedRecoveryRebuildsOriginalPurchaseAndLostFinalReplyWithoutReplay(bool missingReply)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ManagedRecoveryRebuildsOriginalPurchaseAndLostFinalReplyWithoutReplay(bool missingReply, bool limitedWait)
     {
-        using var f = new Fixture();
+        using var f = limitedWait ? LimitedWaitSource() : new Fixture();
         using var runtime = new RuntimeFixture(f);
         using var recovery = new CropTeacherSeedRecoveryTestSupport();
-        var transition = f.Transition();
+        var transition = limitedWait ? LimitedWait(f) : f.Transition();
         runtime.LiveOptions.RunId = transition.RunId;
         var prepared = await runtime.Prepare(transition);
         runtime.ObserveAfter();
-        if (missingReply) runtime.BeforeWrite = path => CropTeacherSeedRecoveryTestSupport.FailBeforeWrite(path, "acquisition-reply.json");
+        if (missingReply) runtime.BeforeWrite = path => CropTeacherSeedRecoveryTestSupport.FailBeforeWrite(path,
+            limitedWait ? "settlement-reply.json" : "acquisition-reply.json");
         if (missingReply) await Assert.ThrowsAsync<IOException>(() => prepared.CompleteAsync(transition));
         else await prepared.CompleteAsync(transition);
         var original = f.Open();
@@ -29,7 +32,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         var before = runtime.Repository.Get(f.After);
         var recovered = await recovery.Recover(runtime.Client, runtime.LiveOptions, f.RuntimePath, scopes, step);
         CropTeacherSeedRecoveryTestSupport.AssertSameLedger(recovered, before);
-        Assert.Equal(2, runtime.Handler.Commits);
+        Assert.Equal(limitedWait ? 1 : 2, runtime.Handler.Commits);
         Assert.Equal(1, runtime.Handler.Settlements);
         Assert.Equal(missingReply ? 1 : 0, runtime.Handler.Lookups);
         Assert.Equal(transition.AfterSnapshotPath, recovered.AfterSnapshotPath);
