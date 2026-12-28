@@ -119,9 +119,9 @@ static partial class Program
         var autonomousTeacher = !scopedRequest && prepareCompositionRequest is null && !priorityStoryEventInterrupt &&
             QueueReplanFilter.IsGlobalBaselineTeacher(options);
         var globalTeacher = autonomousTeacher && activeObjectiveContinuation is null;
-        // Composition clears the candidate filters to append owned maintenance. Its
-        // optional work still spends global stock, but must not open new prerequisites.
-        var protectJointStock = prepareCompositionRequest is not null && options.UseManagedCropTeacher &&
+        // Clearing candidate filters to append owned maintenance is not a new
+        // strategy. Keep global priorities and budgets without opening prerequisites.
+        var managedGlobal = prepareCompositionRequest is not null && options.UseManagedCropTeacher &&
             options.UseDailyPlan && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             !priorityStoryEventInterrupt && activeObjectiveContinuation is null &&
             candidateOptionIdsOverride is null && candidateParametersOverride is null &&
@@ -159,10 +159,10 @@ static partial class Program
         var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
             candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
-        if (autonomousTeacher || maintenance || closing || homeArrivalReview || protectJointStock || excludedDirectionIds is { Length: > 0 })
+        if (autonomousTeacher || maintenance || closing || homeArrivalReview || managedGlobal || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
-            if (protectJointStock) rerank["protect_production_stock"] = true;
+            if (managedGlobal) rerank["protect_production_stock"] = true;
             if (autonomousTeacher || maintenance || closing || homeArrivalReview) rerank["plan_day_close"] = true;
             if (excludedDirectionIds is { Length: > 0 })
                 rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
@@ -187,9 +187,12 @@ static partial class Program
                     "recovery_",
                     StringComparison.Ordinal);
         });
+        if (managedGlobal && !exclusiveRecovery && ReadString(goalResolution, "status") == "resolved" &&
+            ReadString(goalResolution, "source_state_hash") != stateHash)
+            throw new InvalidDataException("Managed global priority belongs to a different source.");
         var primaryCandidateIds = GlobalDailyPrimaryCandidates(options, goalResolution,
-            prepareCompositionRequest is not null, exclusiveRecovery, priorityStoryEventInterrupt,
-            activeObjectiveContinuation is not null, scopedRequest);
+            exclusiveRecovery, priorityStoryEventInterrupt, activeObjectiveContinuation is not null,
+            (scopedRequest || prepareCompositionRequest is not null) && !managedGlobal);
         var goalBoundCandidates = (prepareCompositionRequest is not null || primaryCandidateIds is not null) && !exclusiveRecovery && !priorityStoryEventInterrupt
             ? JsonNode.Parse(rankedCandidates.ToJsonString())!.AsArray()
             : priorityStoryEventInterrupt &&
@@ -229,8 +232,8 @@ static partial class Program
         var unsuppressedCandidates = QueueReplanFilter.FilterSuppressedContinuations(
             goalBoundCandidates,
             suppressedObjectiveContinuations);
-        var guardTrades = globalTeacher && !exclusiveRecovery;
-        if (guardTrades)
+        var globalWork = (globalTeacher || managedGlobal) && !exclusiveRecovery;
+        if (globalWork)
             unsuppressedCandidates = QueueReplanFilter.FilterTeacherTrades(unsuppressedCandidates,
                 primaryCandidateIds, suppressedObjectiveContinuations, ranking);
         var allBoundPrimarySuppressed = false;
@@ -272,7 +275,7 @@ static partial class Program
             QueueReplanFilter.FilterCandidateId(
                 selectedCandidates,
                 effectiveCandidateId);
-        if (globalTeacher && !exclusiveRecovery)
+        if (globalWork)
             selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
                 .Where(row => HasWorkPurpose(row, primaryCandidateIds))
                 .Select(row => row.DeepClone()).ToArray());
@@ -411,8 +414,10 @@ static partial class Program
             var prepared = prepareCompositionRequest(JsonSerializer.Deserialize<DailyPlanCompileRequest>(compileRequest, JsonOptions)!);
             compileActionQueue = prepared.CompileActionQueue;
             compileRequest = JsonSerializer.Serialize(prepared, JsonOptions);
-            ranking["goal_resolution_binding_filter"]!["active"] = false;
-            ranking["goal_resolution_binding_filter"]!["policy"] = "joint_daily_composition_preserves_other_goal_candidates";
+            ranking["goal_resolution_binding_filter"]!["active"] = primaryCandidateIds is not null;
+            ranking["goal_resolution_binding_filter"]!["policy"] = primaryCandidateIds is null
+                ? "joint_daily_composition_preserves_other_goal_candidates"
+                : "joint_daily_required_before_bound_primary_before_optional_work";
         }
         var response = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/daily-plan/compile",
             primaryCandidateIds is null ? WithJointDailyCalendar(compileRequest, options)
@@ -457,7 +462,7 @@ static partial class Program
                 globalTeacher && ReadString(goalResolution, "status") == "no_actionable_direction") &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue) && ExhaustedDay(plan)
                     ? NativeSaveIngressRecovery.NoWorkReason
-                    : guardTrades && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
+                    : globalTeacher && !exclusiveRecovery && ranking["teacher_trade_exclusions"] is JsonArray { Count: > 0 } &&
                 ReadString(goalResolution, "status") == "no_actionable_direction" && selectedCandidates.Count == 0 &&
                 IsPinnedEmptyDailyCompile(stateHash, plan, queue)
                     ? "no_goal_backed_trade_or_other_work_available"
@@ -563,6 +568,13 @@ static partial class Program
         var selectedCandidates = sharedCropSelection
             ? CropTeacherSharedCandidateSelection.FilterMaterializedCandidates(materializedNodes, effectiveLock)
             : SelectedQueueCandidateMatcher.FilterMaterializedCandidates(materializedNodes, effectiveLock);
+        // Older mixed plans could lease a quote or arcade trip as an unbound
+        // extra. Rebinding the physical route cannot create the missing purpose.
+        var missingPurpose = sharedCropSelection && options.UseManagedCropTeacher && options.UseDailyPlan &&
+            QueueReplanFilter.IsGlobalBaselineTeacher(options) && !selectedCandidate.BoundToSourceGoal &&
+            (selectedCandidate.OptionId == "economy.buy_supplies" ||
+             selectedCandidate.OptionId.StartsWith("minigame.", StringComparison.Ordinal));
+        if (missingPurpose) selectedCandidates = new JsonArray();
         var evidence = new JsonObject
         {
             ["schema_version"] = "selected_queue_candidate_refresh.v1",
@@ -588,6 +600,7 @@ static partial class Program
                     : "locked_typed_objective_identity;fresh_state_rebind;fail_closed;no_policy_rerank"
             }
         };
+        if (missingPurpose) evidence["excluded_reason"] = "unbound_managed_extra_without_planned_use";
         var compileRequest = JsonSerializer.Serialize(new
         {
             state_hash = stateHash,
