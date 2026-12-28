@@ -1,0 +1,70 @@
+{
+  "recorded_at": "2026-12-29T03:00:18+08:00",
+  "proof": {
+    "revision": "c5d3f60b1761757358ad5d3c58a36879fb7e7320",
+    "base": "eae57bbb99279f6e15a297b17e50210daa6f9c08",
+    "observed": {
+      "revision": "b4063870a36ee82d7654d953b4b2044a50a31d8b",
+      "day": 1,
+      "iteration": 188,
+      "from_location": "Town",
+      "to_location": "Forest",
+      "time_hhmm": 1710,
+      "receipt": "applied/verified",
+      "accepted_before": 181,
+      "operation_182_accepted": false,
+      "changed_fields": [
+        "quests.daily_quest_offer"
+      ],
+      "board_action_tile": [
+        42,
+        56
+      ],
+      "old_stand_tile": [
+        42,
+        57
+      ],
+      "new_stand_tile": null,
+      "quest_present": false,
+      "accepted_daily_quest": false,
+      "native_actions": 197,
+      "greetings": 25,
+      "new_introductions": 23,
+      "remaining": [
+        "Willy",
+        "Maru",
+        "Sebastian"
+      ],
+      "demo_events": 27759,
+      "snapshot_events": 104
+    },
+    "replay": {
+      "entry": "VerifySupportingRoute",
+      "before": "rejected_persistent_change",
+      "after": "verified",
+      "persistent_comparison_unchanged": true
+    },
+    "tests": {
+      "baseline": {
+        "total": 59,
+        "failed": 5,
+        "passed": 54,
+        "executed": 59
+      },
+      "focused": {
+        "total": 2792,
+        "failed": 0,
+        "passed": 2792,
+        "executed": 2792
+      }
+    },
+    "additional_control_only": [
+      "special_order_boards",
+      "mailbox_processing"
+    ],
+    "live_return_to_bed_verified": false,
+    "native_save_boundary_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "17b6414a928c6433cc47582df602fb9fe0cf0f2dc4f8631c5a7b36cf38a4d1f2"
+}

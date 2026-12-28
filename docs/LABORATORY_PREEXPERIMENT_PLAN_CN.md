@@ -2795,3 +2795,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=exclude-open-greeting-route-from-drop-review; invalidated_at=2026-12-29T02:39:56+08:00; superseded_by=greeting-door-drops-20261229; reason=connector-hours-incorrectly-excluded-a-feasible-round-trip; historical_only=true -->
 
 **重放。** 同一作业前后帧、队列、回执、账本和下一轮计划及排名下，原版拒绝。仅在排名副本中去掉开关门两个字段可排入拾取。修订后保留原字段，对镇上 (114,35) 只生成一个待执行拾取指令。原版 12 项中新增用例失败，修订后 284 项关联回归通过，[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)含准点、晚一分钟、等待、关门、身份和投影缺失。[验收摘要](../experiments/r2-lab-evidence/20261229/greeting-door-drops.json) 的 Git 原文（LF）SHA-256 为 `d18c5e8703855beadf31202f36fd451f2f04912139fb346af70a136420391848`。新版本实际入包与后续改选仍待实机验证，未授权训练。
+
+<a id="quest-access-stands-20261229"></a>
+### 4.130 2026-12-29T03:00:18+08:00 返家过图时区分临时站位与真实委托变更（合入后生效）
+
+**原局结论。** 接[第 4.129 节](#greeting-door-drops-20261229)。`b4063870` 在春 1 日与 25 人交谈，罗宾、路易斯原本已认识，介绍任务新增 23 人，还差威利、玛鲁、塞巴斯蒂安。已核对 181 笔托管签收。17:10 第 188 轮从镇上走到森林，原生回执成功，托管第 182 笔拒绝。未补签，未过夜。
+
+**原因与修订。** 公告板一直在镇上 (42,56)，前后均无委托。桥接层[实时扫描四邻格](../src/StardewAI.TransparentBridge/Adapters/ProgressReadAdapter.DailyQuest.cs)，站位从 (42,57) 变为空。原验收把它计成了持久资源变化。`c5d3f60b` 在[已验证的跨图行程](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.QuestStands.cs)内对照同一交互点。只允许有效邻格或明确无站位，且每日委托可用性须符合委托、公告板和站位的实际组合。任务、接取、奖励、交互点和未知字段仍参与核对。保留原始快照及原存档、结算和回放的持久摘要规则。
+<!-- audit_invalidation: scope=stand-coordinate-as-persistent-change-during-verified-crossing; invalidated_at=2026-12-29T03:00:18+08:00; superseded_by=quest-access-stands-20261229; reason=live-collision-varies-at-unchanged-quest-endpoint; historical_only=true -->
+
+**验证。** 复用第 187、188 轮原快照、行程队列和原生回执，原校验唯一差异为 `quests.daily_quest_offer`。修订后原持久差异仍可见，返家行程验收通过。特别订单板和信箱仅作[受控对照](../tests/StardewAI.Backend.Tests/NativeServiceVisitTests.QuestAccess.cs)，缺失信箱交互点仍拒绝。原版 59 项中 5 项复现，修订后含扩展对照的 2,792 项关联回归通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quest-access-stands.json) 的 Git 原文（LF）SHA-256 为 `6eb9c2b12d0f91977b442c126338c44b34b46c766407cd2594db3c821cc25723`。未验证新版实机回家、睡眠、保存和次日接管，未授权训练。
