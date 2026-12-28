@@ -16,6 +16,8 @@ static partial class Program
         public string SourceSnapshotPath { get; init; } = string.Empty;
         public CropTeacherDailyDecisionReference? DecisionReference { get; init; }
         public IReadOnlySet<string> CompletedForeignCandidateIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+        // A rejected leg retires this selection only. A later plan can still meet the same NPC.
+        public IReadOnlySet<string> ReleasedRouteCandidateIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
         public IReadOnlyDictionary<string, JsonObject> ForeignObjectiveContinuations { get; init; } =
             new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         public IReadOnlyCollection<JsonObject> SuppressedForeignContinuations { get; init; } = Array.Empty<JsonObject>();

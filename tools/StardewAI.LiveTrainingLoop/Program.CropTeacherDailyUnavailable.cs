@@ -11,6 +11,37 @@ static partial class Program
         return SuppressUnavailableSelection(selection, candidate, evidence, evidence["selected_candidate_filter"]);
     }
 
+    private static CropTeacherDailySelection? ReleaseBlockedManagedRoute(LiveTrainingOptions options,
+        CropTeacherDailySelection selection, SelectedQueueCandidateLock candidate, JsonObject evidence,
+        JsonObject plan, JsonObject queue)
+    {
+        var id = candidate.CandidateId;
+        var state = ReadString(evidence, "state_hash");
+        if (!options.UseManagedCropTeacher || !options.UseDailyPlan || !QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
+            selection.OwnedCandidateIds.Contains(id) || selection.CompletedForeignCandidateIds.Contains(id) ||
+            selection.ReleasedRouteCandidateIds.Contains(id) || selection.ContactArrivals.ContainsKey(id) ||
+            !selection.ForeignObjectiveContinuations.TryGetValue(id, out var accepted) ||
+            !JsonNode.DeepEquals(accepted, candidate.ObjectiveContinuation) || !JsonNode.DeepEquals(accepted, evidence["objective"]) ||
+            evidence["blocked_route_candidates"] is not JsonArray { Count: 1 } routes ||
+            routes[0] is not JsonObject route || ReadString(route, "kind") != "route_connector_tile" ||
+            !IsPinnedEmptyDailyCompile(state, plan, queue) ||
+            !JsonNode.DeepEquals(plan["candidate_audit"], queue["candidate_audit"]) ||
+            queue["candidate_audit"] is not JsonArray { Count: 1 } audit ||
+            audit[0] is not JsonObject row || ReadString(row, "kind") != "route_connector_tile" ||
+            !QueueReplanFilter.MatchesTimeBlockedCompile(accepted, queue, state, routes, 1))
+            return null;
+
+        // The live calendar may make a later trip legal. Skip this original
+        // choice on refresh, without claiming completion or a day-long veto.
+        evidence["joint_candidate_disposition"] = "route_window_released";
+        evidence["selected_candidate_completed"] = false;
+        evidence["shared_source_return_required"] = false;
+        return selection with
+        {
+            ReleasedRouteCandidateIds = new HashSet<string>(selection.ReleasedRouteCandidateIds, StringComparer.Ordinal) { id }
+        };
+    }
+
     private static CropTeacherDailySelection? SuppressUnavailableSelection(CropTeacherDailySelection selection,
         SelectedQueueCandidateLock candidate, JsonObject evidence, JsonNode? filter)
     {

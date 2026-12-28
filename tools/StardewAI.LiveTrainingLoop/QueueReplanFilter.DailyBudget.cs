@@ -8,23 +8,30 @@ public static partial class QueueReplanFilter
         JsonObject? continuation, JsonObject? ranking, JsonObject queue)
     {
         if (continuation is null ||
-            ReadString(queue, "status") != "blocked" ||
-            queue["items"] is not JsonArray { Count: 0 } ||
-            !ContainsOnlyReason(queue["compiler_diagnostics"], "empty_action_list") ||
-            queue["candidate_audit"] is not JsonArray { Count: > 0 } audit ||
             ranking?["objective_continuation_filter"] is not JsonObject filter ||
             filter["active"] is not JsonValue active || !active.TryGetValue<bool>(out var isActive) || !isActive ||
             !JsonNode.DeepEquals(filter["objective"], continuation) ||
             ranking["candidate_id_filter"] is not JsonObject candidateFilter ||
-            !TryReadInt(candidateFilter, "selected_candidate_count", out var count) || count != audit.Count ||
+            !TryReadInt(candidateFilter, "selected_candidate_count", out var count) ||
             ranking["goal_resolution"] is not JsonObject resolution ||
             ranking["ranked_event_candidates"] is not JsonArray rankedCandidates)
         {
             return false;
         }
 
-        var stateHash = ReadString(queue, "state_hash");
-        if (string.IsNullOrWhiteSpace(stateHash) || stateHash != ReadString(resolution, "source_state_hash"))
+        return MatchesTimeBlockedCompile(continuation, queue, ReadString(resolution, "source_state_hash"),
+            rankedCandidates, count, ReadString(filter, "local_candidate_id"));
+    }
+
+    internal static bool MatchesTimeBlockedCompile(JsonObject continuation, JsonObject queue,
+        string stateHash, JsonArray rankedCandidates, int count, string? localId = null)
+    {
+        if (string.IsNullOrWhiteSpace(stateHash) || stateHash != ReadString(queue, "state_hash") ||
+            ReadString(queue, "status") != "blocked" ||
+            queue["items"] is not JsonArray { Count: 0 } ||
+            !ContainsOnlyReason(queue["compiler_diagnostics"], "empty_action_list") ||
+            queue["candidate_audit"] is not JsonArray { Count: > 0 } audit ||
+            count != audit.Count)
             return false;
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -47,7 +54,7 @@ public static partial class QueueReplanFilter
                 return false;
             var kind = ReadString(candidate, "kind");
             if (kind != "route_connector_tile")
-                return count == 1 && ReadString(filter, "local_candidate_id") == id &&
+                return count == 1 && localId == id &&
                     ReadString(continuation, "kind") == "social" && ReadString(item, "kind") == kind &&
                     kind is "social_talk_current" or "social_gift_current" or "social_continuation_retry_wait" &&
                     (IsExclusiveTimeBudgetSkip(item) || ContainsOnlyReason(item["reasons"], "planned_return_unverified"));
