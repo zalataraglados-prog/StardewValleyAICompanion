@@ -1,0 +1,141 @@
+{
+  "recorded_at": "2026-12-29T03:20:37+08:00",
+  "proof": {
+    "revision": "e9a1ec32aca9e73deb4be7fec336ab9ddeca4814",
+    "base": "641dc46f31887b2ff7f0866250b7386d3bf2885f",
+    "observed": {
+      "revision": "b4063870a36ee82d7654d953b4b2044a50a31d8b",
+      "season": "spring",
+      "day": 1,
+      "location": "Town",
+      "quality": 0,
+      "stock": {
+        "175": {
+          "wood": {
+            "bag": 1,
+            "ground": 16
+          },
+          "sap": {
+            "bag": 1,
+            "ground": 5
+          }
+        },
+        "176": {
+          "wood": {
+            "bag": 1,
+            "ground": 33
+          },
+          "sap": {
+            "bag": 1,
+            "ground": 11
+          }
+        },
+        "177": {
+          "wood": {
+            "bag": 6,
+            "ground": 47
+          },
+          "sap": {
+            "bag": 1,
+            "ground": 17
+          }
+        },
+        "178": {
+          "wood": {
+            "bag": 25,
+            "ground": 47
+          },
+          "sap": {
+            "bag": 7,
+            "ground": 17
+          }
+        },
+        "187": {
+          "wood": {
+            "bag": 30,
+            "ground": 42
+          },
+          "sap": {
+            "bag": 7,
+            "ground": 17
+          }
+        }
+      }
+    },
+    "replay": [
+      {
+        "iteration": 176,
+        "before": "no_local_work",
+        "after": "executor.pickup_debris",
+        "tile": [
+          105,
+          25
+        ],
+        "max_detour_minutes": 4,
+        "queued": 1
+      },
+      {
+        "iteration": 177,
+        "before": "no_local_work",
+        "after": "executor.pickup_debris",
+        "tile": [
+          110,
+          18
+        ],
+        "max_detour_minutes": 8,
+        "queued": 1
+      },
+      {
+        "iteration": 178,
+        "before": "no_local_work",
+        "after": "executor.pickup_debris",
+        "tile": [
+          115,
+          20
+        ],
+        "max_detour_minutes": 8,
+        "queued": 1
+      }
+    ],
+    "controls": {
+      "first_drop_159_minutes": 16,
+      "return_188": "verified"
+    },
+    "tests": {
+      "baseline": {
+        "total": 18,
+        "failed": 4,
+        "passed": 14,
+        "executed": 18
+      },
+      "green": {
+        "total": 18,
+        "failed": 0,
+        "passed": 18,
+        "executed": 18
+      },
+      "focused": {
+        "total": 293,
+        "failed": 0,
+        "passed": 293,
+        "executed": 293
+      },
+      "combinedTargeted": {
+        "total": 308,
+        "failed": 0,
+        "passed": 308,
+        "executed": 308
+      },
+      "all": {
+        "total": 5392,
+        "failed": 0,
+        "passed": 5392,
+        "executed": 5392
+      }
+    },
+    "live_recollection_verified": false,
+    "individual_drop_provenance_claimed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "c2c46e1909e6a690a3f11ddb3ce3be90ec4014e76d8d46154b3aff00c702265d"
+}
