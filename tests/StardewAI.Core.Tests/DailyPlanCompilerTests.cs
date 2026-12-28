@@ -680,15 +680,18 @@ public sealed partial class DailyPlanCompilerTests
             parameter.Name == "qualified_item_id" && parameter.Value == "(O)388");
     }
 
-    [Fact]
-    public void CompileReservesPhysicalDebrisAcrossQuestCandidates()
+    [Theory]
+    [InlineData(65)]
+    [InlineData(66)]
+    public void CompileReservesPhysicalDebrisAcrossQuestCandidates(int otherTile)
     {
         var first = DebrisCandidate(
             "quest:one:bound:pickup-debris:Farm:0:65,15:(O)388",
             score: 10);
         var second = DebrisCandidate(
-            "quest:two:bound:pickup-debris:Farm:0:65,15:(O)388",
+            $"quest:two:bound:pickup-debris:Farm:0:{otherTile},15:(O)388",
             score: 9);
+        second.TileX = otherTile;
 
         var plan = new DailyPlanCompiler().Compile(
             new[] { first, second },

@@ -726,23 +726,5 @@ namespace StardewAI.Core.OptionRegistry
             public string AvailableItems { get; }
         }
 
-        private static (int X, int Y)? FirstDebrisChunkTile(JsonElement debris)
-        {
-            if (!debris.TryGetProperty("chunks", out var chunks) || chunks.ValueKind != JsonValueKind.Array)
-            {
-                return null;
-            }
-
-            foreach (var chunk in chunks.EnumerateArray())
-            {
-                if (chunk.ValueKind == JsonValueKind.Object)
-                {
-                    return (ReadInt(chunk, "tile_x"), ReadInt(chunk, "tile_y"));
-                }
-            }
-
-            return null;
-        }
-
     }
 }

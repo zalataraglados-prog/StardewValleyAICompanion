@@ -619,15 +619,8 @@ namespace StardewAI.Core.Training
                 return string.Empty;
             }
 
-            var targetX = candidate.TileX?.ToString() ??
-                CandidateParameter(candidate, "target_tile_x");
-            var targetY = candidate.TileY?.ToString() ??
-                CandidateParameter(candidate, "target_tile_y");
-            var itemId = !string.IsNullOrWhiteSpace(candidate.QualifiedItemId)
-                ? candidate.QualifiedItemId
-                : CandidateParameter(candidate, "qualified_item_id");
-            return candidate.LocationId + "|" + debrisIndex + "|" +
-                targetX + "," + targetY + "|" + itemId;
+            // The index identifies a single group in this snapshot, not one stack per tile.
+            return candidate.LocationId + "|" + debrisIndex;
         }
 
         private static string SingleUseTargetKey(PolicyEventCandidatePrediction candidate)

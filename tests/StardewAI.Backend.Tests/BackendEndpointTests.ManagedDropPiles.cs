@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Core.OptionRegistry;
 
@@ -34,6 +35,69 @@ public sealed partial class BackendEndpointTests
         frame.State["current_location"] = JsonSerializer.SerializeToElement(here);
         frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
         return frame;
+    }
+
+    private static SnapshotEnvelope SplitPile(int first, int second, params int[] blocked)
+    {
+        var frame = PileFrame(1, (first, 3));
+        var here = frame.State["current_location"].Deserialize<JsonObject>()!;
+        here["debris"]!["value"]![0]!["chunks"] = JsonSerializer.SerializeToNode(
+            new[] { first, second, second }.Select((x, i) => new { chunk_index = i, tile_x = x, tile_y = 6 }));
+        var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+        locations["collision_grid"]!["value"]!["notable_tiles"] = JsonSerializer.SerializeToNode(
+            blocked.Select(x => new { tile_x = x, tile_y = 6, collision_blocked = true }));
+        frame.State["current_location"] = JsonSerializer.SerializeToElement(here);
+        frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        return frame;
+    }
+
+    [Theory]
+    [InlineData("collision")]
+    [InlineData("old_tile")]
+    [InlineData("too_far")]
+    public void ManagedDropPilesRefreshTheExactReachableChunk(string reason)
+    {
+        var before = reason == "old_tile" ? PileFrame(1, (5, 1)) : PileFrame(1);
+        var frame = reason switch
+        {
+            "old_tile" => SplitPile(5, 7),
+            "too_far" => SplitPile(20, 7),
+            _ => SplitPile(8, 7, 8)
+        };
+        var drop = CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(before, frame, ProducingWork());
+        Assert.NotNull(drop);
+        Assert.Equal(7, drop.TileX);
+        Assert.Equal(3, drop.Quantity);
+
+        EventCandidate[] Refresh(string key, string value) => Assert.Single(
+            new CandidateOptionAvailabilityEvaluator().Evaluate(frame, new[]
+            {
+                new OptionAvailabilityCandidate
+                {
+                    OptionId = "executor.pickup_debris",
+                    Parameters = drop.Parameters.Select(p => p.Name == key
+                        ? new StardewAI.Contracts.Execution.SmallModelActionParameter { Name = key, Value = value }
+                        : p).ToArray()
+                }
+            }, includeExecutorCalibrationOptions: true).Options).EventCandidates;
+
+        var refreshed = Assert.Single(Refresh("debris_index", "0"));
+        Assert.Equal(drop.CandidateId, refreshed.CandidateId);
+        Assert.Equal(drop.EstimatedTicks, refreshed.EstimatedTicks);
+        Assert.Empty(Refresh("debris_index", "1"));
+        Assert.Empty(Refresh("target_tile_x", "9"));
+        Assert.Empty(Refresh("item_quality", "2"));
+        Assert.Empty(Refresh("qualified_item_id", "(O)390"));
+        Assert.Empty(Refresh(CandidateOptionAvailabilityEvaluator.DropReviewState, before.StateHash));
+        if (reason == "collision") Assert.Empty(Refresh("target_tile_x", "8"));
+    }
+
+    [Fact]
+    public void ManagedDropPilesRejectGroupsWithNoReachableChunk()
+    {
+        Assert.Null(CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(
+            PileFrame(1), SplitPile(8, 7, 8, 7), ProducingWork()));
     }
 
     [Theory]
