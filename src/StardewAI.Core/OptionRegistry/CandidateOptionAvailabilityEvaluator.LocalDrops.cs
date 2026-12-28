@@ -45,16 +45,36 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         };
         if (outputs.Length == 0) return null;
         var products = DailyPlanCompiler.ReadMinimumDrops(outputs);
-        foreach (var row in old.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object))
-            products.Remove(new(ReadString(row, "qualified_item_id"), ReadInt(row, "item_quality")));
+        if (products.Count == 0) return null;
+        bool Nearby(int col, int line)
+        {
+            long tiles = Math.Abs((long)col - x) + Math.Abs((long)line - y);
+            return tiles <= int.MaxValue / 60 && GameClockBudgetPolicy.TicksToGameMinutes(60 * (int)tiles) <= LocalTripMinutes;
+        }
+        var oldTiles = new Dictionary<DailyPlanCompiler.Product, HashSet<(int, int)>>();
+        foreach (var key in products.Keys.ToArray())
+        {
+            if (!old.EnumerateArray().Any(row => row.ValueKind == JsonValueKind.Object &&
+                ReadString(row, "qualified_item_id") == key.Item &&
+                (ReadIntOptional(row, "item_quality") is not int quality || quality == key.Quality))) continue;
+            var previous = MeasureDrops(before, key, Nearby);
+            var current = MeasureDrops(after, key, Nearby);
+            if (previous is null || current is null || current.Total <= previous.Total ||
+                current.NearbyWithInventory <= previous.NearbyWithInventory)
+                products.Remove(key);
+            else oldTiles[key] = previous.Tiles;
+        }
         if (products.Count == 0) return null;
 
         // Prefer one walk into a dense group, not a queue of indices that
         // natural attraction can invalidate together during the first walk.
         var local = ReachableDrops(after).Where(row =>
-            products.ContainsKey(new(row.QualifiedItemId, ReadOrdinalParameterInt(row.Parameters, "item_quality")!.Value)) &&
-            GameClockBudgetPolicy.TicksToGameMinutes(60 * (Math.Abs(row.TileX!.Value - x) +
-                Math.Abs(row.TileY!.Value - y))) <= LocalTripMinutes).ToArray();
+        {
+            var key = new DailyPlanCompiler.Product(row.QualifiedItemId, ReadOrdinalParameterInt(row.Parameters, "item_quality")!.Value);
+            var tile = (X: row.TileX!.Value, Y: row.TileY!.Value);
+            return products.ContainsKey(key) && Nearby(tile.X, tile.Y) &&
+                (!oldTiles.TryGetValue(key, out var occupied) || !occupied.Contains(tile));
+        }).ToArray();
         return local.OrderByDescending(row => local.Where(other =>
                 Math.Abs(row.TileX!.Value - other.TileX!.Value) + Math.Abs(row.TileY!.Value - other.TileY!.Value) <= 1)
             .Sum(other => other.Quantity))
