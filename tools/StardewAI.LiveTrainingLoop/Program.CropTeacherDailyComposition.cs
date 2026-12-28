@@ -139,6 +139,7 @@ static partial class Program
         {
             SourceSnapshotPath = retained.SourceSnapshotPath, DecisionReference = retained.Reference,
             CompletedForeignCandidateIds = retained.CompletedForeignCandidateIds,
+            ReleasedRouteCandidateIds = retained.ReleasedRouteCandidateIds,
             ForeignObjectiveContinuations = retained.ForeignObjectiveContinuations,
             ContactArrivals = retained.ContactArrivals
         };

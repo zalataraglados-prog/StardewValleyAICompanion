@@ -119,6 +119,8 @@ public sealed partial class CropTeacherManagedSeedOwner
             throw new InvalidDataException("Selected foreign continuation is not this original persisted daily decision.");
         if (retained.CompletedForeignCandidateIds.Contains(candidateId))
             throw new InvalidDataException("Persisted daily candidate already has an accepted original native completion.");
+        if (retained.ReleasedRouteCandidateIds.Contains(candidateId))
+            throw new InvalidDataException("Persisted daily candidate was released from this decision.");
         var value = ReadBoundPlanningRecord(retained.Reference.Path, retained.Reference.Sha256);
         var anchor = value["owner_anchor_sequence"]!.GetValue<int>();
         var suffix = history.Where(row => row.Sequence > anchor).ToArray();
