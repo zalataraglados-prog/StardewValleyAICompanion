@@ -1,0 +1,166 @@
+{
+  "recorded_at": "2026-12-29T02:39:56+08:00",
+  "proof": {
+    "revision": "04840d3d56a858811d7e1d916a9ec6817cd7cda0",
+    "base": "9b7d03faf92805eda453b6e36e4ca1a7197ffcf4",
+    "observed": {
+      "revision": "b4063870a36ee82d7654d953b4b2044a50a31d8b",
+      "day": 1,
+      "inventory": [
+        {
+          "iteration": 158,
+          "held_wood_sap": [
+            0,
+            0
+          ],
+          "town_ground_wood_sap": [
+            0,
+            0
+          ]
+        },
+        {
+          "iteration": 159,
+          "held_wood_sap": [
+            0,
+            0
+          ],
+          "town_ground_wood_sap": [
+            17,
+            6
+          ]
+        },
+        {
+          "iteration": 160,
+          "held_wood_sap": [
+            1,
+            1
+          ],
+          "town_ground_wood_sap": null
+        },
+        {
+          "iteration": 171,
+          "held_wood_sap": [
+            1,
+            1
+          ],
+          "town_ground_wood_sap": [
+            16,
+            5
+          ]
+        }
+      ],
+      "greeting_approach_declined": 152,
+      "reserved_once": [
+        153,
+        "Jodi",
+        "Vincent"
+      ],
+      "talk_and_menu_close": [
+        [
+          154,
+          155
+        ],
+        [
+          157,
+          158
+        ],
+        [
+          163,
+          164
+        ],
+        [
+          166,
+          167
+        ],
+        [
+          169,
+          170
+        ],
+        [
+          174,
+          175
+        ]
+      ],
+      "joja_return": {
+        "iteration": 171,
+        "accepted_sequence": 166,
+        "from_location": "JojaMart",
+        "to_location": "Town"
+      }
+    },
+    "departure": {
+      "merchant_hours": [
+        900,
+        2300
+      ],
+      "start_hhmm": 1500,
+      "latest_start_hhmm": 1530,
+      "detour_with_return_minutes": 16,
+      "first_leg_minutes": 89,
+      "tail_reserve_minutes": 195
+    },
+    "control": "Removed only effective_open_time and closes_at from a copy of the ranked greeting after reading their values. Kept the compiled deadlines.",
+    "replay": {
+      "before": {
+        "drop": "pickup-debris:Town:2:114,35:(O)388",
+        "detour_minutes": 16,
+        "ranked_open_time": 900,
+        "ranked_close_time": 2300,
+        "eligible": false,
+        "status": "rejected"
+      },
+      "control": {
+        "drop": "pickup-debris:Town:2:114,35:(O)388",
+        "detour_minutes": 16,
+        "ranked_open_time": 900,
+        "ranked_close_time": 2300,
+        "eligible": true,
+        "work": "executor.clear_obstacle",
+        "prior": "social:talk:Shane:route:Town:95,50",
+        "location": "Town",
+        "tile_x": 114,
+        "tile_y": 35,
+        "quote_ticks": 330,
+        "proposed": "pickup-debris:Town:2:114,35:(O)388",
+        "status": "pending",
+        "first": "executor.pickup_debris",
+        "count": 1
+      },
+      "fixed": {
+        "drop": "pickup-debris:Town:2:114,35:(O)388",
+        "detour_minutes": 16,
+        "ranked_open_time": 900,
+        "ranked_close_time": 2300,
+        "eligible": true,
+        "work": "executor.clear_obstacle",
+        "prior": "social:talk:Shane:route:Town:95,50",
+        "location": "Town",
+        "tile_x": 114,
+        "tile_y": 35,
+        "quote_ticks": 330,
+        "proposed": "pickup-debris:Town:2:114,35:(O)388",
+        "status": "pending",
+        "first": "executor.pickup_debris",
+        "count": 1
+      }
+    },
+    "tests": {
+      "baseline": {
+        "total": 12,
+        "failed": 1,
+        "passed": 11,
+        "executed": 12
+      },
+      "focused": {
+        "total": 284,
+        "failed": 0,
+        "passed": 284,
+        "executed": 284
+      }
+    },
+    "verified_pending_only": true,
+    "live_pickup_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "9750989662f071fddd482feb3ab55765f8fe0b056d2d5d671141586baebcb5aa"
+}
