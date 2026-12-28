@@ -2473,6 +2473,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 **回归。** Backend 定向 280 项通过，含 [19 项到站测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContact.cs)，覆盖交谈、送礼、任务报告、交物、订单赠礼和已授权的伴侣动作。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-contact-arrival.json) · Git LF 字节 SHA-256 `b7271f7ba97b1dc6e526fb468561a34f2ad71abdbc420212fbab962628fb1866`。
 
+<a id="managed-social-wait-20261228"></a>
+### 4.117 2026-12-28T17:51:55+08:00 连续等待时重新安排同一任务的交谈（合入后生效）
+
+**原因。** [第 4.116 节](#managed-contact-arrival-20261228)所用的首日实跑在第 53 至 60 轮连续等了 8 次，每次 600 tick。游戏时间从 09:30 到 10:50。八份状态各自都有三位同属当前目标、仍需问候的人物可编排。格斯、玛妮、皮埃尔分别预计需 19、20、26 分钟。单次等待只预留 15 分钟，[普通等待判断](../tools/StardewAI.LiveTrainingLoop/Program.SocialWaitIntroduction.cs)拒绝临时绕路合理。问题在于上次等待已验收，日程仍反复派发原人物的等待，缺少重新比较的机会。
+
+**调整。** `2a3139bb` 只在[日程刷新](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailySelection.cs)剩下唯一一项、没有待做农务、原等待已验收且时钟推进时，[另排一次交谈](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedWait.cs)。两人都要在原主目标和当前未问候名单里，另选对象必须同地可达。新安排按当下剩余时间与返程要求独立计算，不能把未来可能等待的时间提前花掉。首次短等、原人物已可达、明确指定、送礼、无合适人选均不触发此次替换。
+
+**恢复。** 新安排独立保留选择，沿[当日决策记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.cs)找回原人物、等待次数和时间。已走到身边仍需按第 4.116 节核对后再交谈。新安排结束或不能继续时回到原任务，不向原人物记功。同一次等待不得连续插入新安排。
+
+**复核。** 本地重放副本只重定位了决策记录中的文件路径，三份原始输入的摘要均保持一致。使用第 46 轮原决策、第 53 到 61 轮各自的状态、账本及前一轮回执独立复算。第 53 轮保留短等，第 54 到 60 轮分别选出格斯，第 61 轮保留去找阿比盖尔。九份派发前检查均通过。第 54 轮按可用 920 分钟计入格斯的 19 分钟，账面剩余 901 分钟。各时点不能拼成一次连续实跑。未据此计入实际交谈、过夜或训练。此次检查只到派发前，交互成功后原目标能否被确认需要单独验证。
+
+Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedWait.cs)。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-social-wait.json) · Git LF 字节 SHA-256 `2fb71583162a7b4fe226e9a1381c41681790af419f111a29b5e99ab1d2d4c687`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

@@ -1,0 +1,110 @@
+{
+  "recorded_at": "2026-12-28T17:51:55+08:00",
+  "proof": {
+    "revision": "c2f41c3e11932016f2846f008eee2b28398696e7",
+    "change": "2a3139bb362a7229a5e380c97ba1dbcb026dd50f",
+    "replay_baseline": "f0da82b753a1c45eb2ba7654880204d1d45b9697",
+    "original_game_revision": "c54829230130146d34f036e66b139b2568a5594b",
+    "mode": "independent_pre_dispatch_checks",
+    "tests": {
+      "backend_focus": 309,
+      "managed_wait": 18
+    },
+    "original": {
+      "wait_iterations": [
+        53,
+        60
+      ],
+      "total_wait_ticks": 4800,
+      "elapsed_game_minutes": 80,
+      "task_alternatives_per_state": 3,
+      "wait_budget_minutes": 15,
+      "nearest_alternative_minutes": 19
+    },
+    "replay": {
+      "decision_paths_relocated": true,
+      "original_inputs_hashes_preserved": true,
+      "previous_receipt_unchanged": true,
+      "selected_before_dispatch": [
+        {
+          "iteration": 53,
+          "game_clock": 930,
+          "prior_waits": 0,
+          "minutes": 15,
+          "selected": "social:talk:Abigail:continuation-retry-wait",
+          "action": "wait_ticks"
+        },
+        {
+          "iteration": 54,
+          "game_clock": 940,
+          "prior_waits": 1,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 55,
+          "game_clock": 950,
+          "prior_waits": 2,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 56,
+          "game_clock": 1000,
+          "prior_waits": 3,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 57,
+          "game_clock": 1010,
+          "prior_waits": 4,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 58,
+          "game_clock": 1020,
+          "prior_waits": 5,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 59,
+          "game_clock": 1030,
+          "prior_waits": 6,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 60,
+          "game_clock": 1040,
+          "prior_waits": 7,
+          "minutes": 19,
+          "selected": "social:talk:Gus",
+          "action": "move_to_tile"
+        },
+        {
+          "iteration": 61,
+          "game_clock": 1050,
+          "prior_waits": 8,
+          "minutes": 27,
+          "selected": "social:talk:Abigail",
+          "action": "move_to_tile"
+        }
+      ],
+      "original_choice_replaced_in_separate_checks": 7,
+      "preflight_queue_checks": 9,
+      "new_receipts_created": 0
+    },
+    "game_actions_executed_by_replay": 0,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "2448a2f55f647bd23d9dc1f09507debdb49a0d68691c9cec8b19cff06d20c2d7"
+}
