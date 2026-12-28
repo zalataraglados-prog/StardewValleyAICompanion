@@ -1,0 +1,86 @@
+{
+  "recorded_at": "2026-12-28T14:48:08+08:00",
+  "proof": {
+    "revision": "5660e0fed32dfdf95d37e7f65f1f0b61e0d10a95",
+    "source_revision": "7fb87ce73fde14ed8320caf8feddfea59273a270",
+    "patch": "c399a507812d1da331ab48752a1a6b2ae0220826",
+    "baseline": "9ebbdf7f05c75dea6f01a307c607273d8b856f2b",
+    "archived_manifest_sha256": "3208df8c346bd46d443c64eaeff62bf0712d38c0c7f7feea7ce02be0cd15a67a",
+    "verified_files": 75,
+    "snapshot_chunks": 55,
+    "original_event_count": 110,
+    "observed": {
+      "only_isolated_run": true,
+      "time": [
+        600,
+        640
+      ],
+      "actual_wait_ticks": 1800,
+      "location": "FarmHouse",
+      "money": [
+        500,
+        500
+      ],
+      "energy": [
+        270,
+        270
+      ],
+      "parsnip_seeds": [
+        15,
+        15
+      ],
+      "cauliflower_seeds": [
+        0,
+        0
+      ],
+      "reserved": 480,
+      "ledger": [
+        3,
+        4
+      ],
+      "farm_reached": false,
+      "purchase_completed": false,
+      "real_owner_accepted": false
+    },
+    "validation": {
+      "mode": "offline continuation receipt validation only, same original and synthetic controls",
+      "cases": 16,
+      "only_acceptance_change": "original",
+      "rejected_without_secondary_status_error": [
+        "mismatched_tick",
+        "state_changed"
+      ],
+      "rejected_before": [
+        "continuation_receipt_terminal_status_invalid"
+      ],
+      "accepted_after": [
+        "original",
+        "previous_retry_contract"
+      ],
+      "unchanged_rejections": [
+        "default_strict",
+        "unverified",
+        "freshness_lost",
+        "not_at_cap",
+        "lost_target",
+        "wrong_target",
+        "resume_out_of_range",
+        "no_resume",
+        "invalid_stop",
+        "mismatched_tick",
+        "false_success",
+        "false_completion",
+        "unexpected_retry",
+        "state_changed"
+      ],
+      "explicit_purchase_progress_only": true
+    },
+    "tests": {
+      "core": 707,
+      "backend_focus": 52,
+      "limited_wait_recovery_cases": 2
+    },
+    "scope": "No second live run, production deployment or training. No change to the action budget, schedule, successful purchase criteria, or default strict consumer."
+  },
+  "index_digest": "74787a72668b930d660c92852e41a67a5acd17a54ffb47071db11d189d3092cb"
+}

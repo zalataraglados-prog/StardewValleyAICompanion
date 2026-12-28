@@ -31,12 +31,18 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         public ReservationPortfolioCommitRequest OtherRequest { get; }
         public ReservationPortfolioCommitRequest OwnRequest { get; }
 
-        public Fixture(int tiles = 2, int budget = 80, int ownedSeeds = 1, int otherSeeds = 2)
+        public Fixture(int tiles = 2, int budget = 80, int ownedSeeds = 1, int otherSeeds = 2,
+            Action<SnapshotEnvelope>? configureSource = null)
         {
             Directory.CreateDirectory(root);
             Before = MoneyCropTeacherFixture.CreateSnapshot("SeedAcquisitionRuntimeBoundary",
                 MoneyCropTeacherFixture.CreateSnapshot("MoneyCropProductionSnapshot"));
             CropTeacherNativeSupportFixture.CompleteResources(Before, 350 + budget);
+            if (configureSource is not null)
+            {
+                configureSource(Before);
+                Before.StateHash = SnapshotHash.ComputeStateHash(Before.State);
+            }
             CropRequest = new CropPlantingCommitmentUpsertRequest
             {
                 StateHash = Before.StateHash, CommitmentId = Id, SourceDecisionId = "teacher.crop.owner", SeedId = "745",
