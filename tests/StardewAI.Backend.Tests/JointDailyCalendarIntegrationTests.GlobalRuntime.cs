@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Training;
 
@@ -208,6 +209,8 @@ public sealed partial class JointDailyCalendarIntegrationTests
     {
         internal string Reply { get; init; } = "current";
         internal bool ArcadeOnly { get; init; }
+        internal PolicyEventCandidatePrediction[]? Pool { get; init; }
+        internal OptionAvailabilityEnvelope? Availability { get; init; }
         internal string ResolutionStatus { get; init; } = "resolved";
         internal bool EmptyBinding { get; init; }
         internal string PrimaryFailure { get; init; } = "";
@@ -225,7 +228,9 @@ public sealed partial class JointDailyCalendarIntegrationTests
             var path = request.RequestUri!.AbsolutePath;
             Paths.Add(path);
             object body;
-            if (path == "/api/v1/planner/baseline/rank-options")
+            if (path == "/api/v1/planner/options/availability" && Availability is not null)
+                body = Availability;
+            else if (path == "/api/v1/planner/baseline/rank-options")
             {
                 var rankRequest = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
                 PreparePrerequisites = rankRequest["prepare_grandpa_prerequisites"]?.GetValue<bool>() == true;
@@ -276,7 +281,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 recovery.Parameters = [new SmallModelActionParameter { Name = "execution_option_id", Value = "executor.sleep" }];
                 body = new
                 {
-                    ranked_event_candidates = RecoveryRequested ? new[] { recovery } : new[] { optional, primary },
+                    ranked_event_candidates = RecoveryRequested ? new[] { recovery } : Pool ?? new[] { optional, primary },
                     goal_resolution = new
                     {
                         status = ResolutionStatus, source_state_hash = ResolutionState, requested_goal_id = "grandpa.maximum_21",

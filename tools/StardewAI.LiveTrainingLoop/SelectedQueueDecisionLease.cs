@@ -8,7 +8,10 @@ public sealed record SelectedQueueCandidateLock(
     string CandidateId,
     string OptionId,
     JsonObject RankedCandidate,
-    JsonObject? ObjectiveContinuation);
+    JsonObject? ObjectiveContinuation)
+{
+    internal bool BoundToSourceGoal { get; init; }
+}
 
 public sealed class SelectedQueueDecisionLease
 {
@@ -55,6 +58,13 @@ public sealed class SelectedQueueDecisionLease
         JsonObject compiledQueue,
         JsonObject ranking)
     {
+        // A fresh endpoint can have a different ID. Keep the original goal
+        // binding with the lock, not with the newly materialized quote.
+        var bound = ranking["goal_resolution"] is JsonObject resolution &&
+            ReadString(resolution, "status") == "resolved" &&
+            ReadString(resolution, "source_state_hash") is { Length: > 0 } source &&
+            source == ReadString(compiledQueue, "state_hash")
+            ? resolution["bound_candidate_ids"] as JsonArray : null;
         var rankedCandidates = (ranking["ranked_event_candidates"] as JsonArray)?
             .Select(node => node as JsonObject)
             .Where(candidate => candidate is not null)
@@ -122,7 +132,11 @@ public sealed class SelectedQueueDecisionLease
                     candidateId,
                     ReadString(matches[0], "option_id"),
                     Clone(matches[0]),
-                    CloneNullable(objectiveContinuations.SingleOrDefault()));
+                    CloneNullable(objectiveContinuations.SingleOrDefault()))
+                {
+                    BoundToSourceGoal = bound?.Any(id => id is JsonValue value &&
+                        value.TryGetValue<string>(out var originalId) && originalId == candidateId) == true
+                };
             })
             .ToArray();
 
@@ -168,7 +182,7 @@ public sealed class SelectedQueueDecisionLease
         if (items.OfType<JsonObject>().Any(item => QueueReplanFilter.ReadAcceptedCandidateIndex(item) < 0 ||
             string.IsNullOrWhiteSpace(EffectiveDecisionArtifactTracker.ReadRawQueueItemCandidateId(item))))
             throw new InvalidDataException("Daily decision steps lost their selected candidate annotations.");
-        return Create(new JsonObject { ["items"] = items }, ranking);
+        return Create(new JsonObject { ["state_hash"] = plan.StateHash, ["items"] = items }, ranking);
     }
 
     private static JsonObject Clone(JsonObject value) =>

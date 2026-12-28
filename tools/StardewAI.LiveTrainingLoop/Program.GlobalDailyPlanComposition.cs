@@ -8,10 +8,10 @@ using StardewAI.LiveTrainingLoop;
 static partial class Program
 {
     private static string[]? GlobalDailyPrimaryCandidates(LiveTrainingOptions options, JsonObject? resolution,
-        bool ownedComposition, bool exclusiveRecovery, bool priorityInterrupt, bool activeContinuation, bool scopedRequest)
+        bool exclusiveRecovery, bool priorityInterrupt, bool activeContinuation, bool scopedRequest)
     {
         if (!options.ContinueGlobalDailyPlanAfterCropTeacherRun || !options.UseJointDailyCalendar ||
-            ownedComposition || exclusiveRecovery || priorityInterrupt || activeContinuation || scopedRequest ||
+            exclusiveRecovery || priorityInterrupt || activeContinuation || scopedRequest ||
             ReadString(resolution, "status") != "resolved") return null;
         return resolution?["bound_candidate_ids"]?.AsArray()
             .Select(node => node?.GetValue<string>())
