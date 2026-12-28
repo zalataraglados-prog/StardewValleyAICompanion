@@ -706,12 +706,13 @@ public sealed partial class ModEntry : Mod
         CaptureExecutorDiagnosticFrame("update_ticked");
         FinalizeActionOriginOutputCaptures();
 
-        if (HasActiveExecutorOperation())
+        if (HasActiveExecutorOperation() || pendingExecutions.IsEmpty)
         {
             return;
         }
 
-        if (!pendingExecutions.TryDequeue(out var pending))
+        if (!ExecutorDispatch.TryTake(pendingExecutions, executorIdlePauseApplied,
+                executorIdlePauseApplied && HasExecutorOwnedStoryEventDispatchBoundary(), out var pending))
         {
             return;
         }

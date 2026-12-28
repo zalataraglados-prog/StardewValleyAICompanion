@@ -1655,10 +1655,18 @@ namespace StardewAI.Backend.Tests
             Assert.Empty(readyRoot.GetProperty("block_reasons").EnumerateArray());
         }
 
-        [Fact]
-        public async Task TrainingReadyProbeFormalProductReportsRecoveryAndRuntimeBlocks()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task TrainingReadyProbeFormalProductReportsRecoveryAndRuntimeBlocks(bool executorReachable)
         {
-            await using var isolatedFactory = factory.WithWebHostBuilder(_ => { });
+            // A developer may already have a live product executor on the default port.
+            using var health = new HttpClient(new ExecutorHealthHandler(executorReachable));
+            await using var isolatedFactory = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<HttpClient>();
+                services.AddSingleton(health);
+            }));
             using var client = isolatedFactory.CreateClient();
             var root = Path.Combine(Path.GetTempPath(), "stardewai-backend-tests", Guid.NewGuid().ToString("N"));
             var runtime = Path.Combine(root, "Stardew Valley");
@@ -1697,11 +1705,24 @@ namespace StardewAI.Backend.Tests
             Assert.True(ready.GetProperty("formal_boundary_required").GetBoolean());
             Assert.False(ready.GetProperty("dataset_manifest_verified").GetBoolean());
             Assert.False(ready.GetProperty("checkpoint_verified").GetBoolean());
-            Assert.False(ready.GetProperty("product_executor_reachable").GetBoolean());
+            Assert.Equal(executorReachable, ready.GetProperty("product_executor_reachable").GetBoolean());
             Assert.False(ready.GetProperty("game_process_alive").GetBoolean());
             Assert.Equal(1, ready.GetProperty("unresolved_product_receipts").GetInt32());
+            Assert.Equal(!executorReachable, ready.GetProperty("block_reasons").EnumerateArray().Any(item =>
+                item.GetString() == "formal_product_executor_unreachable"));
             Assert.Contains(ready.GetProperty("block_reasons").EnumerateArray(), item =>
                 item.GetString() == "formal_product_receipt_recovery_required");
+        }
+
+        private sealed class ExecutorHealthHandler(bool reachable) : HttpMessageHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                Assert.Equal("/health", request.RequestUri?.AbsolutePath);
+                return Task.FromResult(new HttpResponseMessage(reachable
+                    ? HttpStatusCode.OK : HttpStatusCode.ServiceUnavailable));
+            }
         }
 
         private static StringContent SampleSnapshotContent(

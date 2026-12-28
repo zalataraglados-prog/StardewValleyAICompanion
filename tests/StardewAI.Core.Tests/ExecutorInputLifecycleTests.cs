@@ -1,9 +1,46 @@
 using StardewAI.RuntimePrimitives;
+using System.Collections.Concurrent;
 
 namespace StardewAI.Core.Tests;
 
 public sealed class ExecutorInputLifecycleTests
 {
+    [Fact]
+    public void LateRequestSurvivesIdleUpdateUntilReleaseInOrderAndExactlyOnce()
+    {
+        var queue = new ConcurrentQueue<object>();
+        // UpdateTicking observed an empty queue and froze this game tick.
+        bool idlePauseApplied = queue.IsEmpty;
+        var open = new object();
+        var buy = new object();
+        queue.Enqueue(open);
+        Assert.False(ExecutorDispatch.TryTake(queue, idlePauseApplied, false, out var deferred));
+        Assert.Null(deferred);
+        queue.Enqueue(buy);
+
+        // The next UpdateTicking sees work, releases the owned pause, and the game updates.
+        idlePauseApplied = queue.IsEmpty;
+        Assert.False(idlePauseApplied);
+        Assert.True(ExecutorDispatch.TryTake(queue, idlePauseApplied, false, out var first));
+        Assert.Same(open, first);
+        Assert.True(ExecutorDispatch.TryTake(queue, false, false, out var second));
+        Assert.Same(buy, second);
+        Assert.False(ExecutorDispatch.TryTake(queue, false, false, out _));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void HeldStoryAndRunningWorldStillDispatch(bool idlePauseApplied, bool holdingStoryEvent)
+    {
+        var queue = new ConcurrentQueue<object>();
+        var request = new object();
+        queue.Enqueue(request);
+        Assert.True(ExecutorDispatch.TryTake(queue, idlePauseApplied, holdingStoryEvent, out var result));
+        Assert.Same(request, result);
+        Assert.True(queue.IsEmpty);
+    }
+
     [Fact]
     public void MovementLeaseSwitchesDirectionWithoutIntermediateRelease()
     {
