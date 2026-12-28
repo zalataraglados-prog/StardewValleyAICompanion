@@ -1,0 +1,246 @@
+{
+  "recorded_at": "2026-12-29T03:46:59+08:00",
+  "proof": {
+    "revision": "7582b5d0850c67702e6f6a0d39d1699c94cf7b56",
+    "base": "9728847adf24876166120ea991849e45ff4d6c13",
+    "before": {
+      "revision": "e9a1ec32aca9e73deb4be7fec336ab9ddeca4814",
+      "prior_accepted": 13,
+      "iteration": 16,
+      "action": "executor.interact",
+      "menu_change": [
+        "none",
+        "ShopMenu"
+      ],
+      "ticks": [
+        10261,
+        10261
+      ],
+      "accepted": false,
+      "reason": "continuation_receipt_terminal_boundary_mismatch",
+      "inventory_change": 0,
+      "price_paid": 0
+    },
+    "comparison": {
+      "revision": "b4063870",
+      "ticks": [
+        10260,
+        10261
+      ],
+      "next": [
+        "executor.wait_ticks",
+        "executor.buy_shop_item"
+      ]
+    },
+    "after": {
+      "runtime_revision": "bae1eb156bbd3e7aa0939f6437af1a0ff3ec00ab",
+      "unchanged_runtime": true,
+      "day": 1,
+      "location": "SeedShop",
+      "initial_save_matches": true,
+      "rows": [
+        {
+          "i": 15,
+          "owner": 13,
+          "ops": [
+            "executor.move_to_tile"
+          ],
+          "ticks": [
+            10124,
+            10261
+          ],
+          "money": 500,
+          "seeds": 0
+        },
+        {
+          "i": 16,
+          "owner": 14,
+          "ops": [
+            "executor.interact"
+          ],
+          "ticks": [
+            10261,
+            10262
+          ],
+          "money": 500,
+          "seeds": 0
+        },
+        {
+          "i": 17,
+          "owner": 15,
+          "ops": [
+            "executor.wait_ticks"
+          ],
+          "ticks": [
+            10262,
+            10281
+          ],
+          "money": 500,
+          "seeds": 0
+        },
+        {
+          "i": 18,
+          "owner": 16,
+          "ops": [
+            "executor.buy_shop_item"
+          ],
+          "ticks": [
+            10281,
+            10282
+          ],
+          "money": 420,
+          "seeds": 1
+        },
+        {
+          "i": 19,
+          "owner": 17,
+          "ops": [
+            "executor.buy_shop_item"
+          ],
+          "ticks": [
+            10282,
+            10283
+          ],
+          "money": 340,
+          "seeds": 2
+        },
+        {
+          "i": 20,
+          "owner": 18,
+          "ops": [
+            "executor.buy_shop_item"
+          ],
+          "ticks": [
+            10283,
+            10284
+          ],
+          "money": 260,
+          "seeds": 3
+        },
+        {
+          "i": 21,
+          "owner": 19,
+          "ops": [
+            "executor.buy_shop_item"
+          ],
+          "ticks": [
+            10284,
+            10285
+          ],
+          "money": 180,
+          "seeds": 4
+        },
+        {
+          "i": 22,
+          "owner": 20,
+          "ops": [
+            "executor.buy_shop_item"
+          ],
+          "ticks": [
+            10285,
+            10286
+          ],
+          "money": 100,
+          "seeds": 5
+        },
+        {
+          "i": 23,
+          "owner": 21,
+          "ops": [
+            "executor.buy_shop_item",
+            "executor.close_menu"
+          ],
+          "ticks": [
+            10286,
+            10288
+          ],
+          "money": 20,
+          "seeds": 6
+        },
+        {
+          "i": 24,
+          "owner": 22,
+          "ops": [
+            "executor.traverse_connector"
+          ],
+          "ticks": [
+            10288,
+            10465
+          ],
+          "money": 20,
+          "seeds": 6
+        },
+        {
+          "i": 25,
+          "owner": 23,
+          "ops": [
+            "executor.wait_ticks"
+          ],
+          "ticks": [
+            10465,
+            10537
+          ],
+          "money": 20,
+          "seeds": 6
+        }
+      ],
+      "seed_item_id": "(O)474",
+      "product_executor": "verified",
+      "seed_count": 6,
+      "price_paid": 480,
+      "return_location": "Town"
+    },
+    "tests": {
+      "baseline": {
+        "total": 18,
+        "failed": 1,
+        "passed": 17,
+        "executed": 18
+      },
+      "focused": {
+        "total": 93,
+        "failed": 0,
+        "passed": 93,
+        "executed": 93
+      },
+      "core": {
+        "total": 7493,
+        "failed": 0,
+        "passed": 7493,
+        "executed": 7493
+      },
+      "backend": {
+        "total": 5392,
+        "failed": 1,
+        "passed": 5391,
+        "executed": 5392
+      },
+      "health": {
+        "total": 4,
+        "failed": 0,
+        "passed": 4,
+        "executed": 4
+      },
+      "release-backend": {
+        "total": 5393,
+        "failed": 2,
+        "passed": 5391,
+        "executed": 5393
+      },
+      "release-final": {
+        "total": 5393,
+        "failed": 0,
+        "passed": 5393,
+        "executed": 5393
+      }
+    },
+    "earlier_failures": {
+      "baseline": "late_arrival_dequeued_inside_frozen_frame",
+      "backend": "default_executor_health_port_live",
+      "release-backend": "two_unbuilt_policy_cli_entrypoints"
+    },
+    "day_two_verified_by_this_record": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "962cf8191bcdcdb7edfd0fc47af785a80257642b1acf703ff4280d92a987a93c"
+}
