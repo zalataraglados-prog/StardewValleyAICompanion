@@ -8,14 +8,17 @@ static partial class Program
 {
     private static string[]? NextGlobalDailyExcludedDirections(
         LiveTrainingOptions options, string stateHash, JsonObject? resolution,
-        string[]? primary, JsonObject plan, JsonObject queue, bool allSuppressed,
+        string[]? primary, JsonObject plan, JsonObject? queue, bool allSuppressed,
         string[] excluded)
     {
         if (!options.ContinueGlobalDailyPlanAfterCropTeacherRun || !options.UseJointDailyCalendar ||
             !GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(options.Goal) || primary is null ||
             ReadString(resolution, "status") != "resolved" ||
             ReadString(resolution, "source_state_hash") != stateHash ||
-            !IsPinnedEmptyDailyCompile(stateHash, plan, queue))
+            !(queue is null
+                ? !string.IsNullOrEmpty(stateHash) && ReadString(plan, "state_hash") == stateHash &&
+                    plan["steps"] is JsonArray { Count: 0 }
+                : IsPinnedEmptyDailyCompile(stateHash, plan, queue)))
             return null;
         var direction = ReadString(resolution, "direction_id");
         if (excluded.Contains(direction, StringComparer.Ordinal) ||

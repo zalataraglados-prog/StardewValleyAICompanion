@@ -82,7 +82,8 @@ static partial class Program
         int? maxCandidatesOverride = null, string? goalIdOverride = null,
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
-        string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false)
+        string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
+        bool managedCloseReview = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -392,11 +393,11 @@ static partial class Program
             goal_id = effectiveGoalId,
             execution_mode = options.TargetExecutionMode,
             max_candidates = maxCandidates,
-            compile_action_queue = true,
+            compile_action_queue = !managedCloseReview,
             priority_story_event_interrupt = nativeStoryInterrupt,
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
-        var compileActionQueue = true;
+        var compileActionQueue = !managedCloseReview;
         var plannedWork = (autonomousTeacher || maintenance || homeArrivalReview) && !exclusiveRecovery;
         var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
             selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
@@ -426,13 +427,13 @@ static partial class Program
             : new JsonObject();
         if (introductionReview) return (response, plan, queue, ranking);
         var nextExcluded = resumedContact is not null ? null : NextGlobalDailyExcludedDirections(
-            options, stateHash, goalResolution, primaryCandidateIds, plan, queue,
+            options, stateHash, goalResolution, primaryCandidateIds, plan, managedCloseReview ? null : queue,
             allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());
         if (nextExcluded is not null)
         {
             var alternative = await BuildQueueFromDailyPlanExcludingDirectionsAsync(
                 http, options, stateHash, suppressedObjectiveContinuations,
-                excludedDirectionIds: nextExcluded);
+                excludedDirectionIds: nextExcluded, managedCloseReview: managedCloseReview);
             var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
             if (audit is null)
             {
@@ -448,7 +449,9 @@ static partial class Program
             });
             return alternative;
         }
-        if (options.RequireNativeSaveBoundary)
+        // A managed review selects work only. Its owner must retain the
+        // original route and overnight transaction if no work fits.
+        if (!managedCloseReview && options.RequireNativeSaveBoundary)
         {
             var recoveryReason = plannedWork && (maintenance && selectedCandidates.Count > 0 ||
                 globalTeacher && ReadString(goalResolution, "status") == "no_actionable_direction") &&

@@ -217,7 +217,36 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     }
 
     [Fact]
-    public async Task ExhaustedMaintenanceSelectionReturnsToOriginalControlWithoutAnotherPolicyDecision()
+    public async Task ManagedDayCloseArrivalCanReviewBeforeTheOriginalNightWithoutOpeningAnotherTransaction()
+    {
+        using var f = new OvernightFixture(prepareSource: CompleteDailySelectionSurface);
+        await using var owner = await f.Open();
+        await f.Home(owner);
+        var live = f.Shared.Runtime.LiveOptions;
+        ConfigureJointSelection(f.Watering, 2);
+        live.ContinueGlobalDailyPlanAfterCropTeacherRun = true;
+        live.UseManagedCropTeacher = true;
+        live.Goal = "grandpa_max_score_year3";
+        var source = JsonSerializer.Deserialize<StardewAI.Contracts.State.SnapshotEnvelope>(
+            ContentAddressedJsonArtifactReader.ReadAllText(owner.CurrentSnapshotPath), JsonOptions)!;
+        var result = await ComposeSelection(f.Watering, owner, f.Shared.Runtime.Client, 3, source);
+        Assert.True(SelectionProperty<bool>(result, "ReviewDayClose"));
+        Assert.Null(owner.Pending);
+        var night = await f.PrepareNight(owner);
+        Assert.True(night.IsOvernight);
+        Assert.Same(night, owner.Pending);
+        Assert.Equal(0, f.NativeNightCalls);
+    }
+
+    [Fact]
+    public Task ExhaustedMaintenanceSelectionReturnsToOriginalControlWithoutAnotherPolicyDecision() =>
+        ExhaustedMaintenanceSelection(global: false);
+
+    [Fact]
+    public Task ManagedDayCloseReviewsOnlyAfterAcceptedMaintenanceHasExhaustedItsSelection() =>
+        ExhaustedMaintenanceSelection(global: true);
+
+    private static async Task ExhaustedMaintenanceSelection(bool global)
     {
         using var f = new OwnedWateringFixture(prepareSource: source =>
         {
@@ -235,9 +264,18 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
             owner, f.Shared.Files.Native);
         await owner.ExecuteOriginalWateringAsync(operation, f.Shared.Runtime.Client, () => f.EmitNative());
         await f.Rebind(owner, operation);
+        if (global)
+        {
+            var options = f.Shared.Runtime.LiveOptions;
+            options.ContinueGlobalDailyPlanAfterCropTeacherRun = true;
+            options.UseManagedCropTeacher = true;
+            options.RequireNativeSaveBoundary = true;
+            options.Goal = "grandpa_max_score_year3";
+        }
         var result = await ComposeSelection(f, owner, http, 2, f.Basis.After, SelectionProperty<object>(first, "Selection"));
         Assert.True(SelectionProperty<bool>(result, "ControlPreempted"));
-        Assert.Null(SelectionProperty<object>(result, "Selection"));
+        Assert.Equal(global, SelectionProperty<bool>(result, "ReviewDayClose"));
+        if (!global) Assert.Null(SelectionProperty<object>(result, "Selection"));
         Assert.Equal(1, handler.Ranks);
         Assert.Null(owner.Pending);
     }
