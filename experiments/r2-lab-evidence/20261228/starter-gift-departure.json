@@ -1,0 +1,73 @@
+{
+  "recorded_at": "2026-12-28T11:07:28+08:00",
+  "proof": {
+    "parent": "2f3442d3eb7bb5d9ad653ae5cf22f783117c52b9",
+    "revision": "4d6a2b1a778e53b49cf6c54d321d85d7391ac2a2",
+    "core": 430,
+    "backend": 60,
+    "previous_watering": {
+      "source_revision": "d5c2d145f1c5d29310a0983c0fd6fa7b63976051",
+      "manifest_sha256": "ecc4591fdcb0f817ecd944ed9568c4cb71acfdac703b1288de9fb884398f23c8",
+      "verified_actions": 53,
+      "accepted": 40,
+      "xml_matches": 60,
+      "batch_sizes": [
+        4,
+        2
+      ],
+      "wet": 6,
+      "water": [
+        40,
+        36,
+        34
+      ],
+      "excluded_from_training": true
+    },
+    "opening": {
+      "source_revision": "d5c2d145f1c5d29310a0983c0fd6fa7b63976051",
+      "source_manifests_sha256": [
+        "bc76da266a64d9b40f3f3d18ec8a5fd12b99661f725123531a01d0c0958bcfc1",
+        "f1df60af2a81026275dbd65ecd89d412cfacf4c26908db2c5dbbd863984293cd"
+      ],
+      "native_before_only": true,
+      "ranked_per_run": 79,
+      "calendar_candidates_per_run": 49,
+      "primary_goals": 1,
+      "before": [
+        "claim_starter_gift",
+        "traverse_connector"
+      ],
+      "after": [
+        "claim_starter_gift"
+      ],
+      "optional_departures_rechecked_per_run": 48,
+      "remaining_minutes": 1125,
+      "remaining_energy": 270,
+      "after_claim_resolution": "planning_handoff_required",
+      "requested_capability": "establish_initial_crop_production",
+      "excluded_from_training": true
+    },
+    "farm_entry": {
+      "separate_capture": true,
+      "fragments": 9,
+      "tiles": 5200,
+      "stage": "acquire_seed",
+      "reserved_gold": 480,
+      "planned_sites": 6,
+      "boundary_tile": [
+        79,
+        15
+      ],
+      "diagnostic_walk_counts": {
+        "direct": 19,
+        "any_order": 19,
+        "fix_first": 25,
+        "ordered_first": 25,
+        "greedy": 27,
+        "greedy_first": 19
+      }
+    },
+    "scope": "Offline replay, not a post-change native run. Farm entry is distinct from the indoor snapshot. Walk counts exclude action time. No change to purchase order or training eligibility."
+  },
+  "index_digest": "9214021a1107062301d8cd02b9923afa57b0ac7d97d3c00add6a50057716b421"
+}

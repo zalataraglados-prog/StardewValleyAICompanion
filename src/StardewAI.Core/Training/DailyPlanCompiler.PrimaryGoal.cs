@@ -60,7 +60,9 @@ public sealed partial class DailyPlanCompiler
 
     private static string? InventoryDepartureRecheck(IReadOnlyList<SmallModelPlanStep> steps)
     {
-        if (steps.Any(IsInventoryCollection))
+        // A confirmed item reward can change the next destination, but isn't a
+        // speculative pickup for the separate post-catch capacity check.
+        if (steps.Any(step => IsInventoryCollection(step) || IsInventoryReward(step)))
             return "departure_recheck_after_collection";
 
         // A pot consumes one bait. Donations instead expose the exact remaining stack.
@@ -73,6 +75,13 @@ public sealed partial class DailyPlanCompiler
             _ => false
         }) ? "departure_recheck_after_slot_release" : null;
     }
+
+    private static bool IsInventoryReward(SmallModelPlanStep step) => step.Kind switch
+    {
+        "claim_starter_gift" or "claim_community_center_bundle_reward" or "claim_adventure_guild_reward" => true,
+        "claim_prize_ticket" => step.Parameters.Any(p => p.Name == "prize_ticket_stage" && p.Value == "collect_pending_ticket"),
+        _ => false
+    };
 
     private static bool IsInventoryCollection(SmallModelPlanStep step) => step.Kind is
         "catch_fish" or "collect_spawned_object" or "collect_crab_pot" or "pickup_debris" or
