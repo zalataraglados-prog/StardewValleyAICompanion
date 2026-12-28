@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-28T09:23:31+08:00 同一笔购种只在末笔关店（合入后生效）。** [第 4.106 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#seed-counter-20261228) 接续第 4.105 节，补充第 4.88 节未覆盖的同一承诺跨轮采购。记录出门前的同帧决策对照。
+
 - **2026-12-28T09:03:22+08:00 浇水期间的拾取与邮件（合入后生效）。** [第 4.105 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-pickup-20261228) 接续第 4.104 节。补充[浇水维护说明](money-crop-watering-maintenance.md)，保留未开启记录的历史判据。
 
 - **2026-12-28T05:20:38+08:00 社交可达性与连续播种（合入后生效）。** [第 4.104 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#social-seed-boundary-20261228) 接续第 4.103 节。修订社交路线入口判定、空槽投影与连续播种的账本查询。

@@ -439,6 +439,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("expected_stock_id")]
         public string ExpectedStockId { get; set; } = string.Empty;
 
+        [JsonPropertyName("owned_seed_counter")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public OwnedSeedCounterBinding? OwnedSeedCounter { get; set; }
+
         [JsonPropertyName("expected_output_stack")]
         public int? ExpectedOutputStack { get; set; }
 

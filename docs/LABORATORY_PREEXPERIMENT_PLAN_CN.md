@@ -2303,6 +2303,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/watering-pickup.json) · Git LF 字节 SHA-256 `bb3a79cc504b090dcda5ab00c45dea0c7d369c5523d7ff21d838537a6c88e582`。
 
+<a id="seed-counter-20261228"></a>
+### 4.106 2026-12-28T09:23:31+08:00 同一笔购种只在末笔关店（合入后生效）
+
+**原因。** 接续[第 4.105 节](#watering-pickup-20261228)。春 1 日原实跑缺六包种子，每包 80 金，余额从 500 降至 20。每买一包都要重新开店和等待。原来[第 4.88 节](#shop-batch-20261228)的共用柜台逻辑只能看到同一队列里已经选好的其他订单。托管购种每次付款核销后才生成下一笔，编译器总把当前一包当成最后一包。
+
+**修订。** 仅在[原购种承诺](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.Counter.cs)仍有明确缺口、同店同商品有唯一可核验的无限库存行、每次产出一件、报价和资金符合约束时，[编译器](../src/StardewAI.Core/Training/DailyPlanCompiler.FishingShopping.cs)省去中间关店。开店后的短等待仍需完成。逐笔核对当时的背包、预留、收据、余额和剩余件数。[执行器](../tools/StardewAI.RuntimeTestHarness/SeedCounterSession.cs)核对菜单和商品行的实际对象，不能用同名新窗口代替。核销后可接续，支付后缺回执则停止重派。末笔只关本次付款所在的窗口。普通订单、备选报价、蟹笼和鱼饵补给保持原规则。
+
+**复验。** `ca920c2c` 的 Core 376 项、Backend 1,623 项通过。后者含 17 组柜台用例。执行器构建通过，未部署。另用相同执行循环补测 26 组数量与中断组合，合计覆盖缺 1 至 6 包。模拟回执下每次只买一包，正常完成只关一次，另一目标预留的 350 金保留。柜台状态检查 471 次，27 次准许、444 次拦截，均符合预期。这些测试不能替代新实机付款和结算。
+
+**另记日程问题。** 两次开局各取五帧，并用第二次实跑的执行快照复核。领完礼包和走到农场时，沿原拜访目标续接会继续走，按同一状态重排则会请求农场布局。到公交站才因后续门禁时段不符停下。三次沿用目标的动作及拒绝原因与原件一致。上述对照只定位重新考虑农活的时点，尚未证明提前整地一定更好。本次未改社交目标、作物选择或出门时间。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/seed-counter.json) · Git LF 字节 SHA-256 `4037321922aa287a78c3ba30741efa8df192031f9dc747fa970a282e1d921e71`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

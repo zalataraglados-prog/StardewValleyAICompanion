@@ -259,6 +259,13 @@ namespace StardewAI.Core.Training
             }
 
             steps.Add(PurchaseStep(candidate, steps.Count));
+            // A funded owner settles this one payment before selecting another
+            // unit. Only its intermediate slice can end at the open counter.
+            if (steps.Count == 1 && candidate.OptionId == "economy.buy_supplies" &&
+                !string.IsNullOrEmpty(CandidateParameter(candidate, "continuation.seed_purchase_marker")) &&
+                CandidateInt(candidate, "continuation.seed_counter_remaining") is > 1 &&
+                CandidateInt(candidate, "continuation.output_stack_per_purchase") == 1)
+                return steps;
             if (steps.Count == 1 && FirstUsePurchase(candidate) is { } supply)
                 steps.Add(PurchaseStep(supply, steps.Count, firstUse: true));
             steps.Add(new SmallModelPlanStep

@@ -340,6 +340,7 @@ static partial class Program
             LiveTrainingOptions options,
             int iteration,
             CropTeacherRunStep step,
+            SeedCounterVisit? counter,
             string beforeSnapshotPath,
             JsonObject beforeSnapshot,
             string stateHash,
@@ -363,12 +364,14 @@ static partial class Program
             Parameter("continuation.shop_id", step.ShopId),
             Parameter(
                 "continuation.max_unit_price",
-                step.MaxUnitPrice.ToString(
+                (counter?.Price ?? step.MaxUnitPrice).ToString(
                     System.Globalization.CultureInfo.InvariantCulture)),
             Parameter("continuation.quantity", "1")
         };
         if (purchaseMarker is not null)
             parameters = parameters.Append(Parameter("continuation.seed_purchase_marker", purchaseMarker)).ToArray();
+        if (purchaseMarker is not null && counter is not null)
+            parameters = parameters.Concat(counter.Parameters()).ToArray();
         var compiled = await BuildQueueFromDailyPlanAsync(
             http,
             options,

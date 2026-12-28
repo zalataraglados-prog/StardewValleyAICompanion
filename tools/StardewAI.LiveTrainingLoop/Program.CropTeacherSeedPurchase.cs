@@ -7,10 +7,11 @@ static partial class Program
     private static async Task<CropTeacherControlQueueBuildResult> BuildCropTeacherSeedQueueAsync(
         HttpClient http, LiveTrainingOptions options, int iteration, CropTeacherRunStep step,
         string beforeSnapshotPath, JsonObject beforeSnapshot, string stateHash,
-        CropTeacherSeedPurchaseSupport? resourceSupport = null, string? runtimeDirectory = null)
+        CropTeacherSeedPurchaseSupport? resourceSupport = null, string? runtimeDirectory = null,
+        SeedCounterVisit? counter = null)
     {
         if (resourceSupport is null)
-            return await CompileCropTeacherSeedQueueAsync(http, options, iteration, step,
+            return await CompileCropTeacherSeedQueueAsync(http, options, iteration, step, null,
                 beforeSnapshotPath, beforeSnapshot, stateHash, "earn_money");
         if (!options.UseRuntimeTestHarnessExecutor || !options.EmitQueueExecutionReceipt ||
             resourceSupport.CommitmentId != step.CommitmentId ||
@@ -27,8 +28,9 @@ static partial class Program
             WritePortfolioJournalFileAsync,
             async () =>
             {
-                compiled = await CompileCropTeacherSeedQueueAsync(http, options, iteration, step,
+                compiled = await CompileCropTeacherSeedQueueAsync(http, options, iteration, step, counter,
                     beforeSnapshotPath, beforeSnapshot, stateHash, "daily.closed_loop", resourceSupport.MarkerRequest.PortfolioId);
+                counter?.ValidateQueue(compiled.Queue, resourceSupport.MarkerRequest.PortfolioId);
                 var queuePath = Path.Combine(output, "compiled-seed-queue.json");
                 await WritePortfolioJournalFileAsync(queuePath, (compiled.Queue ??
                     throw new InvalidDataException("Managed crop seed compilation returned no queue.")).ToJsonString(JsonOptions));
