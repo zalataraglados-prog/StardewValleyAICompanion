@@ -1739,7 +1739,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     var deferredForCollection = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
                         QueueReplanFilter.TryDeferBaitUntilCollection(
                             suppressedObjectiveContinuations, releasedContinuation, dailyPlanRanking);
-                    if (!deferredForCollection)
+                    var displacedGreeting = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                        QueueReplanFilter.IsDisplacedGreeting(releasedContinuation, dailyPlanRanking, lastStateHash,
+                            suppressedObjectiveContinuations);
+                    if (!deferredForCollection && !displacedGreeting)
                         QueueReplanFilter.AddSuppressedContinuation(suppressedObjectiveContinuations, releasedContinuation);
                     activeObjectiveContinuation = null;
                     noProgressBackoff.Reset();
@@ -1750,10 +1753,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         lastStateHash,
                         lastQueueId,
                         "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
-                            "no_available_continuation_candidate") + " option_id=" +
+                            displacedGreeting ? "greeting_route_outside_current_goal" : "no_available_continuation_candidate") +
+                        " option_id=" +
                         releasedOptionId +
                         (deferredForCollection ? " deferred_until=verified_pot_collection_or_day_change" :
-                            " suppressed_until_day_change=true") + " suppressed_count=" +
+                            displacedGreeting ? " suppressed_until_day_change=false" : " suppressed_until_day_change=true") + " suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                     continue;
