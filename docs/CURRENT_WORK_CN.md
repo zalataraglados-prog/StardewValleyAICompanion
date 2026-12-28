@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T06:51:19+08:00 普通交谈结算、好感门禁和未出发的托管行程（合入后生效）。** [第 4.138 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#dialogue-and-locked-room-20261229) 交谈后遇普通对白先交给恢复流程。门禁确实隔断接近路线才停止原地重试。前项已验收而后项错过出发窗口时只释放原行程。
 > **2026-12-29T06:25:23+08:00 复浇实测、问候改期和作业后的拾取（合入后生效）。** [第 4.137 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#field-drop-and-greeting-20261229) 经过农场后已实浇 6 格。改期问候可重选，独立作业的拾取只验到待执行。
 > **2026-12-29T06:02:59+08:00 就地拾取按实测路径计时，跨图经过农田时复核浇水（合入后生效）。** [第 4.136 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#pickup-and-arrival-maintenance-20261229) 同一动作的选线和派发按同一段路计时。连续跨图途中到达需浇水的农田，保留原目标并交回日程。
 > **2026-12-29T05:41:35+08:00 普通内门通行与晚间返家派发（合入后生效）。** [第 4.135 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#interior-and-home-route-20261229) 在同图等人前复核普通内门。返家从最终住宅认定用途。继续核验实际开门、抵家与写档。

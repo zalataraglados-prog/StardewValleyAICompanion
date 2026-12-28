@@ -1,0 +1,270 @@
+{
+  "recorded_at": "2026-12-29T06:51:19+08:00",
+  "proof": {
+    "revision": "0e780b118b8fa715dafb147e9c8e6403c40a6ab4",
+    "base": "b8e27c14ba0dfa9fb39fa01873c78498447bc3cf",
+    "tests": {
+      "talk-test": {
+        "total": 51,
+        "failed": 0,
+        "passed": 51,
+        "executed": 51
+      },
+      "talk-all": {
+        "total": 5446,
+        "failed": 0,
+        "passed": 5446,
+        "executed": 5446
+      },
+      "door-red": {
+        "total": 7,
+        "failed": 1,
+        "passed": 6,
+        "executed": 7
+      },
+      "door-focus": {
+        "total": 300,
+        "failed": 0,
+        "passed": 300,
+        "executed": 300
+      },
+      "door-back2": {
+        "total": 55,
+        "failed": 0,
+        "passed": 55,
+        "executed": 55
+      },
+      "core": {
+        "total": 7521,
+        "failed": 0,
+        "passed": 7521,
+        "executed": 7521
+      },
+      "merged-combined": {
+        "total": 1667,
+        "failed": 0,
+        "passed": 1667,
+        "executed": 1667
+      },
+      "merged-backend": {
+        "total": 5460,
+        "failed": 0,
+        "passed": 5460,
+        "executed": 5460
+      },
+      "backend": {
+        "total": 5452,
+        "failed": 0,
+        "passed": 5452,
+        "executed": 5452
+      }
+    },
+    "same_morning": {
+      "independent_runs": true,
+      "identical_morning_save_files": 4,
+      "ordered_by": [
+        "tile_x",
+        "tile_y",
+        "phase",
+        "days_in_phase"
+      ],
+      "prior": {
+        "revision": "fa8b46ad1b1cbebe63383cdd6cdc8b35c0888b55",
+        "night": 87,
+        "watered": 0,
+        "morning": [
+          3,
+          "rain",
+          6,
+          [
+            [
+              70,
+              17,
+              1,
+              0
+            ],
+            [
+              70,
+              18,
+              1,
+              0
+            ],
+            [
+              71,
+              16,
+              1,
+              0
+            ],
+            [
+              71,
+              17,
+              1,
+              0
+            ],
+            [
+              72,
+              18,
+              1,
+              0
+            ],
+            [
+              73,
+              18,
+              1,
+              0
+            ]
+          ]
+        ]
+      },
+      "revised": {
+        "revision": "7741813374e8a632fce355d344a7f0d5cf5a8afe",
+        "night": 88,
+        "watered": 6,
+        "morning": [
+          3,
+          "rain",
+          6,
+          [
+            [
+              70,
+              17,
+              1,
+              1
+            ],
+            [
+              70,
+              18,
+              1,
+              1
+            ],
+            [
+              71,
+              16,
+              1,
+              1
+            ],
+            [
+              71,
+              17,
+              1,
+              1
+            ],
+            [
+              72,
+              18,
+              1,
+              1
+            ],
+            [
+              73,
+              18,
+              1,
+              1
+            ]
+          ]
+        ]
+      },
+      "continuous_managed_settlement": false,
+      "standalone_stop": "first_day_settlement_timeout"
+    },
+    "dialogue": {
+      "runtime_revision": "fa8b46ad1b1cbebe63383cdd6cdc8b35c0888b55",
+      "original_iterations": [
+        16,
+        20,
+        22,
+        28,
+        32,
+        36,
+        40,
+        44,
+        47,
+        69,
+        71
+      ],
+      "source_files": 101,
+      "verified_command_comparisons": 21,
+      "independent_live_revision": "2ca2842a49a69093fa34e2106d597279c850e440",
+      "live_contact_recovery": [
+        {
+          "talk": 16,
+          "person": "Caroline",
+          "close": 17
+        },
+        {
+          "talk": 18,
+          "person": "Pierre",
+          "close": 19
+        },
+        {
+          "talk": 22,
+          "person": "Lewis",
+          "close": 23
+        }
+      ],
+      "rejected_before": 11,
+      "completed_in_replay": 11,
+      "dispatches_after_last_verified_talk": 0,
+      "comparison_exclusions": [
+        "run_id",
+        "save_isolation_path",
+        "created_at",
+        "request_nonce",
+        "queue_id",
+        "queue_item_id"
+      ],
+      "controls_retained": true
+    },
+    "room": {
+      "runtime_revision": "7741813374e8a632fce355d344a7f0d5cf5a8afe",
+      "source_files": 12,
+      "iterations": [
+        54,
+        55
+      ],
+      "denied_door": [
+        1,
+        3
+      ],
+      "required_hearts": 2,
+      "prior_retries": 12,
+      "ticks_per_retry": 600,
+      "replay_new_route": "Caroline",
+      "fresh_ordinary_interaction_granted": false,
+      "settle_ticks": 30,
+      "cross_map_filter": [
+        {
+          "turn": 66,
+          "before": 2,
+          "after": 0
+        },
+        {
+          "turn": 70,
+          "before": 2,
+          "after": 2
+        }
+      ]
+    },
+    "managed_schedule": {
+      "iteration": 131,
+      "verified_anchor": 126,
+      "unchanged_audit": true,
+      "quote_minutes": 152,
+      "blocked_by": "projected_social_schedule_conflict",
+      "before": "crop_teacher_joint_daily_selected_other_owner_required",
+      "after": "crop_teacher_joint_daily_route_window_released",
+      "prior_accepted": [
+        "social:talk:Caroline"
+      ],
+      "released": [
+        "social:talk:Jodi:route:SeedShop:6,30"
+      ],
+      "native_dispatch": false,
+      "following_selected": "social:talk:Linus:route:SeedShop:6,30",
+      "following_status": "pending",
+      "managed_checks": 1931
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "415264dc0d856dd8f0a011d95e0162adbc453c4618a6bf4bfb4cb678fb5c8dad"
+}
