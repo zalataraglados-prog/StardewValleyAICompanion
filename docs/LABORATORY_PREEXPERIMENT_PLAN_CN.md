@@ -2462,6 +2462,39 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 **回归。** Backend 定向 181 项通过，其中新增 [10 项联合优先级用例](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ManagedPriority.cs)。以上历史状态和替换选择的对照不能拼成一条修订后的实机轨迹。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-work-priority.json) · Git LF 字节 SHA-256 `5bf91f3dc6e4860785a97284d0aab064fe3e222979e8cbce28ba77e23b5fd2a5`。
 
+<a id="managed-contact-arrival-20261228"></a>
+### 4.116 2026-12-28T17:30:23+08:00 托管日程到站后复核交互对象（合入后生效）
+
+**实跑断点。** [第 4.115 节](#managed-work-priority-20261228)只确认了社交路线入选。在含该修订的首日实跑中，第 61 轮玩家用 311 tick 到达皮埃尔杂货店的 (13,18)。阿比盖尔已经从 (14,18) 移到 (6,20)。旧队列还要求向原位置交谈，下一项受到原生检查阻止，整段无法验收。到站和打过招呼仍需分别判断。第 53 到 60 轮的连续等待另行核对。
+
+**调整。** `e83259ba` 让[托管日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedContact.cs)保留整项时间和资格审查，只派发走近这一步。交还后从[已验记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.History.cs)恢复原意图，再按当前站位、目标、授权和物品状态判断。原目标仍符合要求时允许交互，移动后至多修正一次站位。再移动、离图或条件失效时交回日程，不能代换对象或冒记完成。本地候选保留精确身份，跨图任务保留原承诺。
+
+**证据范围。** 在修订 `ebcb496b` 上，由同一组 102 份输入对照第 61 轮。修订前复现原走位和交谈，修订后只派走位，候选、预算审查、8 次等待和 10:40 的上次重试时间不变。另取到站原帧，配合原操作前账本单独重编，只得到去 (6,19) 的修正走位。旧失败回执仍以相同理由拒收。此对照没有补造已验收的走位账本，也未证明实际对话、过夜或次日接管。
+
+**回归。** Backend 定向 280 项通过，含 [19 项到站测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContact.cs)，覆盖交谈、送礼、任务报告、交物、订单赠礼和已授权的伴侣动作。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-contact-arrival.json) · Git LF 字节 SHA-256 `b7271f7ba97b1dc6e526fb468561a34f2ad71abdbc420212fbab962628fb1866`。
+
+<a id="managed-social-wait-20261228"></a>
+### 4.117 2026-12-28T17:51:55+08:00 连续等待时重新安排同一任务的交谈（合入后生效）
+
+**原因。** [第 4.116 节](#managed-contact-arrival-20261228)所用的首日实跑在第 53 至 60 轮连续等了 8 次，每次 600 tick。游戏时间从 09:30 到 10:50。八份状态各自都有三位同属当前目标、仍需问候的人物可编排。格斯、玛妮、皮埃尔分别预计需 19、20、26 分钟。单次等待只预留 15 分钟，[普通等待判断](../tools/StardewAI.LiveTrainingLoop/Program.SocialWaitIntroduction.cs)拒绝临时绕路合理。问题在于上次等待已验收，日程仍反复派发原人物的等待，缺少重新比较的机会。
+
+**调整。** `2a3139bb` 只在[日程刷新](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailySelection.cs)剩下唯一一项、没有待做农务、原等待已验收且时钟推进时，[另排一次交谈](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedWait.cs)。两人都要在原主目标和当前未问候名单里，另选对象必须同地可达。新安排按当下剩余时间与返程要求独立计算，不能把未来可能等待的时间提前花掉。首次短等、原人物已可达、明确指定、送礼、无合适人选均不触发此次替换。
+
+**恢复。** 新安排独立保留选择，沿[当日决策记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.cs)找回原人物、等待次数和时间。已走到身边仍需按第 4.116 节核对后再交谈。新安排结束或不能继续时回到原任务，不向原人物记功。同一次等待不得连续插入新安排。
+
+**复核。** 本地重放副本只重定位了决策记录中的文件路径，三份原始输入的摘要均保持一致。使用第 46 轮原决策、第 53 到 61 轮各自的状态、账本及前一轮回执独立复算。第 53 轮保留短等，第 54 到 60 轮分别选出格斯，第 61 轮保留去找阿比盖尔。九份派发前检查均通过。第 54 轮按可用 920 分钟计入格斯的 19 分钟，账面剩余 901 分钟。各时点不能拼成一次连续实跑。未据此计入实际交谈、过夜或训练。此次检查只到派发前，交互成功后原目标能否被确认需要单独验证。
+
+Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedWait.cs)。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-social-wait.json) · Git LF 字节 SHA-256 `2fb71583162a7b4fe226e9a1381c41681790af419f111a29b5e99ab1d2d4c687`。
+
+<a id="managed-terminal-contact-20261228"></a>
+### 4.118 2026-12-28T18:12:23+08:00 交互命令保留原目标和等待记录（合入后生效）
+
+**[审查发现](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/667#discussion_r5072367077)。** [第 4.116 节](#managed-contact-arrival-20261228)和[第 4.117 节](#managed-social-wait-20261228)的派发前检查仍有效。到站后只编出交互时，命令可能丢失原目标。此时[原生目标检查](../experiments/StardewAI.GoalConditionedBootstrap/NativeExecutionActionSourceReader.AppliedNativeWork.cs)和[托管完成检查](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SharedObjectiveCompletion.cs)单独执行均拒收。整项已完成且无机械续接时，[实际入口](../experiments/StardewAI.GoalConditionedBootstrap/NativeExecutionActionSourceReader.Sequential.cs)可以跳过严格检查。模拟成功交谈的两组执行记录在修改前后均正常完成，不能据此断言所有实际交谈都会失败。
+
+**修正。** [交互重编](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedContact.cs)沿用已经确认的目标和等待记录。[动作编译器](../src/StardewAI.Core/Execution/ActionQueueCompiler.Routing.cs)会省掉已经走到的首个站位。首版补丁把单条命令误当成单步计划，340 项定向测试中 11 项失败，已由 `8b12a5a6` 修正。保留原计划，按执行命令的 `source_action_id` 找到对应交互步。若有被省略的走位，先核对玩家位置和原站位。重编后仍须是同一条交互，原本没有持续目标的普通动作不附加目标。
+
+**验证。** 修订 `1b9dd8e1` 定向 340 项通过，包含上述 11 项。五组受控交互以本地、跨图、修正后站位和直接到位为条件，核对命令来源和原目标，跨图保留第 8 次与 10:40。缺少选项、错误人物和旧重试信息按各自判据拒收。[回归用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContactProof.cs)还核对站位和步骤错绑。模拟站位及游戏响应均只用于对照，不能认定已在原生游戏完成交谈、过夜或次日接管。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-terminal-contact.json) · Git LF 字节 SHA-256 `b8a3eb3ae6c1503875488f218b01e35f5be36b2a62edd9d518534a97b70d816c`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

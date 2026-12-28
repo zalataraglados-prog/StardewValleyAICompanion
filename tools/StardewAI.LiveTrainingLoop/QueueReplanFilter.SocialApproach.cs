@@ -9,6 +9,26 @@ public static partial class QueueReplanFilter
 
     internal readonly record struct ContactReview(string? Reason, bool Stop = false, bool AllowCorrection = false);
 
+    internal static bool AtContactStand(JsonObject move, JsonObject current) =>
+        current["state"]?["player"] is JsonObject player &&
+        ReadParameter(move, "target_location") == ReadSnapshotField(player, "location_id") &&
+        ReadParameter(move, "target_tile_x") == ReadSnapshotField(player, "tile_x") &&
+        ReadParameter(move, "target_tile_y") == ReadSnapshotField(player, "tile_y");
+
+    internal static JsonObject? LocalContactObjective(JsonObject contact, string option)
+    {
+        var quest = option == "quest.advance";
+        if (!quest && option is not ("social.talk_npc" or "social.gift_npc" or "social.advance_partnership") ||
+            ReadParameter(contact, "npc_name").Length == 0 ||
+            quest && ReadParameter(contact, "quest_candidate_id").Length == 0) return null;
+        var result = new JsonObject { ["kind"] = quest ? "quest" : "social", ["option_id"] = option };
+        foreach (var key in new[] { "npc_name", "target_location", "slot_index", "qualified_item_id", "partnership_action_kind" })
+            result[key] = ReadParameter(contact, key);
+        if (quest) result["quest_candidate_id"] = ReadParameter(contact, "quest_candidate_id");
+        else { result["retry_count"] = ""; result["retry_game_time"] = ""; }
+        return result;
+    }
+
     public static bool NeedsMovedNpcApproachRebind(
         JsonObject move, JsonObject? next, JsonObject freshSnapshot) =>
         InspectNpcApproach(move, next, freshSnapshot) == NpcApproach.Moved;

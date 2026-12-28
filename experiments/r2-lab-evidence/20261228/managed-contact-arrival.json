@@ -1,0 +1,59 @@
+{
+  "recorded_at": "2026-12-28T17:30:23+08:00",
+  "proof": {
+    "revision": "ebcb496bcd89f4b2b68b0de27988bbad8525ebc2",
+    "change": "e83259bab95548b04884788fefc3f9588b6e9553",
+    "baseline": "f0da82b753a1c45eb2ba7654880204d1d45b9697",
+    "original_game_revision": "c54829230130146d34f036e66b139b2568a5594b",
+    "mode": "historical_snapshots_offline_selection_only",
+    "tests": {
+      "backend_focus": 280,
+      "managed_contact": 19
+    },
+    "original": {
+      "iteration": 61,
+      "move_applied_ticks": 311,
+      "interact_blocked": "social_npc_moved_from_observed_tile",
+      "previous_failure_still_rejected": true
+    },
+    "replay": {
+      "same_input_file_count": 102,
+      "same_candidate": true,
+      "unchanged_audit": true,
+      "actual_state_hashes": [
+        "e87076ed99fbb25ec0b205a3d3897cdd1c24077c234095c0fc8edbe2b135cb5e",
+        "99356708b0466b5c0f454314553cc6409db70d1c9b8b578a9dcc2125b4e5bea8",
+        "e84b92fd71f8de4a5b5fd766b0773c8f72b321877900ddf5e5262023601d31a9"
+      ],
+      "original_actions": [
+        "executor.move_to_tile",
+        "executor.social_interact"
+      ],
+      "revised_actions": [
+        "executor.move_to_tile"
+      ],
+      "original_stand": [
+        13,
+        18
+      ],
+      "arrival_npc": [
+        6,
+        20
+      ],
+      "revised_stand": [
+        6,
+        19
+      ],
+      "arrival_standalone_pre_operation_ledger": true,
+      "retained_wait_count": 8,
+      "retained_wait_clock": 1040,
+      "second_correction_allowed": false
+    },
+    "game_replayed_on_revision": false,
+    "native_dispatch_performed": false,
+    "contact_completed": false,
+    "overnight_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "df8909bf10931df0b5652b77a00215835f5005dcce6f74a4211af5340b9b293c"
+}

@@ -90,7 +90,11 @@ static partial class Program
             continuations[candidate.CandidateId] = CropTeacherSharedCandidateSelection.ValidateContinuation(candidate,
                 rawReceipt["objective_continuation"] as JsonObject ??
                 throw new InvalidDataException("Accepted shared native progress lost its original continuation."));
-            return selection with { ForeignObjectiveContinuations = continuations };
+            var arrivals = selection.ContactArrivals;
+            var evidence = new CropSeedRuntimeArtifacts(operation.SharedSourceStart.InputHashes).Read<JsonObject>(bound.EvidencePath);
+            if (ManagedContactArrival.Read(evidence, CropTeacherManagedSeedOwner.OriginalSupportingTransition(operation).BeforeSnapshotPath) is { } arrival)
+                arrivals = new Dictionary<string, ManagedContactArrival>(arrivals, StringComparer.Ordinal) { [candidate.CandidateId] = arrival };
+            return selection with { ForeignObjectiveContinuations = continuations, ContactArrivals = arrivals };
         }
         var completed = new HashSet<string>(selection.CompletedForeignCandidateIds, StringComparer.Ordinal) { candidate.CandidateId };
         var remainingContinuations = selection.ForeignObjectiveContinuations.Where(row => row.Key != candidate.CandidateId)
