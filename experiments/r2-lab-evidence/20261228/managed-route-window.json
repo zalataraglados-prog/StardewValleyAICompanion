@@ -1,0 +1,71 @@
+{
+  "recorded_at": "2026-12-28T20:15:32+08:00",
+  "proof": {
+    "revision": "ee3a877bc7b84b1bb60e52689899e1f740315b75",
+    "mode": "managed_route_window_recorded_replay",
+    "reproduction_revision": "73b34f26f56f1e28117d346906dd6d07339b1ad9",
+    "live": {
+      "accepted_boundary": 111,
+      "iteration": 117,
+      "clock": 1250,
+      "location": "Town",
+      "greetings": 10,
+      "closed_dialogues": 10,
+      "remaining_introductions": 16,
+      "training": false,
+      "overnight": false
+    },
+    "before": {
+      "state": "b06727ed53d6d075ffdbbc3b337301bedddb1b99ffdb831fbe911495393a1c98",
+      "ledger_revision": 139,
+      "selected": "social:talk:Caroline:route:Forest:120,24",
+      "connector": "social:talk:Caroline:route:Town:43,56",
+      "skipped": [
+        "projected_social_schedule_conflict"
+      ],
+      "estimate_minutes": 132,
+      "leave": 1330,
+      "return_to_shop": 1600,
+      "termination": "crop_teacher_joint_daily_selected_other_owner_required"
+    },
+    "after": {
+      "replan": true,
+      "old_choice_exhausted": true,
+      "completed": false,
+      "npc_suppressed_for_day": false,
+      "reconsidered_on_replan": true,
+      "next_choice": "social:talk:Harvey",
+      "pending_command": "executor.move_to_tile",
+      "native_dispatch_performed": false
+    },
+    "tests": {
+      "reproduced_count": 4,
+      "focused": 32,
+      "negative_inputs": [
+        "wrong_plan",
+        "wrong_queue",
+        "wrong_evidence",
+        "other_contact",
+        "stale_route",
+        "declared_twice",
+        "local_instead",
+        "different_audit",
+        "extra_diagnostic",
+        "step",
+        "item",
+        "other_reason",
+        "mixed_reasons",
+        "energy",
+        "already_released",
+        "no_input",
+        "not_skipped",
+        "empty_id",
+        "no_binding",
+        "old_route"
+      ]
+    },
+    "game_proof_claimed_for_fix": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "6aa82c0b6f20014c8593d3c591ceea6487e688f75086da6a6315e57b5aebabac"
+}

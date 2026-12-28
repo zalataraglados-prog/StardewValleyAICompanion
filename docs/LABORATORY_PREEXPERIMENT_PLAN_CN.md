@@ -2504,6 +2504,17 @@ Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/Sta
 
 **验证范围。** 用第 55 轮验收状态和第 80 版账本重编。第 56、57 轮两份新采样只校验是否仍可关窗，不替代原始输入。三帧人物均为格斯，首帧处于过渡，另两帧过渡结束。重编只生成一条 `executor.close_menu`，执行请求限定格斯，不绑定新的日程目标。15 个单条件变化均拒绝。Core 7,490 项、Backend 定向 429 项通过，游戏执行器构建通过。[受控用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContactDialogue.cs)单独检查关窗后再次编排时的重试信息。此次离线检查没有派发，不能据此认定已实际关窗、完成原任务或过夜。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-contact-dialogue.json) · Git LF 字节 SHA-256 `b1b2c31ed12410def69c6a36ed83206e8b8017c1b478c78641f234a8337c6830`。
 
+<a id="managed-route-window-20261228"></a>
+### 4.120 2026-12-28T20:15:32+08:00 跨图途中错过日程后重新选路（合入后生效）
+
+**实机到达的位置。** [第 4.119 节](#managed-contact-dialogue-20261228)的关窗修订已在独立实机复验。运行修订 `73b34f26` 与 [#668](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/668) 的代码提交 `1e199408` 文件树一致。至第 114 轮已问候 10 人，每人好感增加 20，各自的对白已关闭，介绍任务从 26 人降至 16 人。第 115 轮从森林进入镇上，第 116 轮待控制恢复。第 117 轮没有派发，保留 111 次托管验收。尚未过夜。
+
+**旧处理的失效范围。** 春 1 日 12:50，卡洛琳仍在种子店，预计路线耗时 132 分钟。已加载日程显示她 13:30 前往镇上，16:00 返回种子店。预计 15:02 到达，编译器正确跳过这条路线。旧托管逻辑只在刷新后找不到候选时才能释放目标。此次有一个匹配候选，编译后队列为空，程序因 `crop_teacher_joint_daily_selected_other_owner_required` 停止。原来对无候选、抵达后核验不符和非托管日程的处理保留。
+
+**修订。** `ee3a877b` 让[托管续接](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyUnavailable.cs)复用[日程编译检查](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.DailyBudget.cs)。仅在全局基线已有经确认的跨图进度、当前快照及编译记录一致、唯一匹配的路线仅因时间、门禁、人物日程或返程证据受阻时，放下原选择中的这一趟。其他已选工作维持次序。没有派发、没有登记问候完成，也不把该人物列入全天排除名单。新计划仍须按当前状态重算，见[问候与任务两条入口的回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedRouteWindow.cs)。
+
+**重放边界。** 用第 112 轮选定的计划、第 115 轮的实际行程、第 116 轮验收状态及第 139 版账本重放。新计划再次核算并跳过卡洛琳，随后对哈维生成一条待执行的走位指令。32 项定向测试通过，20 组输入变化均拒绝错误释放。[验收摘要](../experiments/r2-lab-evidence/20261228/managed-route-window.json) 的 SHA-256 为 `7a8a9d1c2640ef31e59c20d98f8b2fe2a347910f4ea40b95617c9d3d185fe093`。待独立实机复验改选、走动人物的接近、收尾和次日接管。原实机与重放分别记录，均不得入训。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
