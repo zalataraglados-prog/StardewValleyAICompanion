@@ -2734,3 +2734,12 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **出发前能估计什么。** 假设采后仍走同一出口，以当前碰撞地图计算“到采集站位的格数 ＋ 从站位到出口的格数 − 直接去出口的格数”。春 26 日为 43 ＋ 42 − 1 = 84 格。四份验证记录和两份实跑起点共 28 个采集候选，按出口站位、物品坐标和路径长度去重后有 4 种布局。5 份有采后路线可核对，返程估算均与下一次寻路结果一致，未用采后信息作输入。森林缺采后路线，未算通过。格数只表示静态最短路。
 
 六份记录都距出口站位仅 1 格，计入返程后最近的采集目标均未改变。它们无法区分模型平时就偏好返场，还是因本来就在出口旁才选择返场。没有后续日程受影响的对照，保留跨选项未判定，不新增训练对。
+
+<a id="manor-ledger-route-20261228"></a>
+### 4.124 2026-12-28T22:31:22+08:00 过镇长家的门时核对账本位置和钱包状态（合入后生效）
+
+**实机断点。** [第 4.121 节](#managed-scheduled-stand-20261228)所用版本在第一天 16:50 停止，未包含 [#671](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/671) 和 [#672](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/672)。截至第 188 轮已核对 23 人交谈并关窗，介绍任务新完成 21 人，尚差 5 人。第 189 轮从镇长家走到镇上，原生动作成功，但托管拒绝接收。原件有 191 份原生回执，托管累计验收 178 笔。轮次、动作和托管验收分开计数。
+
+**失效原因与修订。** [原版桥接读取](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.MultiplayerWallet.cs)把账本服务与持久钱包放在一起。出门后只有“在本地点”和“可办理”两项随地图改变，现金始终 20 金。对这类跨门路线，直接以全部持久字段相等作为唯一判据会误拒。修订 `ef07e3fb` 在托管行程、种子获取和结算路线复用[同一比较](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ManorLedger.cs)。限原版 1.6.15 镇上与镇长家之间有核验回执的过门，要求两帧的账本位置和服务状态均与地点一致。仍逐项核对其余持久状态，不更改通用摘要、读档和消费判据，不授予钱包操作权限。
+
+**复验。** [双向过门与反例](../tests/StardewAI.Backend.Tests/NativeManorWalletRouteTests.cs)修订前两例误拒，扩展后 138 项通过，其中本项 31 例。第 189 轮原队列、前后快照与回执交给原路线验收函数，旧版复现单一钱包差异，修订版通过到镇上这一步。第 184 轮仅用作反向比较对照。[验收摘要](../experiments/r2-lab-evidence/20261228/manor-ledger-route.json) 的 SHA-256 为 `06ad84908c3aaafa56faece1ed2e4eddbb91365d53ea4aede7e7189815bf9af7`。当前仍需用合并版本实测收工、过夜和次日首次接管。本次未新增训练数据。

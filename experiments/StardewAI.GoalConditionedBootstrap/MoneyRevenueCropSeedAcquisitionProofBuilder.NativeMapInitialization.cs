@@ -13,5 +13,6 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
         step.SourceStateHash == before.StateHash && step.AfterStateHash == after.StateHash &&
         step.BeforeGameTick == before.GameTick && step.AfterGameTick == after.GameTick && after.GameTick > before.GameTick &&
         (FullShipmentRecoverySettlementBoundaryProjector.MatchesFirstFarmEntryTutorial(before, after) ||
-         FullShipmentRecoverySettlementBoundaryProjector.MatchesTownBoardMapInitialization(before, after));
+         FullShipmentRecoverySettlementBoundaryProjector.MatchesTownBoardMapInitialization(before, after) ||
+         FullShipmentRecoverySettlementBoundaryProjector.MatchesManorLedgerVisit(before, after, [step]));
 }
