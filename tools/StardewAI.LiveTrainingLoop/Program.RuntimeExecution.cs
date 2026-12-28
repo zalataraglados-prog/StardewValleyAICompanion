@@ -753,9 +753,28 @@ static partial class Program
                 objectiveContinuationCompleted: completedContinuationThisStep,
                 hasPendingCounterSale: counterSale is not null);
 
+            var wholeQueueBoundary = options.UseTeacherPreferenceQueue || options.UsePrecompiledQueue ||
+                options.UseOwnedSupportingQueueBoundary;
+            bool CompletesDailyCandidate() =>
+                !refreshContact && QueueReplanFilter.CompletesSelectedQueueCandidate(
+                    executionStatus,
+                    activeObjectiveContinuation,
+                    selectedCandidateId,
+                    EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(
+                        itemIndex + 1 < queueItems.Length ? queueItems[itemIndex + 1] : null));
+
             if (replanDecision.ShouldStop)
             {
                 if (contactReview.Stop) execution["selected_queue_redecision_required"] = true;
+                // The attempt limit prevents another dispatch, not settlement of the
+                // verified terminal step. Interrupts and owned queues settle separately.
+                if (useDailyPlan && seedPrefix is null && !wholeQueueBoundary &&
+                    attemptedCount == options.MaxQueueItemAttempts && afterSnapshot.Fresh &&
+                    QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
+                    execution["product_replan_required"]?.GetValue<bool>() != true &&
+                    item["runtime_priority_interrupt"] is null && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot) &&
+                    CompletesDailyCandidate())
+                    execution["selected_queue_candidate_completed"] = true;
                 execution["queue_replan_applied"] = false;
                 execution["queue_replan_stop_reason"] = replanDecision.Reason;
                 await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
@@ -1031,26 +1050,17 @@ static partial class Program
                 execution["queue_replan_skip_reason"] = replanDecision.Reason;
             }
 
-            var nextItem = itemIndex + 1 < queueItems.Length
-                ? queueItems[itemIndex + 1]
-                : null;
-            var nextCandidateId = EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(
-                nextItem);
             var selectedCandidateCompleted =
                 seedPrefix is not null
                 ? execution["selected_queue_candidate_completed"]?.GetValue<bool>() == true
-                : options.UseTeacherPreferenceQueue || options.UsePrecompiledQueue || options.UseOwnedSupportingQueueBoundary
+                : wholeQueueBoundary
                 ? string.Equals(
                         executionStatus,
                         "applied",
                         StringComparison.Ordinal) &&
                     itemIndex == originalPlannedItemCount - 1 &&
                     attemptedCount == originalPlannedItemCount
-                : !refreshContact && QueueReplanFilter.CompletesSelectedQueueCandidate(
-                    executionStatus,
-                    activeObjectiveContinuation,
-                    selectedCandidateId,
-                    nextCandidateId);
+                : CompletesDailyCandidate();
             execution["selected_queue_candidate_completed"] = selectedCandidateCompleted;
 
             await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
