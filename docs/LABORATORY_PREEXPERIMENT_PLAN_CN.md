@@ -2855,3 +2855,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=untimed-greeting-exit-after-reprice-refusal; invalidated_at=2026-12-29T05:09:03+08:00; superseded_by=same-map-review-20261229; reason=exit-preempted-required-same-map-recheck; historical_only=true -->
 
 **回归。** 拾取修前核心、后端各 4 项中 3 项失败，修后分别通过 244、77 项及 2 项原件重放。问候修前等候 23 项中失败 2 项，离店两次反例分别在 3、4 项中失败 1 项。修后通过[等候相关](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedWait.cs) 90 项和[日程相关](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.cs) 154 项。组合版核心 7,508 项、后端 5,408 项通过。未在原局改写历史或计入新交谈。[验收摘要](../experiments/r2-lab-evidence/20261229/same-map-review.json) 的 Git 原文（LF）SHA-256 为 `c11cad0a811d2fba7235ab5b3b512a7e141ad73dd1fb510c0d6f208fb362a839`。
+
+<a id="interior-and-home-route-20261229"></a>
+### 4.135 2026-12-29T05:41:35+08:00 普通内门通行与晚间返家派发（合入后生效）
+
+**普通内门。** 接[第 4.134 节](#same-map-review-20261229)。春 2 日原局 `bae1eb15` 在杂货店等卡洛琳和艾米丽。第 233 与 256 轮碰撞图差在 (14,16)，这里是活动室普通门。门关着时，旧寻路把它算成永久墙。原版 1.6.15 的普通 `Door` 可从旁边交互，附有住户姓名的卧室门另有条件。[可通行判定](../src/StardewAI.Core/Infrastructure/InteriorDoorTransit.cs)只允许已核实的普通内门作为中间格，不允许在门上停步。[执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.InteriorDoors.cs)到邻格后复核现场、调用原版动作，后续更新同时确认开门和碰撞解除。保留私人门、传送、占用和其他阻挡限制。
+<!-- audit_invalidation: scope=ordinary-interior-door-permanent-wall; invalidated_at=2026-12-29T05:41:35+08:00; superseded_by=interior-and-home-route-20261229; reason=ordinary-unnamed-door-has-native-interaction; historical_only=true -->
+
+第 256 至 268、283 至 295 轮共 26 帧，同店可选交谈对象每帧由 0 变为 5。第 223、256、283 轮分别对照 56、88、114 份同源输入，后两帧原计划分别只排伊芙琳、格斯，修后均可先排店内四人。卡洛琳与艾米丽单独绑定均得到待执行的移动和交谈队列。重复帧只用来检验可达性，实际开门与交谈另验。
+
+**返家用途。** 同局次日重载后核实 172 笔、180 个动作，止于第 366 笔。录制共 23,004 条事件、82 份快照。19:00 第 382 轮在森林已经选择返家，但第一段只到农场。原派发按普通外出拒绝，四份存档保持晨档，未新增过夜。[托管路线](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherControl.cs)按晚间返家用途和最终住宅发出标记，[编译器](../src/StardewAI.Core/Execution/ActionQueueCompiler.Routing.cs)核实原状态、时钟、住宅及单一移动请求后才沿用返家派发规则。同一末帧和账本重放，旧指令被拒，修后的住宅路线通过，只去农场仍被拒。原局止点不变。
+<!-- audit_invalidation: scope=managed-home-route-first-leg-only; invalidated_at=2026-12-29T05:41:35+08:00; superseded_by=interior-and-home-route-20261229; reason=shared-first-leg-lost-home-destination-at-dispatch; historical_only=true -->
+
+**验证。** [内门](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.CompileChain.cs)修前 6 项中普通门正例失败，修后定向 356 项通过。后端初测缺两项命令行构建产物，另有一项源码检查因换行失败，补齐构建并保留原检查，新增检查后定向 38 项、后端 5,409 项通过。[晚间派发](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.ManagedLateDay.cs)补测先复现拒绝，修后定向 150 项通过。`fa8b46ad` 组合版核心 7,514 项、后端 5,409 项全过。未以队列重放替代实机到家或写档。[验收摘要](../experiments/r2-lab-evidence/20261229/interior-and-home-route.json) 的 Git 原文（LF）SHA-256 为 `51f8de370c1263b26c3414a12e4bf2f860b8d4e7df988660a226831ede0ea9c9`。
