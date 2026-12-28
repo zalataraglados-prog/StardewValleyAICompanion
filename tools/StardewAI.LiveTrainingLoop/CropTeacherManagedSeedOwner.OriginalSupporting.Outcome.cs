@@ -98,22 +98,23 @@ public sealed partial class CropTeacherManagedSeedOwner
         var path = NativeSupportingPath(operation, "result");
         if (!JsonNode.DeepEquals(outcome.Result, outcome.Artifacts.Read<JsonObject>(path)))
             throw new InvalidDataException(operation.IsWateringMaintenance ? "Original watering native result differs from its independently verified receipt boundary." : "Original route native result differs from its independently verified receipt boundary.");
+        Action validate = () =>
+        { operation.OriginalStart!.ValidateInputsUnchanged(); outcome.Scope.ValidateInputsUnchanged(); outcome.Artifacts.Validate(); };
         if (outcome.Scope is CropTeacherSupportingRoute route) operation.SupportingRoute = route;
         else if (outcome.Scope is CropTeacherWateringMaintenance watering) operation.Watering = watering;
         else if (outcome.Scope is CropTeacherHarvest harvest) operation.Harvest = harvest;
         else if (outcome.Scope is CropTeacherOvernight overnight) operation.Overnight = overnight;
         else if (outcome.Scope is CropTeacherControlRecovery control) operation.Control = control;
         else if (outcome.Scope is CropTeacherTerminalShipping terminal) operation.Terminal = terminal;
-        else if (outcome.Scope is CropTeacherSiteTilling tilling) operation.Tilling = tilling;
-        else if (outcome.Scope is CropTeacherSiteClearance clearance) operation.Clearance = clearance;
+        else if (outcome.Scope is CropTeacherSiteTilling or CropTeacherSiteClearance)
+            operation.InstalledSite = (outcome.Scope, validate);
         else if (outcome.Scope is CropTeacherSharedSourceReturn shared)
         {
             operation.SharedSourceReturn = shared;
             operation.NativeSharedObjectiveCompleted = outcome.Result["native_shared_objective_completed"]?.GetValue<bool>() == true;
         }
         else throw new InvalidDataException("Owned crop outcome has an unsupported supporting type.");
-        operation.RuntimeArtifactGuard = () =>
-        { operation.OriginalStart!.ValidateInputsUnchanged(); outcome.Scope.ValidateInputsUnchanged(); outcome.Artifacts.Validate(); };
+        operation.RuntimeArtifactGuard = validate;
         operation.RuntimeArtifactGuard();
     }
 }
