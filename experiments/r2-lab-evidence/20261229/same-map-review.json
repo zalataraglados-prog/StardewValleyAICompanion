@@ -1,0 +1,175 @@
+{
+  "recorded_at": "2026-12-29T05:09:03+08:00",
+  "proof": {
+    "revision": "79d85d69d05c36c75d987c2a32778c5c295f6756",
+    "base": "6085788344892d6c6305f4cff2c097ea0433a3fe",
+    "tests": {
+      "red-backend": {
+        "total": 4,
+        "failed": 3,
+        "passed": 1,
+        "executed": 4
+      },
+      "red-core": {
+        "total": 4,
+        "failed": 3,
+        "passed": 1,
+        "executed": 4
+      },
+      "replay": {
+        "total": 2,
+        "failed": 0,
+        "passed": 2,
+        "executed": 2
+      },
+      "target-backend": {
+        "total": 77,
+        "failed": 0,
+        "passed": 77,
+        "executed": 77
+      },
+      "target-core": {
+        "total": 244,
+        "failed": 0,
+        "passed": 244,
+        "executed": 244
+      },
+      "wait-red": {
+        "total": 23,
+        "failed": 2,
+        "passed": 21,
+        "executed": 23
+      },
+      "focused": {
+        "total": 90,
+        "failed": 0,
+        "passed": 90,
+        "executed": 90
+      },
+      "exit-red": {
+        "total": 3,
+        "failed": 1,
+        "passed": 2,
+        "executed": 3
+      },
+      "exit-fallback-red": {
+        "total": 4,
+        "failed": 1,
+        "passed": 3,
+        "executed": 4
+      },
+      "exit-final": {
+        "total": 154,
+        "failed": 0,
+        "passed": 154,
+        "executed": 154
+      },
+      "core": {
+        "total": 7508,
+        "failed": 0,
+        "passed": 7508,
+        "executed": 7508
+      },
+      "backend": {
+        "total": 5408,
+        "failed": 0,
+        "passed": 5408,
+        "executed": 5408
+      }
+    },
+    "drops": {
+      "runtime_revision": "b4063870",
+      "replays": [
+        {
+          "iteration": 159,
+          "group": 0,
+          "reachable": [
+            112,
+            36
+          ],
+          "distance": 4,
+          "compiled": "pending",
+          "first_chosen_group": 2
+        },
+        {
+          "iteration": 178,
+          "group": 23,
+          "reachable": [
+            117,
+            21
+          ],
+          "distance": 5,
+          "compiled": "pending",
+          "first_chosen_group": 37
+        }
+      ],
+      "negative_index": 9999,
+      "negative_result": "blocked",
+      "additional_pickups_verified": false
+    },
+    "greetings": {
+      "runtime_revision": "bae1eb156bbd3e7aa0939f6437af1a0ff3ec00ab",
+      "day": 2,
+      "wait_frames": [
+        {
+          "iteration": 224,
+          "inputs": 45,
+          "original": "social:talk:Abigail:route:Blacksmith:5,20",
+          "proposed": "social:talk:Pierre",
+          "prior_retry": 1,
+          "minutes": 26
+        },
+        {
+          "iteration": 225,
+          "inputs": 45,
+          "original": "social:talk:Abigail:route:Blacksmith:5,20",
+          "proposed": "social:talk:Pierre",
+          "prior_retry": 2,
+          "minutes": 26
+        },
+        {
+          "iteration": 226,
+          "inputs": 45,
+          "original": "social:talk:Abigail:route:Blacksmith:5,20",
+          "proposed": "social:talk:Pierre",
+          "prior_retry": 3,
+          "minutes": 26
+        }
+      ],
+      "departure_frames": [
+        {
+          "iteration": 233,
+          "inputs": 66,
+          "caroline_cap": 33,
+          "before": [
+            "Pierre",
+            "Alex"
+          ],
+          "after": [
+            "Pierre"
+          ]
+        },
+        {
+          "iteration": 236,
+          "inputs": 69,
+          "caroline_cap": 36,
+          "before": [
+            "Robin",
+            "Emily",
+            "Caroline",
+            "Evelyn"
+          ],
+          "after": [
+            "Robin",
+            "Emily",
+            "Caroline",
+            "Evelyn"
+          ]
+        }
+      ],
+      "new_actions_executed": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "ad2b16db1128fe6bc5b0767aac7dd9760de6999fb0b4ec51e1995b3db67cec4f"
+}
