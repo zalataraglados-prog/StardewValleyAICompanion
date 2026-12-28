@@ -2743,3 +2743,12 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **失效原因与修订。** [原版桥接读取](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.MultiplayerWallet.cs)把账本服务与持久钱包放在一起。出门后只有“在本地点”和“可办理”两项随地图改变，现金始终 20 金。对这类跨门路线，直接以全部持久字段相等作为唯一判据会误拒。修订 `ef07e3fb` 在托管行程、种子获取和结算路线复用[同一比较](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ManorLedger.cs)。限原版 1.6.15 镇上与镇长家之间有核验回执的过门，要求两帧的账本位置和服务状态均与地点一致。仍逐项核对其余持久状态，不更改通用摘要、读档和消费判据，不授予钱包操作权限。
 
 **复验。** [双向过门与反例](../tests/StardewAI.Backend.Tests/NativeManorWalletRouteTests.cs)修订前两例误拒，扩展后 138 项通过，其中本项 31 例。第 189 轮原队列、前后快照与回执交给原路线验收函数，旧版复现单一钱包差异，修订版通过到镇上这一步。第 184 轮仅用作反向比较对照。[验收摘要](../experiments/r2-lab-evidence/20261228/manor-ledger-route.json) 的 SHA-256 为 `06ad84908c3aaafa56faece1ed2e4eddbb91365d53ea4aede7e7189815bf9af7`。当前仍需用合并版本实测收工、过夜和次日首次接管。本次未新增训练数据。
+
+<a id="settled-contact-recheck-20261228"></a>
+### 4.125 2026-12-28T22:47:01+08:00 人物换地点停稳后重新评估未完成的问候（合入后生效）
+
+**现象与原因。** [第 4.124 节](#manor-ledger-route-20261228)出门前还有一处独立问题。第一天 16:40，潘姆从镇上进入酒吧，原来的站位已经不能交谈。第 180 轮停止追赶有必要，但把这次接近失败记作全天不可选，导致 16:50 她已在酒吧停稳时仍被排除。保留原条件时收工复评没有可选工作。仅拿掉这一笔，计划即可选择去酒吧。
+
+**失效范围。** 仅修订接近后无法再核实原地人物或二次移动的普通招呼、介绍任务。原选择继续跳过失败项。在[重新排日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyComposition.cs)或[收工复评](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)时，按[当前快照](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyUnavailable.cs)核对唯一同名人物已换地点、停稳、可交谈且今天尚未交谈，再由原规划器判断能否前往。原地移动、在途、信息不足、已经问候、送礼、交付物品和其他拒绝不适用。原接近次数、实际交谈和关窗要求继续有效。
+
+**验证。** `4f4dbd8e` 使用第 175 轮计划与排名、第 177、180、183 轮拒绝原件、第 188 轮快照和第 206 版账本分别重放旧选择和收工复评。原选择仍跳过三项。潘姆在途时三项全部保留，停稳后只重评她，山姆的两项没有恢复。新计划编出从镇长家出门的第一步，未执行，不能据此认定见到了潘姆。[专项与扩展回归](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.FreshContact.cs)共 200 项通过，其中新增 24 项。[验收摘要](../experiments/r2-lab-evidence/20261228/settled-contact-recheck.json) 的 SHA-256 为 `f0c8dfbdba9dcac58686a6e704c4e0bcb4231b060041ea6c5fd80a39805a7725`。完整实机仍按实际选线验证，未新增训练数据。

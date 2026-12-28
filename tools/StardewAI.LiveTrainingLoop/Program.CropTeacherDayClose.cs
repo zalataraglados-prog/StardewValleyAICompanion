@@ -22,7 +22,7 @@ static partial class Program
             ledger.PlayerId != snapshot.PlayerId.Value)
             throw new InvalidDataException("Managed close review requires the current same-actor ledger.");
 
-        var excluded = exhausted?.SuppressedForeignContinuations ?? Array.Empty<JsonObject>();
+        var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
             suppressed.Concat(excluded).ToArray()).ConfigureAwait(false);
         inputs.Validate();

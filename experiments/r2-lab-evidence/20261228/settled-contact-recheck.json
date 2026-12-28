@@ -1,0 +1,116 @@
+{
+  "recorded_at": "2026-12-28T22:47:01+08:00",
+  "proof": {
+    "revision": "4f4dbd8e9b2180efcaf3f6064df60524bcd92366",
+    "base": "bc0a88af682ef37db34b3361b9d72a80a3b5c536",
+    "observation": {
+      "revision": "83915c53cbe2e52ab425ab5ff518583b32bc172c",
+      "decision_iteration": 175,
+      "arrival_stops": [
+        177,
+        180,
+        183
+      ],
+      "contact": "Pam",
+      "frame_schema": [
+        "iteration",
+        "map",
+        "x",
+        "y",
+        "has_controller",
+        "is_busy"
+      ],
+      "frames": [
+        [
+          178,
+          "Town",
+          45,
+          73,
+          true,
+          true
+        ],
+        [
+          179,
+          "Saloon",
+          14,
+          23,
+          true,
+          true
+        ],
+        [
+          188,
+          "Saloon",
+          7,
+          18,
+          false,
+          false
+        ]
+      ],
+      "review_iteration": 188,
+      "ledger_revision": 206
+    },
+    "replay": {
+      "original": {
+        "refresh_clear": true,
+        "stage": "route_home",
+        "reason": "crop_teacher_day_complete_route_to_native_sleep",
+        "failed_approach_count": 3,
+        "retained_in_transit": 3,
+        "retained_after": [
+          "Sam",
+          "Pam",
+          "Sam"
+        ],
+        "old_decision_skips": 3,
+        "dispositions": [
+          "unavailable_until_day_change",
+          "unavailable_until_day_change",
+          "unavailable_until_day_change"
+        ],
+        "total_exclusions": 29,
+        "has_close_alternative": false
+      },
+      "modified": {
+        "refresh_clear": true,
+        "stage": "route_home",
+        "reason": "crop_teacher_day_complete_route_to_native_sleep",
+        "failed_approach_count": 3,
+        "retained_in_transit": 3,
+        "retained_after": [
+          "Sam",
+          "Sam"
+        ],
+        "old_decision_skips": 3,
+        "dispositions": [
+          "unavailable_until_settled_elsewhere_or_day_change",
+          "unavailable_until_settled_elsewhere_or_day_change",
+          "unavailable_until_settled_elsewhere_or_day_change"
+        ],
+        "total_exclusions": 28,
+        "has_close_alternative": true,
+        "next": "social:talk:Pam:route:ManorHouse:4,12",
+        "status": "pending",
+        "first": "executor.traverse_connector"
+      },
+      "comparison_without_pam_stop_only": "social:talk:Pam:route:ManorHouse:4,12",
+      "replay_scope": "retained choices and failure evidence, then independent fresh day-close evaluation and queue preparation, no dispatch"
+    },
+    "tests": {
+      "red": {
+        "total": 2,
+        "failed": 2,
+        "passed": 0,
+        "contact_cases": 2
+      },
+      "combined": {
+        "total": 200,
+        "failed": 0,
+        "passed": 200,
+        "contact_cases": 24
+      }
+    },
+    "live_contact_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "0b69b30b7033bd65ddffb6a368d38c5640e8c2c29c9448846ca36014f6db9cbc"
+}
