@@ -348,6 +348,43 @@ public sealed partial class SocialTransparentPlanningTests
         }
     }
 
+    [Theory]
+    [InlineData("Door", true, false, true)]
+    [InlineData("Door Abigail", true, false, false)]
+    [InlineData("Door Pierre Caroline", true, false, false)]
+    [InlineData("Door", false, false, false)]
+    [InlineData("Door", true, true, false)]
+    [InlineData("LockedDoorWarp", true, false, false)]
+    public void InteriorDoorApproachNeedsAnOrdinaryDoorAndCurrentRouteEvidence(
+        string action, bool confirmed, bool unsupported, bool reachable)
+    {
+        // The only opening in the wall separates the player from every legal stand.
+        var wall = Enumerable.Range(0, 12).Select(y => new
+        {
+            tile_x = 8, tile_y = y, collision_blocked = true, native_collision_blocked = true,
+            interior_door = y == 10, door = false, friendship_door = y == 10 && action.StartsWith("Door "),
+            action = y == 10 ? action : null
+        }).ToArray();
+        var connector = new { kind = "interior_door", tile_x = 8, tile_y = 10, action, open = false, resolved = false };
+        var coverage = new { tile_x = 8, tile_y = 10, source_property = "Buildings.Action", raw_action = action,
+            branch = "Door", route_training_blocked = unsupported };
+        var snapshot = CompleteSocialSnapshot(
+            collisionValue: JsonSerializer.Serialize(new { location_id = "Town", width = 12, height = 12, notable_tiles = wall }),
+            routeActionCoverageValue: JsonSerializer.Serialize(new { location_id = "Town", rows = new[] { coverage } }),
+            routeConnectorsValue: JsonSerializer.Serialize(new { location_id = "Town", connectors = new[] { connector }.Take(confirmed ? 1 : 0) }),
+            playerTileX: 6, playerTileY: 10);
+        var option = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot, ["social.talk_npc"]).Options);
+        var talk = Assert.Single(option.SocialCandidates);
+        Assert.Equal(reachable, talk.Available);
+        if (reachable)
+        {
+            Assert.Equal(9, talk.TileX);
+            Assert.Equal(10, talk.TileY);
+            Assert.Contains(talk.Parameters, p => p.Name == "route_distance_tiles" && p.Value == "3");
+        }
+        else Assert.Contains("social_no_reachable_adjacent_stand_tile", talk.BlockReasons);
+    }
+
     [Fact]
     public void PrimitiveSocialInteractWithoutCandidateEvidenceIsBlocked()
     {

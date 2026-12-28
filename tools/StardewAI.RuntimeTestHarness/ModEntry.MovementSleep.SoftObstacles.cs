@@ -109,7 +109,8 @@ public sealed partial class ModEntry
                 avoidSoftObstacles: avoidSoftObstacles,
                 allowRemovableObstacles: false,
                 requireWalkableTerrain: !avoidSoftObstacles,
-                ordinaryMoveWarpTiles: warpTiles);
+                ordinaryMoveWarpTiles: warpTiles,
+                allowInteriorDoors: true);
             if (tail is null)
             {
                 continue;

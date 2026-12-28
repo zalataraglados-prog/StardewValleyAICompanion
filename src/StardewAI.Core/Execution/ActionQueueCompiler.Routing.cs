@@ -70,9 +70,10 @@ namespace StardewAI.Core.Execution
         }
 
         private static SmallModelPlanStep[] ExpandCrossLocationMovePrefix(
-            SmallModelPlanStep[] steps,
+            SmallModelPlanEnvelope plan,
             SnapshotEnvelope snapshot)
         {
+            var steps = plan.Steps;
             var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
             if (string.IsNullOrWhiteSpace(currentLocation))
             {
@@ -95,6 +96,9 @@ namespace StardewAI.Core.Execution
                     currentLocation,
                     step.TargetLocation,
                     step);
+                if (connector is { Kind: "traverse_connector" } && IsManagedHomeRecovery(plan, snapshot))
+                    connector.Parameters = connector.Parameters.Append(Parameter(
+                        "recovery_step_kind", ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind)).ToArray();
                 if (connector is not null)
                 {
                     expanded.Add(connector);
@@ -107,6 +111,19 @@ namespace StardewAI.Core.Execution
 
             return expanded.ToArray();
         }
+
+        // The first hop often reaches a different map (e.g. Forest -> Farm).
+        // Bind recovery to the sole move's final home, never a name prefix or a gate wait.
+        private static bool IsManagedHomeRecovery(SmallModelPlanEnvelope plan, SnapshotEnvelope snapshot) =>
+            plan.SourceModel == "authoritative_crop_native_route.v1" && plan.PlanType == "mechanical_plan" &&
+            plan.GoalId == "daily.closed_loop" && plan.StateHash == snapshot.StateHash &&
+            plan.Steps is [{ Kind: "move_to_tile", Parameters: [{ Name: "recovery_step_kind",
+                Value: ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind }] } move] &&
+            snapshot.InGameTime?.Value is int time && GameClockBudgetPolicy.RecoveryWindowStarted(time) &&
+            ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) &&
+            ReadStateFieldValue(snapshot, "current_location", "home_context") is { ValueKind: JsonValueKind.Object } home &&
+            ReadBool(home, "home_available") && !ReadBool(home, "current_location_is_home") &&
+            ReadString(home, "home_location_id") == move.TargetLocation;
 
         private static SmallModelPlanStep? BuildCrossLocationConnectorStep(
             SnapshotEnvelope snapshot,
@@ -1092,6 +1109,8 @@ namespace StardewAI.Core.Execution
                 standX,
                 standY);
 
+            var passable = new HashSet<string>(blocked, StringComparer.Ordinal);
+            InteriorDoorTransit.AllowPassage(snapshot, grid.Value, passable);
             return standTiles
                 .Where(tile =>
                      TileInBounds(tile.X, tile.Y, width, height) &&
@@ -1099,7 +1118,7 @@ namespace StardewAI.Core.Execution
                      !unsupported.Contains(TileKey(tile.X, tile.Y)) &&
                      !connectorTiles.Contains(
                          TileKey(tile.X, tile.Y)))
-                .Select(tile => ShortestPathLength(startX.Value, startY.Value, tile.X, tile.Y, width, height, blocked, unsupported))
+                .Select(tile => ShortestPathLength(startX.Value, startY.Value, tile.X, tile.Y, width, height, passable, unsupported))
                 .Where(length => length.HasValue)
                 .OrderBy(length => length)
                 .FirstOrDefault();

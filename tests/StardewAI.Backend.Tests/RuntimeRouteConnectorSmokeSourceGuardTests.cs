@@ -52,6 +52,26 @@ public sealed class RuntimeRouteConnectorSmokeSourceGuardTests
     }
 
     [Fact]
+    public void OrdinaryDoorTransitUsesTheNativeActionAndWaitsForActualPassage()
+    {
+        var movement = RuntimeHarnessSources.RepositoryFile("tools", "StardewAI.RuntimeTestHarness",
+            "ModEntry.MovementSleep.cs");
+        var door = RuntimeHarnessSources.RepositoryFile("tools", "StardewAI.RuntimeTestHarness",
+            "ModEntry.MovementSleep.InteriorDoors.cs");
+        Assert.Contains("TickInteriorDoor(move, currentTile, nextTile)", movement, StringComparison.Ordinal);
+        Assert.Contains("next == move.TargetTile || !AreAdjacent(current, next)", door, StringComparison.Ordinal);
+        Assert.Contains("\"Action\", \"Buildings\") != \"Door\"", door, StringComparison.Ordinal);
+        Assert.Contains("\"TouchAction\", \"Back\"", door, StringComparison.Ordinal);
+        Assert.Contains("""location.performAction(new[] { "Door" }""", door, StringComparison.Ordinal);
+        Assert.Contains("!location.interiorDoors[next]", door, StringComparison.Ordinal);
+        Assert.Contains("!IsTileWalkable(location, next)", door, StringComparison.Ordinal);
+        Assert.Contains("move.Tick++", door, StringComparison.Ordinal);
+        Assert.Contains("move.Tick - move.InteriorDoorRequestedAt", door, StringComparison.Ordinal);
+        Assert.DoesNotContain("location.interiorDoors[next] =", door, StringComparison.Ordinal);
+        Assert.DoesNotContain("Game1.player.Position =", door, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void BoundaryWarpNeverRoutesByItsOffMapCoordinate()
     {
         var connector = RuntimeHarnessSources.RepositoryFile("tools", "StardewAI.RuntimeTestHarness",

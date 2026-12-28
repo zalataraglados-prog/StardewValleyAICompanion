@@ -211,7 +211,8 @@ public sealed partial class ModEntry : Mod
             maxTiles,
             out blockReason,
             allowRemovableObstacles: false,
-            ordinaryMoveWarpTiles: OrdinaryMoveWarpTiles(pending.Request, Game1.currentLocation));
+            ordinaryMoveWarpTiles: OrdinaryMoveWarpTiles(pending.Request, Game1.currentLocation),
+            allowInteriorDoors: pending.Request.OptionId is "executor.move_to_tile" or "executor.traverse_connector");
         if (path is null)
         {
             pending.Completion.SetResult(BlockedWithPrimitive(
@@ -454,6 +455,9 @@ public sealed partial class ModEntry : Mod
             move.LastPosition = Game1.player.Position;
             return;
         }
+
+        if (TickInteriorDoor(move, currentTile, nextTile))
+            return;
 
         if (IsTileOccupiedByCharacter(Game1.currentLocation, nextTile))
         {

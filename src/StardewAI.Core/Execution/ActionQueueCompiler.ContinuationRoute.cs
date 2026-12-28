@@ -48,6 +48,8 @@ public sealed partial class ActionQueueCompiler
         if (travel.TargetTileX is not int x || travel.TargetTileY is not int y ||
             PlanTileProjection.PlayerTile(snapshot) is not { } start) return false;
         var blocked = ReadBlockedCollisionTiles(grid);
+        if (travel.Kind == "move_to_tile" && !blocked.Contains(TileKey(x, y)))
+            InteriorDoorTransit.AllowPassage(snapshot, grid, blocked);
         var unsupported = ReadUnsupportedRouteActionTiles(snapshot);
         int? Distance((int X, int Y) tile) => ShortestPathLength(tile.X, tile.Y, x, y,
             ReadInt(grid, "width"), ReadInt(grid, "height"), blocked, unsupported);

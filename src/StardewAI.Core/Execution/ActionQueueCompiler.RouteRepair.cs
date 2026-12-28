@@ -186,6 +186,8 @@ namespace StardewAI.Core.Execution
             }
 
             var blocked = ReadBlockedCollisionTiles(grid.Value);
+            if (!blocked.Contains(TileKey(targetX, targetY)))
+                StardewAI.Core.Infrastructure.InteriorDoorTransit.AllowPassage(snapshot, grid.Value, blocked);
             var unsupported = ReadUnsupportedRouteActionTiles(snapshot);
             if (PathExists(startX.Value, startY.Value, targetX, targetY, width, height, blocked, unsupported))
             {

@@ -618,6 +618,8 @@ namespace StardewAI.Core.OptionRegistry
                     !occupants.Any(npc => IntersectsNpcBounds(npc, tile)))
                 .ToArray();
 
+            // Filter stands against the original grid before considering door transit.
+            Infrastructure.InteriorDoorTransit.AllowPassage(snapshot, grid.Value, blocked);
             var bestDistance = int.MaxValue;
             CandidateTile? bestTile = null;
             foreach (var tile in legalAdjacent)

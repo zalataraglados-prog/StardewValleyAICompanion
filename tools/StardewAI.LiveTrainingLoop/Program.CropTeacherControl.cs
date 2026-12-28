@@ -418,6 +418,8 @@ static partial class Program
         }
         var candidateId =
             $"crop-route:{step.TotalDay}:{iteration}:{step.TargetLocationId}";
+        var recovery = step.Stage == CropTeacherRunStageKinds.RouteHome &&
+            step.Reason == "crop_teacher_late_day_recovery" && step.TargetLocationId == step.HomeLocationId;
         var plan = JsonSerializer.SerializeToNode(new
         {
             schema_version = "small_model_plan.v1",
@@ -455,7 +457,9 @@ static partial class Program
                     {
                         "refresh_snapshot_and_replan"
                     },
-                    parameters = Array.Empty<object>()
+                    parameters = recovery
+                        ? new object[] { new { name = "recovery_step_kind", value = ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind } }
+                        : Array.Empty<object>()
                 }
             },
             candidate_audit = Array.Empty<object>()

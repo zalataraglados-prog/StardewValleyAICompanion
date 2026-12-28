@@ -25,7 +25,7 @@ namespace StardewAI.RuntimeTestHarness;
 
 public sealed partial class ModEntry : Mod
 {
-    private static List<Point>? TryBuildTilePath(GameLocation location, Point startTile, Point targetTile, int maxTiles, out string blockReason, bool avoidSoftObstacles = false, bool allowRemovableObstacles = true, bool requireWalkableTerrain = false, HashSet<Point>? ordinaryMoveWarpTiles = null)
+    private static List<Point>? TryBuildTilePath(GameLocation location, Point startTile, Point targetTile, int maxTiles, out string blockReason, bool avoidSoftObstacles = false, bool allowRemovableObstacles = true, bool requireWalkableTerrain = false, HashSet<Point>? ordinaryMoveWarpTiles = null, bool allowInteriorDoors = false)
     {
         blockReason = string.Empty;
         if (ordinaryMoveWarpTiles?.Contains(targetTile) == true)
@@ -68,7 +68,8 @@ public sealed partial class ModEntry : Mod
                 var traversable = requireWalkableTerrain
                     ? IsTileOnMap(location, next) && IsTileWalkable(location, next)
                     : IsTileTraversableForPlan(location, next, avoidSoftObstacles, allowRemovableObstacles);
-                if (!traversable)
+                var door = allowInteriorDoors && next != targetTile && IsPlainInteriorDoor(location, next);
+                if (!traversable && (!door || avoidSoftObstacles && IsTileOccupiedByCharacter(location, next)))
                 {
                     continue;
                 }
@@ -78,7 +79,8 @@ public sealed partial class ModEntry : Mod
                 {
                     continue;
                 }
-                var nextCost = currentCost + MovementTraversalCost(location, next);
+                // The door is still one walked tile. Prefer an equally short open route.
+                var nextCost = currentCost + (door ? WalkableTileCost + 1 : MovementTraversalCost(location, next));
                 if (costs.TryGetValue(key, out var knownCost) && knownCost <= nextCost)
                 {
                     continue;
@@ -100,11 +102,13 @@ public sealed partial class ModEntry : Mod
             ? location.warps.Where(warp => !warp.npcOnly.Value).Select(warp => new Point(warp.X, warp.Y)).ToHashSet()
             : null;
 
+    private const int WalkableTileCost = 32;
+
     private static int MovementTraversalCost(GameLocation location, Point tile)
     {
         if (IsTileWalkable(location, tile))
         {
-            return 32;
+            return WalkableTileCost;
         }
         if (IsTileOccupiedByCharacter(location, tile))
         {
