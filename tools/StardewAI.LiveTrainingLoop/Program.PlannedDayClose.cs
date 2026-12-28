@@ -23,7 +23,7 @@ static partial class Program
                 "aggregate_time_budget_exceeded" or "aggregate_energy_budget_exceeded" or
                 "aggregate_calendar_window_missed" or "aggregate_calendar_day_end_exceeded" or
                 "aggregate_route_gate_window_missed" or "projected_social_schedule_conflict" or
-                "optional_local_detour_deferred" or "planned_return_unverified" or "mine_stone_energy_cost_unavailable"));
+                "optional_local_yield_no_space" or "optional_local_detour_deferred" or "planned_return_unverified" or "mine_stone_energy_cost_unavailable"));
 
     // No goal or continuation owns a speculative excursion. Keep real local
     // work (including unbound maintenance) but not travel just to fill time.
