@@ -81,7 +81,7 @@ static partial class Program
             return new(null, true, selection?.SuppressedForeignContinuations.Count > 0 ? selection : null);
         }
         CropTeacherDailyCompositionBinding? binding = null;
-        var suppressed = selection?.SuppressedForeignContinuations ?? Array.Empty<JsonObject>();
+        var suppressed = FreshManagedSuppressions(snapshot, selection?.SuppressedForeignContinuations ?? []);
         var built = await BuildQueueFromDailyPlanAsync(http, options, snapshot.StateHash, suppressed,
             candidateKindOverride: string.Empty, candidateIdOverride: string.Empty,
             prepareCompositionRequest: input =>
