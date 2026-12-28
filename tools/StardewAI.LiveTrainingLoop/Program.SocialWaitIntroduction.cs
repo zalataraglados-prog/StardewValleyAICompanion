@@ -14,18 +14,20 @@ static partial class Program
         if ((string?)quests?["status"] != "available" || quests?["value"] is not JsonArray rows ||
             string.IsNullOrWhiteSpace(original) || string.IsNullOrWhiteSpace(other) ||
             string.Equals(original, other, StringComparison.OrdinalIgnoreCase)) return false;
-        return rows.OfType<JsonObject>().Any(q => ReadString(q, "runtime_type") == "SocializeQuest" &&
-            (int?)q["quest_type"] == 5 && (bool?)q["completed"] == false &&
+        return rows.OfType<JsonObject>().Any(q => ActiveIntroductionNames(q) is { } names &&
+            names.Any(n => (string?)n == original) && names.Any(n => (string?)n == other));
+    }
+
+    private static JsonArray? ActiveIntroductionNames(JsonObject q) =>
+            ReadString(q, "runtime_type") == "SocializeQuest" && (int?)q["quest_type"] == 5 && (bool?)q["completed"] == false &&
             QuestProgressRef.IsActiveLogEntry(ReadString(q, "id"), "SocializeQuest", 5,
                 (bool?)q["accepted"], (bool?)q["completed"], (bool?)q["destroy"], (bool?)q["daily_quest"]) &&
             (bool?)q["per_type_fields"]?["available"] == true &&
             q["per_type_fields"]?["who_to_greet"] is JsonArray names &&
-            (int?)q["per_type_fields"]?["total_to_greet"] >= names.Count &&
-            names.Any(n => (string?)n == original) && names.Any(n => (string?)n == other));
-    }
+            (int?)q["per_type_fields"]?["total_to_greet"] >= names.Count ? names : null;
 
-    private static int? IntroductionWaitWindow(LiveTrainingOptions options, JsonObject wait,
-        JsonObject objective, JsonObject snapshot, string hash)
+    private static int? GreetingWaitWindow(LiveTrainingOptions options, JsonObject wait,
+        JsonObject objective, JsonObject snapshot, string hash, Func<JsonObject, string, string, bool> sameTask)
     {
         var start = ReadInGameTime(snapshot);
         var original = ReadString(objective, "npc_name");
@@ -51,7 +53,7 @@ static partial class Program
             !PlannedDispatchFits(wait, start, recovery: false) ||
             snapshot["state"]?["npcs"]?["social_interaction"]?["value"] is not JsonArray people ||
             !people.OfType<JsonObject>().Any(p => ReadString(p, "location_id") == map &&
-                PendingIntroductions(snapshot, original, ReadString(p, "name"))))
+                sameTask(snapshot, original, ReadString(p, "name"))))
             return null;
 
         return window;
@@ -62,7 +64,7 @@ static partial class Program
         JsonObject snapshot, string snapshotPath, string hash, IReadOnlyCollection<JsonObject> suppressed,
         int attemptsLeft, int iteration)
     {
-        if (IntroductionWaitWindow(options, wait, objective, snapshot, hash) is not int window) return null;
+        if (GreetingWaitWindow(options, wait, objective, snapshot, hash, PendingIntroductions) is not int window) return null;
         var start = ReadInGameTime(snapshot);
         var original = ReadString(objective, "npc_name");
         var map = (string?)snapshot["state"]?["player"]?["location_id"]?["value"];

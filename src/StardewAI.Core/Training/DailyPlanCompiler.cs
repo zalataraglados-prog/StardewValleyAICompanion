@@ -65,6 +65,8 @@ namespace StardewAI.Core.Training
             var pickups = new PickupCapacity();
             var selected = 0;
             var rollingHorizonReplanBarrierAccepted = false;
+            var localGreetingAccepted = false;
+            var recheckLocalGreeting = false;
             var maxAcceptedCandidates = Math.Max(1, maxCandidates);
             var reservedTargets = new HashSet<string>(StringComparer.Ordinal);
             var materials = new MaterialReservations(bundleChoices, routeSnapshot, plannedLedger);
@@ -182,6 +184,23 @@ namespace StardewAI.Core.Training
                 }
 
                 var departure = calendar is not null && !rollingDeferred ? ResolvedDeparture(candidate) : null;
+                // A previous conversation can move the start beyond the next
+                // contact's quoted walk. Rebind from the actual new tile before
+                // committing to a lower-ranked, untimed trip out of this map.
+                var ordinaryGreeting = refreshExtras && goalId == "goal.social.raise_friendships" &&
+                    candidate.OptionId == "social.talk_npc" && !RequiredOrPrerequisite(candidate) &&
+                    primaryCandidates?.Contains(candidate.CandidateId) == true && Untimed(candidate);
+                var localGreeting = ordinaryGreeting && candidate.Kind == "social_talk_current";
+                if (recheckLocalGreeting && ordinaryGreeting && departure.HasValue &&
+                    !CandidateInt(candidate, StardewAI.Core.Execution.ConnectorRouteExecutionBudgetPolicy.LatestGateFinish).HasValue)
+                {
+                    // Finish the current prefix. Substituting a lower-ranked
+                    // exit here would still leave before the promised recheck.
+                    rollingHorizonReplanBarrierAccepted = true;
+                    audit.Add(CandidateAudit(candidate, "skipped", ["local_greeting_recheck_before_departure"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 var sharedDonation = candidate.Kind == "donate_community_center_item" &&
                     !string.IsNullOrEmpty(CandidateParameter(candidate, TeacherBundleChoices.DonationMarker));
                 if (sharedDonation && steps.Count > 0)
@@ -295,6 +314,8 @@ namespace StardewAI.Core.Training
                 }
                 if (quote.Block is { } block)
                 {
+                    if (localGreetingAccepted && localGreeting && block == "route_origin_recheck_required")
+                        recheckLocalGreeting = true;
                     audit.Add(CandidateAudit(candidate, "skipped", [block], quote.Minutes,
                         remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
@@ -354,6 +375,7 @@ namespace StardewAI.Core.Training
                 if (SharesTransferStand(steps.LastOrDefault(), acceptedSteps))
                     acceptedSteps = acceptedSteps[1..];
                 steps.AddRange(acceptedSteps);
+                localGreetingAccepted |= localGreeting;
                 if (departure is { } hop)
                 {
                     departures.Add(hop);

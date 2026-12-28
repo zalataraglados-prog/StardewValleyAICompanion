@@ -57,7 +57,7 @@ static partial class Program
         var resume = new ManagedWaitResume(reference, candidate.CandidateId, ReadString(prior, "retry_count"));
         var current = JsonSerializer.SerializeToNode(snapshot, JsonOptions)!.AsObject();
         if (selection.ReviewedWait == resume || last >= ReadInGameTime(current) ||
-            IntroductionWaitWindow(options, wait, prior, current, snapshot.StateHash) is null) return null;
+            GreetingWaitWindow(options, wait, prior, current, snapshot.StateHash, SameManagedGreetingTask) is null) return null;
 
         // Reprice one independent primary with the normal calendar and return
         // reserve. No prior or future wait contributes minutes to this plan.
@@ -76,10 +76,30 @@ static partial class Program
         var other = plan.Steps[^1].Parameters.FirstOrDefault(p => p.Name == "npc_name")?.Value ?? "";
         var original = ReadString(prior, "npc_name");
         if (plan.Steps[^1].Parameters.FirstOrDefault(p => p.Name == "target_location")?.Value != ReadString(prior, "target_location") ||
-            !PendingIntroductions(current, original, other) ||
+            !SameManagedGreetingTask(current, original, other) ||
             !OriginalFriendshipTargets(selection, reference, candidate.CandidateId, other)) return null;
         built.Ranking["managed_wait_resume"] = JsonSerializer.SerializeToNode(resume, JsonOptions);
         return (built.Plan, built.Ranking, lease, resume);
+    }
+
+    // Introductions keep their original priority. A pair of known villagers
+    // can instead advance the same daily friendship goal without quest credit.
+    private static bool SameManagedGreetingTask(JsonObject snapshot, string original, string other)
+    {
+        if (PendingIntroductions(snapshot, original, other)) return true;
+        var quests = snapshot["state"]?["quests"]?["active_quests"];
+        var friends = snapshot["state"]?["npcs"]?["friendships"];
+        if (string.IsNullOrWhiteSpace(original) || string.IsNullOrWhiteSpace(other) ||
+            string.Equals(original, other, StringComparison.OrdinalIgnoreCase) ||
+            (string?)quests?["status"] != "available" || quests?["value"] is not JsonArray rows ||
+            (string?)friends?["status"] != "available" || friends?["value"] is not JsonArray list) return false;
+        foreach (var quest in rows.OfType<JsonObject>().Where(q => ReadString(q, "runtime_type") == "SocializeQuest"))
+            if (ActiveIntroductionNames(quest) is not { } names ||
+                names.Any(n => (string?)n == original || (string?)n == other)) return false;
+
+        bool Untalked(string name) => list.OfType<JsonObject>().Where(f => ReadString(f, "npc_name") == name)
+            .Take(2).ToArray() is [var person] && (bool?)person["talked_to_today"] == false;
+        return Untalked(original) && Untalked(other);
     }
 
     private static bool FriendshipResolution(JsonObject ranking, string stateHash) =>
