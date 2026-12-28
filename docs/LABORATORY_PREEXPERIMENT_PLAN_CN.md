@@ -2783,3 +2783,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证。** 合版 b4063870 用第 153 轮对应的 14:10 快照、实际进入审核的 17 项候选、650 分钟和 242 体力重编。旧版审核逐项吻合，合版保留乔迪 89 分钟和文森特 25 分钟。仅取消重复预留，未据此推算实机节省时间。以第 152、163 轮原始接近失败分别检查另一入口，旧版两次放行，合版两次拦截。[共享问候专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.SharedGreeting.cs)覆盖同日恢复等对照。合版定向回归 448 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/shared-greeting.json) 的 Git 原文（LF）SHA-256 为 `67caed07a9165930906fb8b9998d20ff4106d5aa09339f43fefe3165b8d32e9c`，Windows 检出文件（CRLF）为 `ef5bc1de642bd2e76f0250416aa2a5bfc7012ad23d8cf17b3c0b7db9d8d64fdf`。实机仍按实际触发项计，未授权训练。
 
 <!-- 2026-12-29T01:18:35+08:00 第 4.127、4.128 节补充 Git 原文字节摘要。原摘要按 Windows 检出文件计算，换行不同，内容一致。 -->
+
+<a id="greeting-door-drops-20261229"></a>
+### 4.129 2026-12-29T02:39:56+08:00 普通问候进店前按日程余量复查掉落（合入后生效）
+
+**原局。** `b4063870` 第 152 轮玛鲁移动后放下追赶，第 153 轮只为乔迪、文森特各预留一次。两人在第 154、157 轮完成交谈，各自下一轮关窗。第 160 轮进入 Joja，和谢恩、山姆、潘姆交谈并关窗后，第 171 轮返回镇上，托管第 166 笔验收通过。由此实测了[出门](#route-service-visit-20261229)和[问候去重](#shared-greeting-20261229)在本局触发的路径。
+
+**漏捡。** 第 159 轮砍树新增 17 木材、6 树液，当时均未入包。第 160 轮径直进店，背包各增 1。回镇时仍持有各 1，地上还剩 16 木材、5 树液。普通问候继承了店门的 09:00–23:00 营业时间，原检查据此直接排除了拾取。实际 15:00 出发，计划最晚允许 15:30 出发，估算来回 16 分钟。
+
+**修订范围。** `04840d3d` 修订[第 4.126 节](#local-drop-review-20261228)中把带营业时间的跨图普通问候一律当作限时任务的处理。[验证问候对象和已开门的路线](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)后，仍要按[整段往返与每步最晚出发时间](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)检查。任务、等待、已锁行程和回家优先级不变。已有同类旧掉落的判断另行核验。
+<!-- audit_invalidation: scope=exclude-open-greeting-route-from-drop-review; invalidated_at=2026-12-29T02:39:56+08:00; superseded_by=greeting-door-drops-20261229; reason=connector-hours-incorrectly-excluded-a-feasible-round-trip; historical_only=true -->
+
+**重放。** 同一作业前后帧、队列、回执、账本和下一轮计划及排名下，原版拒绝。仅在排名副本中去掉开关门两个字段可排入拾取。修订后保留原字段，对镇上 (114,35) 只生成一个待执行拾取指令。原版 12 项中新增用例失败，修订后 284 项关联回归通过，[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)含准点、晚一分钟、等待、关门、身份和投影缺失。[验收摘要](../experiments/r2-lab-evidence/20261229/greeting-door-drops.json) 的 Git 原文（LF）SHA-256 为 `d18c5e8703855beadf31202f36fd451f2f04912139fb346af70a136420391848`。新版本实际入包与后续改选仍待实机验证，未授权训练。

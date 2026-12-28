@@ -6,6 +6,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
 using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.Backend.Tests;
@@ -79,6 +80,97 @@ public sealed partial class BackendEndpointTests
         }
         Assert.Null(CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(DropFrame("stack"), after, ProducingWork(item)));
         Assert.Null(CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(before, after, ProducingWork(item, "executor.pickup_debris")));
+    }
+
+    private static SnapshotEnvelope DropByOpenDoor()
+    {
+        var frame = IntroductionRoute(930);
+        var locations = frame.State["locations"].Deserialize<JsonObject>()!;
+        var edges = locations["route_graph"]!["value"]!["edges"]!.AsArray();
+        var door = edges[1]!;
+        door["from_location"] = "Farm";
+        door["gate"]!["allowed_now"] = true;
+        edges[2]!["target_location"] = "Farm";
+        edges.RemoveAt(3);
+        edges.RemoveAt(0);
+        var connector = door.DeepClone().AsObject();
+        connector["source_property"] = "Buildings.Action";
+        connector["tile_x"] = door["from_x"]!.DeepClone();
+        connector["tile_y"] = door["from_y"]!.DeepClone();
+        var gate = connector["gate"]!.DeepClone();
+        foreach (var key in new[] { "kind", "tile_x", "tile_y", "target_location" })
+            gate[key] = connector[key]!.DeepClone();
+        locations["route_gate_context"] = JsonSerializer.SerializeToNode(new
+        {
+            status = "available", value = new { action_gates = new[] { gate } }
+        });
+        locations["route_connectors"]!["value"]!["connectors"] = new JsonArray(connector);
+        frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
+        var here = frame.State["current_location"].Deserialize<JsonObject>()!;
+        var after = DropFrame();
+        frame.State["player"] = after.State["player"];
+        here["debris"] = after.State["current_location"].GetProperty("debris").Deserialize<JsonNode>();
+        frame.State["current_location"] = JsonSerializer.SerializeToElement(here);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        return frame;
+    }
+
+    [Fact]
+    public void ManagedDropsRequireAnImmediateProvenGreetingForWindowedTravel()
+    {
+        var choices = GreetingChoices(DropByOpenDoor());
+        Assert.False(DailyPlanCompiler.CanPrecedeWithLocalDrop(Assert.Single(choices, row => row.OptionId == "quest.advance")));
+        var talk = Assert.Single(choices, row => row.OptionId == "social.talk_npc");
+        Assert.True(DailyPlanCompiler.CanPrecedeWithLocalDrop(talk));
+        talk.ScheduledWaitCost = 1;
+        Assert.False(DailyPlanCompiler.CanPrecedeWithLocalDrop(talk));
+        talk.ScheduledWaitCost = 0;
+        talk.AllowedNow = false;
+        Assert.False(DailyPlanCompiler.CanPrecedeWithLocalDrop(talk));
+        talk.AllowedNow = true;
+        var id = talk.CandidateId;
+        talk.CandidateId = "social:talk:Other:route:Farm:46,6";
+        Assert.False(DailyPlanCompiler.CanPrecedeWithLocalDrop(talk));
+        talk.CandidateId = id;
+        talk.Parameters = talk.Parameters.Where(p => p.Name != "route.latest_first_finish_minute").ToArray();
+        Assert.False(DailyPlanCompiler.CanPrecedeWithLocalDrop(talk));
+    }
+
+    [Fact]
+    public async Task ManagedDropsMayFitBeforeAnOpenDoorGreetingButCannotSpendTheReservedTrip()
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        using var http = app.CreateClient();
+        var options = JointStockOptions(http);
+        options.RequireNativeSaveBoundary = true;
+        var frame = DropByOpenDoor();
+        app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
+        var drop = CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(DropFrame("empty"), frame, ProducingWork());
+        Assert.NotNull(drop);
+        var talk = Assert.Single(GreetingChoices(frame), row => row.OptionId == "social.talk_npc");
+        Assert.Equal(900, talk.EffectiveOpenTime);
+        Assert.Equal(1700, talk.ClosesAt);
+        var trip = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, PlanDayClose = true, StateHash = frame.StateHash,
+            RankedEventCandidates = [talk], PrimaryCandidateIds = [talk.CandidateId]
+        }, frame, 930, 600, 242);
+        var plan = JsonSerializer.SerializeToNode(trip)!.AsObject();
+        var lease = SelectedQueueDecisionLease.CreateFromPlan(trip, JsonSerializer.SerializeToNode(new
+        {
+            ranked_event_candidates = new[] { talk }
+        })!.AsObject());
+        var result = await ReviewDrop(http, options, frame, drop, plan, lease);
+        Assert.NotNull(result);
+        Assert.Equal("executor.pickup_debris", Assert.Single(result.Value.Lease.Candidates).OptionId);
+        Assert.Equal(talk.CandidateId, result.Value.Ranking["deferred_candidate_id"]!.GetValue<string>());
+        var latest = plan["steps"]![0]!["parameters"]!.AsArray().Single(p =>
+            p!["name"]!.GetValue<string>() == PlannedDayClose.DispatchParameter)!;
+        int back = 570 + 2 * GameClockBudgetPolicy.TicksToGameMinutes(drop.EstimatedTicks);
+        latest["value"] = back.ToString();
+        Assert.NotNull(await ReviewDrop(http, options, frame, drop, plan, lease));
+        latest["value"] = (back - 1).ToString();
+        Assert.Null(await ReviewDrop(http, options, frame, drop, plan, lease));
     }
 
     private static Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?> ReviewDrop(
