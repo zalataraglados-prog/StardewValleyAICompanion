@@ -12,6 +12,10 @@ namespace StardewAI.Backend.Tests;
 
 public sealed partial class CropTeacherSeedPurchaseSettlementTests
 {
+    private static bool ReturningToSleep(CropTeacherManagedSeedOwner owner) =>
+        (bool)typeof(CropTeacherManagedSeedOwner).GetProperty("ReturningToSleep",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(owner)!;
+
     [Fact]
     public async Task NativeSettleOwnerExecutesOriginalWaitWithoutGenericFallbackOrFalseHomeProgress()
     {
@@ -32,11 +36,13 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.False(accepted["route_target_reached"]!.GetValue<bool>());
         Assert.False(accepted["native_crop_lifecycle_verified"]!.GetValue<bool>());
         Assert.False(accepted["teacher_preference_label_eligible"]!.GetValue<bool>());
+        Assert.False(ReturningToSleep(owner));
         Assert.Null(await PrepareManagedSettle(f, owner, 2));
         await owner.DisposeAsync();
         await using var reopened = await f.Files.Open();
         await reopened.RestoreHeadAsync(f.Runtime.Client, f.Files.Recovery, f.Files.Post);
         Assert.Equal(f.AfterPath, reopened.CurrentSnapshotPath);
+        Assert.False(ReturningToSleep(reopened));
         Assert.Equal(1, transport.NativeRequests); Assert.Equal(1, f.Runtime.Handler.Commits);
     }
 
@@ -86,10 +92,56 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.Equal(1, calls); Assert.Equal(1, f.Runtime.Handler.Commits);
         Assert.Equal(mode == "marker_reply_lost" ? 1 : 0, f.Runtime.Handler.Lookups);
         Assert.Equal(f.AfterPath, reopened.CurrentSnapshotPath);
+        Assert.False(ReturningToSleep(reopened));
     }
 
-    private static string ManagedSettleQueue(OwnedRouteFixture f) =>
-        Path.Combine(f.Runtime.LiveOptions.SnapshotDir, "native-control-settle-compiled-queue-0001.json");
+    [Fact]
+    public async Task NativeSettleOwnerPreservesAnAcceptedHomeboundHopAcrossReopen()
+    {
+        static void SetReady(SnapshotEnvelope snapshot, bool ready) =>
+            ChangeState(snapshot, "player", node =>
+            {
+                var movement = node["movement_timing_context"]!["value"]!;
+                movement["player_can_move_now"] = ready;
+                movement["route_timing_ready_now"] = ready;
+            });
+
+        using var f = new OwnedRouteFixture(multiHop: true, prepareSource: source =>
+        {
+            PrepareNativeSettleSource(source);
+            SetReady(source.Before, true);
+        });
+        await using var owner = await f.Files.Open();
+        var hop = await f.Prepare(owner);
+        await owner.ExecuteOriginalRouteAsync(hop, f.Runtime.Client,
+            () => f.EmitNative(change: after => SetReady(after, false)));
+        await f.Rebind(owner, hop);
+        Assert.True(ReturningToSleep(owner));
+
+        var wait = (await PrepareManagedSettle(f, owner, 2))!;
+        await owner.ExecuteOriginalRouteAsync(wait, f.Runtime.Client, () =>
+        {
+            var (after, receipt) = BuildManagedSettleResult(f, owner, 2);
+            var dir = f.Runtime.LiveOptions.SnapshotDir;
+            var result = Path.Combine(dir, "execution-0002.json");
+            var snapshot = Path.Combine(dir, "after-snapshot-0002.json");
+            Fixture.Save(snapshot, after);
+            Fixture.Save(result, receipt);
+            f.Runtime.Store.Snapshots[after.StateHash] = after;
+            return Task.FromResult(new JsonObject { ["execution_path"] = result, ["after_snapshot_path"] = snapshot });
+        });
+        await f.Rebind(owner, wait);
+        Assert.True(ReturningToSleep(owner));
+        await owner.DisposeAsync();
+
+        await using var reopened = await f.Files.Open();
+        await reopened.RestoreHeadAsync(f.Runtime.Client, f.Files.Recovery, f.Files.Post);
+        Assert.True(ReturningToSleep(reopened));
+        Assert.Equal(2, f.Runtime.Handler.Commits);
+    }
+
+    private static string ManagedSettleQueue(OwnedRouteFixture f, int iteration = 1) =>
+        Path.Combine(f.Runtime.LiveOptions.SnapshotDir, $"native-control-settle-compiled-queue-{iteration:D4}.json");
 
     [Fact]
     public async Task NativeSettleOwnerDoesNotOverwriteAnExistingQueueOrAdmitItAsNewWork()
@@ -138,7 +190,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
     }
 
     private static (SnapshotEnvelope After, QueueExecutionReceiptEnvelope Receipt) BuildManagedSettleResult(
-        OwnedRouteFixture f, CropTeacherManagedSeedOwner owner)
+        OwnedRouteFixture f, CropTeacherManagedSeedOwner owner, int iteration = 1)
     {
         var before = JsonSerializer.Deserialize<SnapshotEnvelope>(File.ReadAllText(owner.CurrentSnapshotPath), JsonOptions)!;
         var after = JsonSerializer.Deserialize<SnapshotEnvelope>(JsonSerializer.Serialize(before, JsonOptions), JsonOptions)!;
@@ -149,7 +201,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         });
         after.GameTick += NativeControlSettleRecovery.WaitTicks;
         after.StateHash = SnapshotHash.ComputeStateHash(after.State);
-        var queue = JsonSerializer.Deserialize<ActionQueueEnvelope>(File.ReadAllText(ManagedSettleQueue(f)), JsonOptions)!;
+        var queue = JsonSerializer.Deserialize<ActionQueueEnvelope>(File.ReadAllText(ManagedSettleQueue(f, iteration)), JsonOptions)!;
         var receipt = MoneyCropTeacherFixture.Create<QueueExecutionReceiptEnvelope>("LifecycleReceipt", queue, before, after,
             f.Files.Options.RunId, NativeControlSettleRecovery.CandidateId, "wait_ticks");
         receipt.StepResults[0].AfterGameTick = after.GameTick;

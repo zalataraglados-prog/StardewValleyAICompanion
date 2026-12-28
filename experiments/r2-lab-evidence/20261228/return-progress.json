@@ -1,0 +1,103 @@
+{
+  "recorded_at": "2026-12-28T21:49:22+08:00",
+  "proof": {
+    "revision": "a20ee7bb6a278d198e3e6a4e3f28732f728d9e0c",
+    "base": "128f81bfa3710792a0ff581a829ea78a9a484b9e",
+    "observed": {
+      "revision": "83915c53cbe2e52ab425ab5ff518583b32bc172c",
+      "through_iteration": 134,
+      "native_steps": 140,
+      "talks_closed": 14,
+      "remaining": 12,
+      "contacts": [
+        {
+          "npc": "Abigail",
+          "move": 70,
+          "old_bound": 15,
+          "limit": 3,
+          "talk": 72,
+          "close": 73
+        },
+        {
+          "npc": "Alex",
+          "move": 76,
+          "old_bound": 27,
+          "limit": 27,
+          "talk": 77,
+          "close": 78
+        },
+        {
+          "npc": "Emily",
+          "move": 102,
+          "old_bound": 11,
+          "limit": 8,
+          "talk": 104,
+          "close": 105
+        }
+      ],
+      "route": [
+        {
+          "iteration": 116,
+          "step": "Forest to Town",
+          "actual_ticks": 1084
+        },
+        {
+          "iteration": 117,
+          "step": "control settle",
+          "movement": false,
+          "ticks": 30
+        },
+        {
+          "iteration": 118,
+          "step": "route_window_released",
+          "reason": "projected_social_schedule_conflict",
+          "dispatched": false,
+          "completed": false
+        },
+        {
+          "iteration": 119,
+          "step": "Town to Forest",
+          "actual_ticks": 39
+        },
+        {
+          "iteration": 121,
+          "step": "second release"
+        },
+        {
+          "iteration": 122,
+          "step": "Forest to Farm"
+        },
+        {
+          "iteration": 124,
+          "step": "prior selection revisited"
+        },
+        {
+          "iteration": 130,
+          "step": "Caroline greeted"
+        }
+      ]
+    },
+    "replay": {
+      "frame": 117,
+      "ledger_revision": 142,
+      "review_after_release": true,
+      "selected": "social:talk:Harvey",
+      "command": "executor.move_to_tile",
+      "status": "pending",
+      "native_dispatch": false,
+      "actual_contact_verified": false
+    },
+    "tests": {
+      "before": {
+        "failed": 5,
+        "total": 33
+      },
+      "after": {
+        "passed": 54,
+        "total": 54
+      }
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "2af63ab8c72b92f18b00c087275b85b936b29bfad3593647604d530606cb25eb"
+}
