@@ -2526,6 +2526,17 @@ Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/Sta
 
 **重放。** 用第 69、101 轮验收状态和各自原决策、账本重新编译。第 70 轮阿比盖尔的移动从 15 格降到 3 格，目标为 (2,19)，保留 8 次已用等待。第 102 轮艾米丽从 13 格降到 8 格，目标为 (3,17)，保留 2 次已用等待。第 117 轮跨图改选重放不变。Core 7,490 项、Backend 定向去重 76 项通过，含 [15 项新增对照](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedScheduledStand.cs)。[验收摘要](../experiments/r2-lab-evidence/20261228/managed-scheduled-stand.json) 的 SHA-256 为 `5919a32e2c6eea50a3da219c84a967c188ad865105551f23e7152e24e11972c8`。这些结果不证明实机已交谈。另按实际选择核验到站、等待、交谈、关窗及次日接管，未授权训练。
 
+<a id="return-progress-20261228"></a>
+### 4.122 2026-12-28T21:49:22+08:00 恢复控制的等待保留原有返程状态（合入后生效）
+
+**实机复核。** [第 4.121 节](#managed-scheduled-stand-20261228)中两次交谈待验的状态到此更新。运行 `83915c53` 与 [#670](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/670) 的代码树一致。阿比盖尔和艾米丽的本局走位上限分别从 15、11 格缩至 3、8 格。到站后各等一次，实测本人到位才分别在第 72、104 轮问候，下一轮关窗。两人各增 20 好感，介绍名单各减本人。上一轮艾米丽原候选为 13 格，本局出发位置不同。静止对照亚历克斯的 27 格不变。至第 134 轮共核对 140 个原生步骤、14 次问候与关窗，名单从 26 人降至 12 人。
+
+**旧判定的失效范围。** [第 4.120 节](#managed-route-window-20261228)的日程拒绝仍生效。第 116 轮为找卡洛琳从森林到镇上，第 117 轮只等 30 次更新恢复控制。13:00 预计还需 132 分钟，15:12 落在离店区间。第 118 轮放下这趟行程，未派发也未记完成。原有控制观察沿用返家路线的验收格式，第 119 轮据此误认已经出发返家，跳过重新比较日程，从镇上折回森林。第 121 轮同一选择再次被放下，第 124 轮又沿第 113 轮选择离开农场，第 130 轮才在镇上见到卡洛琳。旧选择重复恢复单独跟踪。
+
+**修订与边界。** `a20ee7bb` 在[更新验收记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.Index.cs)时按顺序[维护返程状态](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.OriginalRoute.cs)。纯控制观察既不发起返程，也不中断已开始的返程。恢复存档时用同一顺序重建。保留过图控制、路线证书、实际返程途中不反复改道和睡前复查。没有改变路线报价、等待次数或原生存档格式。
+
+**验证。** [托管测试](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.NativeSettleOwner.cs)在修订前复现 5 例，修订后定向 54 项通过，包括真实返程首段后再等、重新打开和中断恢复。用同局第 117 轮签收快照、第 142 版账本、原任务计划及 13 条既有完成记录独立调用收工复查。卡洛琳的路线仍跳过，得到走向哈维的待执行指令。[验收摘要](../experiments/r2-lab-evidence/20261228/return-progress.json) 的 SHA-256 为 `eb7d2b93befce5b7d85aa3dacc9b0e31a6f3ee6d85baebf0a2f11a8aeb527aea`。重放只到派发前。修订版实际改选、日终和次日首次接管仍须用实机核对，未授权训练。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
