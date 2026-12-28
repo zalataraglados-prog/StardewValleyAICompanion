@@ -9,7 +9,7 @@ using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.OptionRegistry
 {
-    public static class SocialCandidateBuilder
+    public static partial class SocialCandidateBuilder
     {
         public static EventCandidate[] Build(SnapshotEnvelope snapshot, string optionId, int maxCandidates = 64)
         {
@@ -559,7 +559,8 @@ namespace StardewAI.Core.OptionRegistry
             return null;
         }
 
-        private static StandTileSelection SelectReachableStandTile(SnapshotEnvelope snapshot, int targetX, int targetY, string npcLocationId)
+        private static StandTileSelection SelectReachableStandTile(SnapshotEnvelope snapshot, int targetX, int targetY,
+            string npcLocationId, bool staging = false)
         {
             var playerLocationId = ReadStateFieldString(snapshot, "player", "location_id");
             if (!string.Equals(npcLocationId, playerLocationId, StringComparison.Ordinal))
@@ -594,6 +595,16 @@ namespace StardewAI.Core.OptionRegistry
             }
             // A walkable map warp is an exit, not a valid stationary interaction tile.
             unsupported.UnionWith(warpTiles);
+            if (staging)
+            {
+                if (ReadString(grid.Value, "location_id") != playerLocationId ||
+                    !TileInBounds(targetX, targetY, width, height) ||
+                    blocked.Contains(TileKey(targetX, targetY)) || unsupported.Contains(TileKey(targetX, targetY)))
+                    return new StandTileSelection(null, -1, new[] { "social_schedule_endpoint_unavailable" });
+                // Leave the destination free for the incoming NPC, including on the walk in.
+                unsupported.Add(TileKey(targetX, targetY));
+                Infrastructure.RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, unsupported);
+            }
             var npcs = ReadStateFieldValue(snapshot, "npcs", "social_interaction");
             var occupants = npcs is { ValueKind: JsonValueKind.Array }
                 ? npcs.Value.EnumerateArray().Where(npc => npc.ValueKind == JsonValueKind.Object &&

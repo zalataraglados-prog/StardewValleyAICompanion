@@ -17,7 +17,8 @@ namespace StardewAI.Core.OptionRegistry
 {
     public sealed partial class CandidateOptionAvailabilityEvaluator
     {
-        private const int MaxSocialContinuationRetryCount = 12;
+        internal const int MaxSocialContinuationRetryCount = 12;
+        internal const int SocialContinuationRetryTicks = 600;
 
         // Only the fresh autonomous baseline gets current-map eligibility. This is neither a
         // calibrated contact window nor permission to bypass the joint calendar or native rebind.
@@ -128,12 +129,22 @@ namespace StardewAI.Core.OptionRegistry
                 var question = optionId is "social.talk_npc" or "social.gift_npc" &&
                     !string.IsNullOrWhiteSpace(currentLocation) && currentLocation == continuationTarget &&
                     IsOpenCharacterQuestion(snapshot);
+                var heldLeg = ReadParameter(boundParameters, SocialCandidateBuilder.HoldLegParameter);
                 routed = routed.Select(candidate =>
                 {
                     var reasons = candidate.BlockReasons;
-                    if (!IsContinuationNpc(candidate) || candidate.Available || reasons.Length == 0)
-                        return candidate;
+                    if (!IsContinuationNpc(candidate)) return candidate;
                     var local = string.Equals(candidate.LocationId, currentLocation, StringComparison.OrdinalIgnoreCase);
+                    // A fresh approach to the moving tile could be legal, but would leave the
+                    // verified stand. Hold only that same leg, on the existing retry budget.
+                    if (candidate.Available && reasons.Length == 0 && !string.IsNullOrEmpty(heldLeg) &&
+                        optionId == "social.talk_npc" &&
+                        ReadParameter(boundParameters, "continuation.option_id") == optionId &&
+                        local && currentLocation == continuationTarget && candidate.Kind == "social_talk_current" &&
+                        SocialCandidateBuilder.CurrentLegStand(snapshot, continuationNpc, currentLocation) is
+                            { Distance: 0, HasWaitWindow: true } stand && stand.Leg == heldLeg)
+                        return SocialContinuationRetryCandidate(snapshot, optionId, candidate, boundParameters);
+                    if (candidate.Available || reasons.Length == 0) return candidate;
                     if (reasons.Contains("social_menu_must_be_clear"))
                     {
                         var menuOnly = reasons.All(reason => reason == "social_menu_must_be_clear");
@@ -259,7 +270,7 @@ namespace StardewAI.Core.OptionRegistry
                 Parameter("continuation.target_location", candidate.LocationId),
                 Parameter("social_route.position_source", "npcs.social_interaction.current_loaded_instance"),
                 Parameter("social_route.future_schedule_projection", "not_used"),
-                Parameter("retry_wait_ticks", "600"),
+                Parameter("retry_wait_ticks", SocialContinuationRetryTicks.ToString()),
                 Parameter(
                     "continuation.retry_count",
                     (retryCount + 1).ToString()),
@@ -309,7 +320,7 @@ namespace StardewAI.Core.OptionRegistry
                 TileX = candidate.TileX,
                 TileY = candidate.TileY,
                 ExpectedEffect = "same_social_objective_retained=true;fresh_snapshot_replan_required=true;future_schedule_projection_not_used=true",
-                EstimatedTicks = 600,
+                EstimatedTicks = SocialContinuationRetryTicks,
                 EnergyCost = 0,
                 AvailabilityClass = "current_loaded_social_target_temporarily_unreachable_retry",
                 GateReasons = candidate.BlockReasons,

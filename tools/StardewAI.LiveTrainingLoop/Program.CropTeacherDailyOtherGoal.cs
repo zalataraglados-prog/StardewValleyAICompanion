@@ -23,6 +23,8 @@ static partial class Program
                 owner ?? throw new InvalidOperationException("Selected sale stock preparation requires its current owner before mutation.")).ConfigureAwait(false);
         // Compile through the existing selected-candidate path, never through the crop executor.
         candidate = CropTeacherSharedCandidateSelection.WithAcceptedContinuation(candidate, selection.ForeignObjectiveContinuations);
+        if (selection.ContactArrivals.TryGetValue(candidate.CandidateId, out var arrived))
+            candidate = candidate with { HeldScheduleLeg = arrived.ScheduleLeg };
         var prepared = await BuildQueueFromSelectedCandidateAsync(http, options, snapshot.StateHash, selection.GoalId,
             candidate, sharedCropSelection: true).ConfigureAwait(false);
         if (ReadString(prepared.Evidence["availability"]?.AsObject(), "state_hash") != snapshot.StateHash ||

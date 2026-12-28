@@ -1,17 +1,21 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Training;
 using StardewAI.LiveTrainingLoop;
 
 internal sealed record ManagedContactArrival(JsonObject Move, JsonObject Contact, bool Corrected,
-    string BeforePath, string StateHash)
+    string BeforePath, string StateHash, string? ScheduleLeg)
 {
     public static ManagedContactArrival? Read(JsonObject evidence, string beforePath)
     {
         if (evidence["managed_contact_approach"] is not JsonObject value) return null;
         return new(value["move"]!.AsObject(), value["contact"]!.AsObject(),
-            value["correction"]!.GetValue<bool>(), beforePath, evidence["state_hash"]!.GetValue<string>());
+            value["correction"]!.GetValue<bool>(), beforePath, evidence["state_hash"]!.GetValue<string>(),
+            (string?)value["schedule_leg"]);
     }
 
     internal QueueReplanFilter.ContactReview Review(JsonObject current, JsonObject? objective, bool confirmed)
@@ -45,8 +49,13 @@ static partial class Program
         if (arrival is not null)
         {
             var review = arrival.Review(current, objective, options.DailyPlanExplicitConfirmationGranted);
+            if (!review.Stop && review.Reason is not null && arrival.ScheduleLeg is not null &&
+                objective is not null && items is [var wait] && ReadString(wait, "option_id") == "executor.wait_ticks" &&
+                MatchesStagedWait(wait, objective, snapshot, arrival.ScheduleLeg))
+                return null;
             if (review.Stop || review.Reason is null ||
-                !QueueReplanFilter.MatchesApproachedContact(arrival.Contact, items, current, review.AllowCorrection))
+                !QueueReplanFilter.MatchesApproachedContact(arrival.Contact, items, current,
+                    review.AllowCorrection && arrival.ScheduleLeg is null))
             {
                 evidence["contact_arrival_filter"] = new JsonObject
                 {
@@ -91,13 +100,78 @@ static partial class Program
             ReadString(steps[0] as JsonObject, "kind") != "move_to_tile" ||
             ReadString(queue, "status") != "pending")
             throw new InvalidDataException("Managed approach requires its exact authorized contact and original move.");
-        evidence["managed_contact_approach"] = new JsonObject
+        steps.RemoveAt(1);
+        var step = steps[0]!.AsObject();
+        var stand = !correction && options.UseManagedCropTeacher && QueueReplanFilter.IsGlobalBaselineTeacher(options)
+            ? ScheduledTalkApproach(snapshot, candidate, objective, items[0], items[1]) : null;
+        if (stand is not null)
+        {
+            // Retain the accepted full budget and live contact. Only the separately
+            // recompiled walk may point at the cheaper, unoccupied staging tile.
+            step["target_tile_x"] = stand.X;
+            step["target_tile_y"] = stand.Y;
+            step["estimated_minutes"] = stand.WalkMinutes;
+            step["expected_effects"] = new JsonArray($"player.tile={stand.X},{stand.Y}");
+            step["parameters"]!.AsArray().OfType<JsonObject>().Single(p =>
+                ReadString(p, "name") == "max_movement_tiles")["value"] = stand.Distance.ToString();
+        }
+        var prefix = await CompileManagedContactStepAsync(http, options, snapshot, plan, step,
+            items[0], objective, current).ConfigureAwait(false);
+        var record = new JsonObject
         {
             ["move"] = items[0].DeepClone(), ["contact"] = items[1].DeepClone(), ["correction"] = correction
         };
-        steps.RemoveAt(1);
-        return await CompileManagedContactStepAsync(http, options, snapshot, plan, steps[0]!.AsObject(),
-            items[0], objective, current).ConfigureAwait(false);
+        if (stand is not null)
+        {
+            var staged = ExecutableQueueItems(prefix).Single();
+            if (ReadQueueParameterInt(staged, "target_tile_x") != stand.X ||
+                ReadQueueParameterInt(staged, "target_tile_y") != stand.Y ||
+                ReadQueueParameterInt(staged, "max_movement_tiles") != stand.Distance ||
+                ReadQueueParameterString(staged, "target_location") != ReadString(objective, "target_location"))
+                throw new InvalidDataException("Recompiled staging walk changed its verified stand.");
+            record["move"] = staged.DeepClone();
+            record["schedule_leg"] = stand.Leg;
+        }
+        evidence["managed_contact_approach"] = record;
+        return prefix;
+    }
+
+    private static int ContactRetries(JsonObject objective) => ReadString(objective, "retry_count") switch
+    {
+        "" => 0,
+        var value when int.TryParse(value, out var count) && count is >= 0 and < int.MaxValue => count,
+        _ => -1
+    };
+
+    private static SocialCandidateBuilder.ScheduledStand? ScheduledTalkApproach(SnapshotEnvelope snapshot,
+        SelectedQueueCandidateLock candidate, JsonObject objective, JsonObject move, JsonObject contact)
+    {
+        if (candidate.ExactLocalContact || candidate.OptionId != "social.talk_npc" ||
+            ReadQueueParameterString(contact, "social_action_kind") != "talk" ||
+            ReadQueueParameterInt(move, "target_tile_x") is not int x ||
+            ReadQueueParameterInt(move, "target_tile_y") is not int y ||
+            ReadQueueParameterInt(move, "max_movement_tiles") is not int distance ||
+            ReadQueueParameterInt(move, PlannedDayClose.ReserveParameter) is not int reserve)
+            return null;
+        return SocialCandidateBuilder.ShorterTalkApproach(snapshot, ReadString(objective, "npc_name"),
+            ReadString(objective, "target_location"), x, y, distance, reserve, ContactRetries(objective));
+    }
+
+    private static bool MatchesStagedWait(JsonObject wait, JsonObject objective, SnapshotEnvelope snapshot, string leg)
+    {
+        var count = ContactRetries(objective);
+        if (count < 0 || ReadString(objective, "option_id") != "social.talk_npc" ||
+            QueueReplanFilter.ReadObjectiveContinuation(wait) is not { } next ||
+            ReadQueueParameterInt(wait, "wait_ticks") is not int ticks || ticks <= 0 ||
+            SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
+            SocialCandidateBuilder.CurrentLegStand(snapshot, ReadString(objective, "npc_name"),
+                ReadString(objective, "target_location")) is not { Distance: 0 } stand ||
+            leg != stand.Leg || GameClockBudgetPolicy.TicksToGameMinutes(ticks) >= stand.WindowMinutes)
+            return false;
+        var expected = objective.DeepClone().AsObject();
+        expected["retry_count"] = (count + 1).ToString();
+        expected["retry_game_time"] = now.ToString();
+        return JsonNode.DeepEquals(expected, next);
     }
 
     // The compiler omits a move to the current stand. The source plan retains
