@@ -2946,3 +2946,17 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=defer-all-friendship-door-contacts-including-active-exit; invalidated_at=2026-12-29T07:23:27+08:00; superseded_by=active-room-exit-20261229; reason=confirmed-current-leg-ends-outside-private-room; historical_only=true -->
 
 **回归。** 复用第 40 轮选择、第 41 轮已确认的目标与第 42 轮原帧。旧版无可派发项。`18a15643` 通过独立和共享两种候选刷新入口，均只产生一条待执行的 600 次更新等待，保留格斯身份及重试次数 1，不算交谈。另用已等过一次的对照参数重放，保持阻断。该局使用修前程序，未实跑这次新增等待。[十项用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ActiveRoomExit.cs)修前只有正在走出房门一项失败，修后定向 25 项、核心 7,521 项、后端 5,470 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/active-room-exit.json) 的 Git 原文（LF）SHA-256 为 `50dd99ba0fa8183f79f72da4619a780cd83521e1c0c8507efa582257763f1413`。
+
+<a id="usable-chest-20261229"></a>
+### 4.141 2026-12-29T07:46:02+08:00 自动放箱只选能用的普通木箱（合入后生效）
+
+**上节实机回访。** 同一份隔离晨档独立重跑，程序 `e6524d9f` 含上节修复。第 42 轮进酒馆，在好感门外等待 600 次更新，随后两次接近均未算交谈。第 43 轮依据新快照重新定位并完成问候，格斯当日交谈由否变是，好感 20→40。第 44 轮关窗。四轮逐步核对回执和快照，未把跨轮刷新当作连续执行同一指令。
+
+**复现。** [上节](#active-room-exit-20261229)的春 2 日，第 53 轮采到野山葵后背包已满。第 55 轮拾取后木材正好 50，第 56 轮全部用于制作木箱。第 57 轮在森林 (56,19) 放下，原生动作成功。箱子有 36 格，但所有者为 0，访问点与材料图都显示当前角色无权使用。第 58、60、81 轮仍缺第一个可用箱子。原自动放置只查普通用途和落地点，没核实能否存入。
+
+**独立复跑。** 新局同样在第 56 轮制作，至第 60 轮木箱始终在背包，未在森林落箱。尚未证明回场存入成功。同时出现另一项问题，制作后木材为零且没有空格，第 57、59 轮仍选择砍树。第 60 轮木材仍为零，树液从 16 增至 27，地上记录有 21 个木材掉落实体。这里按实体计数，未认定每个实体的数量或来源。另验可选采集的容量与收益。
+
+**修订。** [自动选址](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherStorage.cs)和[实际访问](../src/StardewAI.RuntimePrimitives/NativeStorageAccess.cs)共用[无主木箱判定](../src/SharedNative/OrdinaryChestAccess.cs)。仅当前原生农场、独立主玩家、存档只有本人、普通木箱且无全局库存等信息齐全时才建议自动放置。门禁、取放授权、显式放置和制作条件保留。未扩展到农舍、公共地点或联机箱。旧存档中的箱子不会自动搬回。
+<!-- audit_invalidation: scope=legal-ground-implies-usable-inventory; invalidated_at=2026-12-29T07:46:02+08:00; superseded_by=usable-chest-20261229; reason=storage-placement-must-match-the-actor-use-policy; historical_only=true -->
+
+**复验。** 用上述五份动作前原帧分别建立无预留的独立账本，比较原程序和 `6ed8ca23` 的候选。第 56 轮均可制作，第 57 轮旧版自动、手动均有该位置，新版仅手动保留。后三帧来自已经放错的旧局，只证明原有容量缺口持续。未把重放算成在农场完成存入。[回归](../tests/StardewAI.Core.Tests/StoragePlacementMainlineTests.Access.cs)将自动放置的成功样本从农舍改到农场，另测多人、残留农工、主机、身份不符、特殊库存和缺字段等。修前新增 11 项失败，修后定向 77 项、核心 7,532 项、后端 5,470 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/usable-chest.json) 的 Git 原文（LF）SHA-256 为 `a1e99cea2590058273bf5dcca0107088daa0aa1552ff5e1b1784ee4b478df708`。
