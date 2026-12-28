@@ -170,7 +170,7 @@ namespace StardewAI.Core.Execution
                 snapshot,
                 "player",
                 "tile_y");
-            var routedSteps = ExpandCrossLocationMovePrefix(planOutput.Steps, snapshot);
+            var routedSteps = ExpandCrossLocationMovePrefix(planOutput, snapshot);
             var actionableSteps = RemoveSatisfiedMovePrefix(
                 routedSteps,
                 snapshot);

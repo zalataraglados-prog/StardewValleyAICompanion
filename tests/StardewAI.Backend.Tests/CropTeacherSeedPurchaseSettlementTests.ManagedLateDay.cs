@@ -32,6 +32,31 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.Equal("executor.traverse_connector", Assert.Single(routeQueue.Items).OptionId);
         Assert.Contains(routeQueue.Items[0].NormalizedCommand.Parameters,
             row => row.Name == "cross_location_move_target" && row.Value == "FarmHouse");
+        // Run the actual pre-dispatch classification before simulating the native callback.
+        var dispatchQueue = JsonNode.Parse(File.ReadAllText(f.Shared.QueuePath))!.AsObject();
+        Assert.True(InvokeLive<bool>("QueueContainsRecoveryWork", dispatchQueue));
+        Assert.Contains(Assert.Single(routeQueue.Items).NormalizedCommand.Parameters, row =>
+            row.Name == "recovery_step_kind" && row.Value ==
+                StardewAI.Core.Execution.ConnectorRouteExecutionBudgetPolicy.RecoveryRouteStepKind);
+        var planPath = Path.Combine(f.Shared.Runtime.LiveOptions.SnapshotDir, "crop-teacher-route-0001-model-plan.json");
+        var plan = JsonSerializer.Deserialize<SmallModelPlanEnvelope>(File.ReadAllText(planPath), JsonOptions)!;
+        var original = Assert.Single(plan.Steps);
+        bool Recognized()
+        {
+            var compiled = new StardewAI.Core.Execution.ActionQueueCompiler().Compile(
+                plan, f.Shared.Source.Before, f.Shared.Source.Ledger);
+            Assert.Equal("pending", compiled.Status);
+            return InvokeLive<bool>("QueueContainsRecoveryWork", JsonSerializer.SerializeToNode(compiled, JsonOptions)!.AsObject());
+        }
+        Assert.True(Recognized());
+        plan.Steps = [original, original];
+        Assert.False(Recognized());
+        plan.Steps = [original];
+        plan.SourceModel = "unrelated";
+        Assert.False(Recognized());
+        plan.SourceModel = routeQueue.SourceModel;
+        original.Parameters = [];
+        Assert.False(Recognized());
         Assert.False(File.Exists(f.Watering.QueuePath));
         var routeCalls = 0;
         await owner.ExecuteOriginalRouteAsync(route.Operation, f.Shared.Runtime.Client, () =>
