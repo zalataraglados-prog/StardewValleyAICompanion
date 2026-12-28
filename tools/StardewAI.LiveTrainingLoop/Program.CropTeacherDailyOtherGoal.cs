@@ -51,12 +51,15 @@ static partial class Program
         var released = prepared.Evidence["contact_arrival_filter"] is JsonObject arrival
             ? SuppressUnavailableSelection(selection, candidate, prepared.Evidence, arrival)
                 ?? throw new InvalidDataException("Unmatched arrival must not dispatch a different contact.")
-            : ReleaseUnavailableCropTeacherSelection(selection, candidate, prepared.Evidence, prepared.Queue);
+            : ReleaseUnavailableCropTeacherSelection(selection, candidate, prepared.Evidence, prepared.Queue)
+                ?? ReleaseBlockedManagedRoute(options, selection, candidate, prepared.Evidence, prepared.Plan, prepared.Queue);
         await WritePortfolioJournalFileAsync(planPath, prepared.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(queuePath, prepared.Queue.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(evidencePath, prepared.Evidence.ToJsonString(JsonOptions)).ConfigureAwait(false);
         if (released is not null)
-            return new(null, false, released, "crop_teacher_joint_daily_continuation_released") { ReplanWithoutDispatch = true };
+            return new(null, false, released, released.ReleasedRouteCandidateIds.Contains(candidate.CandidateId)
+                ? "crop_teacher_joint_daily_route_window_released"
+                : "crop_teacher_joint_daily_continuation_released") { ReplanWithoutDispatch = true };
         return new(null, false, selection, "crop_teacher_joint_daily_selected_other_owner_required",
             new(candidate, planPath, queuePath, evidencePath, ReadString(prepared.Queue, "status"))
             {

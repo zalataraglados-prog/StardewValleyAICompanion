@@ -917,8 +917,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 if (composed.ReplanWithoutDispatch)
                 {
                     noProgressBackoff.Reset();
+                    var release = composed.BlockReason == "crop_teacher_joint_daily_route_window_released"
+                        ? "reason=route_window_released suppressed_until_day_change=false"
+                        : "reason=no_available_continuation_candidate suppressed_until_day_change=true";
                     AppendProgress(options, "crop_teacher_joint_daily_continuation_released", iteration, lastStateHash, string.Empty,
-                        "reason=no_available_continuation_candidate suppressed_until_day_change=true candidate_completed=false native_dispatch_performed=false policy_model_invoked=false");
+                        release + " candidate_completed=false native_dispatch_performed=false policy_model_invoked=false");
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);
                     continue;
                 }

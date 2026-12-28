@@ -130,14 +130,7 @@ public sealed partial class BackendEndpointTests
         using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
         using var http = app.CreateClient();
         var frame = IntroductionRoute(clock);
-        var npcs = frame.State["npcs"].Deserialize<JsonObject>()!;
-        npcs["schedules"]!["value"] = JsonSerializer.SerializeToNode(new[] { new
-        {
-            name = "Abigail", schedule_key = "spring", follow_schedule = true, ignore_schedule_today = false,
-            schedule_loaded = true, entries = new[] { new { time = 830, target_location_name = "Town" } }
-        } });
-        frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
-        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        AddDepartureFromShop(frame);
         app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
         var target = IntroductionObjective();
         var (_, plan, queue, ranking) = await ContactPlan(http, frame, target);

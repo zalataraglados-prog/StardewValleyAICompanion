@@ -45,6 +45,7 @@ static partial class Program
         {
             if (!selection.OwnedCandidateIds.Contains(selected.CandidateId) &&
                 (selection.CompletedForeignCandidateIds.Contains(selected.CandidateId) ||
+                 selection.ReleasedRouteCandidateIds.Contains(selected.CandidateId) ||
                  QueueReplanFilter.FilterSuppressedContinuations(new JsonArray(selected.RankedCandidate.DeepClone()),
                      selection.SuppressedForeignContinuations).Count == 0)) continue;
             if (selection.OwnedCandidateIds.Contains(selected.CandidateId))

@@ -621,6 +621,11 @@ static partial class Program
             "selected queue candidate response did not include plan");
         var queue = response["action_queue"]?.AsObject() ?? throw new InvalidOperationException(
             "selected queue candidate response did not include action_queue");
+        // Keep the actual compile input for a rejected shared trip. The original
+        // selection may refer to a connector on an entirely different map.
+        if (sharedCropSelection && selectedCandidates is [JsonObject route] &&
+            ReadString(route, "kind") == "route_connector_tile" && IsPinnedEmptyDailyCompile(stateHash, plan, queue))
+            evidence["blocked_route_candidates"] = selectedCandidates;
         return (response, plan, queue, evidence);
     }
 
