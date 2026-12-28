@@ -1,0 +1,82 @@
+{
+  "recorded_at": "2026-12-28T16:27:35+08:00",
+  "proof": {
+    "revision": "e6286266edcafab2bf7acd62b8b7fa41c9fd8567",
+    "change": "c54829230130146d34f036e66b139b2568a5594b",
+    "mode": "managed_joint_priorities_offline",
+    "original_day": "dedb7ad9",
+    "same_source_and_ledger": true,
+    "required_water_tiles": [
+      [
+        72,
+        18
+      ],
+      [
+        73,
+        18
+      ]
+    ],
+    "prior_optional_purchase": "(O)427",
+    "excluded_unbound_purchases": 2,
+    "bound_candidates": 20,
+    "chosen": "social.talk_npc",
+    "target": "Abigail",
+    "next_refresh": [
+      "executor.traverse_connector"
+    ],
+    "legacy_replan": {
+      "original": [
+        "clay",
+        "stone"
+      ],
+      "counterfactual": [
+        "unbound_purchase",
+        "unbound_arcade"
+      ],
+      "completed": 0,
+      "submitted": 0
+    },
+    "close_rechecks": [
+      {
+        "after_iteration": 48,
+        "location": "Farm",
+        "clock": 920,
+        "energy": 242,
+        "ledger_revision": 73,
+        "original_stage": "route_home",
+        "accepted_objective": "social",
+        "npc": "Abigail",
+        "retained_after_refresh": true,
+        "queue": [
+          "executor.traverse_connector"
+        ],
+        "ledger_unchanged": true,
+        "submitted_to_game": false
+      },
+      {
+        "after_iteration": 50,
+        "location": "FarmHouse",
+        "clock": 920,
+        "energy": 242,
+        "ledger_revision": 75,
+        "original_stage": "native_sleep",
+        "accepted_objective": "social",
+        "npc": "Alex",
+        "retained_after_refresh": true,
+        "queue": [
+          "executor.traverse_connector"
+        ],
+        "ledger_unchanged": true,
+        "submitted_to_game": false
+      }
+    ],
+    "tests": {
+      "backend_focus": 181,
+      "new_regression_cases": 10
+    },
+    "training": false,
+    "conversations_observed": false,
+    "ledger_written": false
+  },
+  "index_digest": "b689ebf8b5df70561f3c5d330709ce44872ac371b51fa8b526685644966b87e0"
+}

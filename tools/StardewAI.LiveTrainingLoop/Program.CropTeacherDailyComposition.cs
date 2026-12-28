@@ -31,6 +31,7 @@ static partial class Program
         CropTeacherOtherGoalPreparation? OtherGoalPreparation = null)
     {
         public bool ReplanWithoutDispatch { get; init; }
+        public bool ReviewDayClose { get; init; }
     }
 
     private static async Task<ComposedCropDispatch> ComposeCropTeacherDailyDispatchAsync(HttpClient http, LiveTrainingOptions options,
@@ -62,11 +63,17 @@ static partial class Program
                 snapshot, ledger, preparedCommitmentIds, progress, selection, owner).ConfigureAwait(false);
             artifacts.Validate();
             if (refreshed is not null) return refreshed;
-            if (next.Stage != CropTeacherRunStageKinds.ExecuteCropBatch)
-                return new(null, true, selection.SuppressedForeignContinuations.Count > 0 ? selection : null);
         }
-        // Root completion consumes only a retained decision; it must not select another optional day plan.
-        if (next.Stage == CropTeacherRunStageKinds.Complete) return new(null, true);
+        // A retained choice always goes first. Finishing today's batches is not
+        // root completion, and does not by itself prove the global day is over.
+        if (next.Stage != CropTeacherRunStageKinds.ExecuteCropBatch)
+        {
+            artifacts.Validate();
+            if (CropTeacherRunPlanner.CanReviewDayClose(next, options) &&
+                (next.Stage == CropTeacherRunStageKinds.NativeSleep || !owner.ReturningToSleep))
+                return new(null, true, selection) { ReviewDayClose = true };
+            return new(null, true, selection?.SuppressedForeignContinuations.Count > 0 ? selection : null);
+        }
         CropTeacherDailyCompositionBinding? binding = null;
         var suppressed = selection?.SuppressedForeignContinuations ?? Array.Empty<JsonObject>();
         var built = await BuildQueueFromDailyPlanAsync(http, options, snapshot.StateHash, suppressed,

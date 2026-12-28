@@ -901,11 +901,14 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             cropTeacherManagedOwner.DailySelection = await RestoreCropTeacherDailySelectionAsync(managedOwner,
                 cropStep.TotalDay, cropTeacherManagedOwner.DailySelection).ConfigureAwait(false);
             if (CropTeacherRunPlanner.ShouldComposeDailyDispatch(cropStep,
-                cropTeacherManagedOwner.DailySelection?.TotalDay == cropStep.TotalDay))
+                cropTeacherManagedOwner.DailySelection?.TotalDay == cropStep.TotalDay, options))
             {
                 var composed = await ComposeCropTeacherDailyDispatchAsync(http, options, iteration, activeCropTeacherRunPlan,
                     activeCropTeacherRunPlanRequest!, managedOwner, cropTeacherPreparedCommitmentIds, typedSnapshot,
                     cropTeacherManagedOwner.DailySelection);
+                if (composed.ReviewDayClose)
+                    composed = await ReviewCropTeacherDayCloseAsync(http, options, iteration, managedOwner, typedSnapshot,
+                        cropStep, composed.Selection, suppressedObjectiveContinuations);
                 cropTeacherManagedOwner.DailySelection = composed.Selection;
                 if (composed.ReplanWithoutDispatch)
                 {
