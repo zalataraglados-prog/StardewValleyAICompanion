@@ -68,14 +68,15 @@ static partial class Program
                 ReadString(objective, "option_id") != candidate.OptionId ||
                 !QueueReplanFilter.CompletesObjectiveContinuation(contact, objective, "applied") ||
                 !QueueReplanFilter.MatchesApproachedContact(contact, items, current, false) ||
-                plan["steps"] is not JsonArray { Count: 1 } terminalSteps ||
+                ManagedContactTerminalStep(plan, contact, current) is not { } terminalStep ||
+                queue["items"] is not JsonArray { Count: 1 } ||
                 ReadString(queue, "status") != "pending")
                 throw new InvalidDataException("Managed terminal no longer matches its selected contact.");
             foreach (var name in new[] { "npc_name", "target_location", "slot_index", "qualified_item_id",
                          "partnership_action_kind", "quest_candidate_id" })
                 if (ReadString(objective, name) is { Length: > 0 } bound && ReadString(local, name) != bound)
                     throw new InvalidDataException("Managed terminal changed its bound " + name + ".");
-            return await CompileManagedContactStepAsync(http, options, snapshot, plan, terminalSteps,
+            return await CompileManagedContactStepAsync(http, options, snapshot, plan, terminalStep,
                 contact, objective!, current).ConfigureAwait(false);
         }
         if (!approach) return null;
@@ -95,16 +96,41 @@ static partial class Program
             ["move"] = items[0].DeepClone(), ["contact"] = items[1].DeepClone(), ["correction"] = correction
         };
         steps.RemoveAt(1);
-        return await CompileManagedContactStepAsync(http, options, snapshot, plan, steps,
+        return await CompileManagedContactStepAsync(http, options, snapshot, plan, steps[0]!.AsObject(),
             items[0], objective, current).ConfigureAwait(false);
     }
 
+    // The compiler omits a move to the current stand. The source plan retains
+    // both steps, and the interaction still refers to its original step ID.
+    private static JsonObject? ManagedContactTerminalStep(JsonObject plan, JsonObject contact, JsonObject current)
+    {
+        var source = ReadString(contact, "source_action_id");
+        var location = ReadQueueParameterString(contact, "target_location");
+        if (plan["steps"] is not JsonArray { Count: 1 or 2 } steps || steps[^1] is not JsonObject terminal ||
+            string.IsNullOrWhiteSpace(source) || ReadString(terminal, "step_id") != source ||
+            "executor." + ReadString(terminal, "kind") != ReadString(contact, "option_id") ||
+            ReadString(terminal, "target_location") != location ||
+            (int?)terminal["target_tile_x"] != ReadQueueParameterInt(contact, "npc_tile_x") ||
+            (int?)terminal["target_tile_y"] != ReadQueueParameterInt(contact, "npc_tile_y"))
+            return null;
+        if (steps.Count == 1) return terminal;
+        if (steps[0] is not JsonObject move || ReadString(move, "kind") != "move_to_tile" ||
+            string.IsNullOrWhiteSpace(ReadString(move, "step_id")) || ReadString(move, "step_id") == source ||
+            ReadString(move, "target_location") != location || current["state"]?["player"] is not JsonObject player ||
+            (string?)player["location_id"]?["value"] != location ||
+            (int?)move["target_tile_x"] is not int x || (int?)move["target_tile_y"] is not int y ||
+            x != (int?)player["tile_x"]?["value"] || y != (int?)player["tile_y"]?["value"] ||
+            x != ReadQueueParameterInt(contact, "stand_tile_x") || y != ReadQueueParameterInt(contact, "stand_tile_y"))
+            return null;
+        return terminal;
+    }
+
     private static async Task<JsonObject> CompileManagedContactStepAsync(HttpClient http, LiveTrainingOptions options,
-        SnapshotEnvelope snapshot, JsonObject plan, JsonArray steps, JsonObject original, JsonObject objective, JsonObject current)
+        SnapshotEnvelope snapshot, JsonObject plan, JsonObject step, JsonObject original, JsonObject objective, JsonObject current)
     {
         var move = ReadString(original, "option_id") == "executor.move_to_tile";
         plan["plan_id"] = ReadString(plan, "plan_id") + (move ? ":approach" : ":contact");
-        var parameters = steps[0]!["parameters"]!.AsArray();
+        var parameters = step["parameters"]!.AsArray();
         foreach (var field in ContinuationRequestParameters(objective))
         {
             var existing = parameters.OfType<JsonObject>()
