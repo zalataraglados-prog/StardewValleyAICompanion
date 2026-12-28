@@ -157,7 +157,7 @@ public sealed partial class ModEntry
         return minimum;
     }
 
-    private static bool IsNextNativeStepBlockedByPet(GameLocation location, int direction)
+    private static bool IsNextNativeStepBlockedByCharacter(GameLocation location, int direction)
     {
         var farmer = Game1.player;
         if (farmer.temporarilyInvincible || !farmer.TemporaryPassableTiles.IsEmpty())
@@ -169,13 +169,17 @@ public sealed partial class ModEntry
         var next = farmer.nextPosition(direction);
         foreach (var character in location.characters)
         {
-            if (character is not Pet pet || pet.farmerPassesThrough || pet.IsInvisible)
+            // The native character collision timer needs uninterrupted movement.
+            // Leave special actors, scripted gatekeepers and mounted travel alone.
+            if (character.farmerPassesThrough || character.IsInvisible ||
+                character is not Pet && (character.GetType() != typeof(NPC) || !character.IsVillager ||
+                    character.IsMonster || character.Name is "Bouncer" or "Henchman" || farmer.isRidingHorse()))
             {
                 continue;
             }
 
-            var bounds = pet.GetBoundingBox();
-            if (pet.layingDown)
+            var bounds = character.GetBoundingBox();
+            if (character.layingDown)
             {
                 bounds.Y -= Game1.tileSize;
                 bounds.Height += Game1.tileSize;

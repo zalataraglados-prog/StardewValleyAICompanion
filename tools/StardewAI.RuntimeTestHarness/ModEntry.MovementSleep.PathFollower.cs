@@ -100,9 +100,14 @@ public sealed partial class ModEntry
         cursor.StuckTicks = movedSinceLastTick
             ? 0
             : cursor.StuckTicks + 1;
-        if (cursor.StuckTicks > 45)
+        // Only callers that already permit a native soft-obstacle wait may sustain
+        // contact with a character whose bounds stop just short of the next tile.
+        var nativeContact = waitForSoftObstacle && cursor.StuckTicks > 45 &&
+            direction == DirectionTo(Game1.player.TilePoint, next) &&
+            IsNextNativeStepBlockedByCharacter(location, direction);
+        if (cursor.StuckTicks > (nativeContact ? 180 : 45))
         {
-            reason = "movement_stuck";
+            reason = nativeContact ? "soft_obstacle_timeout" : "movement_stuck";
             return false;
         }
 
