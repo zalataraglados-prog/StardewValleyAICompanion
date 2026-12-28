@@ -2292,6 +2292,17 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/social-seed-boundary.json) · Git LF 字节 SHA-256 `aac92472d3095cc3a762a0e7e2a8e08360efcbea202ac2d47305d1c00eccef1b`。
 
+<a id="watering-pickup-20261228"></a>
+### 4.105 2026-12-28T09:03:22+08:00 浇水期间的拾取与邮件（合入后生效）
+
+**发生了什么。** 接续[第 4.104 节](#social-seed-boundary-20261228)。隔离实跑已在同一批次种下六粒种子。第 53 轮浇了四格，水量从 40 降至 36。第一格同时捡到石头，背包石头与收集统计均从 1 增至 2。原请求缺少拾取凭据，纯浇水校验仅三格通过，整批仍无法结算。保留此次失败。
+
+**判据修订。** 过去即使取得拾取凭据，统计变化也会被当成无关写入。原版 1.6.15 在收取物品时更新统计，有时还安排次日邮件。启用[浇水资源记录](money-crop-watering-maintenance.md)后，[拾取核验](../experiments/StardewAI.GoalConditionedBootstrap/NativeOutputObservationBoundary.PickupInventory.Xml.cs)按实际新增的收取记录核算石头次数与铜、铁、金、铱矿数量。已计入的掉落物不再计数。[浇水核验](../experiments/StardewAI.GoalConditionedBootstrap/CropSeedResourceBoundary.WateringResources.cs)只核对当前玩家的变化。石头累计达到或超过 100、拾取铜矿时，分别核对 `robinWell` 与 `copperFound%&NL&%`。已收、在信箱中或已排期的信不重复安排。原始背包、资源、地块与工具仍逐项校验。
+
+**复验范围。** `24715b65` 的 Backend 2,759 项通过。补齐邮件核验后，`f475a714` 的定向 573 项通过，两批有重合。相同 238 组离线对照中，误拒从 6 降至 0，应通过的 100 组全部通过，应拒绝的 138 组全部拒绝。复验四份原始请求，开启记录后在内存中重建的四份请求均有完整观测字段，四份运行标识不符的对照均拒绝。这只验证请求构造。开关默认关闭，下一次隔离实跑须在派发前显式指定 `--use-managed-watering-resources`。禁止给历史请求补签，整批实机结算另验。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/watering-pickup.json) · Git LF 字节 SHA-256 `bb3a79cc504b090dcda5ab00c45dea0c7d369c5523d7ff21d838537a6c88e582`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

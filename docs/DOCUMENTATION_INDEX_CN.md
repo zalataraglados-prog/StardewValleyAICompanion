@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-28T09:03:22+08:00 浇水期间的拾取与邮件（合入后生效）。** [第 4.105 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-pickup-20261228) 接续第 4.104 节。补充[浇水维护说明](money-crop-watering-maintenance.md)，保留未开启记录的历史判据。
+
 - **2026-12-28T05:20:38+08:00 社交可达性与连续播种（合入后生效）。** [第 4.104 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#social-seed-boundary-20261228) 接续第 4.103 节。修订社交路线入口判定、空槽投影与连续播种的账本查询。
 
 - **2026-12-28T05:04:44+08:00 博物馆捐赠、公会与精通领奖（合入后生效）。** [第 4.103 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#museum-guild-mastery-20261228) 接续第 4.102 节。区分博物馆落点与关窗结算，补充公会和精通点击前的核验。

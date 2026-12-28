@@ -1,5 +1,16 @@
 # Original Crop Watering Maintenance Boundary
 
+## 2026-12-28T09:03:22+08:00 Witnessed pickups while watering
+
+On game version 1.6.15, receiving a stone or ore can change the farmer's
+statistics and schedule mail. For an ordinary watering request that selected
+`--use-managed-watering-resources` before dispatch, check those effects
+against the newly received items and the current farmer's prior mail.
+Keep raw inventory and stock checks intact. This supersedes the assumption
+that all counter changes are unrelated to a witnessed pickup.
+An unmarked batch keeps its original checks during recovery.
+See [the replay and its limits](LABORATORY_PREEXPERIMENT_PLAN_CN.md#watering-pickup-20261228).
+
 ## Explicit Original Owner Resource Mode (263)
 
 `--use-managed-watering-resources` defaults OFF. Future ordinary water operations

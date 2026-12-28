@@ -1,0 +1,29 @@
+{
+  "recorded_at": "2026-12-28T09:03:22+08:00",
+  "proof": {
+    "parent": "0ae9e488f956672577e208a55bb81bc50866da79",
+    "revision": "f475a714d6f6170072a211f521473f3156fdae64",
+    "initial_revision": "24715b65d95a67d4395177a288c045cbe8970221",
+    "initial_backend": 2759,
+    "final_focused_backend": 573,
+    "native_version": "1.6.15",
+    "original": {
+      "files_verified": 142,
+      "actions": 4,
+      "water_soil_energy": 4,
+      "unmarked_pure_watering_matches": 3,
+      "complete_observation_requests_without_opt_in": 0,
+      "complete_observation_requests_with_opt_in_offline": 4,
+      "foreign_run_ids_rejected": 4
+    },
+    "offline_controls": {
+      "total": 238,
+      "expected_accept": 100,
+      "expected_reject": 138,
+      "initial_false_rejections": 6,
+      "final_mismatches": 0
+    },
+    "scope": "Overlapping test filters. A replay of preserved requests with opt-in checks request construction only. The original unmarked batch stays rejected. No retroactive receipt, fresh game clearance or training claim."
+  },
+  "index_digest": "260d3a0ec37949132a0b1b012f836ea8dda17cf0434f62ed1fc0225483c7d613"
+}
