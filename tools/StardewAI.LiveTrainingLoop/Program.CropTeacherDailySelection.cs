@@ -43,6 +43,13 @@ static partial class Program
         var pending = new List<SelectedQueueCandidateLock>();
         foreach (var selected in selection.Lease.Candidates)
         {
+            // Debris indices are local to one observation. A new head expires
+            // this optional review, without credit or suppression of other work.
+            if (selected.OptionId == "executor.pickup_debris" &&
+                selected.RankedCandidate["parameters"] is JsonArray parameters &&
+                parameters.OfType<JsonObject>().Any(p => ReadString(p, "name") ==
+                    StardewAI.Core.OptionRegistry.CandidateOptionAvailabilityEvaluator.DropReviewState &&
+                    ReadString(p, "value") != snapshot.StateHash)) continue;
             if (!selection.OwnedCandidateIds.Contains(selected.CandidateId) &&
                 (selection.CompletedForeignCandidateIds.Contains(selected.CandidateId) ||
                  selection.ReleasedRouteCandidateIds.Contains(selected.CandidateId) ||

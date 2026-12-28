@@ -982,7 +982,10 @@ namespace StardewAI.Core.OptionRegistry
             public CandidateTile Hit { get; }
         }
 
-        private static EventCandidate[] PickupDebrisCandidates(SnapshotEnvelope snapshot)
+        private static EventCandidate[] PickupDebrisCandidates(SnapshotEnvelope snapshot) =>
+            ReadPickupDebris(snapshot, bindIndex: false);
+
+        private static EventCandidate[] ReadPickupDebris(SnapshotEnvelope snapshot, bool bindIndex)
         {
             var locationId = ReadStateFieldString(snapshot, "player", "location_id");
             var debris = ReadStateFieldValue(snapshot, "current_location", "debris");
@@ -1054,7 +1057,8 @@ namespace StardewAI.Core.OptionRegistry
                         {
                             Parameter("debris_context_tags_json", JsonSerializer.Serialize(contextTags)),
                             Parameter("item_quality", itemQuality.ToString())
-                        }
+                        }.Concat(bindIndex ? new[] { Parameter("debris_index", index.ToString()) } :
+                            Array.Empty<SmallModelActionParameter>()).ToArray()
                     };
                 })
                 .OrderBy(candidate => candidate.TileY ?? int.MaxValue)
