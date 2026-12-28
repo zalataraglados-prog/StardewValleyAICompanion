@@ -24,10 +24,8 @@ static partial class Program
             names.Any(n => (string?)n == original) && names.Any(n => (string?)n == other));
     }
 
-    private static async Task<WaitIntroduction?> ReviewSocialWaitAsync(
-        HttpClient http, LiveTrainingOptions options, JsonObject wait, JsonObject objective,
-        JsonObject snapshot, string snapshotPath, string hash, IReadOnlyCollection<JsonObject> suppressed,
-        int attemptsLeft, int iteration)
+    private static int? IntroductionWaitWindow(LiveTrainingOptions options, JsonObject wait,
+        JsonObject objective, JsonObject snapshot, string hash)
     {
         var start = ReadInGameTime(snapshot);
         var original = ReadString(objective, "npc_name");
@@ -56,6 +54,18 @@ static partial class Program
                 PendingIntroductions(snapshot, original, ReadString(p, "name"))))
             return null;
 
+        return window;
+    }
+
+    private static async Task<WaitIntroduction?> ReviewSocialWaitAsync(
+        HttpClient http, LiveTrainingOptions options, JsonObject wait, JsonObject objective,
+        JsonObject snapshot, string snapshotPath, string hash, IReadOnlyCollection<JsonObject> suppressed,
+        int attemptsLeft, int iteration)
+    {
+        if (IntroductionWaitWindow(options, wait, objective, snapshot, hash) is not int window) return null;
+        var start = ReadInGameTime(snapshot);
+        var original = ReadString(objective, "npc_name");
+        var map = (string?)snapshot["state"]?["player"]?["location_id"]?["value"];
         var free = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, hash, suppressed,
             introductionReview: true);
         if (ReadString(free.Queue, "status") != "pending" || ReadString(free.Queue, "state_hash") != hash) return null;

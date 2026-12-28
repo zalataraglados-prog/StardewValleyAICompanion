@@ -5,9 +5,14 @@ using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
-    private static async Task<ComposedCropDispatch> PrepareCropTeacherSelectedOtherGoalAsync(HttpClient http,
+    private static Task<ComposedCropDispatch> PrepareCropTeacherSelectedOtherGoalAsync(HttpClient http,
         LiveTrainingOptions options, int iteration, SnapshotEnvelope snapshot, CropTeacherDailySelection selection,
         SelectedQueueCandidateLock candidate, CropTeacherManagedSeedOwner? owner = null)
+        => PrepareCropTeacherOtherGoalCoreAsync(http, options, iteration, snapshot, selection, candidate, owner, reviewWait: false);
+
+    private static async Task<ComposedCropDispatch> PrepareCropTeacherOtherGoalCoreAsync(HttpClient http,
+        LiveTrainingOptions options, int iteration, SnapshotEnvelope snapshot, CropTeacherDailySelection selection,
+        SelectedQueueCandidateLock candidate, CropTeacherManagedSeedOwner? owner, bool reviewWait)
     {
         if (selection.OwnedCandidateIds.Contains(candidate.CandidateId))
             throw new InvalidOperationException("Owned crop work must stay with its original crop dispatch.");
@@ -24,6 +29,11 @@ static partial class Program
             ReadString(prepared.Plan, "state_hash") != snapshot.StateHash ||
             ReadString(prepared.Queue, "state_hash") != snapshot.StateHash)
             throw new InvalidDataException("Selected other-goal preparation belongs to a different snapshot.");
+        if (reviewWait && owner is not null &&
+            await ReviewManagedWaitAsync(http, options, iteration, owner, snapshot, selection, candidate,
+                prepared.Queue).ConfigureAwait(false) is { } greeting)
+            return await PrepareCropTeacherSelectedOtherGoalAsync(http, options, iteration, snapshot, greeting,
+                greeting.Lease.CandidateAt(0), owner).ConfigureAwait(false);
         var prefix = Path.Combine(options.SnapshotDir, "crop-joint-daily-" + iteration.ToString("D4") + "-other-goal");
         var planPath = prefix + "-plan.json";
         var queuePath = prefix + "-queue.json";
