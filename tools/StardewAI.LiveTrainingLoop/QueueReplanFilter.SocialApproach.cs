@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using StardewAI.Core.Training;
 
 namespace StardewAI.LiveTrainingLoop;
 
@@ -8,6 +9,33 @@ public static partial class QueueReplanFilter
     private enum NpcApproach { None, Stationary, Moved, Unverified }
 
     internal readonly record struct ContactReview(string? Reason, bool Stop = false, bool AllowCorrection = false);
+
+    private static string? GreetingTarget(JsonObject row) =>
+        row["parameters"] is JsonArray parameters
+            ? DailyGreeting.Target(ReadString(row, "option_id"), ReadString(row, "kind"), ReadString(row, "candidate_id"),
+                parameters.OfType<JsonObject>().Select(p => (ReadString(p, "name"), ReadString(p, "value"))))
+            : null;
+
+    internal static bool MatchesGreetingSource(SelectedQueueCandidateLock selected, JsonObject objective)
+    {
+        var row = selected.RankedCandidate;
+        return ReadString(row, "option_id") == selected.OptionId && ReadString(row, "candidate_id") == selected.CandidateId &&
+            GreetingTarget(row) == ReadString(objective, "npc_name") &&
+            ReadCandidateParameter(row, "quest_candidate_id") == ReadString(objective, "quest_candidate_id") &&
+            ReadCandidateParameter(row, "target_location") == ReadString(objective, "target_location");
+    }
+
+    private static bool MatchesSuppression(JsonObject row, JsonObject stop)
+    {
+        if (MatchesContinuation(row, stop)) return true;
+        // Only a failed, bound walk is shared across the two owners, never
+        // an ordinary release, a completed objective or a paused wait.
+        return stop["failed_greeting"] is JsonValue flag && flag.TryGetValue<bool>(out var failed) && failed &&
+            ReadString(stop, "failed_contact_map") is { Length: > 0 } map && map == ReadString(stop, "target_location") &&
+            (ReadString(stop, "option_id"), ReadString(row, "option_id")) is
+                ("social.talk_npc", "quest.advance") or ("quest.advance", "social.talk_npc") &&
+            GreetingTarget(row) == ReadString(stop, "npc_name");
+    }
 
     internal static bool IsGreetingApproach(SelectedQueueCandidateLock candidate)
     {

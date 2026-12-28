@@ -104,7 +104,7 @@ public static partial class QueueReplanFilter
         var matches = ranked.OfType<JsonObject>().Where(row =>
             ReadString(row, "candidate_id") == id + ":bound:" + sourceId).Take(2).ToArray();
         if (matches is not [var quest] || !Ready(quest, "quest.advance") ||
-            !MatchesContinuation(quest, objective) || suppressed.Any(other => MatchesContinuation(quest, other)) ||
+            !MatchesContinuation(quest, objective) || suppressed.Any(other => MatchesSuppression(quest, other)) ||
             ReadCandidateParameter(quest, "continuation.quest_candidate_id") != id ||
             ReadCandidateParameter(quest, "quest_runtime_type") != "SocializeQuest" ||
             ReadCandidateParameter(quest, "quest_next_action") != "greet_npcs" ||
@@ -176,7 +176,7 @@ public static partial class QueueReplanFilter
             .Select(node => node?.AsObject())
             .Where(candidate => candidate is not null &&
                 !suppressedContinuations.Any(continuation =>
-                    MatchesContinuation(candidate, continuation)))
+                    MatchesSuppression(candidate, continuation)))
             .Select(candidate => JsonNode.Parse(candidate!.ToJsonString()))
             .ToArray();
         return new JsonArray(filtered);
