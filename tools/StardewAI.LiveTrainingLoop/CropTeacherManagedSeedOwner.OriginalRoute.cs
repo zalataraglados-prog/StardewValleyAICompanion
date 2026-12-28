@@ -15,8 +15,18 @@ public sealed record CropTeacherOriginalRouteCompilation(string Kind, string Mod
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
-    internal bool ReturningToSleep => lastAcceptedOperation is { IsSupportingRoute: true } previous &&
-        RouteTransition(previous.Record).TransitionKind == "supporting_route_to_sleep";
+    internal bool ReturningToSleep { get; private set; }
+
+    private void UpdateReturnProgress(CropTeacherManagedSeedOperation accepted)
+    {
+        // A control observation uses the sleep route proof even on an outbound trip.
+        // It neither starts a return nor interrupts a return already in progress.
+        if (accepted.IsSupportingRoute && accepted.Record["route_native_control_observation"] is not null)
+            return;
+
+        ReturningToSleep = accepted.IsSupportingRoute &&
+            RouteTransition(accepted.Record).TransitionKind == "supporting_route_to_sleep";
+    }
 
     internal void ValidateOriginalRouteExecutor(LiveTrainingOptions live) => ValidateOriginalSupportingExecutor(live, watering: false);
 

@@ -12,8 +12,10 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         using var f = new OwnedRouteFixture(multiHop: true);
         await using var owner = await f.Files.Open();
         var first = await f.Prepare(owner);
+        Assert.False(ReturningToSleep(owner));
         await owner.ExecuteOriginalRouteAsync(first, f.Runtime.Client, () => f.EmitNative());
         await f.Rebind(owner, first);
+        Assert.True(ReturningToSleep(owner));
         var middle = owner.CurrentSnapshotPath;
         var second = await f.Prepare(owner, 2);
         Assert.Equal(2, second.Sequence);
@@ -29,6 +31,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         await using var reopened = await f.Files.Open();
         await reopened.RestoreHeadAsync(f.Runtime.Client, f.Files.Recovery, f.Files.Post);
         Assert.False(reopened.HeadRecoveryRequired);
+        Assert.True(ReturningToSleep(reopened));
         Assert.Equal(2, f.Runtime.Handler.Commits);
     }
 
@@ -59,5 +62,6 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
         Assert.Equal(f.AfterPath, reopened.CurrentSnapshotPath);
         Assert.Equal(1, f.Runtime.Handler.Commits);
         Assert.False(reopened.HeadRecoveryRequired);
+        Assert.True(ReturningToSleep(reopened));
     }
 }

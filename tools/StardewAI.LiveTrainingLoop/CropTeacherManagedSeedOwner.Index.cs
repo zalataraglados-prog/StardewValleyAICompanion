@@ -98,6 +98,7 @@ public sealed partial class CropTeacherManagedSeedOwner
     {
         headSnapshotPath = Text(accepted, "after_snapshot_path");
         headLedgerPath = Text(accepted, "after_ledger_path");
+        UpdateReturnProgress(operation);
         lastAcceptedOperation = operation;
         lastAcceptedPath = path;
         lastAcceptedHash = HashFile(path);
