@@ -2883,3 +2883,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 同一组 9 份输入重放，旧版两次跨图，修后一次，止在农场并保留阿比盖尔。单独复核 83 份输入，农场帧识别 6 格缺水，首批编出 4 次浇水。未将两份春 2 日证据串成一次连续游玩，未将待执行队列记为实浇。
 
 **回归。** [拾取](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)修前独立用例应为 7 分钟却算成 120，修后 76 项通过，保留时间刚好够与差 1 分钟两侧检查。核心 7,514 项、拾取版后端 5,409 项通过。[跨图](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ArrivalMaintenance.cs)修前干地失败、湿地通过。首次修复仍漏填未完成标志，补齐后 137 项通过，加上水壶缺失和本轮只剩一次派发机会两例后 139 项通过。组合版 `77418133` 后端 5,413 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/pickup-and-arrival-maintenance.json) 的 Git 原文（LF）SHA-256 为 `805e23a7d655611af7aaaaf95ba792e6c1d64e3934f8e709aa437322bd78fcfa`。
+
+<a id="field-drop-and-greeting-20261229"></a>
+### 4.137 2026-12-29T06:25:23+08:00 复浇实测、问候改期和作业后的拾取（合入后生效）
+
+**实机浇水。** 用与第 4.136 节相同的春 2 日晨档独立启动 `77418133`。晴天 6:00，前往阿比盖尔的行程在农场交回日程。第 2、3 轮分别浇了 4 格和 2 格，核对六个坐标，水量 34 → 30 → 28，体力 270 → 262 → 258。191 份输入已复核。本次证明经过农场时确实浇地，未把中断的行程记为已经见面。
+
+**改期和无法到达。** 第 4、7 轮当前目标转向收入，阿比盖尔和卡罗琳的路线仍可用。旧逻辑把本轮没选上的问候排除到当天结束。[筛选](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.Filtering.cs)只保留新鲜决策中唯一、已解析、可立即使用且未被先前排除的同一普通问候。4 份排序原件回放，往后一次筛选中两人的对应路线各从 0 条恢复到 1 条，均未直接获准执行。第 6 轮真正的开店时间限制仍生效。
+<!-- audit_invalidation: scope=discard-available-greeting-for-rest-of-day-on-goal-change; invalidated_at=2026-12-29T06:25:23+08:00; superseded_by=field-drop-and-greeting-20261229; reason=current-direction-did-not-bind-a-still-available-route; historical_only=true -->
+
+**砍树后最后一个空格。** 独立运行 `fa8b46ad` 第 75 轮结束和第 76 轮开始的状态相同。木材 43、树液 13、空位 1。原流程接着捡野山葵，沿途木材增至 62、树液增至 19，空位归零。即使消耗 50 木材还会剩 12，箱子成品放不下。旧流程在独立作业后漏掉了托管路线已有的拾取复核。[现场复核](../tools/StardewAI.LiveTrainingLoop/FieldWorkDrop.cs)要求刚完成的作业及每步状态连续、效果已确认，只在紧接的相同状态复用已有拾取编译和绕路预算，不能挤掉恢复或已锁定任务。核对 62 份输入，重放先提出一次树液拾取，单程估时 7 分钟，绕行按 14 分钟核算。只生成待执行队列，未证明改后已拾取、保住空位或制作箱子。
+<!-- audit_invalidation: scope=local-drop-review-restricted-to-managed-work; invalidated_at=2026-12-29T06:25:23+08:00; superseded_by=field-drop-and-greeting-20261229; reason=verified-independent-field-work-missed-immediate-review; historical_only=true -->
+
+**回归。** [问候改期](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DisplacedContact.cs)修前 6 项中 1 项失败，修后定向 150 项通过。[作业拾取](../tests/StardewAI.Backend.Tests/BackendEndpointTests.FieldWorkDrop.cs)定向 45 项通过。组合版 `fb7b1425` 后端 5,428 项通过，整理基线后核对源码、工具与测试无差异。[验收摘要](../experiments/r2-lab-evidence/20261229/field-drop-and-greeting.json) 的 Git 原文（LF）SHA-256 为 `c32c90ba571708339ecf20654bf79537cce6f4d4e7613ec535c6f071d58613b6`。
