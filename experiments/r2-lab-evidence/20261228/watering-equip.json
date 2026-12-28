@@ -1,0 +1,81 @@
+{
+  "recorded_at": "2026-12-28T10:09:36+08:00",
+  "proof": {
+    "parent": "f3a22e363c7818c80f0d3a96cb146f9d5e640209",
+    "revision": "ee857f21ee5ded2d01547c6718262cb353e5b0f0",
+    "core": 81,
+    "backend": 587,
+    "harness_build": "Release; deployment disabled",
+    "prior_native_run": {
+      "revision": "f63a68f6c7b3a1e0a8e405cec2a801c6665aa6a6",
+      "source_index_sha256": "caa453b860ce624ef418146f83c63c8f7e91ed4ec292bacf08aa8e3dca2372f8",
+      "verified_files": 159,
+      "verified_actions": 51,
+      "accepted": 38,
+      "counter": {
+        "opening": 1,
+        "menu_wait_ticks": [
+          "18"
+        ],
+        "close": 1,
+        "purchases": 6,
+        "distinct_receipts": 6,
+        "amount_spent": 480.0,
+        "settlements": 6,
+        "remaining_before": [
+          "6",
+          "5",
+          "4",
+          "3",
+          "2",
+          "1"
+        ],
+        "reserved_after": [
+          "400",
+          "320",
+          "240",
+          "160",
+          "80",
+          "0"
+        ],
+        "stock_after": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      },
+      "counter_steps_before": 24,
+      "counter_steps_after": 9,
+      "wet_tiles": 4,
+      "planned_tiles": 6,
+      "tool_observations": 20,
+      "history_difference": {
+        "slot": 2,
+        "item": "(T)WateringCan",
+        "matchSprite": true,
+        "matchSwing": true,
+        "originalHistory": false,
+        "predicted": false,
+        "observed": true
+      },
+      "excluded_from_training": true
+    },
+    "replay": {
+      "untouched": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "before_after_cases_identical": 15,
+      "additional_in_memory_equip_cases": 20,
+      "positive": 2,
+      "rejected": 18
+    },
+    "scope": "Previous native run remains rejected at managed watering. In-memory controls do not establish a fresh live acceptance."
+  },
+  "index_digest": "70eefeb971b51b588f2f993e2c5c5ee53c875e0ba27ee06f0b6ac7a5a0d8e1fe"
+}

@@ -2316,6 +2316,17 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/seed-counter.json) · Git LF 字节 SHA-256 `4037321922aa287a78c3ba30741efa8df192031f9dc747fa970a282e1d921e71`。
 
+<a id="watering-equip-20261228"></a>
+### 4.107 2026-12-28T10:09:36+08:00 浇水时核对首次装备水壶（合入后生效）
+
+**实机结果。** 接续[第 4.106 节](#seed-counter-20261228)。春 1 日从 06:00 到 09:20，51 次动作有原生核验记录，38 条托管验收记录的哈希衔接正确。购买六包花椰菜种子只开店一次、关店一次，独立结算六笔，每包 80 金，余额从 500 变为 20。柜台从开店到关店共 9 步，原先为 24 步。完成六格播种，首批浇水后湿地从零增到四格，水量从 40 降至 36。第一格的工具历史无法重放，整批尚未通过托管核销，余下两格未执行。
+
+**原因和修订。** 对照四次动作的 20 条工具记录，贴图和挥动计数全部吻合。仅首次换到水壶时，槽位 2 的 `hasBeenInInventory` 从假变真，原记录没有相应的属性写入事件。仅靠属性写入回调覆盖原版装备路径的假设失效。保留原有回调，另在[原版 Farmer.Update 前后](../tools/StardewAI.RuntimeTestHarness/ModEntry.ActionOriginObservation.WateringEquip.cs)记录实际换装，核对玩家、物品引用、背包槽位、地点、游戏帧和原方法是否执行。[重放端](../experiments/StardewAI.GoalConditionedBootstrap/NativeOutputObservationBoundary.WateringToolMetadata.Context.cs)要求证据完整，按事件顺序重放。单独选中槽位、看到湿地或事后读取背包都不能补签。
+
+**复验。** `ee857f21` 的 Core 81 项、Backend 587 项通过。执行器构建通过，未部署。复核上轮实机的 159 份文件。修改前后 15 组重放结果一致，其中四份原浇水记录仍是首份拒绝、其余三份通过。另在内存副本构造 20 组换装对照，从空手和从另一件工具换入均通过，缺证或矛盾的 18 组均拒绝。未修改旧原件、决策或训练准入。六格完整结算另用新实机记录复核。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/watering-equip.json) · Git LF 字节 SHA-256 `19dc4465a4d03a1a704d336d19f4937262b859f504dedce07a72dc285d082947`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
