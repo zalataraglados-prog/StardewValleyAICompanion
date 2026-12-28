@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-12-28T20:33:21+08:00",
+  "proof": {
+    "revision": "20f3d7c95d293d400f66eb66be2bbf4d223bb158",
+    "tree": "1a0a674d54ffd46739428556f3b9537489987fac",
+    "mode": "managed_current_leg_stand_replay",
+    "reproduction_revision": "73b34f26f56f1e28117d346906dd6d07339b1ad9",
+    "moves": [
+      {
+        "iteration": 70,
+        "npc": "Abigail",
+        "distance_before": 15,
+        "distance_after": 3,
+        "tile": [
+          2,
+          19
+        ],
+        "retained_retry_count": 8,
+        "action": "executor.move_to_tile",
+        "native_dispatch_performed": false
+      },
+      {
+        "iteration": 102,
+        "npc": "Emily",
+        "distance_before": 13,
+        "distance_after": 8,
+        "tile": [
+          3,
+          17
+        ],
+        "retained_retry_count": 2,
+        "action": "executor.move_to_tile",
+        "native_dispatch_performed": false
+      }
+    ],
+    "old_failures": [
+      72,
+      104
+    ],
+    "tests": {
+      "core": 7490,
+      "focused_backend_unique": 76,
+      "new_stand_tests": 15,
+      "managed_route_regression": true,
+      "recorded_schedule_replay_unchanged": true
+    },
+    "game_proof_claimed_for_fix": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f72751c14db11421b6557a4ac28d4626d7e2f096a490c7303ca80a66ae935288"
+}

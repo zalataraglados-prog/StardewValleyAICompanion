@@ -12,6 +12,7 @@ public sealed record SelectedQueueCandidateLock(
 {
     internal bool BoundToSourceGoal { get; init; }
     internal bool ExactLocalContact { get; init; }
+    internal string? HeldScheduleLeg { get; init; }
 }
 
 public sealed class SelectedQueueDecisionLease

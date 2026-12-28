@@ -558,6 +558,11 @@ static partial class Program
                 selectedCandidate.RankedCandidate["parameters"]?.ToJsonString() ?? "[]")?.AsArray() ??
                 new JsonArray()
             : ContinuationRequestParameters(effectiveContinuation);
+        if (sharedCropSelection && selectedCandidate.HeldScheduleLeg is { } leg)
+            requestParameters.Add(new JsonObject
+            {
+                ["name"] = StardewAI.Core.OptionRegistry.SocialCandidateBuilder.HoldLegParameter, ["value"] = leg
+            });
         var (availabilityNode, materializedNodes) = await MaterializeBoundOptionAsync(
             http, options, stateHash, effectiveGoalId, selectedCandidate.OptionId, requestParameters,
             sharedCropSelection && options.UseManagedCropTeacher && options.UseDailyPlan);
