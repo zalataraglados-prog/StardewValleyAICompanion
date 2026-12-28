@@ -113,8 +113,8 @@ public sealed partial class BackendEndpointTests
 
             var match = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
                 .GetMethod("ManagedContactTerminalStep", BindingFlags.NonPublic | BindingFlags.Static)!;
-            var current = JsonSerializer.SerializeToNode(after)!.AsObject();
-            object? Matched() => match.Invoke(null, [refresh.Plan, terminal, current]);
+            var arrivalSnapshot = JsonSerializer.SerializeToNode(after)!.AsObject();
+            object? Matched() => match.Invoke(null, [refresh.Plan, terminal, arrivalSnapshot]);
             Assert.Same(steps[1], Matched());
             steps[0]!["target_tile_x"] = 10;
             Assert.Null(Matched());
