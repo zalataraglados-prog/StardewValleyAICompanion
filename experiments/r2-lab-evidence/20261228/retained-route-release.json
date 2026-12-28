@@ -1,0 +1,42 @@
+{
+  "recorded_at": "2026-12-28T22:05:40+08:00",
+  "proof": {
+    "revision": "0bb2269ef0cc68d73a26139f28b8ec0a106d9e60",
+    "change": "2a0a69ccbdec86c1ca48c3c9ad2e8c52351b5336",
+    "return_progress": "a20ee7bb6a278d198e3e6a4e3f28732f728d9e0c",
+    "observation": {
+      "revision": "83915c53cbe2e52ab425ab5ff518583b32bc172c",
+      "initial_plan": 113,
+      "original_route": "social:talk:Caroline:route:Forest:120,24",
+      "released": [
+        118,
+        121
+      ],
+      "referenced_again": [
+        124,
+        128
+      ],
+      "eventual_talk": 130,
+      "through": 158,
+      "dialogues_closed": 19,
+      "new_introductions": 18,
+      "other_friendship_contacts": [
+        "Robin"
+      ],
+      "remaining": 8
+    },
+    "tests": {
+      "previous_return_progress_backend": 5228,
+      "combined_focused": 58,
+      "release_scenarios": [
+        "StardewAI.Backend.Tests.CropTeacherSeedPurchaseSettlementTests.RouteReleaseSurvivesSelectionLossWithoutCompletingOrBanningTheObjective(scenario: \"changed\")",
+        "StardewAI.Backend.Tests.CropTeacherSeedPurchaseSettlementTests.RouteReleaseSurvivesSelectionLossWithoutCompletingOrBanningTheObjective(scenario: \"discard\")",
+        "StardewAI.Backend.Tests.CropTeacherSeedPurchaseSettlementTests.RouteReleaseSurvivesSelectionLossWithoutCompletingOrBanningTheObjective(scenario: \"later_route\")",
+        "StardewAI.Backend.Tests.CropTeacherSeedPurchaseSettlementTests.RouteReleaseSurvivesSelectionLossWithoutCompletingOrBanningTheObjective(scenario: \"reopen\")"
+      ]
+    },
+    "live_on_combined_build": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "1dfdc9445cf2bafd1c653160dd8ba41967d7ef153076aae8dc1551972829af07"
+}

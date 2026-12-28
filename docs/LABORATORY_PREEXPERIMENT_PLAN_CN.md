@@ -2537,6 +2537,15 @@ Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/Sta
 
 **验证。** [托管测试](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.NativeSettleOwner.cs)在修订前复现 5 例，修订后定向 54 项通过，包括真实返程首段后再等、重新打开和中断恢复。用同局第 117 轮签收快照、第 142 版账本、原任务计划及 13 条既有完成记录独立调用收工复查。卡洛琳的路线仍跳过，得到走向哈维的待执行指令。[验收摘要](../experiments/r2-lab-evidence/20261228/return-progress.json) 的 SHA-256 为 `eb7d2b93befce5b7d85aa3dacc9b0e31a6f3ee6d85baebf0a2f11a8aeb527aea`。重放只到派发前。修订版实际改选、日终和次日首次接管仍须用实机核对，未授权训练。
 
+<a id="retained-route-release-20261228"></a>
+### 4.123 2026-12-28T22:05:40+08:00 恢复旧计划时保留已放下的行程（合入后生效）
+
+**原件与原因。** [第 4.122 节](#return-progress-20261228)记录的选择恢复问题已定位。第 118、121 轮拒绝记录和第 124、128 轮重新执行的指令均引用第 113 轮原计划中的同一项。原有的路线释放只保留在内存中，按已执行的动作恢复旧选择时读不到未派发的决定。第 130 轮最终见到卡洛琳，不能据此推断第 124 轮作出了全新选择。原实机到第 158 轮累计 19 次交谈，介绍任务新完成 18 人，罗宾仅增加好感，名单还差 8 人。
+
+**失效范围与修订。** [第 4.120 节](#managed-route-window-20261228)对时间窗的判断继续使用。仅依赖内存记录释放的方式在丢失选择或重启后失效。`2a0a69cc` 将[未派发的决定](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.DailyDecision.Release.cs)与原计划、队列项、当时的验收记录和拒绝原件一起核对。逐笔恢复时只从对应进度起应用。旧行程不能再派发，同一天的新计划仍可重新选择该人物。没有更改任务完成标志、全天排除条件或移动时限。
+
+**组合验证。** `0bb2269e` 包含 [#671](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/671) 的返程判定。组合定向 58 项通过，包含[丢失当前选择、重开、继续过图和原件改变](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.RouteRelease.cs)四种情况。此前 5,228 项后端全量结果只覆盖第 4.122 节版本，不与组合定向结果相加。[验收摘要](../experiments/r2-lab-evidence/20261228/retained-route-release.json) 的 SHA-256 为 `a98a0b49903ba740da61ad96cef29a49404a0082c33961675fce4454a7265b2c`。原实机仍采用旧版本，待新版本实际复验。未授权训练。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
