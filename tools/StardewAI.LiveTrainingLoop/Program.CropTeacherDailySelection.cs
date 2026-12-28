@@ -74,8 +74,8 @@ static partial class Program
         {
             evidence["status"] = "other_owner_required";
             await WritePortfolioJournalFileAsync(output + "-ranking.json", evidence.ToJsonString(JsonOptions)).ConfigureAwait(false);
-            return await PrepareCropTeacherSelectedOtherGoalAsync(http, options, iteration, snapshot, selection,
-                pending[0], owner).ConfigureAwait(false);
+            return await PrepareCropTeacherOtherGoalCoreAsync(http, options, iteration, snapshot, selection,
+                pending[0], owner, reviewWait: pending.Count == 1 && required.Length == 0).ConfigureAwait(false);
         }
         var materialized = JsonSerializer.SerializeToNode(candidates, JsonOptions)!.AsArray();
         var locked = prefix.Select((selected, index) =>

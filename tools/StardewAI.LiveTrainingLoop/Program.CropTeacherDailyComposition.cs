@@ -21,6 +21,8 @@ static partial class Program
         public IReadOnlyCollection<JsonObject> SuppressedForeignContinuations { get; init; } = Array.Empty<JsonObject>();
         public IReadOnlyDictionary<string, ManagedContactArrival> ContactArrivals { get; init; } =
             new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
+        public CropTeacherDailySelection? PausedSelection { get; init; }
+        public ManagedWaitResume? ReviewedWait { get; init; }
     }
     private sealed record CropTeacherOtherGoalPreparation(SelectedQueueCandidateLock Candidate,
         string PlanPath, string QueuePath, string EvidencePath, string QueueStatus)
@@ -116,9 +118,17 @@ static partial class Program
     private static async Task<CropTeacherDailySelection?> RestoreCropTeacherDailySelectionAsync(
         CropTeacherManagedSeedOwner owner, int totalDay, CropTeacherDailySelection? selection)
     {
-        if (selection?.TotalDay == totalDay) return selection;
+        if (selection?.TotalDay == totalDay) return ResumeAfterManagedGreeting(selection);
         var retained = await owner.ReadDailyDecisionAsync().ConfigureAwait(false);
         if (retained is null || retained.TotalDay != totalDay) return null;
+        var restored = ReadManagedSelection(retained);
+        if (retained.PausedDecision is not { } paused) return restored;
+        var parent = ReadManagedSelection(paused) with { ReviewedWait = retained.WaitResume };
+        return ResumeAfterManagedGreeting(restored with { PausedSelection = parent });
+    }
+
+    private static CropTeacherDailySelection ReadManagedSelection(CropTeacherManagedDailyDecision retained)
+    {
         var artifacts = new CropSeedRuntimeArtifacts(new Dictionary<string, string>());
         var restored = new CropTeacherDailySelection(retained.TotalDay, retained.GoalId,
             SelectedQueueDecisionLease.CreateFromPlan(artifacts.Read<SmallModelPlanEnvelope>(retained.PlanPath),

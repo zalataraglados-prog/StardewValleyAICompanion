@@ -11,6 +11,8 @@ namespace StardewAI.LiveTrainingLoop;
 
 public sealed record CropTeacherDailyDecisionReference(string Path, string Sha256);
 
+internal sealed record ManagedWaitResume(CropTeacherDailyDecisionReference Decision, string CandidateId, string RetryCount);
+
 internal sealed record CropTeacherManagedDailyDecision(int Iteration, int TotalDay, string GoalId,
     string SourceSnapshotPath, string PlanPath, string RankingPath, string[] OwnedCandidateIds,
     CropTeacherDailyDecisionReference Reference, IReadOnlySet<string> CompletedForeignCandidateIds)
@@ -19,6 +21,8 @@ internal sealed record CropTeacherManagedDailyDecision(int Iteration, int TotalD
         new Dictionary<string, JsonObject>(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, ManagedContactArrival> ContactArrivals { get; init; } =
         new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
+    public ManagedWaitResume? WaitResume { get; init; }
+    public CropTeacherManagedDailyDecision? PausedDecision { get; init; }
 }
 
 public sealed partial class CropTeacherManagedSeedOwner
@@ -91,6 +95,14 @@ public sealed partial class CropTeacherManagedSeedOwner
             if (candidates.GroupBy(row => row.Iteration).Any(group => group.Count() != 1))
                 throw new InvalidDataException("Daily decision iteration is ambiguous.");
             var latest = candidates.OrderByDescending(row => row.Iteration).FirstOrDefault();
+            if (latest?.WaitResume is { } resume)
+            {
+                var paused = candidates.SingleOrDefault(row => row.Reference == resume.Decision);
+                if (paused is null || paused.Iteration >= latest.Iteration || paused.WaitResume is not null ||
+                    paused.GoalId != latest.GoalId || latest.OwnedCandidateIds.Length != 0)
+                    throw new InvalidDataException("Managed greeting lost its original same-day decision.");
+                latest = latest with { PausedDecision = paused };
+            }
             ValidateState(); return latest;
         }
         finally { gate.Release(); }
@@ -150,6 +162,10 @@ public sealed partial class CropTeacherManagedSeedOwner
         var progress = ReadAcceptedDailyProgress(history, anchor, sourcePath, planPath, rankingPath, owned, lease);
         inputs.Validate();
         return new(iteration, SnapshotInt(source, "time", "total_days"), decision.GoalId, sourcePath, planPath, rankingPath, owned, reference,
-            progress.Completed) { ForeignObjectiveContinuations = progress.Continuations, ContactArrivals = progress.Arrivals };
+            progress.Completed)
+        {
+            ForeignObjectiveContinuations = progress.Continuations, ContactArrivals = progress.Arrivals,
+            WaitResume = ranking["managed_wait_resume"]?.Deserialize<ManagedWaitResume>(JsonOptions)
+        };
     }
 }
