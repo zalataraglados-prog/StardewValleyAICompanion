@@ -9,6 +9,22 @@ public static partial class QueueReplanFilter
 
     internal readonly record struct ContactReview(string? Reason, bool Stop = false, bool AllowCorrection = false);
 
+    internal static bool IsGreetingApproach(SelectedQueueCandidateLock candidate)
+    {
+        var objective = candidate.ObjectiveContinuation;
+        if (objective is null || ReadString(objective, "option_id") != candidate.OptionId ||
+            string.IsNullOrWhiteSpace(ReadString(objective, "npc_name")) ||
+            ReadString(objective, "slot_index") != "" || ReadString(objective, "qualified_item_id") != "" ||
+            ReadString(objective, "partnership_action_kind") != "") return false;
+        return (ReadString(objective, "kind"), candidate.OptionId) switch
+        {
+            ("social", "social.talk_npc") => true,
+            ("quest", "quest.advance") => ReadCandidateParameter(candidate.RankedCandidate, "quest_runtime_type") == "SocializeQuest" &&
+                ReadCandidateParameter(candidate.RankedCandidate, "quest_next_action") == "greet_npcs",
+            _ => false
+        };
+    }
+
     internal static bool AtContactStand(JsonObject move, JsonObject current) =>
         current["state"]?["player"] is JsonObject player &&
         ReadParameter(move, "target_location") == ReadSnapshotField(player, "location_id") &&
