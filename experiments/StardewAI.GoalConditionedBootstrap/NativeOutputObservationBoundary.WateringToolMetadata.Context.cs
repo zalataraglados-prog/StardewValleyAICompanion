@@ -157,8 +157,13 @@ public static partial class NativeOutputObservationBoundary
                     call.FacingDirection.HasValue && call.ToolPower.HasValue && !string.IsNullOrWhiteSpace(call.Kind),
                 "watering tool metadata call envelope or endpoint binding is invalid");
             lastTick = call!.GameTick!.Value;
+            Require((call.Kind == "equip") == (call.Equip is not null),
+                "watering equip observation does not match call kind");
             Require(call.Kind switch
             {
+                "equip" => !call.InventoryHistoryValue.HasValue && !call.Direction.HasValue && !call.FarmerMotionFrame.HasValue &&
+                           afterByRef.TryGetValue(call.ItemReferenceId!, out var equipped) &&
+                           IsVerifiedEquip(call.Equip!, equipped, actorId),
                 "update" => call.Direction.HasValue && call.FarmerMotionFrame.HasValue && !call.InventoryHistoryValue.HasValue,
                 "end_using" => !call.Direction.HasValue && !call.FarmerMotionFrame.HasValue && !call.InventoryHistoryValue.HasValue,
                 "inventory_history" => call.InventoryHistoryValue.HasValue && !call.Direction.HasValue && !call.FarmerMotionFrame.HasValue,
@@ -169,5 +174,16 @@ public static partial class NativeOutputObservationBoundary
             list.Add(new(call.Kind!, call.FacingDirection!.Value, call.Direction, call.FarmerMotionFrame, call.InventoryHistoryValue));
         }
         return map.ToDictionary(pair => pair.Key, pair => (IReadOnlyList<WateringToolObservedCall>)pair.Value.AsReadOnly(), StringComparer.Ordinal);
+    }
+
+    private static bool IsVerifiedEquip(NativeWateringEquipObservation change, WateringToolEndpointSlot equipped, string actorId)
+    {
+        if (change.SelectedSlotIndex != equipped.SlotIndex || change.EquippedReferenceId != equipped.ItemReferenceId)
+            return false;
+        if (change.PreviousEquippedIsNull == true) return change.PreviousEquippedReferenceId is null;
+        var previous = change.PreviousEquippedReferenceId;
+        return change.PreviousEquippedIsNull == false && Guid.TryParseExact(previous, "N", out var id) && id != Guid.Empty &&
+               !string.Equals(previous, actorId, StringComparison.OrdinalIgnoreCase) &&
+               !string.Equals(previous, equipped.ItemReferenceId, StringComparison.OrdinalIgnoreCase);
     }
 }

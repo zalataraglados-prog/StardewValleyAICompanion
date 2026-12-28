@@ -25,6 +25,16 @@ public sealed partial class ModEntry
             // Do not patch Equip<T>: reference-type generic instantiations can share a body.
             var history = AccessTools.PropertySetter(typeof(Item), nameof(Item.HasBeenInInventory))
                 ?? throw new MissingMethodException("Native inventory-history setter is unavailable.");
+            // An already compiled Equip<Tool> may inline the setter. Observe the non-generic
+            // caller's actual equipment change, independently of any setter callback.
+            var farmerUpdate = AccessTools.Method(typeof(Farmer), nameof(Farmer.Update),
+                new[] { typeof(Microsoft.Xna.Framework.GameTime), typeof(GameLocation) })
+                ?? throw new MissingMethodException("Native Farmer.Update signature is unavailable.");
+            installed.Add(farmerUpdate);
+            harmony.Patch(farmerUpdate,
+                prefix: new HarmonyMethod(typeof(NativeCollectionObservation), nameof(NativeCollectionObservation.WateringEquipPrefix)),
+                postfix: new HarmonyMethod(typeof(NativeCollectionObservation), nameof(NativeCollectionObservation.WateringEquipPostfix)),
+                finalizer: new HarmonyMethod(typeof(NativeCollectionObservation), nameof(NativeCollectionObservation.WateringMetadataFinalizer)));
             foreach (var (method, prefix) in new[]
             {
                 (update, nameof(NativeCollectionObservation.WateringUpdatePrefix)),

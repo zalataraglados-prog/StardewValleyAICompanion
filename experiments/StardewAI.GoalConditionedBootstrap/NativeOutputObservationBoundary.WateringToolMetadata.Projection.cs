@@ -25,6 +25,11 @@ public static partial class NativeOutputObservationBoundary
                 case "end_using":
                     swingTicker = unchecked(swingTicker + 1);
                     break;
+                // Farmer.Update -> Equip<Tool> sets this input unconditionally for
+                // the new non-null tool. A selection change alone is not evidence.
+                case "equip":
+                    hasBeenInInventory = true;
+                    break;
                 case "inventory_history":
                     hasBeenInInventory = call.InventoryHistoryValue!.Value;
                     break;
