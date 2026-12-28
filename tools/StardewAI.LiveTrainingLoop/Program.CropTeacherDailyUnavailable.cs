@@ -54,6 +54,8 @@ static partial class Program
         {
             stop = stop.DeepClone().AsObject();
             stop["failed_contact_map"] = ReadString(stop, "target_location");
+            if (QueueReplanFilter.MatchesGreetingSource(candidate, stop))
+                stop["failed_greeting"] = true;
         }
         if (!QueueReplanFilter.AddSuppressedContinuation(suppressed, stop)) return null;
         evidence["joint_candidate_disposition"] = stop?["failed_contact_map"] is null
@@ -62,6 +64,15 @@ static partial class Program
         evidence["shared_source_return_required"] = false;
         evidence["native_dispatch_performed"] = false;
         return selection with { SuppressedForeignContinuations = suppressed };
+    }
+
+    // The original decision already pins its ranking by hash. Keep only the
+    // failed walks there, not temporary exclusions used to review a wait.
+    private static void RecordFailedGreetings(JsonObject ranking, IReadOnlyCollection<JsonObject> suppressed)
+    {
+        var failures = suppressed.Where(row => row["failed_greeting"]?.GetValue<bool>() == true)
+            .Select(row => row.DeepClone()).ToArray();
+        if (failures.Length > 0) ranking["managed_failed_greetings"] = new JsonArray(failures);
     }
 
     // Only a new decision can reconsider a failed walk. Leave the old lease,

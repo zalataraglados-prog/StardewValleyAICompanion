@@ -1,0 +1,131 @@
+{
+  "recorded_at": "2026-12-29T00:56:13+08:00",
+  "proof": {
+    "revision": "b4063870a36ee82d7654d953b4b2044a50a31d8b",
+    "code_commit": "a803d7d251b8a2e535e8ac8a91ca7441d18a1d7c",
+    "base": "7f0e9995ae7c72e1e1ff2aa93ac1dc0e9ea99af2",
+    "observed": {
+      "revision": "981971957bb4a6dea86794ef510100bf6d1499f8",
+      "day": 1,
+      "attempts": [
+        152,
+        163
+      ],
+      "repeated_approach_ticks": [
+        445,
+        145
+      ],
+      "plan": 153,
+      "talk": 154,
+      "unused_release": 160
+    },
+    "replay": {
+      "before": {
+        "candidate_count": 17,
+        "identical_audit": true,
+        "state_hash": "9c2fbe4f81fcc06033a0866614684b91096aeb7ed5edfa71eb4e41c1cdd619e9",
+        "recorded": [
+          {
+            "candidate_id": "social:talk:Jodi",
+            "candidate_minutes": 89
+          },
+          {
+            "candidate_id": "social:talk:Vincent",
+            "candidate_minutes": 25
+          },
+          {
+            "candidate_id": "quest:9:SocializeQuest:bound:social:talk:Jodi",
+            "candidate_minutes": 23
+          }
+        ],
+        "compiled": [
+          {
+            "candidate_id": "social:talk:Jodi",
+            "candidate_minutes": 89
+          },
+          {
+            "candidate_id": "social:talk:Vincent",
+            "candidate_minutes": 25
+          },
+          {
+            "candidate_id": "quest:9:SocializeQuest:bound:social:talk:Jodi",
+            "candidate_minutes": 23
+          }
+        ],
+        "checks": [
+          {
+            "n": 152,
+            "candidate_id": "social:talk:Maru:route:ScienceHouse:6,25",
+            "alt": "quest:9:SocializeQuest:bound:social:talk:Maru",
+            "survived": 1,
+            "failed": false
+          },
+          {
+            "n": 163,
+            "candidate_id": "quest:9:SocializeQuest:bound:social:talk:Maru",
+            "alt": "social:talk:Maru:route:ScienceHouse:6,25",
+            "survived": 1,
+            "failed": false
+          }
+        ]
+      },
+      "after": {
+        "candidate_count": 17,
+        "identical_audit": false,
+        "state_hash": "9c2fbe4f81fcc06033a0866614684b91096aeb7ed5edfa71eb4e41c1cdd619e9",
+        "recorded": [
+          {
+            "candidate_id": "social:talk:Jodi",
+            "candidate_minutes": 89
+          },
+          {
+            "candidate_id": "social:talk:Vincent",
+            "candidate_minutes": 25
+          },
+          {
+            "candidate_id": "quest:9:SocializeQuest:bound:social:talk:Jodi",
+            "candidate_minutes": 23
+          }
+        ],
+        "compiled": [
+          {
+            "candidate_id": "social:talk:Jodi",
+            "candidate_minutes": 89
+          },
+          {
+            "candidate_id": "social:talk:Vincent",
+            "candidate_minutes": 25
+          }
+        ],
+        "checks": [
+          {
+            "n": 152,
+            "candidate_id": "social:talk:Maru:route:ScienceHouse:6,25",
+            "alt": "quest:9:SocializeQuest:bound:social:talk:Maru",
+            "survived": 0,
+            "failed": true
+          },
+          {
+            "n": 163,
+            "candidate_id": "quest:9:SocializeQuest:bound:social:talk:Maru",
+            "alt": "social:talk:Maru:route:ScienceHouse:6,25",
+            "survived": 0,
+            "failed": true
+          }
+        ]
+      }
+    },
+    "tests": {
+      "combined": {
+        "total": 448,
+        "failed": 0,
+        "passed": 448,
+        "executed": 448
+      }
+    },
+    "new_build_live_verified": false,
+    "overnight_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "049d3b8d647bd54bd3448215b982a9d4585834cfa946f5ef34eec88be198e28b"
+}

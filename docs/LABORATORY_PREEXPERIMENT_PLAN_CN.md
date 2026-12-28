@@ -2770,4 +2770,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订范围。** [第 4.124 节](#manor-ledger-route-20261228)中的账本保护继续有效。367cefb6 在[路线比较](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ServiceVisit.cs)中统一处理原版 1.6.15 的镇长家、Joja 超市、木匠家、博物馆、社区中心和姜岛美食青蛙洞。只允许步行与一次已验证过门，按具体门和方向核对地点标记与可办理状态。其余持久字段仍参与比较，入会、付款、捐赠、奖励和背包变化不得借过门放行。通用存档与读回规则不变。
 <!-- audit_invalidation: scope=manor-only-route-service-comparison; invalidated_at=2026-12-29T00:49:03+08:00; superseded_by=route-service-visit-20261229; reason=verified-location-only-change-at-joja; historical_only=true -->
 
-**验证。** 旧版拒绝同一份第 176 轮回执，新版通过原托管行程验收函数。第 138、146、164 轮仅作木匠家进出和 Joja 进入的比较对照。其他地点为[受控测试](../tests/StardewAI.Backend.Tests/NativeServiceVisitTests.cs)，未计为实机覆盖。首批 70 项中 8 项复现问题，修订并补充对照后 76 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/route-service-visit.json) 的 SHA-256 为 `8329e1b2206de8340ffb99d8184d469aa00f4040e841efdb1867e33af26f8a73`。未验证过夜、次日接管或实际拾取，未授权训练。
+**验证。** 旧版拒绝同一份第 176 轮回执，新版通过原托管行程验收函数。第 138、146、164 轮仅作木匠家进出和 Joja 进入的比较对照。其他地点为[受控测试](../tests/StardewAI.Backend.Tests/NativeServiceVisitTests.cs)，未计为实机覆盖。首批 70 项中 8 项复现问题，修订并补充对照后 76 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/route-service-visit.json) 的 Git 原文（LF）SHA-256 为 `e0ea93778089c7ff2af8b766ccfd9fe100b0170756747c297d5ff8c53beec1de`，Windows 检出文件（CRLF）为 `8329e1b2206de8340ffb99d8184d469aa00f4040e841efdb1867e33af26f8a73`。未验证过夜、次日接管或实际拾取，未授权训练。
+
+<a id="shared-greeting-20261229"></a>
+### 4.128 2026-12-29T00:56:13+08:00 同一个人的普通问候和介绍任务共用一次安排（合入后生效）
+
+**原局。** 第 152 轮在镇上放下对玛鲁的普通问候，人物仍在同一地点移动。第 161、162 轮却通过介绍任务再追了 445 和 145 个游戏刻，第 163 轮再次放下。第 153 轮日程还为乔迪同时预留普通问候 89 分钟和介绍任务 23 分钟。第 154 轮已经交谈，第 160 轮释放了多排的任务，未重复执行。
+
+**修订范围。** `a803d7d2` 在[日程编译](../src/StardewAI.Core/Training/DailyPlanCompiler.cs)和[失败重排](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.SocialApproach.cs)共用[问候对象校验](../src/StardewAI.Core/Training/DailyGreeting.cs)。原先只按入口去重会把同一次交谈排两次。现在同一人只占一次问候时间。已核验的接近失败随同日决策记录保留，换图停稳仍按[第 4.125 节](#settled-contact-recheck-20261228)重新评估。任务互斥继续生效。送礼、报告、交货不共用这次排除。交谈效果、任务进度和关窗仍各自验收。
+<!-- audit_invalidation: scope=separate-greeting-reservations-and-failed-approaches; invalidated_at=2026-12-29T00:56:13+08:00; superseded_by=shared-greeting-20261229; reason=same-greeting-entered-twice; historical_only=true -->
+
+**验证。** 合版 b4063870 用第 153 轮对应的 14:10 快照、实际进入审核的 17 项候选、650 分钟和 242 体力重编。旧版审核逐项吻合，合版保留乔迪 89 分钟和文森特 25 分钟。仅取消重复预留，未据此推算实机节省时间。以第 152、163 轮原始接近失败分别检查另一入口，旧版两次放行，合版两次拦截。[共享问候专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.SharedGreeting.cs)覆盖同日恢复等对照。合版定向回归 448 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/shared-greeting.json) 的 Git 原文（LF）SHA-256 为 `67caed07a9165930906fb8b9998d20ff4106d5aa09339f43fefe3165b8d32e9c`，Windows 检出文件（CRLF）为 `ef5bc1de642bd2e76f0250416aa2a5bfc7012ad23d8cf17b3c0b7db9d8d64fdf`。实机仍按实际触发项计，未授权训练。
+
+<!-- 2026-12-29T01:18:35+08:00 第 4.127、4.128 节补充 Git 原文字节摘要。原摘要按 Windows 检出文件计算，换行不同，内容一致。 -->
