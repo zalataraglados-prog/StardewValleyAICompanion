@@ -2740,7 +2740,7 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 
 **实机断点。** [第 4.121 节](#managed-scheduled-stand-20261228)所用版本在第一天 16:50 停止，未包含 [#671](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/671) 和 [#672](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/672)。截至第 188 轮已核对 23 人交谈并关窗，介绍任务新完成 21 人，尚差 5 人。第 189 轮从镇长家走到镇上，原生动作成功，但托管拒绝接收。原件有 191 份原生回执，托管累计验收 178 笔。轮次、动作和托管验收分开计数。
 
-**失效原因与修订。** [原版桥接读取](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.MultiplayerWallet.cs)把账本服务与持久钱包放在一起。出门后只有“在本地点”和“可办理”两项随地图改变，现金始终 20 金。对这类跨门路线，直接以全部持久字段相等作为唯一判据会误拒。修订 `ef07e3fb` 在托管行程、种子获取和结算路线复用[同一比较](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ManorLedger.cs)。限原版 1.6.15 镇上与镇长家之间有核验回执的过门，要求两帧的账本位置和服务状态均与地点一致。仍逐项核对其余持久状态，不更改通用摘要、读档和消费判据，不授予钱包操作权限。
+**失效原因与修订。** [原版桥接读取](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.MultiplayerWallet.cs)把账本服务与持久钱包放在一起。出门后只有“在本地点”和“可办理”两项随地图改变，现金始终 20 金。对这类跨门路线，直接以全部持久字段相等作为唯一判据会误拒。修订 `ef07e3fb` 在托管行程、种子获取和结算路线复用[同一比较](https://github.com/zalataraglados-prog/StardewValleyAICompanion/blob/f34ca5601d5cdaea15eb49479c976560f11342bc/experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ManorLedger.cs)。限原版 1.6.15 镇上与镇长家之间有核验回执的过门，要求两帧的账本位置和服务状态均与地点一致。仍逐项核对其余持久状态，不更改通用摘要、读档和消费判据，不授予钱包操作权限。
 
 **复验。** [双向过门与反例](../tests/StardewAI.Backend.Tests/NativeManorWalletRouteTests.cs)修订前两例误拒，扩展后 138 项通过，其中本项 31 例。第 189 轮原队列、前后快照与回执交给原路线验收函数，旧版复现单一钱包差异，修订版通过到镇上这一步。第 184 轮仅用作反向比较对照。[验收摘要](../experiments/r2-lab-evidence/20261228/manor-ledger-route.json) 的 SHA-256 为 `06ad84908c3aaafa56faece1ed2e4eddbb91365d53ea4aede7e7189815bf9af7`。当前仍需用合并版本实测收工、过夜和次日首次接管。本次未新增训练数据。
 
@@ -2761,3 +2761,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订范围。** `a2205052` 只从[刚验收的作业](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LocalDrops.cs)核对树木、清障和树上采收的原生预期产物。若之前同图已有同物同品质掉落，不能凭新增数量认领旧物。[按邻近掉落聚集程度和步行成本选一个目标](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.LocalDrops.cs)，复查容量、可达性、原计划时间和返家余量。仅当[新的可推迟行程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)有余量时才插入。拾取只派发一次，使用原生吸取结果重新观察。不得把落地数量当作背包收入，也不逐颗追赶。已锁定的行程、已开始的返程及限时任务保留原优先级。
 
 **组合对照。** 含第 4.124、4.125 节的 `0accfd23` 用第 174 轮实际作业队列、前后帧、第 195 版账本和原第 175 轮计划与排名重编。进入日程之前的输入绑定与实际拾取分别验收。独立调用掉落选择、行程比较和工作准备后，生成一个待执行的拾取指令，目标为镇上 (114,35) 的木材，预计 330 ticks，未重复编排步行。[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)覆盖满包、同类叠加、品质、旧帧、受阻和时间不足等。组合回归 351 项通过，含 11 项掉落检查。[验收摘要](../experiments/r2-lab-evidence/20261228/local-drop-review.json) 的 SHA-256 为 `36be670b2c842b9591979b34c8c7a29e45f7d464511af84a929a74056f61024b`。待实机核对实际入包和后续改选，未授权训练。
+
+<a id="route-service-visit-20261229"></a>
+### 4.127 2026-12-29T00:49:03+08:00 核对跨门时的服务地点与持久资源（合入后生效）
+
+**原局。** 春 1 日 14:50，第 176 轮从 Joja 超市回镇上。动作已核验，背包、日期和 20 金都没变。过门只使 `world_progress.joja_development.is_current_location` 从真变为假，原路线验收却据此认定资源发生变化。原局止于第 167 笔签收，未补记第 168 笔。已核对 23 次交谈及关窗，介绍任务初始剩余的 26 人中完成 22 人。
+
+**修订范围。** [第 4.124 节](#manor-ledger-route-20261228)中的账本保护继续有效。367cefb6 在[路线比较](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.ServiceVisit.cs)中统一处理原版 1.6.15 的镇长家、Joja 超市、木匠家、博物馆、社区中心和姜岛美食青蛙洞。只允许步行与一次已验证过门，按具体门和方向核对地点标记与可办理状态。其余持久字段仍参与比较，入会、付款、捐赠、奖励和背包变化不得借过门放行。通用存档与读回规则不变。
+<!-- audit_invalidation: scope=manor-only-route-service-comparison; invalidated_at=2026-12-29T00:49:03+08:00; superseded_by=route-service-visit-20261229; reason=verified-location-only-change-at-joja; historical_only=true -->
+
+**验证。** 旧版拒绝同一份第 176 轮回执，新版通过原托管行程验收函数。第 138、146、164 轮仅作木匠家进出和 Joja 进入的比较对照。其他地点为[受控测试](../tests/StardewAI.Backend.Tests/NativeServiceVisitTests.cs)，未计为实机覆盖。首批 70 项中 8 项复现问题，修订并补充对照后 76 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/route-service-visit.json) 的 SHA-256 为 `8329e1b2206de8340ffb99d8184d469aa00f4040e841efdb1867e33af26f8a73`。未验证过夜、次日接管或实际拾取，未授权训练。

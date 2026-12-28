@@ -1,0 +1,102 @@
+{
+  "recorded_at": "2026-12-29T00:49:03+08:00",
+  "proof": {
+    "revision": "367cefb6b8b40c1f2b97a0ede78f3651d8605198",
+    "base": "f34ca5601d5cdaea15eb49479c976560f11342bc",
+    "observed": {
+      "revision": "981971957bb4a6dea86794ef510100bf6d1499f8",
+      "day": 1,
+      "time": 1450,
+      "iteration": 176,
+      "native_receipts": 179,
+      "managed_acceptances": 167,
+      "interactions": 23,
+      "new_introductions": 22,
+      "remaining": 4,
+      "money": [
+        20,
+        20
+      ],
+      "connector": [
+        "JojaMart",
+        "Town"
+      ],
+      "delta": {
+        "world_progress.joja_development.is_current_location": [
+          true,
+          false
+        ]
+      }
+    },
+    "replay": {
+      "previously_rejected": [
+        176
+      ],
+      "comparisons": [
+        {
+          "i": 137,
+          "j": 138,
+          "state_hash": "442ae8d826b7b0e3b1bf030ac40cbf7730a54592dac6c3d5a50caa338b4cef6b",
+          "after": "2d110fe33f1018fcc7fbd29eaa0a814980be92ef457659d5e908702afab44328",
+          "fields": [
+            "world_progress.marriage_house"
+          ],
+          "allowed": true,
+          "result": "entry control only"
+        },
+        {
+          "i": 145,
+          "j": 146,
+          "state_hash": "e4f03a35a2db9ff08a7b213f08ca55e7474cdc03a90304d081365e026fd39906",
+          "after": "aad16e34706f1c0ab0da1ad4b36805f5f94cc468ddecf07ab6df47a58e537ab9",
+          "fields": [
+            "world_progress.marriage_house"
+          ],
+          "allowed": true,
+          "result": "entry control only"
+        },
+        {
+          "i": 162,
+          "j": 164,
+          "state_hash": "c6a88421950e4c588bf7874ad71eaf19a391f3145303f7e7c230c9989a407097",
+          "after": "34574378ddc7e1192c5c81c2309f4d51f03954bf4a70f05d4ffe5357fc088454",
+          "fields": [
+            "world_progress.joja_development"
+          ],
+          "allowed": true,
+          "result": "entry control only"
+        },
+        {
+          "i": 174,
+          "j": 176,
+          "state_hash": "7f8073c1e410f471cebf06625a4bb0977afac71669ff5c5dbce511cc330fbe75",
+          "after": "2df553e8e4fd67d26efe04b4e04233f4e2cc1d6343d2c9eae50095a546d60617",
+          "fields": [
+            "world_progress.joja_development"
+          ],
+          "allowed": true,
+          "result": "verified"
+        }
+      ],
+      "original_chain_resumed": false
+    },
+    "tests": {
+      "before": {
+        "total": 70,
+        "failed": 8,
+        "passed": 62,
+        "executed": 70
+      },
+      "focused": {
+        "total": 76,
+        "failed": 0,
+        "passed": 76,
+        "executed": 76
+      }
+    },
+    "new_build_live_verified": false,
+    "overnight_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "8086c506067915aa6a6899a86e71791bfc8028d4a67d5a4147feeac6eef3ed6b"
+}
