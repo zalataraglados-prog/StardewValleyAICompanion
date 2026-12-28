@@ -8,6 +8,13 @@ public static class CropTeacherSharedCandidateSelection
     public static JsonArray FilterMaterializedCandidates(JsonArray materialized, SelectedQueueCandidateLock selected)
     {
         var matches = SelectedQueueCandidateMatcher.FilterMaterializedCandidates(materialized, selected);
+        // A fresh budget may expose a protected unit for collection only. A
+        // previously selected money sale cannot acquire that exception on refresh.
+        if (selected.OptionId == "economy.ship_items" &&
+            Parameter(selected.RankedCandidate, "grandpa_direction_id") != "complete_full_shipment")
+            return new JsonArray(matches.OfType<JsonObject>()
+                .Where(row => Parameter(row, "teacher_first_shipment_only") != "true")
+                .Select(row => row.DeepClone()).ToArray());
         if (matches.Count > 0 || selected.ObjectiveContinuation is not null ||
             Text(selected.RankedCandidate, "kind") != "route_connector_tile" ||
             !selected.OptionId.StartsWith("quest.", StringComparison.Ordinal)) return matches;

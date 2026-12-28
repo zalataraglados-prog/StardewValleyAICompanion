@@ -19,7 +19,7 @@ static partial class Program
         // Compile through the existing selected-candidate path, never through the crop executor.
         candidate = CropTeacherSharedCandidateSelection.WithAcceptedContinuation(candidate, selection.ForeignObjectiveContinuations);
         var prepared = await BuildQueueFromSelectedCandidateAsync(http, options, snapshot.StateHash, selection.GoalId,
-            candidate, materializedFilter: CropTeacherSharedCandidateSelection.FilterMaterializedCandidates).ConfigureAwait(false);
+            candidate, sharedCropSelection: true).ConfigureAwait(false);
         if (ReadString(prepared.Evidence["availability"]?.AsObject(), "state_hash") != snapshot.StateHash ||
             ReadString(prepared.Plan, "state_hash") != snapshot.StateHash ||
             ReadString(prepared.Queue, "state_hash") != snapshot.StateHash)

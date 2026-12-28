@@ -407,6 +407,10 @@ namespace StardewAI.Contracts.Options
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool RefreshTeacherGift { get; set; }
 
+        [JsonPropertyName("refresh_teacher_trade")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool RefreshTeacherTrade { get; set; }
+
         [JsonPropertyName("state_hash")]
         public string? StateHash { get; set; }
 
