@@ -7,6 +7,10 @@ public sealed class NativeSaveIngressRecovery
 {
     private string day = string.Empty;
     private bool arrivalOffered;
+    private bool legReviewed;
+    private readonly HashSet<string> offered = new(StringComparer.Ordinal);
+    private (string Hash, string Id, string Terminal)? outstanding;
+    private string? nextFrame;
     private (string Home, string Save, string Player)? arrival;
     public const string NoWorkReason = "no_feasible_goal_or_productive_work_before_return";
 
@@ -18,6 +22,10 @@ public sealed class NativeSaveIngressRecovery
         {
             arrival = null;
             arrivalOffered = false;
+            legReviewed = false;
+            offered.Clear();
+            outstanding = null;
+            nextFrame = null;
         }
         if (currentDay != day || string.Equals(location, Detour?.Waypoint, StringComparison.OrdinalIgnoreCase))
         {
@@ -74,6 +82,50 @@ public sealed class NativeSaveIngressRecovery
     private static (string Save, string Player)? Owner(JsonObject snapshot) =>
         (string?)Field(snapshot, "save_id") is { Length: > 0 } save &&
         (string?)Field(snapshot, "player_id") is { Length: > 0 } player ? (save, player) : null;
+
+    // TakeHomeArrival just verified actor, day and destination. A failed attempt,
+    // refusal or identical frame can never postpone the original trip twice.
+    internal bool TakeLastLegReview(string hash, string destination)
+    {
+        if (arrival is not { } pending || pending.Home != destination || string.IsNullOrEmpty(hash)) return false;
+        var fresh = !legReviewed || nextFrame == hash;
+        legReviewed = true;
+        nextFrame = null;
+        outstanding = null;
+        return fresh;
+    }
+
+    internal bool BindWork(string hash, string id, string terminal)
+    {
+        if (string.IsNullOrWhiteSpace(id) || !offered.Add(id)) return false;
+        outstanding = (hash, id, terminal);
+        return true;
+    }
+
+    public void ObserveLocalWork(JsonObject receipt)
+    {
+        if (outstanding is not { } pending) return;
+        outstanding = null;
+        if ((string?)receipt["source_state_hash"] != pending.Hash || (string?)receipt["selected_candidate_id"] != pending.Id ||
+            (bool?)receipt["selected_queue_decision_complete"] != true || (bool?)receipt["selected_candidate_completed"] != true ||
+            (bool?)receipt["queue_progress_verified"] != true || (bool?)receipt["after_snapshot_fresh"] != true ||
+            receipt["objective_continuation"] is not null || !QueueReplanFilter.IsTrainingVerifiedExecution(receipt) ||
+            (string?)receipt["after_state_hash"] is not { Length: > 0 } after || after == pending.Hash) return;
+        if ((string?)receipt["option_id"] != pending.Terminal ||
+            receipt["step_results"] is not JsonArray { Count: > 0 } steps ||
+            (bool?)steps[^1]?["selected_queue_candidate_completed"] != true ||
+            (string?)steps[^1]?["option_id"] != pending.Terminal) return;
+        var state = pending.Hash;
+        foreach (var node in steps)
+        {
+            if (node is not JsonObject step || !QueueReplanFilter.IsTrainingVerifiedExecution(step) ||
+                (bool?)step["after_snapshot_fresh"] != true || (string?)step["before_state_hash"] != state ||
+                EffectiveDecisionArtifactTracker.ReadCandidateId(step) != pending.Id ||
+                (string?)step["after_state_hash"] is not { Length: > 0 } next) return;
+            state = next;
+        }
+        if (state == after) nextFrame = after;
+    }
 
     // Spend the opportunity before compilation, even if the gift is absent,
     // the command is refused, or the same frame is submitted again.

@@ -1191,7 +1191,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 http,
                 options,
                 lastStateHash,
-                nativeSaveIngress, closingNativeSaveBoundary ? null : beforeSnapshot);
+                nativeSaveIngress, closingNativeSaveBoundary || activeObjectiveContinuation is not null ||
+                    previousBoard is not null || cropTeacherManagedOwner.Current is not null ||
+                    deferredObjectiveContinuationForCapacityRecovery is not null ? null : beforeSnapshot,
+                suppressedObjectiveContinuations, previousWorkDrop);
+            if (saveBoundary.Ranking["homebound_work_review"] is JsonObject)
+                useDailyPlanDecisionLease = true;
             nativeSaveIngress.Observe(QueueReplanFilter.SnapshotDayKey(beforeSnapshot),
                 saveBoundary.Ranking, saveBoundary.Queue);
             modelPlanPath = Path.Combine(
@@ -1925,6 +1930,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 cropTeacherManagedOwner.Current is null && !inventoryCapacityRecoveryControlActive &&
                 deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
                 pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution);
+            if (dailyPlanRanking?["homebound_work_review"] is JsonObject)
+                nativeSaveIngress.ObserveLocalWork(execution);
             var completedCandidateRepresentative =
                 QueueReplanFilter.LastTrainingVerifiedCompletedSelectedCandidateStep(
                     execution);

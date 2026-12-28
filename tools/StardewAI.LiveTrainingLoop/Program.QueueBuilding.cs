@@ -83,7 +83,7 @@ static partial class Program
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
         string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
-        bool managedCloseReview = false)
+        bool managedCloseReview = false, string? homeboundMap = null)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -300,6 +300,22 @@ static partial class Program
             primaryCandidateIds = [ReadString(first, "candidate_id")];
             maxCandidates = 1;
         }
+        // Keep the accepted trip home. Rank against current commitments and suppressions,
+        // but never compile a new goal or spend resources on an unrelated queue here.
+        if (homeboundMap is not null)
+        {
+            if (!globalWork || !globalTeacher || ReadString(goalResolution, "source_state_hash") != stateHash ||
+                ReadString(goalResolution, "status") is not ("resolved" or "no_actionable_direction"))
+                return (new(), new(), new(), ranking);
+            selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
+                .Where(row => DailyPlanCompiler.CanQuoteHomeboundWork(
+                    row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!, homeboundMap))
+                .Select(row => row.DeepClone()).ToArray());
+            if (selectedCandidates.Count == 0) return (new(), new(), new(), ranking);
+            primaryCandidateIds = null;
+            effectiveGoalId = requestedGoalId;
+            maxCandidates = 1;
+        }
         var objectiveContinuationFilter = new JsonObject
         {
             ["active"] = continuationFilterActive,
@@ -356,6 +372,11 @@ static partial class Program
                 : "global_joint_primary_goal_before_optional_work;shared_calendar_energy_and_resources";
             ranking["goal_resolution_binding_filter"]!["primary_candidate_ids"] = JsonSerializer.SerializeToNode(primaryCandidateIds, JsonOptions);
         }
+        if (homeboundMap is not null)
+        {
+            ranking["goal_resolution_binding_filter"]!["policy"] = "retained_return_only_quote_independent_local_work";
+            ranking["goal_resolution_binding_filter"]!["selected_candidate_count"] = selectedCandidates.Count;
+        }
         ranking["released_objective_suppression"] = new JsonObject
         {
             ["active"] = suppressedObjectiveContinuations.Count > 0,
@@ -407,7 +428,7 @@ static partial class Program
         if (plannedWork || homeOnly)
             compileRequest = WithPlannedDayClose(compileRequest, globalTeacher && !exclusiveRecovery &&
                 string.IsNullOrEmpty(effectiveCandidateKind) && string.IsNullOrEmpty(effectiveCandidateId) &&
-                (primaryCandidateIds is { Length: > 0 } ||
+                (homeboundMap is not null || primaryCandidateIds is { Length: > 0 } ||
                  primaryCandidateIds is null && ReadString(goalResolution, "status") == "no_actionable_direction"));
         if (prepareCompositionRequest is not null && !exclusiveRecovery && !priorityStoryEventInterrupt)
         {
@@ -430,7 +451,7 @@ static partial class Program
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
-        if (introductionReview) return (response, plan, queue, ranking);
+        if (introductionReview || homeboundMap is not null) return (response, plan, queue, ranking);
         var nextExcluded = resumedContact is not null ? null : NextGlobalDailyExcludedDirections(
             options, stateHash, goalResolution, primaryCandidateIds, plan, managedCloseReview ? null : queue,
             allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());
@@ -515,7 +536,8 @@ static partial class Program
         HttpClient http,
         LiveTrainingOptions options,
         string stateHash,
-        NativeSaveIngressRecovery? ingress = null, JsonObject? current = null)
+        NativeSaveIngressRecovery? ingress = null, JsonObject? current = null,
+        IReadOnlyCollection<JsonObject>? suppressed = null, FieldWorkDrop? previousDrop = null)
     {
         var detour = ingress?.Detour;
         var parameters = new List<SmallModelActionParameter>
@@ -534,12 +556,15 @@ static partial class Program
             Array.Empty<JsonObject>(),
             new[] { "recovery.stabilize_day" },
             parameters.ToArray());
-        if (ingress?.TakeHomeArrival(current) != true || current is null ||
-            !options.RequireNativeSaveBoundary || !QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
-            !SingleArrivalAction(boundary.Queue, stateHash, "executor.sleep", out _))
-            return boundary;
-
-        return await ReviewHomeArrivalAsync(http, options, stateHash, current) ?? boundary;
+        var inside = ingress?.TakeHomeArrival(current) == true;
+        if (ingress is null || current is null || !options.RequireNativeSaveBoundary ||
+            !QueueReplanFilter.IsGlobalBaselineTeacher(options)) return boundary;
+        if (inside && SingleArrivalAction(boundary.Queue, stateHash, "executor.sleep", out _))
+            return await ReviewHomeArrivalAsync(http, options, stateHash, current) ?? boundary;
+        if (!inside && SingleArrivalAction(boundary.Queue, stateHash, "executor.traverse_connector", out var connector) &&
+            ingress.TakeLastLegReview(stateHash, ReadQueueParameterString(connector, "expected_target_location")))
+            return await ReviewLastLegAsync(http, options, stateHash, current, ingress, suppressed ?? [], previousDrop) ?? boundary;
+        return boundary;
     }
 
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Evidence)> BuildQueueFromSelectedCandidateAsync(
