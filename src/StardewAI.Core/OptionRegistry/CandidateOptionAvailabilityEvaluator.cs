@@ -177,6 +177,18 @@ namespace StardewAI.Core.OptionRegistry
             return EvaluateCandidates(snapshot, effectiveCandidates, commitmentLedger, null, commitmentRead);
         }
 
+        public OptionAvailabilityEnvelope RefreshTeacherTrade(SnapshotEnvelope snapshot,
+            OptionAvailabilityCandidate candidate, StrategyCommitmentRead read)
+        {
+            if (candidate.OptionId is not ("economy.ship_items" or "economy.sell_items"))
+                throw new ArgumentException("Expected a trade option.", nameof(candidate));
+            var budget = TeacherProductionTradeBudget.Create(snapshot, read.Ledger,
+                StorageExpansionDemandProjection.Evaluate(snapshot), read);
+            var availability = EvaluateCandidates(snapshot, [candidate], read.Ledger, budget, read);
+            availability.TeacherTradeReplacementGold = budget?.ReplacementGold ?? new(StringComparer.Ordinal);
+            return availability;
+        }
+
         public OptionAvailabilityEnvelope RefreshTeacherGift(SnapshotEnvelope snapshot,
             OptionAvailabilityCandidate candidate, StrategyCommitmentRead read)
         {

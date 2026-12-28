@@ -257,6 +257,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PrepareGrandpaPrerequisites { get; set; }
 
+        [JsonPropertyName("protect_production_stock")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ProtectProductionStock { get; set; }
+
         [JsonPropertyName("plan_day_close")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PlanDayClose { get; set; }

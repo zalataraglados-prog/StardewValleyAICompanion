@@ -118,6 +118,14 @@ static partial class Program
         var autonomousTeacher = !scopedRequest && prepareCompositionRequest is null && !priorityStoryEventInterrupt &&
             QueueReplanFilter.IsGlobalBaselineTeacher(options);
         var globalTeacher = autonomousTeacher && activeObjectiveContinuation is null;
+        // Composition clears the candidate filters to append owned maintenance. Its
+        // optional work still spends global stock, but must not open new prerequisites.
+        var protectJointStock = prepareCompositionRequest is not null && options.UseManagedCropTeacher &&
+            options.UseDailyPlan && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+            !priorityStoryEventInterrupt && activeObjectiveContinuation is null &&
+            candidateOptionIdsOverride is null && candidateParametersOverride is null &&
+            string.IsNullOrEmpty(candidateKindOverride) && string.IsNullOrEmpty(candidateIdOverride) &&
+            !maxCandidatesOverride.HasValue && goalIdOverride is null;
         var maintenance = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             candidateOptionIdsOverride is [StageOneDailyMaintenancePreemptionPolicy.CandidateOptionId] &&
             candidateKindOverride == StageOneDailyMaintenancePreemptionPolicy.CandidateKind &&
@@ -150,9 +158,10 @@ static partial class Program
         var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
             candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
-        if (autonomousTeacher || maintenance || closing || homeArrivalReview || excludedDirectionIds is { Length: > 0 })
+        if (autonomousTeacher || maintenance || closing || homeArrivalReview || protectJointStock || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
+            if (protectJointStock) rerank["protect_production_stock"] = true;
             if (autonomousTeacher || maintenance || closing || homeArrivalReview) rerank["plan_day_close"] = true;
             if (excludedDirectionIds is { Length: > 0 })
                 rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
@@ -532,7 +541,7 @@ static partial class Program
         string effectiveGoalId,
         SelectedQueueCandidateLock selectedCandidate,
         JsonObject? objectiveContinuation = null,
-        Func<JsonArray, SelectedQueueCandidateLock, JsonArray>? materializedFilter = null)
+        bool sharedCropSelection = false)
     {
         var effectiveContinuation = objectiveContinuation ??
             selectedCandidate.ObjectiveContinuation;
@@ -542,13 +551,15 @@ static partial class Program
                 new JsonArray()
             : ContinuationRequestParameters(effectiveContinuation);
         var (availabilityNode, materializedNodes) = await MaterializeBoundOptionAsync(
-            http, options, stateHash, effectiveGoalId, selectedCandidate.OptionId, requestParameters);
+            http, options, stateHash, effectiveGoalId, selectedCandidate.OptionId, requestParameters,
+            sharedCropSelection && options.UseManagedCropTeacher && options.UseDailyPlan);
         var effectiveLock = selectedCandidate with
         {
             ObjectiveContinuation = effectiveContinuation
         };
-        var selectedCandidates = (materializedFilter ?? SelectedQueueCandidateMatcher.FilterMaterializedCandidates)(
-            materializedNodes, effectiveLock);
+        var selectedCandidates = sharedCropSelection
+            ? CropTeacherSharedCandidateSelection.FilterMaterializedCandidates(materializedNodes, effectiveLock)
+            : SelectedQueueCandidateMatcher.FilterMaterializedCandidates(materializedNodes, effectiveLock);
         var evidence = new JsonObject
         {
             ["schema_version"] = "selected_queue_candidate_refresh.v1",
@@ -643,11 +654,13 @@ static partial class Program
 
     private static async Task<(JsonObject Availability, JsonArray Materialized)> MaterializeBoundOptionAsync(
         HttpClient http, LiveTrainingOptions options, string stateHash, string effectiveGoalId,
-        string optionId, JsonArray requestParameters)
+        string optionId, JsonArray requestParameters, bool sharedCropSelection = false)
     {
         var availabilityRequest = JsonSerializer.Serialize(new
         {
             state_hash = stateHash,
+            refresh_teacher_trade = sharedCropSelection && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                optionId is "economy.ship_items" or "economy.sell_items",
             refresh_teacher_gift = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
                 optionId is "social.gift_npc" or "quest.advance",
             candidates = new[]
