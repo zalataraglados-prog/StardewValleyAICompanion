@@ -59,9 +59,16 @@ static partial class Program
         await WritePortfolioJournalFileAsync(queuePath, prepared.Queue.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(evidencePath, prepared.Evidence.ToJsonString(JsonOptions)).ConfigureAwait(false);
         if (released is not null)
-            return new(null, false, released, released.ReleasedRouteCandidateIds.Contains(candidate.CandidateId)
+        {
+            var routeReleased = released.ReleasedRouteCandidateIds.Contains(candidate.CandidateId);
+            if (routeReleased && owner is not null)
+                await owner.SaveDailyRouteReleaseAsync(selection.DecisionReference ??
+                    throw new InvalidDataException("Managed route release lost its retained decision."),
+                    planPath, queuePath, evidencePath).ConfigureAwait(false);
+            return new(null, false, released, routeReleased
                 ? "crop_teacher_joint_daily_route_window_released"
                 : "crop_teacher_joint_daily_continuation_released") { ReplanWithoutDispatch = true };
+        }
         return new(null, false, selection, "crop_teacher_joint_daily_selected_other_owner_required",
             new(candidate, planPath, queuePath, evidencePath, ReadString(prepared.Queue, "status"))
             {

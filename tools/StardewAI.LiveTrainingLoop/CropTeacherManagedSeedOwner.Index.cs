@@ -5,8 +5,11 @@ namespace StardewAI.LiveTrainingLoop;
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
+    private bool rebuildingIndex;
+
     private void LoadIndex()
     {
+        rebuildingIndex = true;
         var recognized = new HashSet<string>(PathComparer);
         var records = Directory.EnumerateFiles(options.EvidenceDirectory, "operation-*-intent.json")
             .Select(path => (Path: path, Value: Read<JsonObject>(path)))
@@ -92,6 +95,7 @@ public sealed partial class CropTeacherManagedSeedOwner
         if (Pending is not null)
             TrackOperationRecords(Pending);
         HeadRecoveryRequired = Pending is null && lastAcceptedOperation is not null;
+        rebuildingIndex = false;
     }
 
     private void SetHead(CropTeacherManagedSeedOperation operation, JsonObject accepted, string path)
