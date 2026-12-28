@@ -35,7 +35,13 @@ static partial class Program
         prepared.Evidence["shared_source_return_required"] = true;
         prepared.Evidence["native_owner_interleaving_authorized"] = false;
         prepared.Evidence["formal_product_training_authorized"] = false;
-        var released = ReleaseUnavailableCropTeacherSelection(selection, candidate, prepared.Evidence, prepared.Queue);
+        if (await PrepareManagedContactAsync(http, options, snapshot, selection, candidate, prepared.Plan,
+                prepared.Queue, prepared.Evidence).ConfigureAwait(false) is { } approach)
+            prepared.Queue = approach;
+        var released = prepared.Evidence["contact_arrival_filter"] is JsonObject arrival
+            ? SuppressUnavailableSelection(selection, candidate, prepared.Evidence, arrival)
+                ?? throw new InvalidDataException("Unmatched arrival must not dispatch a different contact.")
+            : ReleaseUnavailableCropTeacherSelection(selection, candidate, prepared.Evidence, prepared.Queue);
         await WritePortfolioJournalFileAsync(planPath, prepared.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(queuePath, prepared.Queue.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(evidencePath, prepared.Evidence.ToJsonString(JsonOptions)).ConfigureAwait(false);

@@ -8,9 +8,15 @@ static partial class Program
     {
         if (selection.OwnedCandidateIds.Contains(candidate.CandidateId) || ReadString(queue, "status") == "pending" ||
             ExecutableQueueItems(queue).Length != 0) return null;
+        return SuppressUnavailableSelection(selection, candidate, evidence, evidence["selected_candidate_filter"]);
+    }
+
+    private static CropTeacherDailySelection? SuppressUnavailableSelection(CropTeacherDailySelection selection,
+        SelectedQueueCandidateLock candidate, JsonObject evidence, JsonNode? filter)
+    {
         // Adapt only the refresh metadata view to the old loop's release contract.
         // Actual availability, compiled queue, original choice and completion are untouched.
-        var ranking = new JsonObject { ["objective_continuation_filter"] = evidence["selected_candidate_filter"]?.DeepClone() };
+        var ranking = new JsonObject { ["objective_continuation_filter"] = filter?.DeepClone() };
         if (!QueueReplanFilter.ShouldReleaseUnavailableContinuation(candidate.ObjectiveContinuation, ranking)) return null;
         var suppressed = selection.SuppressedForeignContinuations.Select(row => row.DeepClone().AsObject()).ToList();
         if (!QueueReplanFilter.AddSuppressedContinuation(suppressed, candidate.ObjectiveContinuation)) return null;

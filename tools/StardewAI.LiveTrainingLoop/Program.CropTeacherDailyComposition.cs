@@ -19,6 +19,8 @@ static partial class Program
         public IReadOnlyDictionary<string, JsonObject> ForeignObjectiveContinuations { get; init; } =
             new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         public IReadOnlyCollection<JsonObject> SuppressedForeignContinuations { get; init; } = Array.Empty<JsonObject>();
+        public IReadOnlyDictionary<string, ManagedContactArrival> ContactArrivals { get; init; } =
+            new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
     }
     private sealed record CropTeacherOtherGoalPreparation(SelectedQueueCandidateLock Candidate,
         string PlanPath, string QueuePath, string EvidencePath, string QueueStatus)
@@ -125,7 +127,8 @@ static partial class Program
         {
             SourceSnapshotPath = retained.SourceSnapshotPath, DecisionReference = retained.Reference,
             CompletedForeignCandidateIds = retained.CompletedForeignCandidateIds,
-            ForeignObjectiveContinuations = retained.ForeignObjectiveContinuations
+            ForeignObjectiveContinuations = retained.ForeignObjectiveContinuations,
+            ContactArrivals = retained.ContactArrivals
         };
         artifacts.Validate();
         return restored;

@@ -9,12 +9,14 @@ namespace StardewAI.LiveTrainingLoop;
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
-    private (IReadOnlySet<string> Completed, IReadOnlyDictionary<string, JsonObject> Continuations) ReadAcceptedDailyProgress(
+    private (IReadOnlySet<string> Completed, IReadOnlyDictionary<string, JsonObject> Continuations,
+        IReadOnlyDictionary<string, ManagedContactArrival> Arrivals) ReadAcceptedDailyProgress(
         (int Sequence, string Path, string Hash, JsonObject Certificate)[] history, int anchor,
         string sourcePath, string planPath, string rankingPath, string[] owned, SelectedQueueDecisionLease lease)
     {
         var completed = new HashSet<string>(StringComparer.Ordinal);
         var continuations = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+        var arrivals = new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
         foreach (var row in history.Where(row => row.Sequence > anchor &&
             row.Certificate["operation_kind"]?.GetValue<string>() == "shared_source_return"))
         {
@@ -55,6 +57,8 @@ public sealed partial class CropTeacherManagedSeedOwner
                 if (selectionHashes is null || !selectionHashes.TryGetValue(Path.GetFullPath(selection.EvidencePath), out var evidenceHash))
                     throw new InvalidDataException("Accepted native work lost its selected refresh binding.");
                 var evidence = ReadBoundPlanningRecord(selection.EvidencePath, evidenceHash);
+                if (ManagedContactArrival.Read(evidence, transition.BeforeSnapshotPath) is { } approach)
+                    arrivals[selected.CandidateId] = approach;
                 if (Text(evidence, "selected_candidate_id") != selected.CandidateId || Text(evidence, "selected_option_id") != selected.OptionId ||
                     evidence["selected_queue_index"]?.GetValue<int>() != selected.QueueIndex || Text(evidence, "state_hash") != receipt.SourceStateHash ||
                     evidence["policy_model_invoked"]?.GetValue<bool>() != false || evidence["selection_locked"]?.GetValue<bool>() != true ||
@@ -71,7 +75,7 @@ public sealed partial class CropTeacherManagedSeedOwner
                     rawReceipt["objective_continuation"] as JsonObject ??
                     throw new InvalidDataException("Accepted shared native progress lost its original continuation."));
         }
-        return (completed, continuations);
+        return (completed, continuations, arrivals);
     }
 
     private static JsonObject ReadBoundPlanningRecord(string path, string hash)
