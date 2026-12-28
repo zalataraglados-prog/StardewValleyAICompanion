@@ -1,20 +1,14 @@
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
-using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
-using StardewAI.GoalConditionedBootstrap;
 using StardewAI.Testing;
+using static StardewAI.Backend.Tests.NativeServiceRouteFixture;
 
 namespace StardewAI.Backend.Tests;
 
 public sealed class NativeManorWalletRouteTests
 {
-    private static readonly MethodInfo Verify = typeof(MoneyRevenueCropSeedAcquisitionProofBuilder)
-        .GetMethod("IsVerifiedNativeMapInitializationStep", BindingFlags.NonPublic | BindingFlags.Static)!;
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -147,18 +141,5 @@ public sealed class NativeManorWalletRouteTests
         wallet["service_status"] = inside ? "ready" : "route_to_manor_house_required";
         snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
         snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
-    }
-
-    private static bool Matches(SnapshotEnvelope before, SnapshotEnvelope after, string fault = "")
-    {
-        var item = new ActionQueueItem { OptionId = fault == "wrong_action" ? "executor.move_to_tile" : "executor.traverse_connector" };
-        var step = new QueueExecutionStepReceipt
-        {
-            OptionId = item.OptionId, Status = "applied", AfterSnapshotFresh = fault != "stale",
-            PrimitiveVerificationStatus = fault == "unverified" ? "rejected" : "verified",
-            BeforeGameTick = before.GameTick, AfterGameTick = after.GameTick + (fault == "wrong_tick" ? 1 : 0),
-            SourceStateHash = fault == "wrong_source" ? after.StateHash : before.StateHash, AfterStateHash = after.StateHash
-        };
-        return (bool)Verify.Invoke(null, [before, after, step, item])!;
     }
 }

@@ -14,5 +14,5 @@ public static partial class MoneyRevenueCropSeedAcquisitionProofBuilder
         step.BeforeGameTick == before.GameTick && step.AfterGameTick == after.GameTick && after.GameTick > before.GameTick &&
         (FullShipmentRecoverySettlementBoundaryProjector.MatchesFirstFarmEntryTutorial(before, after) ||
          FullShipmentRecoverySettlementBoundaryProjector.MatchesTownBoardMapInitialization(before, after) ||
-         FullShipmentRecoverySettlementBoundaryProjector.MatchesManorLedgerVisit(before, after, [step]));
+         FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(before, after, [step]));
 }

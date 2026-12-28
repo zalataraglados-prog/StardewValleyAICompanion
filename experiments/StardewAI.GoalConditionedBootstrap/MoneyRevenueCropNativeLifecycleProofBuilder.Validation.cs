@@ -277,7 +277,7 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
                         out afterBoundary),
                 "Money Revenue crop supporting route persistent boundary is unavailable.");
             Require(beforeBoundary == afterBoundary ||
-                    FullShipmentRecoverySettlementBoundaryProjector.MatchesManorLedgerVisit(
+                    FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(
                         transition.Before, transition.After, transition.Receipt.StepResults),
                 "Money Revenue crop supporting route changed persistent resources on day " +
                 totalDay + " for queue " + transition.QueuePath +

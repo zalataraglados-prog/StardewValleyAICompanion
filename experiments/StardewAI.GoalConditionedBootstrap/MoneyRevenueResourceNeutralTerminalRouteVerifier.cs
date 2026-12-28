@@ -149,7 +149,7 @@ internal static class MoneyRevenueResourceNeutralTerminalRouteVerifier
                         after,
                         out var afterBoundary) &&
                     (beforeBoundary == afterBoundary ||
-                     FullShipmentRecoverySettlementBoundaryProjector.MatchesManorLedgerVisit(before, after, receipt.StepResults)),
+                     FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(before, after, receipt.StepResults)),
                 "Money Revenue terminal route changed persistent resources.");
             evidence.Add(new MoneyRevenueTerminalQueueTransitionEvidence(
                 index,
