@@ -15,7 +15,7 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
-    private readonly record struct Product(string Item, int Quality);
+    internal readonly record struct Product(string Item, int Quality);
     private sealed record LocalQuote(PolicyEventCandidatePrediction Row, (int X, int Y) Stand,
         int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed, bool ReturnPickup);
 
@@ -136,6 +136,9 @@ public sealed partial class DailyPlanCompiler
         return result;
     }
 
+    public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row) =>
+        Discretionary(row) || row.OptionId == "social.talk_npc" && Untimed(row);
+
     private static bool Discretionary(PolicyEventCandidatePrediction row) =>
         row.Kind is "clear_obstacle_tile" or "harvest_tree_product" or "harvest_fruit_tree" or
             "harvest_bush" or "harvest_ginger" or "collect_spawned_object" &&
@@ -161,6 +164,12 @@ public sealed partial class DailyPlanCompiler
             if (quality >= 0) drops[new(row.QualifiedItemId, quality)] = row.Quantity;
             return drops;
         }
+        return ReadMinimumDrops(json);
+    }
+
+    internal static Dictionary<Product, int> ReadMinimumDrops(string json)
+    {
+        var drops = new Dictionary<Product, int>();
         try
         {
             using var doc = JsonDocument.Parse(json);

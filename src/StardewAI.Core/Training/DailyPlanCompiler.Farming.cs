@@ -251,7 +251,7 @@ namespace StardewAI.Core.Training
             parameters.AddRange(candidate.Parameters.Where(parameter =>
                 parameterNames.Add(parameter.Name)));
 
-            return new[]
+            var steps = new[]
             {
                 new SmallModelPlanStep
                 {
@@ -281,6 +281,16 @@ namespace StardewAI.Core.Training
                     Parameters = parameters.ToArray()
                 }
             };
+            // This pickup owns the walk. A separate move can magnetize the target
+            // (and its neighbours) before the index-bound command even starts.
+            if (candidate.OptionId != "executor.pickup_debris" ||
+                !parameters.Any(p => p.Name == OptionRegistry.CandidateOptionAvailabilityEvaluator.DropReviewState))
+                return steps;
+            var pickup = steps[1];
+            pickup.StepId = StepId(candidate, "pickup_debris", 0);
+            pickup.EstimatedMinutes = TicksToMinutes(candidate.EstimatedTicks);
+            pickup.Parameters = parameters.Where(p => p.Name is not ("target_location" or "target_tile_x" or "target_tile_y")).ToArray();
+            return new[] { pickup };
         }
 
     }
