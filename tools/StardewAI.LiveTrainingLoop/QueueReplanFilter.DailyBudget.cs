@@ -23,6 +23,17 @@ public static partial class QueueReplanFilter
             rankedCandidates, count, ReadString(filter, "local_candidate_id"));
     }
 
+    internal static bool MatchesBlockedManagedRoute(JsonObject accepted, string state, JsonObject evidence,
+        JsonObject plan, JsonObject queue) =>
+        JsonNode.DeepEquals(accepted, evidence["objective"]) && ReadString(evidence, "state_hash") == state &&
+        evidence["blocked_route_candidates"] is JsonArray { Count: 1 } routes &&
+        routes[0] is JsonObject route && ReadString(route, "kind") == "route_connector_tile" &&
+        ReadString(plan, "state_hash") == state && plan["steps"] is JsonArray { Count: 0 } &&
+        JsonNode.DeepEquals(plan["candidate_audit"], queue["candidate_audit"]) &&
+        queue["candidate_audit"] is JsonArray { Count: 1 } audit &&
+        audit[0] is JsonObject row && ReadString(row, "kind") == "route_connector_tile" &&
+        MatchesTimeBlockedCompile(accepted, queue, state, routes, 1);
+
     internal static bool MatchesTimeBlockedCompile(JsonObject continuation, JsonObject queue,
         string stateHash, JsonArray rankedCandidates, int count, string? localId = null)
     {

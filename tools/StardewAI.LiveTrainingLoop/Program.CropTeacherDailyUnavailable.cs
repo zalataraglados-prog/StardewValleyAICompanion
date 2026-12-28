@@ -21,14 +21,8 @@ static partial class Program
             selection.OwnedCandidateIds.Contains(id) || selection.CompletedForeignCandidateIds.Contains(id) ||
             selection.ReleasedRouteCandidateIds.Contains(id) || selection.ContactArrivals.ContainsKey(id) ||
             !selection.ForeignObjectiveContinuations.TryGetValue(id, out var accepted) ||
-            !JsonNode.DeepEquals(accepted, candidate.ObjectiveContinuation) || !JsonNode.DeepEquals(accepted, evidence["objective"]) ||
-            evidence["blocked_route_candidates"] is not JsonArray { Count: 1 } routes ||
-            routes[0] is not JsonObject route || ReadString(route, "kind") != "route_connector_tile" ||
-            !IsPinnedEmptyDailyCompile(state, plan, queue) ||
-            !JsonNode.DeepEquals(plan["candidate_audit"], queue["candidate_audit"]) ||
-            queue["candidate_audit"] is not JsonArray { Count: 1 } audit ||
-            audit[0] is not JsonObject row || ReadString(row, "kind") != "route_connector_tile" ||
-            !QueueReplanFilter.MatchesTimeBlockedCompile(accepted, queue, state, routes, 1))
+            !JsonNode.DeepEquals(accepted, candidate.ObjectiveContinuation) ||
+            !QueueReplanFilter.MatchesBlockedManagedRoute(accepted, state, evidence, plan, queue))
             return null;
 
         // The live calendar may make a later trip legal. Skip this original

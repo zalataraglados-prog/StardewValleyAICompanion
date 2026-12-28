@@ -22,6 +22,7 @@ internal sealed record CropTeacherManagedDailyDecision(int Iteration, int TotalD
     public IReadOnlyDictionary<string, ManagedContactArrival> ContactArrivals { get; init; } =
         new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
     public ManagedWaitResume? WaitResume { get; init; }
+    public IReadOnlySet<string> ReleasedRouteCandidateIds { get; init; } = new HashSet<string>(StringComparer.Ordinal);
     public CropTeacherManagedDailyDecision? PausedDecision { get; init; }
 }
 
@@ -116,19 +117,19 @@ public sealed partial class CropTeacherManagedSeedOwner
     }
 
     private CropTeacherManagedDailyDecision ReadDailyDecisionReference(CropTeacherDailyDecisionReference reference,
-        (int Sequence, string Path, string Hash, JsonObject Certificate)[] history)
+        (int Sequence, string Path, string Hash, JsonObject Certificate)[] history, JsonObject? proposedRelease = null)
     {
         if (!Path.IsPathFullyQualified(reference.Path) || !SamePath(Path.GetDirectoryName(reference.Path)!, options.EvidenceDirectory) ||
             !DailyDecisionName.IsMatch(Path.GetFileName(reference.Path)) || HashFile(reference.Path) != reference.Sha256 ||
             DailyDecisionName.Match(Path.GetFileName(reference.Path)).Groups[2].Value != reference.Sha256)
             throw new InvalidDataException("Daily decision reference changed or escaped its original owner.");
-        var decision = ReadDailyDecisionValue(Read<JsonObject>(reference.Path), reference, history);
+        var decision = ReadDailyDecisionValue(Read<JsonObject>(reference.Path), reference, history, proposedRelease);
         if (HashFile(reference.Path) != reference.Sha256) throw new InvalidDataException("Daily decision changed during readback.");
         return decision;
     }
 
     private CropTeacherManagedDailyDecision ReadDailyDecisionValue(JsonObject value, CropTeacherDailyDecisionReference reference,
-        (int Sequence, string Path, string Hash, JsonObject Certificate)[] history)
+        (int Sequence, string Path, string Hash, JsonObject Certificate)[] history, JsonObject? proposedRelease = null)
     {
         var anchor = value["owner_anchor_sequence"]?.GetValue<int>() ?? -1;
         var anchorRecord = history.SingleOrDefault(row => row.Sequence == anchor);
@@ -161,11 +162,12 @@ public sealed partial class CropTeacherManagedSeedOwner
             throw new InvalidDataException("Daily decision source/actor/plan/ownership is invalid.");
         var progress = ReadAcceptedDailyProgress(history, anchor, sourcePath, planPath, rankingPath, owned, lease);
         inputs.Validate();
-        return new(iteration, SnapshotInt(source, "time", "total_days"), decision.GoalId, sourcePath, planPath, rankingPath, owned, reference,
+        var retained = new CropTeacherManagedDailyDecision(iteration, SnapshotInt(source, "time", "total_days"), decision.GoalId, sourcePath, planPath, rankingPath, owned, reference,
             progress.Completed)
         {
             ForeignObjectiveContinuations = progress.Continuations, ContactArrivals = progress.Arrivals,
             WaitResume = ranking["managed_wait_resume"]?.Deserialize<ManagedWaitResume>(JsonOptions)
         };
+        return retained with { ReleasedRouteCandidateIds = ReadDailyRouteReleases(retained, lease, history, anchor, proposedRelease) };
     }
 }
