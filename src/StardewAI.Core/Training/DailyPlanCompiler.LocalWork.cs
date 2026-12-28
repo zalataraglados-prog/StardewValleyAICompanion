@@ -136,8 +136,23 @@ public sealed partial class DailyPlanCompiler
         return result;
     }
 
-    public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row) =>
-        Discretionary(row) || row.OptionId == "social.talk_npc" && Untimed(row);
+    public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row)
+    {
+        if (row.OptionId != "social.talk_npc") return Discretionary(row);
+        if (Untimed(row)) return true;
+
+        // A remote greeting inherits the connector's hours. Only a resolved,
+        // open route with a projected gate window can use the plan's slack.
+        // ReviewLocalDropAsync checks the round trip against every stamped deadline.
+        return row.Kind == "route_connector_tile" && ReadyWithoutWait(row) &&
+            row.AllowedNow == true && row.AllowedToday == true &&
+            CandidateParameter(row, "execution_option_id") == "executor.traverse_connector" &&
+            CandidateParameter(row, "route.connector_resolved") == "true" &&
+            CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.EarliestGateFinish) is int opens &&
+            CandidateInt(row, ConnectorRouteExecutionBudgetPolicy.LatestGateFinish) is int latest && opens <= latest &&
+            DailyGreeting.Target(row.OptionId, row.Kind, row.CandidateId,
+                row.Parameters.Select(p => (p.Name, p.Value))) is not null;
+    }
 
     private static bool Discretionary(PolicyEventCandidatePrediction row) =>
         row.Kind is "clear_obstacle_tile" or "harvest_tree_product" or "harvest_fruit_tree" or
