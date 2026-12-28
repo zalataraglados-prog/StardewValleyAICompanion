@@ -2817,3 +2817,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验收。** 用相同的第 176、177、178 轮原件逐一重放，修订后各排一个拾取，目标依次为 (105,25)、(110,18)、(115,20)，预计绕行 4、8、8 分钟。第 159 轮营业时间和第 188 轮跨图对照仍通过。[受控测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDropPiles.cs)覆盖旧堆移位、重排、同时入包和缺失数据。初始 18 项中 4 项复现，修订后 18 项通过。合版后端全套 5,392 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/existing-pile-pickup.json) 的 Git 原文（LF）SHA-256 为 `ba9048132baaaec826ed134890f08801d4e3b3f3e29915be38e6f939a53166f2`。
 
 **实机边界。** 此版新局第 16 轮在开店时停下，打开商店的原生操作获验证，整笔回执首尾同刻被拒，未购买。没有到达以上拾取与返程现场，未验证过夜、次日或授权训练。
+
+<a id="idle-release-check-20261229"></a>
+### 4.132 2026-12-29T03:46:59+08:00 空闲暂停后的新请求等原生更新再派发（合入后生效）
+
+**现象与原因。** 接[第 4.131 节](#existing-pile-pickup-20261229)。春 1 日第 16 轮，`e9a1ec32` 在种子店已打开商店，前后同为第 10,261 刻。原生菜单改变，钱和种子均未变。托管拒绝第 14 笔。`b4063870` 同一阶段从 10,260 到 10,261，随后等待再购买。等待商店就绪本身可以正常接续。
+
+**修订。** [帧开始时](../tools/StardewAI.RuntimeTestHarness/ModEntry.cs)检查队列为空后，执行器会暂停单人世界。原先在暂停判定之后、该帧末尾之前到达的新请求仍能出队，菜单会变，游戏刻却不前进。`7582b5d0` 在[出队时](../src/StardewAI.RuntimePrimitives/ExecutorDispatch.cs)保留这类请求，下一次更新看到队列后按原机制解除暂停。剧情命令仍可在刻意保留的剧情现场接管。保留[整笔操作必须跨刻](../experiments/StardewAI.GoalConditionedBootstrap/QueueExecutionReceiptValidator.Continuation.cs)的原规则，不回填时间，不补签，不因开店认定购买。
+<!-- audit_invalidation: scope=dequeue-new-request-inside-executor-idle-pause; invalidated_at=2026-12-29T03:46:59+08:00; superseded_by=idle-release-check-20261229; reason=late-request-could-mutate-menu-before-real-update; historical_only=true -->
+
+**实机。** `bae1eb15` 与本次交付的运行代码一致。同一晨档第 16 轮从 10,261 到 10,262，随后等待。第 18–23 轮六次购买，每次扣 80 金，背包花椰菜种子从 0 增至 6，余额从 500 降至 20。最后一次购买与关窗在同一轮，接着已回到镇上。此段未用于证明过夜、次日或训练许可。
+
+**回归。** [迟到请求](../tests/StardewAI.Core.Tests/ExecutorInputLifecycleTests.cs)修前 18 项中 1 项复现，修后 93 项相关检查及核心全套 7,493 项通过。后端初次运行时真实执行器占用默认端口，原测试对离线的假定失效。[就绪测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.cs)在测试宿主内分别返回在线和离线，未处理的回执仍阻止就绪。测试工作区首次复跑还缺两个命令行程序，补构建后后端全套 5,393 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/idle-release-check.json) 的 Git 原文（LF）SHA-256 为 `5f41f8de4def8cb326c238148695dc68accbb43d13fae0aee1a1a9692fcaa2ff`。
