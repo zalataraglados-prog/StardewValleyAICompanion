@@ -1,0 +1,53 @@
+{
+  "recorded_at": "2026-12-28T16:14:49+08:00",
+  "proof": {
+    "revision": "5be8caf8e7124e6b0530f0d6fcad8d3228de40a7",
+    "joint_stock": "9e0f45f70d48c645bb6ddd398e93b5664ba5fdaa",
+    "change": "f9b6d6818fd77c287d54a6b3c5f5634c6ec87a37",
+    "mode": "managed_close_review_offline",
+    "cases": [
+      {
+        "after_iteration": 48,
+        "location": "Farm",
+        "clock": 920,
+        "energy": 242,
+        "ledger_revision": 73,
+        "original_stage": "route_home",
+        "accepted_objective": "social",
+        "npc": "Abigail",
+        "retained_after_refresh": true,
+        "queue": [
+          "executor.traverse_connector"
+        ],
+        "ledger_unchanged": true,
+        "submitted_to_game": false
+      },
+      {
+        "after_iteration": 50,
+        "location": "FarmHouse",
+        "clock": 920,
+        "energy": 242,
+        "ledger_revision": 75,
+        "original_stage": "native_sleep",
+        "accepted_objective": "social",
+        "npc": "Alex",
+        "retained_after_refresh": true,
+        "queue": [
+          "executor.traverse_connector"
+        ],
+        "ledger_unchanged": true,
+        "submitted_to_game": false
+      }
+    ],
+    "tests": {
+      "backend_focus": 55,
+      "new_regression_cases": 5,
+      "core": 7490
+    },
+    "training": false,
+    "original_day": "dedb7ad9",
+    "conversations_observed": false,
+    "ledger_written": false
+  },
+  "index_digest": "4b1e9821ebf387e88427144045fb50add444214568636208132ea3948328a054"
+}

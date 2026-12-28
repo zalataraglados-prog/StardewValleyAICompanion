@@ -2425,6 +2425,24 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/managed-joint-stock.json) · Git LF 字节 SHA-256 `eff8f790268d321c916f6fc8299e0b1e631eddc94d2f6aa8146117378d558cff`。
 
+<a id="managed-day-close-20261228"></a>
+### 4.114 2026-12-28T16:14:49+08:00 农务结束后复核当日安排（合入后生效）
+
+**问题。** [第 4.113 节](#managed-joint-stock-20261228)的首日记录中，09:20 仍有 242 体力，作物批次与已选行程已经完成。种植计划要求原生跨日，[原分流](../tools/StardewAI.LiveTrainingLoop/CropTeacherRunPlanner.DailyDispatch.cs)允许回家途中接续原选择，却未给全局模式一次机会检查当天还能做的其他工作。进屋后只编入过夜选项。
+
+**修订。** `f9b6d681` 只对全局自主、要求原生保存的托管单人日程生效。已有选择优先。旧选择完成后，[收工复核](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)在准备回家和到家准备过夜时使用原全局日历。复核只生成计划，避免整批编译请求提前写入资源承诺。新工作经原选择锁定后，仅重编当前单项，再按原流程交还。返家途中不反复重选。无合适工作、进入恢复时段、已完成整个种植任务及明确专项等情况沿用原控制流程。没有增加固定就寝时间或体力阈值。
+
+**两份独立回放。** 沿用 `dedb7ad9` 的历史状态。每次均校验状态、对应账本及候选身份。以下只验证分流、规划和单项重编，未操作角色，未写入账本。
+
+| 原帧 | 原阶段 | 修订后选中并重编 | 实际编译范围 |
+|---|---|---|---|
+| 第 48 轮后，农场，账本 73 | 返家 | 找阿比盖尔 | 从农场出发的首段 |
+| 第 50 轮后，农舍，账本 75 | 过夜 | 找亚历克斯 | 从农舍出发的首段 |
+
+两组均保留原始社交目标。人物只用于核对身份，不规定以后必须找谁。没有完成对话，也不能证明两条路线最优。这两份原帧已经发生旧版出货，不属于修订后的新实跑。首次可控仍须实机观察。第 46 轮的采购路线是另一个选择问题。
+
+**回归。** Core 7,490 项、Backend 定向 55 项通过，包括[全局日历、无工作、晚归与显式控制](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDayClose.cs)以及[耗尽旧选择和保存事务](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.DailySelection.cs)。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-day-close.json) · Git LF 字节 SHA-256 `5bd6d7d15b467ecb89cbc57356a799b0cd39c9bf00da4f0986a4a57573694a88`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
