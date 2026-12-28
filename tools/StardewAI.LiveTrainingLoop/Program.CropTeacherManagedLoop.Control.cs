@@ -39,6 +39,7 @@ static partial class Program
             step.Stage == CropTeacherRunStageKinds.ExecuteCropBatch && step.ActionBatch?.OptionId == "executor.plant_seed";
         if (seed)
         {
+            var counter = owner.ReadSeedCounter(step, before);
             var artifacts = new CropSeedRuntimeArtifacts(new Dictionary<string, string>());
             artifacts.Pin(beforePath);
             artifacts.Pin(owner.CurrentLedgerPath);
@@ -51,7 +52,7 @@ static partial class Program
                 build = step.Stage switch
                 {
                     CropTeacherRunStageKinds.AcquireSeed => await BuildCropTeacherSeedQueueAsync(http, options, iteration, step,
-                        beforePath, before, hash, operation.Scopes.Purchase!, runtime).ConfigureAwait(false),
+                        beforePath, before, hash, operation.Scopes.Purchase!, runtime, counter).ConfigureAwait(false),
                     CropTeacherRunStageKinds.TransferSeedSupply => await BuildCropTeacherSeedTransferQueueAsync(http, options, iteration,
                         step, beforePath, before, hash, operation.Scopes.Transfer!, runtime).ConfigureAwait(false),
                     _ => await BuildCropTeacherSeedPlantingQueueAsync(http, options, iteration, step, beforePath, before, hash,

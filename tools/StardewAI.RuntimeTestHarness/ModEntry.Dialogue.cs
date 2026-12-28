@@ -35,6 +35,12 @@ public sealed partial class ModEntry : Mod
         }
 
         var menu = Game1.activeClickableMenu;
+        if (!seedCounter.AllowsClose(pending.Request, menu, (menu as ShopMenu)?.ShopId))
+        {
+            pending.Completion.SetResult(BlockedWithPrimitive(pending.Request, "close_menu",
+                "menus.active_menu.is_open=false", CloseMenuObservedEffect(), "owned_seed_counter_changed"));
+            return;
+        }
         var allowIncubatorBirthMessage =
             string.Equals(
                 pending.Request.InteractionKind,

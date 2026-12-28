@@ -37,6 +37,7 @@
     <Compile Include="..\StardewAI.Core.Tests\NativeMaterialTransferBatchTests.cs" Link="NativeMaterialTransferBatchTests.cs" />
     <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\CropWateringEffect.cs" Link="Native\CropWateringEffect.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\SeedCounterSession.cs" Link="Native\SeedCounterSession.cs" />
     <Compile Include="..\Shared\TeacherLocalPlantingFixture.cs" Link="TeacherLocalPlantingFixture.cs" />
     <Compile Include="..\Shared\WorkshopFixtures.cs" Link="WorkshopFixtures.cs" />
     <Compile Include="..\StardewAI.Core.Tests\CropTeacherRunPlannerTests.cs" Link="LegacyCropTeacherRunPlannerTests.cs" />

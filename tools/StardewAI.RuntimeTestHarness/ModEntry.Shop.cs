@@ -26,6 +26,8 @@ namespace StardewAI.RuntimeTestHarness;
 
 public sealed partial class ModEntry : Mod
 {
+    private readonly SeedCounterSession seedCounter = new();
+
     private TrainingExecutionResult ExecuteBuyShopItem(TrainingExecutionRequest request)
     {
         var reasons = ValidateExecutionRequest(request);
@@ -88,6 +90,12 @@ public sealed partial class ModEntry : Mod
 
         var salable = match.Key;
         var stock = match.Value;
+        if (request.OwnedSeedCounter is not null &&
+            (stock.Stock != ShopMenu.infiniteStock ||
+             menu.itemPriceAndStock.Count(entry => entry.Key.QualifiedItemId == request.QualifiedItemId) != 1 ||
+             !seedCounter.AllowsPayment(request, menu, salable, menu.ShopId, Game1.player.Money)))
+            return BlockedWithPrimitive(request, "buy_shop_item", BuyShopItemRequestedEffect(request),
+                BuyShopItemObservedEffect(), "owned_seed_counter_changed");
         var blockReasons = SafePurchaseBlockReasons(menu, salable, stock, request);
         if (blockReasons.Length > 0)
         {
@@ -125,6 +133,8 @@ public sealed partial class ModEntry : Mod
         var afterStock = stock.Stock;
         var verified = afterMoney == beforeMoney - stock.Price * quantity &&
             afterCount == beforeCount + expectedItemIncrease;
+        if (verified && request.OwnedSeedCounter is not null)
+            seedCounter.RecordPayment(request, menu, salable);
         var verificationReasons = verified
             ? new[]
             {

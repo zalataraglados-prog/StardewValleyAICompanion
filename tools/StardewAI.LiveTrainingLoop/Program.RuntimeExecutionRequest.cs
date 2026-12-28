@@ -1073,6 +1073,24 @@ static partial class Program
                 expectedOutputStack.Value;
         }
         dialogue.ApplyTo(executionRequest);
+        if (optionId is "executor.buy_shop_item" or "executor.close_menu" &&
+            ReadQueueParameterString(item, "continuation.seed_counter_remaining").Length > 0)
+        {
+            var marker = ReadQueueParameterString(item, "continuation.seed_purchase_marker");
+            var shop = ReadQueueParameterString(item, "continuation.shop_id");
+            if (string.IsNullOrWhiteSpace(marker) || string.IsNullOrWhiteSpace(shop) ||
+                ReadQueueParameterString(item, "continuation.option_id") != "economy.buy_supplies" ||
+                ReadQueueParameterInt(item, "continuation.seed_counter_remaining") is not int remaining || remaining < 1 ||
+                ReadQueueParameterInt(item, "continuation.seed_counter_balance") is not int balance || balance <= 0 ||
+                (optionId == "executor.close_menu" ? remaining != 1 : executionRequest.ExpectedShopId != shop))
+                throw new InvalidDataException("Owned seed counter request lost its original binding.");
+            executionRequest.ExpectedShopId = shop;
+            executionRequest.OwnedSeedCounter = new()
+            {
+                Marker = marker, PreviousMarker = ReadQueueParameterString(item, "continuation.seed_counter_previous"),
+                RemainingBefore = remaining, MoneyBefore = balance
+            };
+        }
         executionRequest.ExpectedMenuTypeAfter = expectedMenuTypeAfter;
         executionRequest.AnimalTypeId = animalTypeId;
         executionRequest.PossibleActualTypeIdsJson = possibleActualTypeIdsJson;
