@@ -1,0 +1,54 @@
+{
+  "recorded_at": "2026-12-28T18:55:54+08:00",
+  "proof": {
+    "revision": "1e199408cd15770dffaaf454db58363fae67e125",
+    "mode": "managed_contact_dialogue_recorded_frame_replay",
+    "reproduction_revision": "2a3139bb362a7229a5e380c97ba1dbcb026dd50f",
+    "before": {
+      "accepted_npc": "Gus",
+      "paused_npc": "Abigail",
+      "paused_retry_count": 1,
+      "release": "unavailable_until_day_change",
+      "route_blocked": "active_menu_must_be_closed_before_action"
+    },
+    "after": {
+      "accepted_iteration": 55,
+      "verification_iterations": [
+        56,
+        57
+      ],
+      "ledger_revision": 80,
+      "command": "executor.close_menu",
+      "speaker": "Gus",
+      "interaction_kind": "managed_contact_dialogue",
+      "new_objective": false,
+      "native_dispatch_performed": false
+    },
+    "tests": {
+      "core": 7490,
+      "backend_focus": 429,
+      "harness_build": true,
+      "rejected_mutations": [
+        "dialogue_character_answer_callback_present",
+        "dialogue_character_is_question",
+        "dialogue_character_present",
+        "dialogue_is_question",
+        "dialogue_response_count",
+        "dialogue_speaker_name",
+        "dialogue_transitioning",
+        "event_up",
+        "is_open",
+        "is_sleep_prompt",
+        "is_tent_sleep_prompt",
+        "tile_x",
+        "tile_y",
+        "total_days",
+        "type"
+      ]
+    },
+    "original_game_modified": false,
+    "game_proof_claimed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "28a849a0f9175e3bc0160f46d0475ca3349d4b6742c27e5f0574d304ffb19cc3"
+}
