@@ -2934,3 +2934,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 从杂货店出门到镇上、进乔治家、走到交谈位置、问候乔治四步均有已验证回执。第二至四步派发前游戏状态有更新，逐项核对请求来源和实际结果，不要求派发帧静止。乔治从未交谈变为当日已交谈，友好度 20 → 40。仅据此验收这一段动作。
 
 **回归。** 从同一处碰撞记录提取坐标，在隔离的几何对照程序中调用修前、修后判定。13 项共有输入仅普通村民由未识别变为识别，修后增加骑乘反例，共 14 项。几何对照不运行游戏更新。[源码边界](../tests/StardewAI.Core.Tests/GenericMovementClearanceBoundarySourceGuardTests.cs)等定向 26 项、核心 7,521 项通过。运行模组构建通过。实机使用 `6baca309`，整理到 `67f9ba91` 后核对代码和测试没有变化。[验收摘要](../experiments/r2-lab-evidence/20261229/villager-push.json) 的 Git 原文（LF）SHA-256 为 `904c4304fabe04fbb58f7c0a9a51bf68eb8460fe6ef54924ec3f018cf5322a30`。
+
+<a id="active-room-exit-20261229"></a>
+### 4.140 2026-12-29T07:23:27+08:00 门内人物正在走向公共区域时复查一次（合入后生效）
+
+**春 2 日结果。** [上节](#villager-push-20261229)的独立运行 `6baca309` 于第 82 轮完成原生睡觉。75 笔执行记录、132 步全部有确认，22 位不同村民当日已问候。录制 23,956 条事件、84 份快照，存档与备份共四份逐项核验。六株作物均从第 1 阶段第 0 天到第 1 天。此次独立控制器确认睡觉回执与次晨写档后结束，未接续正式训练。15:00 已从山里返家，进屋时仍余约 196.5 体力。森林放下的木箱没有提供可用容量。两项单独核查，不能凭执行成功判定计划正确。
+
+**酒馆原件。** 第 41 轮进店，12:00 格斯在 (20,8)，(20,9) 是当时不能进入的好感门。旧日程第 42 轮停止跟进，第 44 轮改去找海莉。格斯正在按已装载的日程去大厅 (14,18)，第 45、47 轮分别已在 (8,17) 和 (14,18)。这些后续位置只用于复核，未送回第 42 轮做决策。
+
+**复查边界。** [续接逻辑](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Social.cs)沿用[当前日程和站位检查](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)。原目标同名同图、普通问候、仅好感门阻断、当前确实在移动、目的地在本图有可达站位且时间够，才使用一次原等待。已有重试或已在指定站位等候时不叠加。未放行私人房间，未用将来位置直接交谈。第 4.138 节中人物静止、目标仍不可达时的处理继续适用。
+<!-- audit_invalidation: scope=defer-all-friendship-door-contacts-including-active-exit; invalidated_at=2026-12-29T07:23:27+08:00; superseded_by=active-room-exit-20261229; reason=confirmed-current-leg-ends-outside-private-room; historical_only=true -->
+
+**回归。** 复用第 40 轮选择、第 41 轮已确认的目标与第 42 轮原帧。旧版无可派发项。`18a15643` 通过独立和共享两种候选刷新入口，均只产生一条待执行的 600 次更新等待，保留格斯身份及重试次数 1，不算交谈。另用已等过一次的对照参数重放，保持阻断。该局使用修前程序，未实跑这次新增等待。[十项用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ActiveRoomExit.cs)修前只有正在走出房门一项失败，修后定向 25 项、核心 7,521 项、后端 5,470 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/active-room-exit.json) 的 Git 原文（LF）SHA-256 为 `50dd99ba0fa8183f79f72da4619a780cd83521e1c0c8507efa582257763f1413`。

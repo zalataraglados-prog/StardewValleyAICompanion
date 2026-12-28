@@ -1,0 +1,173 @@
+{
+  "recorded_at": "2026-12-29T07:23:27+08:00",
+  "proof": {
+    "revision": "18a1564346471f68e8c313d4db29d226242427ad",
+    "base": "f04b46c63be5b0a290e66d5c430a67f486f0f1ed",
+    "tests": {
+      "room-red": {
+        "total": 10,
+        "failed": 1,
+        "passed": 9,
+        "executed": 10
+      },
+      "room-green": {
+        "total": 25,
+        "failed": 0,
+        "passed": 25,
+        "executed": 25
+      },
+      "room-core": {
+        "total": 7521,
+        "failed": 0,
+        "passed": 7521,
+        "executed": 7521
+      },
+      "room-full": {
+        "total": 5470,
+        "failed": 0,
+        "passed": 5470,
+        "executed": 5470
+      }
+    },
+    "original": {
+      "revision": "6baca309027b3f9506a84904536ea05ca0382d23",
+      "end": 82,
+      "independent_day": 2,
+      "next_day": 3,
+      "recording_events": 23956,
+      "recording_snapshots": 84,
+      "actions": {
+        "executor.traverse_connector": 25,
+        "executor.water_crop": 6,
+        "executor.wait_ticks": 7,
+        "executor.move_to_tile": 41,
+        "executor.social_interact": 22,
+        "executor.close_menu": 22,
+        "executor.collect_spawned_object": 1,
+        "executor.clear_obstacle": 3,
+        "executor.pickup_debris": 2,
+        "executor.craft_storage_item": 1,
+        "executor.place_storage": 1,
+        "executor.sleep": 1
+      },
+      "recovery": "independent_sleep_recorded",
+      "greetings": 22,
+      "verified_responses": 75,
+      "unresolved": [
+        "early_return_at_1500",
+        "forest_chest_unauthorized"
+      ]
+    },
+    "case": {
+      "iteration": 42,
+      "clock": 1200,
+      "door": [
+        20,
+        9
+      ],
+      "current": [
+        20,
+        8
+      ],
+      "destination": [
+        14,
+        18
+      ],
+      "stand": {
+        "leg": "Tue:1:1200:1830:14,18",
+        "x": 14,
+        "y": 17,
+        "distance": 23,
+        "window_minutes": 390,
+        "walk_minutes": 33,
+        "has_wait_window": true
+      },
+      "original": {
+        "fresh": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        },
+        "managed": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        },
+        "repeat_control": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        }
+      },
+      "replay": {
+        "fresh": {
+          "status": "pending",
+          "count": 1,
+          "option": "executor.wait_ticks",
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": {
+            "kind": "social",
+            "option_id": "social.talk_npc",
+            "npc_name": "Gus",
+            "target_location": "Saloon",
+            "slot_index": "",
+            "qualified_item_id": "",
+            "partnership_action_kind": "",
+            "retry_count": "1",
+            "retry_game_time": "1200"
+          },
+          "complete": false,
+          "ticks": 600
+        },
+        "managed": {
+          "status": "pending",
+          "count": 1,
+          "option": "executor.wait_ticks",
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": {
+            "kind": "social",
+            "option_id": "social.talk_npc",
+            "npc_name": "Gus",
+            "target_location": "Saloon",
+            "slot_index": "",
+            "qualified_item_id": "",
+            "partnership_action_kind": "",
+            "retry_count": "1",
+            "retry_game_time": "1200"
+          },
+          "complete": false,
+          "ticks": 600
+        },
+        "repeat_control": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        }
+      }
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "2810063805ddda481d74a1da48846b9f07e317e6da32acf5f879445e0733882b"
+}
