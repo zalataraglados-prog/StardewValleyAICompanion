@@ -41,6 +41,7 @@ static partial class Program
         var prefix = Path.Combine(options.SnapshotDir, $"crop-joint-daily-{iteration:D4}");
         var planPath = prefix + "-plan.json";
         var rankingPath = prefix + "-ranking.json";
+        RecordFailedGreetings(ranking, excluded);
         await WritePortfolioJournalFileAsync(planPath, plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(rankingPath, ranking.ToJsonString(JsonOptions)).ConfigureAwait(false);
         var decision = new CropTeacherDailySelection(next.TotalDay, ReadString(plan, "goal_id"), lease,

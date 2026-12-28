@@ -533,8 +533,7 @@ namespace StardewAI.Core.Training
             ISet<string> reservedDecisionGroups)
         {
             var reasons = new List<string>();
-            var decisionGroup = CandidateDecisionGroup(candidate);
-            if (!string.IsNullOrWhiteSpace(decisionGroup) && reservedDecisionGroups.Contains(decisionGroup))
+            if (CandidateDecisionGroups(candidate).Any(reservedDecisionGroups.Contains))
             {
                 reasons.Add("daily_plan_mutually_exclusive_decision_already_reserved");
             }
@@ -562,11 +561,8 @@ namespace StardewAI.Core.Training
             ISet<string> reservedDebrisTargets,
             ISet<string> reservedDecisionGroups)
         {
-            var decisionGroup = CandidateDecisionGroup(candidate);
-            if (!string.IsNullOrWhiteSpace(decisionGroup))
-            {
-                reservedDecisionGroups.Add(decisionGroup);
-            }
+            foreach (var group in CandidateDecisionGroups(candidate))
+                reservedDecisionGroups.Add(group);
 
             var target = SingleUseTargetKey(candidate);
             if (!string.IsNullOrWhiteSpace(target))
@@ -581,16 +577,19 @@ namespace StardewAI.Core.Training
             }
         }
 
-        private static string CandidateDecisionGroup(PolicyEventCandidatePrediction candidate)
+        private static IEnumerable<string> CandidateDecisionGroups(PolicyEventCandidatePrediction candidate)
         {
             if (candidate.OptionId == "quest.advance" && CandidateParameter(candidate, "quest_next_action") == "greet_npcs")
             {
                 // All alternatives refer to the same pre-contact progress and remaining list.
-                return "quest_greeting:" + CandidateParameter(candidate, "quest_candidate_id");
+                yield return "quest_greeting:" + CandidateParameter(candidate, "quest_candidate_id");
             }
-            return candidate.Kind == "choose_profession"
-                ? "active_level_up_profession_choice"
-                : string.Empty;
+            if (candidate.Kind == "choose_profession")
+                yield return "active_level_up_profession_choice";
+            if (candidate.OptionId is "social.talk_npc" or "quest.advance" &&
+                DailyGreeting.Target(candidate.OptionId, candidate.Kind, candidate.CandidateId,
+                    candidate.Parameters.Select(p => (p.Name, p.Value))) is { } npc)
+                yield return "daily_greeting:" + npc;
         }
 
         private static string DebrisReservationKey(

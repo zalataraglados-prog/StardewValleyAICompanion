@@ -92,6 +92,7 @@ static partial class Program
             }).ConfigureAwait(false);
         artifacts.Validate();
         if (binding is not null) RecordCropTeacherDailyOwnedMaintenance(built.Ranking, binding);
+        RecordFailedGreetings(built.Ranking, suppressed);
         var prefix = Path.Combine(options.SnapshotDir, "crop-joint-daily-" + iteration.ToString("D4"));
         await WritePortfolioJournalFileAsync(prefix + "-plan.json", built.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(prefix + "-ranking.json", built.Ranking.ToJsonString(JsonOptions)).ConfigureAwait(false);
@@ -132,13 +133,15 @@ static partial class Program
     private static CropTeacherDailySelection ReadManagedSelection(CropTeacherManagedDailyDecision retained)
     {
         var artifacts = new CropSeedRuntimeArtifacts(new Dictionary<string, string>());
+        var ranking = artifacts.Read<JsonObject>(retained.RankingPath);
         var restored = new CropTeacherDailySelection(retained.TotalDay, retained.GoalId,
-            SelectedQueueDecisionLease.CreateFromPlan(artifacts.Read<SmallModelPlanEnvelope>(retained.PlanPath),
-                artifacts.Read<JsonObject>(retained.RankingPath)), retained.OwnedCandidateIds.ToHashSet(StringComparer.Ordinal),
+            SelectedQueueDecisionLease.CreateFromPlan(artifacts.Read<SmallModelPlanEnvelope>(retained.PlanPath), ranking),
+            retained.OwnedCandidateIds.ToHashSet(StringComparer.Ordinal),
             retained.PlanPath, retained.RankingPath)
         {
             SourceSnapshotPath = retained.SourceSnapshotPath, DecisionReference = retained.Reference,
             CompletedForeignCandidateIds = retained.CompletedForeignCandidateIds,
+            SuppressedForeignContinuations = ranking["managed_failed_greetings"]?.Deserialize<JsonObject[]>(JsonOptions) ?? [],
             ReleasedRouteCandidateIds = retained.ReleasedRouteCandidateIds,
             ForeignObjectiveContinuations = retained.ForeignObjectiveContinuations,
             ContactArrivals = retained.ContactArrivals

@@ -25,6 +25,7 @@ static partial class Program
         var prefix = Path.Combine(options.SnapshotDir, $"crop-joint-daily-{iteration:D4}-greeting");
         var plan = prefix + "-plan.json";
         var ranking = prefix + "-ranking.json";
+        RecordFailedGreetings(review.Ranking, selection.SuppressedForeignContinuations);
         await WritePortfolioJournalFileAsync(plan, review.Plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
         await WritePortfolioJournalFileAsync(ranking, review.Ranking.ToJsonString(JsonOptions)).ConfigureAwait(false);
         var source = owner.CurrentSnapshotPath;
