@@ -4,9 +4,16 @@ namespace StardewAI.LiveTrainingLoop;
 
 public static partial class CropTeacherRunPlanner
 {
-    public static bool ShouldComposeDailyDispatch(CropTeacherRunStep step, bool hasCurrentSelection) =>
+    public static bool ShouldComposeDailyDispatch(CropTeacherRunStep step, bool hasCurrentSelection,
+        LiveTrainingOptions? options = null) =>
         (step.Stage == CropTeacherRunStageKinds.ExecuteCropBatch && step.ActionBatch?.OptionId is WaterOptionId or HarvestOptionId) ||
-        (hasCurrentSelection && step.Stage is CropTeacherRunStageKinds.RouteHome or CropTeacherRunStageKinds.NativeSleep or CropTeacherRunStageKinds.Complete);
+        (hasCurrentSelection && step.Stage is CropTeacherRunStageKinds.RouteHome or CropTeacherRunStageKinds.NativeSleep or CropTeacherRunStageKinds.Complete) ||
+        options is not null && CanReviewDayClose(step, options);
+
+    internal static bool CanReviewDayClose(CropTeacherRunStep step, LiveTrainingOptions options) =>
+        step.Stage is CropTeacherRunStageKinds.RouteHome or CropTeacherRunStageKinds.NativeSleep &&
+        step.ActionBatch is null && options.UseDailyPlan && options.UseManagedCropTeacher &&
+        options.RequireNativeSaveBoundary && QueueReplanFilter.IsGlobalBaselineTeacher(options);
 
     public static CropTeacherRunStep? SelectOriginalDailyBatch(CropTeacherDailyCompositionBinding binding, SmallModelPlanEnvelope plan,
         StardewAI.GoalConditionedBootstrap.MoneyRevenueCropNativeProductionRunPlan originalPlan)

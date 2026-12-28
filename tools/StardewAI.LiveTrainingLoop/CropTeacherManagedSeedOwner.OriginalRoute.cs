@@ -15,6 +15,9 @@ public sealed record CropTeacherOriginalRouteCompilation(string Kind, string Mod
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
+    internal bool ReturningToSleep => lastAcceptedOperation is { IsSupportingRoute: true } previous &&
+        RouteTransition(previous.Record).TransitionKind == "supporting_route_to_sleep";
+
     internal void ValidateOriginalRouteExecutor(LiveTrainingOptions live) => ValidateOriginalSupportingExecutor(live, watering: false);
 
     public async Task<CropTeacherManagedSeedOperation> AdmitOriginalRouteAsync(string kind, string modelPlanPath, string queuePath,
