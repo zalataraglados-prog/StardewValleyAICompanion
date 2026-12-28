@@ -507,6 +507,8 @@ namespace StardewAI.Core.OptionRegistry
                 return FarmMaintenanceCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
             if (optionId == "executor.plant_seed")
                 return PlantSeedCandidates(snapshot, FarmInputSupply.Create(snapshot, commitmentLedger));
+            if (optionId == "executor.pickup_debris" && parameters.Any(p => p.Name == DropReviewState))
+                return RefreshLocalDrop(snapshot, parameters);
 
             if (optionId == "mining.reach_depth")
                 return MiningReachDepthCandidates(snapshot, parameters, commitmentLedger);

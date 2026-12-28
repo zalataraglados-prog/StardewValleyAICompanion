@@ -797,6 +797,9 @@ namespace StardewAI.Core.Execution
             }
 
             var reasons = new List<string>();
+            if (ReadParameter(action, CandidateOptionAvailabilityEvaluator.DropReviewState) is { } source &&
+                source != snapshot.StateHash)
+                reasons.Add("pickup_debris_review_source_changed");
             var targetX = ReadIntParameter(action, "target_tile_x");
             var targetY = ReadIntParameter(action, "target_tile_y");
             if (!targetX.HasValue || !targetY.HasValue)

@@ -1,10 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Training;
+using StardewAI.Core.WorldModel;
 using StardewAI.LiveTrainingLoop;
 
 static partial class Program
@@ -29,6 +33,11 @@ static partial class Program
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
         var (plan, ranking, lease) = built.Value;
+        if (next.Stage == CropTeacherRunStageKinds.RouteHome && !owner.ReturningToSleep &&
+            owner.LastWorkDrop(snapshot) is { } drop &&
+            await ReviewLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false) is { } pickup)
+            (plan, ranking, lease) = pickup;
+        inputs.Validate();
         var prefix = Path.Combine(options.SnapshotDir, $"crop-joint-daily-{iteration:D4}");
         var planPath = prefix + "-plan.json";
         var rankingPath = prefix + "-ranking.json";
@@ -71,5 +80,57 @@ static partial class Program
         var lease = SelectedQueueDecisionLease.CreateFromPlan(plan, built.Ranking);
         if (lease.Candidates.Any(row => row.OptionId == "recovery.stabilize_day")) return null;
         return (built.Plan, built.Ranking, lease);
+    }
+
+    private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
+        ReviewLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
+            EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
+    {
+        // Compare only against new discretionary travel, never a retained objective,
+        // maintenance, a timed appointment or a return already in progress.
+        var first = lease.CandidateAt(0);
+        if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
+            !DailyPlanCompiler.CanPrecedeWithLocalDrop(first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!) ||
+            SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now || GameClockBudgetPolicy.RecoveryWindowStarted(now))
+            return null;
+        // Allow the full quoted trip back to the original origin. Never carry that
+        // predicted tile into the next selection: the magnet can stop the walk early.
+        var detour = 2 * GameClockBudgetPolicy.TicksToGameMinutes(drop.EstimatedTicks);
+        if (GameClockBudgetPolicy.RecoveryWindowStarted(GameClockBudgetPolicy.AddClockMinutes(now, detour))) return null;
+        foreach (var step in plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!.Steps)
+        {
+            string? Value(string name) => step.Parameters.FirstOrDefault(p => p.Name == name)?.Value;
+            if (!int.TryParse(Value(PlannedDayClose.DispatchParameter), out var latest) ||
+                !int.TryParse(Value("budget.candidate_start_time"), out var start) ||
+                GameClockBudgetPolicy.ClockMinutesBetween(0, start) + detour > latest)
+                return null;
+        }
+
+        const string option = "executor.pickup_debris";
+        var (availability, rows) = await MaterializeBoundOptionAsync(http, options, snapshot.StateHash, options.Goal,
+            option, JsonSerializer.SerializeToNode(drop.Parameters, JsonOptions)!.AsArray()).ConfigureAwait(false);
+        if (rows is not [JsonObject row] || ReadString(row, "candidate_id") != drop.CandidateId ||
+            ReadString(availability, "state_hash") != snapshot.StateHash ||
+            availability["options"] is not JsonArray { Count: 1 } listed || listed[0]?["available"]?.GetValue<bool>() != true)
+            return null;
+        var request = JsonSerializer.Serialize(new
+        {
+            state_hash = snapshot.StateHash, goal_id = options.Goal, execution_mode = options.TargetExecutionMode,
+            max_candidates = 1, compile_action_queue = true, ranked_event_candidates = rows
+        }, JsonOptions);
+        var response = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/planner/daily-plan/compile",
+            WithJointDailyCalendar(WithPlannedDayClose(request), options)).ConfigureAwait(false);
+        if (response["plan"] is not JsonObject pickup ||
+            response["action_queue"]?.Deserialize<ActionQueueEnvelope>(JsonOptions) is not
+                { Status: "pending", Items: [{ OptionId: option, Status: "pending" }] } queue ||
+            queue.StateHash != snapshot.StateHash ||
+            !new TimeBudgetValidator().Validate(new WorldModelProjector().Project(snapshot, queue.GoalId, queue.ExecutionMode),
+                queue).FitsRequiredPlusOptional) return null;
+        var ranking = new JsonObject
+        {
+            ["availability"] = availability, ["ranked_event_candidates"] = rows,
+            ["deferred_candidate_id"] = first.CandidateId, ["formal_product_training_authorized"] = false
+        };
+        return (pickup, ranking, SelectedQueueDecisionLease.CreateFromPlan(pickup.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!, ranking));
     }
 }

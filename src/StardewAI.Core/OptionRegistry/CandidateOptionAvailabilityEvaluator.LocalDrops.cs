@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
+using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Training;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
+
+namespace StardewAI.Core.OptionRegistry;
+
+public sealed partial class CandidateOptionAvailabilityEvaluator
+{
+    public const string DropReviewState = "drop_review_state";
+    private const int LocalTripMinutes = 10; // One native clock step.
+
+    // A guaranteed output is a filter, not inventory credit. Do not attribute an
+    // old pile to this action, or chain another review off a pickup receipt.
+    public static EventCandidate? LocalDropAfterWork(SnapshotEnvelope before, SnapshotEnvelope after, ActionQueueItem work)
+    {
+        var p = work.NormalizedCommand.Parameters;
+        var map = ReadOrdinalParameter(p, "target_location");
+        if (before.SaveId.Value != after.SaveId.Value || before.PlayerId.Value != after.PlayerId.Value ||
+            before.GameTick > after.GameTick || before.StateHash == after.StateHash ||
+            map.Length == 0 || ReadStateFieldString(before, "player", "location_id") != map ||
+            ReadStateFieldString(after, "player", "location_id") != map ||
+            ReadOrdinalParameterInt(p, "target_tile_x") is not int x ||
+            ReadOrdinalParameterInt(p, "target_tile_y") is not int y ||
+            !ReadableStatus(ReadStateFieldStatus(before, "current_location", "debris")) ||
+            ReadStateFieldValue(before, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } old)
+            return null;
+
+        var outputs = work.OptionId switch
+        {
+            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_completion_mode") == "wild_tree_removed" =>
+                ReadOrdinalParameter(p, "tree_chop_guaranteed_minimum_outputs_json"),
+            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_output_projection_status") == "exact" =>
+                ReadOrdinalParameter(p, "clear_output_items_json"),
+            "executor.harvest_tree_product" or "executor.harvest_fruit_tree" =>
+                ReadOrdinalParameter(p, "expected_output_items_json"),
+            _ => ""
+        };
+        if (outputs.Length == 0) return null;
+        var products = DailyPlanCompiler.ReadMinimumDrops(outputs);
+        foreach (var row in old.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object))
+            products.Remove(new(ReadString(row, "qualified_item_id"), ReadInt(row, "item_quality")));
+        if (products.Count == 0) return null;
+
+        // Prefer one walk into a dense group, not a queue of indices that
+        // natural attraction can invalidate together during the first walk.
+        var local = ReachableDrops(after).Where(row =>
+            products.ContainsKey(new(row.QualifiedItemId, ReadOrdinalParameterInt(row.Parameters, "item_quality")!.Value)) &&
+            GameClockBudgetPolicy.TicksToGameMinutes(60 * (Math.Abs(row.TileX!.Value - x) +
+                Math.Abs(row.TileY!.Value - y))) <= LocalTripMinutes).ToArray();
+        return local.OrderByDescending(row => local.Where(other =>
+                Math.Abs(row.TileX!.Value - other.TileX!.Value) + Math.Abs(row.TileY!.Value - other.TileY!.Value) <= 1)
+            .Sum(other => other.Quantity))
+            .ThenBy(row => row.EstimatedTicks).FirstOrDefault();
+    }
+
+    private static EventCandidate[] RefreshLocalDrop(SnapshotEnvelope snapshot, SmallModelActionParameter[] p)
+    {
+        if (p.GroupBy(pair => pair.Name).Any(group => group.Count() != 1) ||
+            ReadOrdinalParameter(p, DropReviewState) != snapshot.StateHash)
+            return Array.Empty<EventCandidate>();
+        return ReachableDrops(snapshot).Where(row =>
+            row.Parameters.All(pair => ReadOrdinalParameter(p, pair.Name) == pair.Value)).ToArray();
+    }
+
+    private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot)
+    {
+        if (PlanTileProjection.RouteOrigin(snapshot, Array.Empty<SmallModelPlanStep>(), "") is not { } origin ||
+            PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
+            !grid.TryGetProperty("notable_tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "debris")) ||
+            ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } drops ||
+            ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
+            ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
+            yield break;
+        var width = ReadInt(grid, "width");
+        var height = ReadInt(grid, "height");
+        if (width <= 0 || height <= 0) yield break;
+        var excluded = RouteGridPathfinder.ReadUnsupportedActionTiles(snapshot);
+        RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
+        foreach (var tile in tiles.EnumerateArray())
+            if (!string.IsNullOrEmpty(ReadString(tile, "warp_target")))
+                excluded.Add(RouteGridPathfinder.Key(ReadInt(tile, "tile_x"), ReadInt(tile, "tile_y")));
+        var distances = RouteGridPathfinder.DistancesFrom(origin.X, origin.Y, width, height,
+            RouteGridPathfinder.ReadBlockedTiles(grid), excluded);
+        foreach (var row in ReadPickupDebris(snapshot, bindIndex: true))
+        {
+            if (!row.Available || row.TileX is not int x || row.TileY is not int y ||
+                !RouteGridPathfinder.InBounds(x, y, width, height) || distances.Length != width * height ||
+                distances[y * width + x] is not (>= 0 and var distance) ||
+                ReadOrdinalParameterInt(row.Parameters, "debris_index") is not int index ||
+                index < 0 || index >= drops.GetArrayLength()) continue;
+            var debris = drops[index];
+            if (ReadIntOptional(debris, "debris_index") != index || ReadInt(debris, "chunk_count") <= 0 ||
+                ReadString(debris, "qualified_item_id") != row.QualifiedItemId || row.QualifiedItemId.Length == 0 ||
+                ReadIntOptional(debris, "item_quality") is not >= 0 || ReadNullableBool(debris, "is_sinking") != false ||
+                ReadString(debris, "pickup_executor_status") != "covered_by_current_location_debris_pickup" ||
+                ReadString(debris, "item_projection_status") is not ("exact_item_registry_projection" or "exact_live_item"))
+                continue;
+            row.EstimatedTicks = Math.Max(60, distance * 60 + 30);
+            if (GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes) continue;
+            // With no free slot, a same-ID variant is not proof of stack space.
+            if (ReadInt(capacity, "empty_slots") <= 0)
+            {
+                var piles = new List<(int Slot, int Space, string Group)>();
+                var stack = new PickupStack(ReadInt(debris, "item_quality"));
+                if (stack.ExistingRoom(snapshot, row.QualifiedItemId, piles) is null ||
+                    !piles.Any(pile => pile.Group.Length == 0)) continue;
+            }
+            var total = inventory.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object &&
+                ReadString(item, "qualified_item_id") == row.QualifiedItemId).Sum(item => ReadInt(item, "stack"));
+            row.Parameters = new[]
+            {
+                Parameter(DropReviewState, snapshot.StateHash), Parameter("target_location", row.LocationId),
+                Parameter("target_tile_x", x.ToString()), Parameter("target_tile_y", y.ToString()),
+                Parameter("qualified_item_id", row.QualifiedItemId),
+                Parameter("inventory_item_total_before", total.ToString())
+            }.Concat(row.Parameters).ToArray();
+            yield return row;
+        }
+    }
+}

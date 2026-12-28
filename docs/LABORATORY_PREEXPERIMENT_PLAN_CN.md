@@ -2752,3 +2752,12 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **失效范围。** 仅修订接近后无法再核实原地人物或二次移动的普通招呼、介绍任务。原选择继续跳过失败项。在[重新排日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyComposition.cs)或[收工复评](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)时，按[当前快照](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyUnavailable.cs)核对唯一同名人物已换地点、停稳、可交谈且今天尚未交谈，再由原规划器判断能否前往。原地移动、在途、信息不足、已经问候、送礼、交付物品和其他拒绝不适用。原接近次数、实际交谈和关窗要求继续有效。
 
 **验证。** `4f4dbd8e` 使用第 175 轮计划与排名、第 177、180、183 轮拒绝原件、第 188 轮快照和第 206 版账本分别重放旧选择和收工复评。原选择仍跳过三项。潘姆在途时三项全部保留，停稳后只重评她，山姆的两项没有恢复。新计划编出从镇长家出门的第一步，未执行，不能据此认定见到了潘姆。[专项与扩展回归](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.FreshContact.cs)共 200 项通过，其中新增 24 项。[验收摘要](../experiments/r2-lab-evidence/20261228/settled-contact-recheck.json) 的 SHA-256 为 `f0c8dfbdba9dcac58686a6e704c4e0bcb4231b060041ea6c5fd80a39805a7725`。完整实机仍按实际选线验证，未新增训练数据。
+
+<a id="local-drop-review-20261228"></a>
+### 4.126 2026-12-28T22:51:13+08:00 砍树等作业结束后复查新掉落（合入后生效）
+
+**现象与原因。** 第一日第 174 轮在镇上砍树，背包尚有 3 个空位。地面新增 17 木材、6 树液，背包暂未增加。第 175 轮新日程直接去找山姆。第 176、182 轮和第 189 轮回镇后均只入包各 1 份，地上仍有 16 木材和 5 树液。原先只有任务等专用路径使用拾取候选，普通作业后没有把这项机会带入新日程。
+
+**修订范围。** `a2205052` 只从[刚验收的作业](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LocalDrops.cs)核对树木、清障和树上采收的原生预期产物。若之前同图已有同物同品质掉落，不能凭新增数量认领旧物。[按邻近掉落聚集程度和步行成本选一个目标](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.LocalDrops.cs)，复查容量、可达性、原计划时间和返家余量。仅当[新的可推迟行程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)有余量时才插入。拾取只派发一次，使用原生吸取结果重新观察。不得把落地数量当作背包收入，也不逐颗追赶。已锁定的行程、已开始的返程及限时任务保留原优先级。
+
+**组合对照。** 含第 4.124、4.125 节的 `0accfd23` 用第 174 轮实际作业队列、前后帧、第 195 版账本和原第 175 轮计划与排名重编。进入日程之前的输入绑定与实际拾取分别验收。独立调用掉落选择、行程比较和工作准备后，生成一个待执行的拾取指令，目标为镇上 (114,35) 的木材，预计 330 ticks，未重复编排步行。[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDrops.cs)覆盖满包、同类叠加、品质、旧帧、受阻和时间不足等。组合回归 351 项通过，含 11 项掉落检查。[验收摘要](../experiments/r2-lab-evidence/20261228/local-drop-review.json) 的 SHA-256 为 `36be670b2c842b9591979b34c8c7a29e45f7d464511af84a929a74056f61024b`。待实机核对实际入包和后续改选，未授权训练。
