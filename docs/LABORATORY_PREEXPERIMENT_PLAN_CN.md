@@ -2515,6 +2515,17 @@ Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/Sta
 
 **重放边界。** 用第 112 轮选定的计划、第 115 轮的实际行程、第 116 轮验收状态及第 139 版账本重放。新计划再次核算并跳过卡洛琳，随后对哈维生成一条待执行的走位指令。32 项定向测试通过，20 组输入变化均拒绝错误释放。[验收摘要](../experiments/r2-lab-evidence/20261228/managed-route-window.json) 的 SHA-256 为 `7a8a9d1c2640ef31e59c20d98f8b2fe2a347910f4ea40b95617c9d3d185fe093`。待独立实机复验改选、走动人物的接近、收尾和次日接管。原实机与重放分别记录，均不得入训。
 
+<a id="managed-scheduled-stand-20261228"></a>
+### 4.121 2026-12-28T20:33:21+08:00 同图问候的首次站位与到站核验（合入后生效）
+
+**旧行为适用范围。** 在[第 4.120 节](#managed-route-window-20261228)所用的同一实机记录中，阿比盖尔和艾米丽都在按本图已加载的日程移动。第 70、102 轮追向她们当时所在的格子，一次纠偏后仍错过，第 72、104 轮分别停止了当天对她们的问候。原有防重复追赶与接触复查继续生效。首次出发只看当前站位的旧办法，在以下条件全部满足时增加一个可选站位。
+
+**选站。** `20f3d7c9` 仅在托管全局基线的普通问候中检查[当前同图行程](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)。同名实例唯一、当前路线与地图可核对、人物确实在行进、余下时间允许接近并短等、站位可达且比原站位近、返家预算不增加，才考虑走到终点旁。避开目标终点、障碍、占用格和传送点。赠礼、交物及没有充分证据的情形沿用原流程。
+
+**到站。** [托管交互](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedContact.cs)只派发移动。抵达后重查原人物、实际位置、交互许可和剩余日程。人物还在原行程上时才允许沿原有次数和时间限制短等。等待与走位都不能登记问候完成。若最终仍然错过，原有停止追赶规则保留。
+
+**重放。** 用第 69、101 轮验收状态和各自原决策、账本重新编译。第 70 轮阿比盖尔的移动从 15 格降到 3 格，目标为 (2,19)，保留 8 次已用等待。第 102 轮艾米丽从 13 格降到 8 格，目标为 (3,17)，保留 2 次已用等待。第 117 轮跨图改选重放不变。Core 7,490 项、Backend 定向去重 76 项通过，含 [15 项新增对照](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedScheduledStand.cs)。[验收摘要](../experiments/r2-lab-evidence/20261228/managed-scheduled-stand.json) 的 SHA-256 为 `5919a32e2c6eea50a3da219c84a967c188ad865105551f23e7152e24e11972c8`。这些结果不证明实机已交谈。另按实际选择核验到站、等待、交谈、关窗及次日接管，未授权训练。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
