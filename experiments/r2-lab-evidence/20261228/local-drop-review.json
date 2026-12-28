@@ -1,0 +1,153 @@
+{
+  "recorded_at": "2026-12-28T22:51:13+08:00",
+  "proof": {
+    "revision": "0accfd23f00a528e341275a77c8a6324c2262193",
+    "change": "a2205052b190ad0558d6e64cb77aa4c5e9b4a9de",
+    "base": "1d147a270293bb4b3e8b8cbca1ddbbbc5e176c6c",
+    "combined_code_tree": "45851a7a4570ef1e1e0c41b02da1c8bca3b00638",
+    "observation": {
+      "revision": "83915c53cbe2e52ab425ab5ff518583b32bc172c",
+      "work_iteration": 174,
+      "choice_iteration": 175,
+      "ledger": 195,
+      "item_order": [
+        "(O)388",
+        "(O)92"
+      ],
+      "frames": [
+        {
+          "iteration": 172,
+          "accepted": 166,
+          "location": "Town",
+          "xy": [
+            14,
+            72
+          ],
+          "bag": [
+            0,
+            0
+          ],
+          "ground": [
+            0,
+            0
+          ],
+          "slots": 3,
+          "stamina": 242
+        },
+        {
+          "iteration": 174,
+          "accepted": 167,
+          "location": "Town",
+          "xy": [
+            110,
+            34
+          ],
+          "bag": [
+            0,
+            0
+          ],
+          "ground": [
+            17,
+            6
+          ],
+          "slots": 3,
+          "stamina": 212
+        },
+        {
+          "iteration": 176,
+          "accepted": 169,
+          "location": "Town",
+          "xy": [
+            50,
+            54
+          ],
+          "bag": [
+            1,
+            1
+          ],
+          "ground": [
+            16,
+            5
+          ],
+          "slots": 1,
+          "stamina": 212
+        },
+        {
+          "iteration": 182,
+          "accepted": 173,
+          "location": "Town",
+          "xy": [
+            37,
+            66
+          ],
+          "bag": [
+            1,
+            1
+          ],
+          "ground": [
+            16,
+            5
+          ],
+          "slots": 1,
+          "stamina": 212
+        },
+        {
+          "iteration": 188,
+          "accepted": 178,
+          "location": "ManorHouse",
+          "xy": [
+            8,
+            5
+          ],
+          "bag": [
+            1,
+            1
+          ],
+          "ground": null,
+          "slots": 1,
+          "stamina": 212
+        },
+        {
+          "iteration": 189,
+          "accepted": null,
+          "location": "Town",
+          "xy": [
+            59,
+            86
+          ],
+          "bag": [
+            1,
+            1
+          ],
+          "ground": [
+            16,
+            5
+          ],
+          "slots": 1,
+          "stamina": 212
+        }
+      ],
+      "original_discretionary_action": "social:talk:Sam",
+      "native_pickup_dispatched": false
+    },
+    "replay": {
+      "work": "executor.clear_obstacle",
+      "prior": "social:talk:Sam",
+      "location": "Town",
+      "tile_x": 114,
+      "tile_y": 35,
+      "quote_ticks": 330,
+      "proposed": "pickup-debris:Town:2:114,35:(O)388",
+      "status": "pending",
+      "first": "executor.pickup_debris",
+      "count": 1
+    },
+    "verification": {
+      "backend_passed": 351,
+      "including_managed_drops": 11
+    },
+    "real_pickup_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "beb062690eeeb460c32545cd52bb95ca8e199f77664484bd4b0267ab56c8764d"
+}
