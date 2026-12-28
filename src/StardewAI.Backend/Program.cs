@@ -504,6 +504,16 @@ app.MapPost("/api/v1/planner/options/availability", (OptionAvailabilityRequest r
         return Results.NotFound(new { detail = "no matching snapshot available" });
     }
 
+    if (request.RefreshTeacherTrade)
+    {
+        if (request.RefreshTeacherGift || request.StateHash != snapshot.StateHash || request.CandidateOptionIds.Length != 0 ||
+            request.Candidates is not [{ OptionId: "economy.ship_items" or "economy.sell_items" }])
+            return Results.UnprocessableEntity(new { detail = "teacher trade refresh requires one locked option and matching snapshot" });
+        var read = new StrategyCommitmentRead(snapshot, commitmentRepository.Get);
+        var refreshed = evaluator.RefreshTeacherTrade(snapshot, request.Candidates[0], read);
+        store.AppendAudit("OptionAvailabilityEvaluated", snapshot.GameTick, snapshot.StateHash);
+        return Results.Ok(refreshed);
+    }
     if (request.RefreshTeacherGift)
     {
         if (request.StateHash != snapshot.StateHash || request.CandidateOptionIds.Length != 0 ||
@@ -805,10 +815,11 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
         request.CandidateOptionIds is not ["story.advance_event"] ||
         request.Candidates.Length != 0 || request.AdditionalCandidates.Length != 0))
         return Results.UnprocessableEntity(new { detail = "native story interrupt requires a matching singleplayer snapshot and only story.advance_event" });
-    var prepareTeacherSupport = request.PrepareGrandpaPrerequisites && !useStructuredPolicy &&
+    var baselineTeacher = !useStructuredPolicy &&
         request.StateHash == snapshot.StateHash &&
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
+    var prepareTeacherSupport = request.PrepareGrandpaPrerequisites && baselineTeacher;
     var plannedTeacher = request.PlanDayClose && !useStructuredPolicy && !request.PriorityStoryEventInterrupt &&
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         request.StateHash == snapshot.StateHash && GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
@@ -852,7 +863,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
                 commitmentLedger,
                 prepareSkullKey: prepareTeacherSupport && !excludedDirections.Contains("obtain_skull_key"),
                 prepareStorage: prepareTeacherSupport,
-                protectProductionStock: prepareTeacherSupport,
+                protectProductionStock: prepareTeacherSupport || baselineTeacher && request.ProtectProductionStock,
                 commitmentRead: commitmentRead,
                 prepareLocalPlanting: prepareTeacherSupport, planDayClose: planDayClose,
                 prepareCurrentContacts: prepareTeacherSupport && planDayClose);

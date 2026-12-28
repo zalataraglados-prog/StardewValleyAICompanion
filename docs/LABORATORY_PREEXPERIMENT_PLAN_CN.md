@@ -2412,6 +2412,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/installed-support-guards.json) · Git LF 字节 SHA-256 `7b5548516ad687c6d444c0f7b5f232e036e0c1460db3b17f8011561ba3cf8b51`。
 
+<a id="managed-joint-stock-20261228"></a>
+### 4.113 2026-12-28T15:58:42+08:00 联合日程留料和旧交易复核（合入后生效）
+
+**现场。** 游戏 1.6.15 的隔离首日使用 `dedb7ad9`，和 `12418746` 文件树相同。单次最多 12 个动作。第 46 轮还需浇两格地，赚钱方向同时列出黏土、石头和纤维。纤维因候选数上限跳过。第 47、48 轮把唯一的黏土和两块石头中的一块投箱。当天持有 20 金，隔夜分别到账 20、2 金，春 2 06:00 持有 42 金。控制器在 09:20、剩余 242 体力时开始过夜。60 个动作回执与 48 份托管验收能证明动作执行、托管保存和结算。末帧仍在淡入，第 52 轮未派发，次日接管尚未证实。此场次未更新训练库。
+
+**根因和范围。** [联合编排](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDailyComposition.cs)为追加原农务主动清空筛选。原[队列构建](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)按专项目标处理这类请求，一并跳过了全局留料。锁定选择后的交易刷新也没有重算可支配量。修订 `9e0f45f7` 仅为全局单人自主 Teacher 的联合可选任务启用原库存预算，不同时开启采矿、扩容和补种。到达目的地后按当前快照与账本[重查交易](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.cs)。[被锁定的普通出货](../tools/StardewAI.LiveTrainingLoop/CropTeacherSharedCandidateSelection.cs)不能借用仅限首次收集的资格。专项请求、主动送礼的用途规则和独立收集目标保持原义。
+
+**离线核对。** 在主线 `68139e64` 与合入候选 `fd689d80` 上分别重算，使用原 70、71、72 版账本与对应状态。修前第 46 轮排序完整复现，三轮计划除生成编号外相同。修后按原顺序浇 (72,18)、(73,18)，普通出货不再绑定三种材料。黏土和纤维在可用性结果中仍可专供首次收集。用原两份已选交易分别重编，不再得到执行项，两项均释放重排且未标完成。Core 7,490 项、Backend 定向 34 项通过，后者含[新回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedStock.cs) 11 项，覆盖出货、店售、卖店首段、赠礼、余量与专项。
+
+**仍须分开判断。** 修后第 46 轮方向栏转为社交，实际接在浇水之后的是郁金香球茎的采购路线。用浇完水的原帧刷新，保留的目标为去种子店买一份，最高 20 金。只编译了到公交站的首段，未派发或付款。混排允许不同目标共用路线，需进一步核实选择依据。另在原第 48、50 轮后切回全局规划器做独立对照，均可编出社交首段。这两帧来自旧版出货后的历史，不得接在修后路线后面。农务结束后的收工安排和次日接管单独复验，不能据本次离线结果宣称整日通过。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/managed-joint-stock.json) · Git LF 字节 SHA-256 `eff8f790268d321c916f6fc8299e0b1e631eddc94d2f6aa8146117378d558cff`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

@@ -1,0 +1,68 @@
+{
+  "recorded_at": "2026-12-28T15:58:42+08:00",
+  "proof": {
+    "revision": "fd689d80ab0334e4577252e1a71cdb72be8892bc",
+    "parent": "68139e64d165dc664b78f362ec4501b5e43d9f0c",
+    "patch": "9e0f45f70d48c645bb6ddd398e93b5664ba5fdaa",
+    "game_version": "1.6.15",
+    "mode": "offline_recompile_no_dispatch",
+    "original": {
+      "verified_plans": 3,
+      "verified_ranking": true,
+      "identical_except_generated_plan_id": true
+    },
+    "comparison": {
+      "ledger_revisions": [
+        70,
+        71,
+        72
+      ],
+      "same_state_and_ledger": true,
+      "water_tiles_in_order": [
+        [
+          72,
+          18
+        ],
+        [
+          73,
+          18
+        ]
+      ],
+      "ordinary_shipping_bound_before": [
+        "(O)330",
+        "(O)390",
+        "(O)771"
+      ],
+      "ordinary_shipping_bound_after": [],
+      "first_shipment_only": [
+        "(O)330",
+        "(O)771"
+      ],
+      "shipping_plan_counts": [
+        2,
+        0
+      ],
+      "held_deposits_before": 2,
+      "held_deposits_after": 0,
+      "replan_without_dispatch": 2,
+      "marked_completed": 0
+    },
+    "follow_up": {
+      "direction": "raise_friendships",
+      "retained_objective": "economy_purchase",
+      "item_id": "(O)427",
+      "quantity": 1,
+      "price_ceiling": 20,
+      "compiled_prefix": "traverse_connector",
+      "purchase_observed": false,
+      "assessment": "open"
+    },
+    "tests": {
+      "core": 7490,
+      "backend_focus": 34,
+      "new_cases_in_focus": 11
+    },
+    "training": false
+  },
+  "index_digest": "a30bc4c095523b2951466dec941dec22762db77796ab436430f2c9a80d80e970"
+}
