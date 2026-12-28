@@ -2375,6 +2375,19 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/site-evidence-recheck.json) · Git LF 字节 SHA-256 `7f5b5c0663acfe6c93d313f367cc6f44e384572bcb1f95ee74bfec6285a08687`。
 
+<a id="purchase-wait-cap-20261228"></a>
+### 4.111 2026-12-28T14:48:08+08:00 购种途中一次动作上限下的等待进度（合入后生效）
+
+**本次实跑覆盖到哪里。** 在 `7fb87ce7` 的单次隔离游戏中，[第 4.109 节](#completed-at-limit-20261228)的礼包领取正常结清。种植计划在 06:00 为 6 包花椰菜预留 480 金。购种队列只发出了一条等待命令，实际等待 1,800 ticks，时钟走到 06:40。前后仍在屋内原地，500 金、270 体力、15 包防风草和 0 包花椰菜均未改变。账本第 3 → 4 版登记了采购准备，资金预留仍有效。原验收拒绝该回执，现场在此停止。08:30 是出发时间的估计值，尚未取得实际出门或到达农场的时刻。
+
+**为什么接不上。** [#496](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/496)允许购买途中保留已核验的中间进度，但其中的 [applied 路径](../experiments/StardewAI.GoalConditionedBootstrap/QueueExecutionReceiptValidator.AppliedProgress.cs)要求有明确的下轮重试标志。[执行器](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)用完本轮最后一次机会就停止派发，保留 `max_queue_item_attempts_reached`，不生成上述标志。这时礼包已经领完，采购仍处于等待阶段，恢复位置应为 0。不能借用领取完成条件结清采购。
+
+**修订和边界。** `c399a507` 为[购种验收](../experiments/StardewAI.GoalConditionedBootstrap/QueueExecutionReceiptValidator.LimitedPurchaseWait.cs)补充一条受限路径。仅在明确允许采购进度、单候选和单项等待确已用完一次上限时，核对原命令、采购目标、恢复位置、上下层停止原因、验证结果、原地时钟推进和前后快照。仍沿用原有商品与资源核验。默认严格入口、主动重试、日程、预算和购种完成条件保持不变。此前没有领取后等待实跑的判断仅适用于旧场次。新场次未证明已到农场、已购买或应先整地。
+
+**验收。** 核对原始队列、回执、两版账本和快照分块等 75 项。使用同一份程序和相同输入对照 16 组，只有原回执从拒收改为接受进度。主动重试对照仍通过，默认入口和其余拒绝对照共 14 组仍拒绝。时间或状态被换掉时仍由各自的边界检查拦截。Core 定向 707 项、Backend 定向 52 项通过，包括[限额等待反例](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.LimitedWait.cs)和[正常与丢失结算回信的恢复](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.Recovery.cs)。修后核验为离线重放和测试夹具，未重新启动游戏、修改存档或授权训练。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/purchase-wait-cap.json) · Git LF 字节 SHA-256 `dea78b8ee4153d58fbdf2cdb29f87089e76f3299b8871f9dffd1a7aa94506674`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->
