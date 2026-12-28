@@ -2486,6 +2486,15 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 Backend 定向 309 项通过，其中 [18 项重选与恢复用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedWait.cs)。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-social-wait.json) · Git LF 字节 SHA-256 `2fb71583162a7b4fe226e9a1381c41681790af419f111a29b5e99ab1d2d4c687`。
 
+<a id="managed-terminal-contact-20261228"></a>
+### 4.118 2026-12-28T18:12:23+08:00 交互命令保留原目标和等待记录（合入后生效）
+
+**[审查发现](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/667#discussion_r5072367077)。** [第 4.116 节](#managed-contact-arrival-20261228)和[第 4.117 节](#managed-social-wait-20261228)的派发前检查仍有效。到站后只编出交互时，命令可能丢失原目标。此时[原生目标检查](../experiments/StardewAI.GoalConditionedBootstrap/NativeExecutionActionSourceReader.AppliedNativeWork.cs)和[托管完成检查](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SharedObjectiveCompletion.cs)单独执行均拒收。整项已完成且无机械续接时，[实际入口](../experiments/StardewAI.GoalConditionedBootstrap/NativeExecutionActionSourceReader.Sequential.cs)可以跳过严格检查。模拟成功交谈的两组执行记录在修改前后均正常完成，不能据此断言所有实际交谈都会失败。
+
+**修正。** [交互重编](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedContact.cs)沿用已经确认的目标和等待记录。[动作编译器](../src/StardewAI.Core/Execution/ActionQueueCompiler.Routing.cs)会省掉已经走到的首个站位。首版补丁把单条命令误当成单步计划，340 项定向测试中 11 项失败，已由 `8b12a5a6` 修正。保留原计划，按执行命令的 `source_action_id` 找到对应交互步。若有被省略的走位，先核对玩家位置和原站位。重编后仍须是同一条交互，原本没有持续目标的普通动作不附加目标。
+
+**验证。** 修订 `1b9dd8e1` 定向 340 项通过，包含上述 11 项。五组受控交互以本地、跨图、修正后站位和直接到位为条件，核对命令来源和原目标，跨图保留第 8 次与 10:40。缺少选项、错误人物和旧重试信息按各自判据拒收。[回归用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedContactProof.cs)还核对站位和步骤错绑。模拟站位及游戏响应均只用于对照，不能认定已在原生游戏完成交谈、过夜或次日接管。[核验摘要](../experiments/r2-lab-evidence/20261228/managed-terminal-contact.json) · Git LF 字节 SHA-256 `b8a3eb3ae6c1503875488f218b01e35f5be36b2a62edd9d518534a97b70d816c`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

@@ -1,0 +1,33 @@
+{
+  "recorded_at": "2026-12-28T18:12:23+08:00",
+  "proof": {
+    "revision": "1b9dd8e1b8bf56e95f8603855395cdee9b9bf95d",
+    "change": "8b12a5a6385248887a214e057ce7f81f0291f539",
+    "first_adjustment": "8782cead904acdbe3c84b44fcbe9f25aa462fbe0",
+    "reproduction_revision": "c2f41c3e11932016f2846f008eee2b28398696e7",
+    "mode": "controlled_terminal_objective_checks",
+    "tests": {
+      "backend_focus": 340,
+      "failed_draft_cases": 11,
+      "previously_failing_cases_passed": 11,
+      "compiled_terminal_cases": 5,
+      "simulated_executor_cases": 2
+    },
+    "before": {
+      "terminal_missing_objective": 5,
+      "controlled_ordinary_completed": 2
+    },
+    "after": {
+      "exact_objective_round_trips": 5,
+      "wrong_person_refused_by_owner": 5,
+      "invalid_option_refused_by_strict_reader": 5,
+      "zero_distance_move_retained_in_plan": true,
+      "source_action_id_unchanged": true,
+      "controlled_ordinary_completed": 2
+    },
+    "original_game_modified": false,
+    "game_proof_claimed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "6b29f4b7ac73eed0aba7319b722308bc74a981a4425f8f7719eaffb446f1a5e6"
+}
