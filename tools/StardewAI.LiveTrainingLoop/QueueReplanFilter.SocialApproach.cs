@@ -27,6 +27,10 @@ public static partial class QueueReplanFilter
 
     private static bool MatchesSuppression(JsonObject row, JsonObject stop)
     {
+        if (ReadString(stop, "kind") == DoorGreeting)
+            return ReadString(row, "kind") == "route_connector_tile" &&
+                GreetingTarget(row) == ReadString(stop, "npc_name") &&
+                ReadCandidateParameter(row, "target_location") == ReadString(stop, "target_location");
         if (MatchesContinuation(row, stop)) return true;
         // Only a failed, bound walk is shared across the two owners, never
         // an ordinary release, a completed objective or a paused wait.

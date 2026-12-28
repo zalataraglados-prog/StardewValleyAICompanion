@@ -385,6 +385,51 @@ public sealed partial class SocialTransparentPlanningTests
         else Assert.Contains("social_no_reachable_adjacent_stand_tile", talk.BlockReasons);
     }
 
+    [Theory]
+    [InlineData("locked", false, false)]
+    [InlineData("unknown", true, false)]
+    [InlineData("override", true, false)]
+    [InlineData("permitted", true, false)]
+    [InlineData("not_causal", true, false)]
+    [InlineData("bypass", false, true)]
+    [InlineData("stale", true, false)]
+    public void OnlyAConfirmedFriendshipGateSeparatingEveryStandEndsTheRetry(
+        string scenario, bool shouldWait, bool reachable)
+    {
+        var wall = Enumerable.Range(0, 12).Where(y => scenario != "bypass" || y != 9).Select(y => new
+        {
+            tile_x = 8, tile_y = y, collision_blocked = true, native_collision_blocked = true,
+            interior_door = y == 10, door = false, friendship_door = y == 10,
+            friendship_door_allowed_now = scenario == "unknown" ? (bool?)null : scenario == "permitted",
+            friendship_door_green_rain_override = scenario == "override",
+            action = y == 10 ? "Door Abigail" : null
+        }).ToList();
+        if (scenario == "not_causal")
+            wall.AddRange(wall.ToArray().Select(tile => tile with { tile_x = 7, interior_door = false, friendship_door = false }));
+        var snapshot = CompleteSocialSnapshot(
+            collisionValue: JsonSerializer.Serialize(new
+            {
+                location_id = scenario == "stale" ? "Forest" : "Town", width = 12, height = 12, notable_tiles = wall
+            }), playerTileX: 6, playerTileY: 10);
+        var binding = new OptionAvailabilityCandidate
+        {
+            OptionId = "social.talk_npc",
+            Parameters =
+            [
+                new() { Name = "continuation.option_id", Value = "social.talk_npc" },
+                new() { Name = "continuation.npc_name", Value = "Abigail" },
+                new() { Name = "continuation.target_location", Value = "Town" }
+            ]
+        };
+        var candidate = Assert.Single(Assert.Single(new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(snapshot, new[] { binding }).Options).SocialCandidates);
+        Assert.Equal(shouldWait, candidate.Kind == "social_continuation_retry_wait");
+        Assert.Equal(shouldWait || reachable, candidate.Available);
+        if (!shouldWait && !reachable)
+            Assert.Contains("social_friendship_door_blocks_approach", candidate.BlockReasons);
+        if (reachable) Assert.Equal("social_talk_current", candidate.Kind);
+    }
+
     [Fact]
     public void PrimitiveSocialInteractWithoutCandidateEvidenceIsBlocked()
     {

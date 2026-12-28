@@ -641,8 +641,32 @@ namespace StardewAI.Core.OptionRegistry
                 return new StandTileSelection(bestTile, bestDistance, Array.Empty<string>());
             }
 
+            // A closed friendship gate cannot be cleared by retrying the same approach.
+            // Test necessity on a copy only. Never use the hypothetical path for movement.
+            if (!staging && legalAdjacent.Length != 0 && ReadString(grid.Value, "location_id") == playerLocationId &&
+                ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "collision_grid")) &&
+                grid.Value.TryGetProperty("notable_tiles", out var tiles) && tiles.ValueKind == JsonValueKind.Array)
+            {
+                HashSet<string>? diagnostic = null;
+                foreach (var tile in tiles.EnumerateArray())
+                {
+                    if (!ReadBool(tile, "interior_door") || !ReadBool(tile, "friendship_door") ||
+                        !ReadBool(tile, "collision_blocked") || !ReadBool(tile, "native_collision_blocked") ||
+                        !TryReadBool(tile, "friendship_door_allowed_now", out var allowed) || allowed ||
+                        !TryReadBool(tile, "friendship_door_green_rain_override", out var rain) || rain ||
+                        !TryReadTileCoordinate(tile, width, height, out var x, out var y)) continue;
+                    diagnostic ??= new HashSet<string>(blocked, StringComparer.Ordinal);
+                    diagnostic.Remove(TileKey(x, y));
+                }
+                if (diagnostic is not null && legalAdjacent.Any(tile =>
+                    BfsDistance(playerX, playerY, tile.X, tile.Y, width, height, diagnostic, unsupported) >= 0))
+                    return new StandTileSelection(null, -1, new[] { FriendshipGateBlock });
+            }
+
             return new StandTileSelection(null, -1, new[] { "social_no_reachable_adjacent_stand_tile" });
         }
+
+        public const string FriendshipGateBlock = "social_friendship_door_blocks_approach";
 
         private static bool IntersectsNpcBounds(JsonElement npc, CandidateTile tile)
         {

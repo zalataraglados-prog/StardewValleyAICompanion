@@ -1751,7 +1751,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     var displacedGreeting = !routeTimeExhausted && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
                         QueueReplanFilter.IsDisplacedGreeting(releasedContinuation, dailyPlanRanking, lastStateHash,
                             suppressedObjectiveContinuations);
-                    if (!deferredForCollection && !displacedGreeting)
+                    var doorGreeting = !routeTimeExhausted && !displacedGreeting &&
+                        QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                        QueueReplanFilter.TryDeferDoorGreeting(suppressedObjectiveContinuations,
+                            releasedContinuation, dailyPlanRanking, beforeSnapshot, lastStateHash);
+                    if (!deferredForCollection && !displacedGreeting && !doorGreeting)
                         QueueReplanFilter.AddSuppressedContinuation(suppressedObjectiveContinuations, releasedContinuation);
                     activeObjectiveContinuation = null;
                     noProgressBackoff.Reset();
@@ -1762,10 +1766,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         lastStateHash,
                         lastQueueId,
                         "reason=" + (routeTimeExhausted ? "continuation_exceeds_daily_time_budget" :
+                            doorGreeting ? "greeting_behind_friendship_door" :
                             displacedGreeting ? "greeting_route_outside_current_goal" : "no_available_continuation_candidate") +
                         " option_id=" +
                         releasedOptionId +
                         (deferredForCollection ? " deferred_until=verified_pot_collection_or_day_change" :
+                            doorGreeting ? " deferred_route_only=true" :
                             displacedGreeting ? " suppressed_until_day_change=false" : " suppressed_until_day_change=true") + " suppressed_count=" +
                         suppressedObjectiveContinuations.Count);
                     await DelayBeforeNextAttemptAsync(options, attemptOrdinal);

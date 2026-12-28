@@ -13,18 +13,21 @@ static partial class Program
         return SuppressUnavailableSelection(selection, candidate, evidence, evidence["selected_candidate_filter"]);
     }
 
-    private static CropTeacherDailySelection? ReleaseBlockedManagedRoute(LiveTrainingOptions options,
+    private static CropTeacherDailySelection? ReleaseBlockedManagedRoute(LiveTrainingOptions options, CropTeacherManagedSeedOwner? owner,
         CropTeacherDailySelection selection, SelectedQueueCandidateLock candidate, JsonObject evidence,
         JsonObject plan, JsonObject queue)
     {
         var id = candidate.CandidateId;
         var state = ReadString(evidence, "state_hash");
+        var ownerAdvanced = owner is not null && selection.DecisionReference is not null &&
+            !string.IsNullOrWhiteSpace(selection.SourceSnapshotPath) &&
+            !SameSharedPath(selection.SourceSnapshotPath, owner.CurrentSnapshotPath);
         if (!options.UseManagedCropTeacher || !options.UseDailyPlan || !QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
             selection.OwnedCandidateIds.Contains(id) || selection.CompletedForeignCandidateIds.Contains(id) ||
             selection.ReleasedRouteCandidateIds.Contains(id) || selection.ContactArrivals.ContainsKey(id) ||
-            !selection.ForeignObjectiveContinuations.TryGetValue(id, out var accepted) ||
-            !JsonNode.DeepEquals(accepted, candidate.ObjectiveContinuation) ||
-            !QueueReplanFilter.MatchesBlockedManagedRoute(accepted, state, evidence, plan, queue))
+            !JsonNode.DeepEquals(candidate.ObjectiveContinuation, evidence["objective"]) ||
+            !QueueReplanFilter.MatchesBlockedManagedRoute(selection.Lease.CandidateAt(candidate.QueueIndex),
+                selection.ForeignObjectiveContinuations, ownerAdvanced, state, evidence, plan, queue))
             return null;
 
         // The live calendar may make a later trip legal. Skip this original

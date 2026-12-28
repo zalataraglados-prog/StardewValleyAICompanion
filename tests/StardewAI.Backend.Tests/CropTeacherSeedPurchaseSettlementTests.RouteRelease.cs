@@ -99,7 +99,8 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
 
     // Only the calendar response is controlled; the accepted cursor, refresh,
     // release, owner history and reopen all go through the normal paths.
-    private sealed class BlockNextRoute(string state, SelectedQueueCandidateLock candidate) : HttpMessageHandler
+    private sealed class BlockNextRoute(string state, SelectedQueueCandidateLock candidate,
+        string reason = "aggregate_route_gate_window_missed") : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -112,7 +113,7 @@ public sealed partial class CropTeacherSeedPurchaseSettlementTests
             Assert.EndsWith("/daily-plan/compile", request.RequestUri.AbsolutePath);
             var input = JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!;
             Assert.Equal(id, (string?)Assert.Single(input["ranked_event_candidates"]!.AsArray())!["candidate_id"]);
-            var audit = new[] { new { candidate_id = id, kind, decision = "skipped", reasons = new[] { "aggregate_route_gate_window_missed" } } };
+            var audit = new[] { new { candidate_id = id, kind, decision = "skipped", reasons = new[] { reason } } };
             return Reply(new
             {
                 plan = new { state_hash = state, goal_id = input["goal_id"], steps = Array.Empty<object>(), candidate_audit = audit },

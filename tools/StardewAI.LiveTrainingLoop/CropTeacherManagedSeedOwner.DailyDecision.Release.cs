@@ -76,8 +76,9 @@ public sealed partial class CropTeacherManagedSeedOwner
                 !SamePath(StoredPath(evidence, "decision_ranking_path"), decision.RankingPath) ||
                 Text(evidence, "selected_candidate_id") != id || Text(evidence, "selected_option_id") != selected.OptionId ||
                 decision.OwnedCandidateIds.Contains(id, StringComparer.Ordinal) || decision.CompletedForeignCandidateIds.Contains(id) ||
-                decision.ContactArrivals.ContainsKey(id) || !decision.ForeignObjectiveContinuations.TryGetValue(id, out var cursor) ||
-                !QueueReplanFilter.MatchesBlockedManagedRoute(cursor, snapshot.StateHash, evidence, plan, queue) || !ids.Add(id))
+                decision.ContactArrivals.ContainsKey(id) ||
+                !QueueReplanFilter.MatchesBlockedManagedRoute(selected, decision.ForeignObjectiveContinuations,
+                    !SamePath(decision.SourceSnapshotPath, source), snapshot.StateHash, evidence, plan, queue) || !ids.Add(id))
                 throw new InvalidDataException("Daily release does not match the accepted trip and its blocked refresh.");
             inputs.Validate();
         }

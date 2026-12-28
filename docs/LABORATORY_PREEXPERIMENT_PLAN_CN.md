@@ -2896,3 +2896,25 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=local-drop-review-restricted-to-managed-work; invalidated_at=2026-12-29T06:25:23+08:00; superseded_by=field-drop-and-greeting-20261229; reason=verified-independent-field-work-missed-immediate-review; historical_only=true -->
 
 **回归。** [问候改期](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DisplacedContact.cs)修前 6 项中 1 项失败，修后定向 150 项通过。[作业拾取](../tests/StardewAI.Backend.Tests/BackendEndpointTests.FieldWorkDrop.cs)定向 45 项通过。组合版 `fb7b1425` 后端 5,428 项通过，整理基线后核对源码、工具与测试无差异。[验收摘要](../experiments/r2-lab-evidence/20261229/field-drop-and-greeting.json) 的 Git 原文（LF）SHA-256 为 `c32c90ba571708339ecf20654bf79537cce6f4d4e7613ec535c6f071d58613b6`。
+
+<a id="dialogue-and-locked-room-20261229"></a>
+### 4.138 2026-12-29T06:51:19+08:00 普通交谈结算、好感门禁和未出发的托管行程（合入后生效）
+
+**同一晨档的过夜对照。** 复制同一份春 2 日晨档的四个文件，分别独立启动。未移植托管账本。两次均在晴天开始，春 3 日为雨天。按坐标核对六株，`fa8b46ad` 第 87 轮睡觉，六株当晚未浇，次晨均在第 1 阶段第 0 天。`77418133` 已浇六格，第 88 轮睡觉，次晨均在第 1 阶段第 1 天。两次次晨土地都湿，不能只按湿地认定前日浇水。两次存档都已实际写出。独立日程的外层控制器等待托管结束信号超时，次晨活动未计入当日，未据此认定托管链通过。
+
+**交谈后的普通对白。** `fa8b46ad` 第 16 轮向文森特问好，友好度已从 20 升到 40。对话框仍开着，旧流程在此时复核下一人的路线，生成拒绝记录，整轮失去完成标记。[运行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)在全局自主日程中确认本项完成后，若紧接着是下一候选的移动或跨图，由[交谈判定](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.ContactExit.cs)核对交谈前后状态和同名普通对白，结束本轮。下一轮由已有恢复流程处理对白。保留问题、剧情、送礼和未验证动作的原判定。未改写任何历史拒绝回执。
+<!-- audit_invalidation: scope=rebind-next-trip-inside-verified-contact-dialogue; invalidated_at=2026-12-29T06:51:19+08:00; superseded_by=dialogue-and-locked-room-20261229; reason=post-contact-menu-misclassified-as-rejected-next-dispatch; historical_only=true -->
+
+修前重现第 16 轮误拒。11 轮原件全部经实际队列入口离线重放，使用原始派发回执和前后快照，保留第 28、47 轮先前选择。共核对 21 条请求，排除会话、隔离路径、创建时间、一次性标识和两级队列编号后，其余字段与原件一致。11 轮均保留完成及已验进度，交谈后没有多发动作。原来另 3 次实际受阻未计入此数。另起独立实机 `2ca2842a`，第 16、18、22 轮分别对卡罗琳、皮埃尔、刘易斯触发新判定，三次均核实从今天未谈话变为已谈话，随后第 17、19、23 轮分别按原流程关窗。
+
+**受限房间。** `77418133` 第 54、55 轮在地下室入口等待塞巴斯蒂安，连续 12 次、每次 600 次更新。地图的 (1,3) 门明确要求两心且当前不允许通过。实际从入口找不到交谈位置。只在[离线路径诊断](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.cs)的网格副本中忽略明确拒绝的好感门，才能到达 (9,5) 或 (10,4)。此路径绝不用于行走。仍有绕路、门禁未证实、另有墙阻挡和临时占位保留原判定。
+<!-- audit_invalidation: scope=retry-unreachable-contact-despite-confirmed-friendship-door-cut; invalidated_at=2026-12-29T06:51:19+08:00; superseded_by=dialogue-and-locked-room-20261229; reason=waiting-for-collision-will-not-change-access-permission; historical_only=true -->
+
+重放第 54 轮只核实进入地下室，保留原生过图恢复的 30 次更新要求。取原记录中下一份控制已恢复的快照，[日程](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.DoorGreeting.cs)改为准备去见卡罗琳。两帧之间没有模拟新的游戏进度。第 66 轮同一人仍在受限房间，普通问候和介绍任务两条行程均暂缓。第 70 轮目标已到外间，两条都可重选。未把可选当成交谈成功。
+
+**尚未出发的托管行程。** 独立首日第 131 轮，卡罗琳已完成。原队列后面的 Jodi 行程尚未出发，152 分钟报价已与目标日程冲突。没有途中游标，旧处理停在等待其他执行方。[运行与重载](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.DailyBudget.cs)共同核对原选择顺序、人物、目标、已推进的托管状态、唯一候选与同一份空队列拒绝证据。已出发的行程仍须匹配实际游标。未出发的后项可单独交还，不计完成，不移除当天资格。
+<!-- audit_invalidation: scope=require-in-flight-cursor-for-never-started-later-route; invalidated_at=2026-12-29T06:51:19+08:00; superseded_by=dialogue-and-locked-room-20261229; reason=prior-accepted-work-consumed-original-departure-window; historical_only=true -->
+
+修前修后重放同一帧，均保留原拒绝及第 126 笔锚点。修后重载选出 Linus 的待执行路线。没有补记 Jodi 的问候，没有原生派发。[托管用例](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.QueuedRoute.cs)覆盖首项限制、未推进、换人、证据变化、无托管、非时间类拒绝与介绍任务，扩大回归 1,931 项通过。
+
+**回归。** [交谈](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ContactExit.cs)定向 51 项，后端 5,446 项通过。[门禁](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.CompileChain.cs)修前 7 项中 1 项失败，修后定向 300 项与[后端定向](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DoorGreeting.cs) 55 项通过。交谈与门禁合测核心 7,521 项、后端 5,452 项通过。接入托管修复后 `0e780b11` 后端 5,460 项通过，核心源码未再变动。[验收摘要](../experiments/r2-lab-evidence/20261229/dialogue-and-locked-room.json) 的 Git 原文（LF）SHA-256 为 `b18d2670ed3170a7ea5356ecd5634f8b9a96b0f2026f2339fac8e39daee486c5`。
