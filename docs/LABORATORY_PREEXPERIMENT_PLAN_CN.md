@@ -2805,3 +2805,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=stand-coordinate-as-persistent-change-during-verified-crossing; invalidated_at=2026-12-29T03:00:18+08:00; superseded_by=quest-access-stands-20261229; reason=live-collision-varies-at-unchanged-quest-endpoint; historical_only=true -->
 
 **验证。** 复用第 187、188 轮原快照、行程队列和原生回执，原校验唯一差异为 `quests.daily_quest_offer`。修订后原持久差异仍可见，返家行程验收通过。特别订单板和信箱仅作[受控对照](../tests/StardewAI.Backend.Tests/NativeServiceVisitTests.QuestAccess.cs)，缺失信箱交互点仍拒绝。原版 59 项中 5 项复现，修订后含扩展对照的 2,792 项关联回归通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quest-access-stands.json) 的 Git 原文（LF）SHA-256 为 `6eb9c2b12d0f91977b442c126338c44b34b46c766407cd2594db3c821cc25723`。未验证新版实机回家、睡眠、保存和次日接管，未授权训练。
+
+<a id="existing-pile-pickup-20261229"></a>
+### 4.131 2026-12-29T03:20:37+08:00 同图已有旧掉落时仍检查新拾取机会（合入后生效）
+
+**原局。** 接[第 4.126 节](#local-drop-review-20261228)和[第 4.129 节](#greeting-door-drops-20261229)。`b4063870` 在镇上第 175 轮结束时地面已有 16 木材、5 树液。接下来三次砍树，背包与地面相加，木材从 17 增至 34、53、72，树液从 6 增至 12、18、24。旧逻辑看到同图已存在同品同质掉落就跳过该类，连续三次未安排拾取。第 187 轮地面仍有 42 木材、17 树液。
+
+**修订。** `e9a1ec32` 对有旧堆的材料[按物品与品质核算](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.DropBalance.cs)。背包加全图、背包加作业附近的数量都要增加，候选所在格此前不能有同品同质物。第 178 轮地上一直是 47 木材，背包从 6 增至 25，单看地面会漏掉新增。资源按碎块、物体按整叠计量。保留[可达性、容量、时间及单次复核限制](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.LocalDrops.cs)。只提议拾取，不认领某一块木材的来源，不预增背包或完成任务。
+<!-- audit_invalidation: scope=map-wide-old-pile-veto; invalidated_at=2026-12-29T03:20:37+08:00; superseded_by=existing-pile-pickup-20261229; reason=same-quality-old-drop-excluded-new-local-work; historical_only=true -->
+
+**验收。** 用相同的第 176、177、178 轮原件逐一重放，修订后各排一个拾取，目标依次为 (105,25)、(110,18)、(115,20)，预计绕行 4、8、8 分钟。第 159 轮营业时间和第 188 轮跨图对照仍通过。[受控测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDropPiles.cs)覆盖旧堆移位、重排、同时入包和缺失数据。初始 18 项中 4 项复现，修订后 18 项通过。合版后端全套 5,392 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/existing-pile-pickup.json) 的 Git 原文（LF）SHA-256 为 `ba9048132baaaec826ed134890f08801d4e3b3f3e29915be38e6f939a53166f2`。
+
+**实机边界。** 此版新局第 16 轮在开店时停下，打开商店的原生操作获验证，整笔回执首尾同刻被拒，未购买。没有到达以上拾取与返程现场，未验证过夜、次日或授权训练。
