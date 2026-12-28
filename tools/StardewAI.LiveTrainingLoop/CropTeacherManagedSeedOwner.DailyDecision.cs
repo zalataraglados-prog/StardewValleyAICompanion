@@ -17,6 +17,8 @@ internal sealed record CropTeacherManagedDailyDecision(int Iteration, int TotalD
 {
     public IReadOnlyDictionary<string, JsonObject> ForeignObjectiveContinuations { get; init; } =
         new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, ManagedContactArrival> ContactArrivals { get; init; } =
+        new Dictionary<string, ManagedContactArrival>(StringComparer.Ordinal);
 }
 
 public sealed partial class CropTeacherManagedSeedOwner
@@ -148,6 +150,6 @@ public sealed partial class CropTeacherManagedSeedOwner
         var progress = ReadAcceptedDailyProgress(history, anchor, sourcePath, planPath, rankingPath, owned, lease);
         inputs.Validate();
         return new(iteration, SnapshotInt(source, "time", "total_days"), decision.GoalId, sourcePath, planPath, rankingPath, owned, reference,
-            progress.Completed) { ForeignObjectiveContinuations = progress.Continuations };
+            progress.Completed) { ForeignObjectiveContinuations = progress.Continuations, ContactArrivals = progress.Arrivals };
     }
 }

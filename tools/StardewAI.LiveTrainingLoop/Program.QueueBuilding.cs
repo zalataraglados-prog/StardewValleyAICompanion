@@ -553,7 +553,7 @@ static partial class Program
     {
         var effectiveContinuation = objectiveContinuation ??
             selectedCandidate.ObjectiveContinuation;
-        var requestParameters = effectiveContinuation is null
+        var requestParameters = effectiveContinuation is null || selectedCandidate.ExactLocalContact
             ? JsonNode.Parse(
                 selectedCandidate.RankedCandidate["parameters"]?.ToJsonString() ?? "[]")?.AsArray() ??
                 new JsonArray()
