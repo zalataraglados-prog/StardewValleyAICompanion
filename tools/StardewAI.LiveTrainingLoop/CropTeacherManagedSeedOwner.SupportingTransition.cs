@@ -33,6 +33,23 @@ public sealed partial class CropTeacherManagedSeedOwner
     private string SupportingTransitionIntentHash(JsonObject record, ICropTeacherSupportingTransition? scope) =>
         PortfolioMutationRequestJournal.Hash(Encoding.UTF8.GetBytes(CreateSupportingTransitionIntent(record, scope).ToJsonString(JsonOptions)));
 
+    private static void ValidateSiteInputs(CropTeacherManagedSeedOperation operation,
+        ICropTeacherSupportingPreparation start, ICropTeacherSupportingTransition? outcome)
+    {
+        if (outcome is null)
+        {
+            start.ValidateInputsUnchanged();
+            return;
+        }
+
+        // InstallOriginalSupportingOutcome binds the start, verified outcome and
+        // additional artifacts together. Invoke that whole check afresh on every call.
+        if (operation.InstalledSite is not { } site || !ReferenceEquals(start, operation.OriginalStart) ||
+            !ReferenceEquals(site.Scope, outcome) || !ReferenceEquals(site.Guard, operation.RuntimeArtifactGuard))
+            throw new InvalidDataException("Installed site outcome lost its original evidence guard.");
+        site.Guard();
+    }
+
     private void ValidateSupportingTransition(CropTeacherManagedSeedOperation operation)
     {
         if (operation.SharedPortfolioSupport is { } preparing)
@@ -83,17 +100,13 @@ public sealed partial class CropTeacherManagedSeedOwner
         }
         else if (operation.IsSiteClearance)
         {
-            operation.ClearanceStart!.ValidateInputsUnchanged();
-            operation.Clearance?.ValidateInputsUnchanged();
-            if (operation.Clearance is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSiteInputs(operation, operation.ClearanceStart!, operation.Clearance);
             if (SupportingTransitionIntentHash(operation.Record, operation.Clearance) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed site clearance changed its admitted original intent.");
         }
         else if (operation.IsSiteTilling)
         {
-            operation.TillingStart!.ValidateInputsUnchanged();
-            operation.Tilling?.ValidateInputsUnchanged();
-            if (operation.Tilling is not null) operation.RuntimeArtifactGuard?.Invoke();
+            ValidateSiteInputs(operation, operation.TillingStart!, operation.Tilling);
             if (SupportingTransitionIntentHash(operation.Record, operation.Tilling) != Text(operation.Record, "original_intent_sha256"))
                 throw new InvalidDataException("Managed site till changed its admitted original intent.");
         }

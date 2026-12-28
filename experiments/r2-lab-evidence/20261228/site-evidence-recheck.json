@@ -1,0 +1,183 @@
+{
+  "recorded_at": "2026-12-28T14:19:10+08:00",
+  "proof": {
+    "parent": "ab8591375886db95c54934f1d6c43ca97cbffa35",
+    "revision": "dc077e94bccaea077b5fc977efeadcb9ec60b7f1",
+    "source_revision": "d5c2d145f1c5d29310a0983c0fd6fa7b63976051",
+    "core": 144,
+    "backend": 1599,
+    "same_test_binary": {
+      "before_failed_on_repeated_checks": 2,
+      "after_passed": 2,
+      "before_expected_actual": [
+        [
+          37,
+          74
+        ],
+        [
+          38,
+          76
+        ]
+      ]
+    },
+    "archived_inputs_sha256": "ecc4591fdcb0f817ecd944ed9568c4cb71acfdac703b1288de9fb884398f23c8",
+    "technical_trace_index_sha256": "d3457554397cb46432efcab61fa9dee158590d4dcd9ee0a175118d0466d20554",
+    "trace_files_verified": 48,
+    "processing": {
+      "phases": [
+        "open",
+        "outcome",
+        "outer",
+        "one",
+        "guard"
+      ],
+      "invocation_order": [
+        "logical_artifact_hash",
+        "file_hash"
+      ],
+      "same_paths_per_phase": true,
+      "unchanged_phase_counts": [
+        "open",
+        "outcome"
+      ],
+      "logical_validations_per_preparation_file": [
+        50,
+        29
+      ],
+      "logical_validations_per_added_result_file": [
+        18,
+        11
+      ],
+      "comparisons": [
+        "started",
+        "marker reply",
+        "accepted"
+      ],
+      "byte_identical_outputs": 6
+    },
+    "samples": {
+      "till": {
+        "times": {
+          "before": {
+            "outer_ms": 18784.587,
+            "result_ms": 11154.545,
+            "combined_ms": 29939.132,
+            "invocations": {
+              "open": [
+                86,
+                151
+              ],
+              "outcome": [
+                206,
+                392
+              ],
+              "outer": [
+                740,
+                1498
+              ],
+              "one": [
+                88,
+                178
+              ],
+              "guard": [
+                88,
+                178
+              ]
+            }
+          },
+          "after": {
+            "outer_ms": 11256.981,
+            "result_ms": 11370.806,
+            "combined_ms": 22627.787,
+            "invocations": {
+              "open": [
+                86,
+                151
+              ],
+              "outcome": [
+                206,
+                392
+              ],
+              "outer": [
+                432,
+                875
+              ],
+              "one": [
+                44,
+                89
+              ],
+              "guard": [
+                44,
+                89
+              ]
+            }
+          }
+        },
+        "same_paths": true,
+        "compared": 3
+      },
+      "clear": {
+        "times": {
+          "before": {
+            "outer_ms": 18590.916,
+            "result_ms": 9711.851,
+            "combined_ms": 28302.767,
+            "invocations": {
+              "open": [
+                86,
+                151
+              ],
+              "outcome": [
+                193,
+                366
+              ],
+              "outer": [
+                740,
+                1498
+              ],
+              "one": [
+                88,
+                178
+              ],
+              "guard": [
+                88,
+                178
+              ]
+            }
+          },
+          "after": {
+            "outer_ms": 11433.44,
+            "result_ms": 9463.778,
+            "combined_ms": 20897.218,
+            "invocations": {
+              "open": [
+                86,
+                151
+              ],
+              "outcome": [
+                193,
+                366
+              ],
+              "outer": [
+                432,
+                875
+              ],
+              "one": [
+                44,
+                89
+              ],
+              "guard": [
+                44,
+                89
+              ]
+            }
+          }
+        },
+        "same_paths": true,
+        "compared": 3
+      }
+    },
+    "scope": "One offline paired replay for each action. Combined times include outcome reconstruction and outer acceptance. No live game, network, persistence, earlier-operation callbacks or training measured."
+  },
+  "index_digest": "c3e7f7bb03d57750e0a8323a239e01468431da611dd658808544317a21b1a07d"
+}

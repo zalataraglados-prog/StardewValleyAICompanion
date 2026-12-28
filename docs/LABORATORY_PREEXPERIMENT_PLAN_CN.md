@@ -2357,6 +2357,24 @@ Release 构建及 Bootstrap 隔离自测通过，Core 7,235 项、Backend 4,914 
 
 [核验摘要](../experiments/r2-lab-evidence/20261228/completed-at-limit.json) · Git LF 字节 SHA-256 `ee2bc7bfc9e5d1a375fe45fffde636d13c1a67cd698efc97ed06988fe6818332`。
 
+<a id="site-evidence-recheck-20261228"></a>
+### 4.110 2026-12-28T14:19:10+08:00 减少锄地和清障验收中的重复读取（合入后生效）
+
+**原始记录与问题。** 使用[第 4.108 节](#starter-gift-departure-20261228)报告的 `d5c2d145` 隔离实跑，取第 29 轮锄地和第 39 轮清障。原生结果已装入当前操作后，[外层校验](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.SupportingTransition.cs)会检查准备文件、动作结果，随后又调用[安装结果时登记的校验函数](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.OriginalSupporting.Outcome.cs)检查相同内容。该函数还要核对额外的原件，不能整体去掉。
+
+**修订范围。** 在 `dc077e94` 中把已装入的锄地、清障结果与完整校验函数配对。只在同一次同步调用内去重，校验函数缺失或被换掉时拒绝。结果装入前仍独立核对执行声明。写入、账本变更、异步回读、重新启动和最终接受各自重新检查，不共享上一次的成功结果。保留压缩请求、快照分块、文件前后身份和附加物证检查。[第 4.109 节](#completed-at-limit-20261228)的恢复和停止条件不变。
+
+| 同一封存样本 | 仅外层验收，修前 → 修后 | 含结果重建，修前 → 修后 |
+|---|---:|---:|
+| 锄地 | 18.78 → 11.26 秒 | 29.94 → 22.63 秒 |
+| 清障 | 18.59 → 11.43 秒 | 28.30 → 20.90 秒 |
+
+**核验。** 每类操作各作一次离线配对重放。外层调用中，13 份准备文件各核验 50 → 29 次，5 份新增结果文件各核验 18 → 11 次。逻辑内容哈希合计 740 → 432 次，文件哈希 1498 → 875 次。跟踪中各阶段所验路径集合保持一致，起始记录、账本回复和接受记录共六份均与原件逐字节相同。跟踪次数不能换算成实际磁盘读取次数。计时未包含游戏动作、真实网络往返、落盘和前一操作遗留的回调，不能据此推算整局提速。
+
+**回归。** 同一份[测试程序](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.SiteOutcomeGuard.cs)加载修前组件时，两例都测到双倍核验，加载修后组件均通过。Core 144 项、Backend 1599 项通过，覆盖替换校验函数、原件缺失、保持修改时间的替换、分块变化、重启和账本回复丢失。未改变动作选择、种植承诺和训练准入。
+
+[核验摘要](../experiments/r2-lab-evidence/20261228/site-evidence-recheck.json) · Git LF 字节 SHA-256 `7f5b5c0663acfe6c93d313f367cc6f44e384572bcb1f95ee74bfec6285a08687`。
+
 ## 5. 当前技术接续
 
 <!-- audit_invalidation: scope=第5节第2至4项作为本轮即时执行顺序; invalidated_at=2026-12-25T21:18:09+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#quality-616-20261225; reason=先处理已复现的生产代码缺口并暂缓千问自主学习实验; historical_only=true -->

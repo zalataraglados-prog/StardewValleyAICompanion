@@ -74,7 +74,10 @@ public sealed partial class CropTeacherManagedSeedOwner
         ValidateState();
         if (!ReferenceEquals(operation.Owner, this) || !ReferenceEquals(Pending, operation))
             throw new InvalidOperationException("Managed crop operation is not this owner's unique pending operation.");
-        operation.RuntimeArtifactGuard?.Invoke();
+        // Installed site outcomes run the full guard in ValidateSupportingTransition below.
+        // Before installation the independent guard may cover only the native claim.
+        if (operation.InstalledSite is null)
+            operation.RuntimeArtifactGuard?.Invoke();
         if (operation.IsSupportingTransition) ValidateSupportingTransition(operation);
         else if (operation.IsLifecycle) ValidateLifecycle(operation);
         else
