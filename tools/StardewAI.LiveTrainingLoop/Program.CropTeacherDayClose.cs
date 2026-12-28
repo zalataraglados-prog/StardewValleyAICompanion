@@ -97,6 +97,16 @@ static partial class Program
         ReviewLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
             EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
     {
+        var reviewed = await CompileLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false);
+        if (reviewed is not { } pickup) return null;
+        return (pickup.Plan, pickup.Ranking, SelectedQueueDecisionLease.CreateFromPlan(
+            pickup.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!, pickup.Ranking));
+    }
+
+    private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)?>
+        CompileLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
+            EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
+    {
         // Compare only against new discretionary travel, never a retained objective,
         // maintenance, a timed appointment or the homeward leg itself.
         var first = lease.CandidateAt(0);
@@ -142,6 +152,6 @@ static partial class Program
             ["availability"] = availability, ["ranked_event_candidates"] = rows,
             ["deferred_candidate_id"] = first.CandidateId, ["formal_product_training_authorized"] = false
         };
-        return (pickup, ranking, SelectedQueueDecisionLease.CreateFromPlan(pickup.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!, ranking));
+        return (response, pickup, response["action_queue"]!.AsObject(), ranking);
     }
 }
