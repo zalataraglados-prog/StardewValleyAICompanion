@@ -1,0 +1,35 @@
+{
+  "recorded_at": "2026-12-28T09:23:31+08:00",
+  "proof": {
+    "parent": "9b8f503aff536856ceae577946a4d4ed9920c948",
+    "revision": "ca920c2cc61ce585c35e19b38b2ee840312351a2",
+    "core": 376,
+    "backend": 1623,
+    "within_backend_counter": 17,
+    "non_deploying_runtime_build": true,
+    "offline_extra_cases": 26,
+    "session_checks": {
+      "total": 471,
+      "accepted": 27,
+      "rejected": 444,
+      "wrong": 0
+    },
+    "original": {
+      "purchases": 6,
+      "visits": 6,
+      "unit_gold": 80,
+      "remaining_gold": 20
+    },
+    "daily_replay": {
+      "demo_frames": 10,
+      "exact_selected_candidate_replays": 3,
+      "fresh_daily_replays": 4,
+      "earlier_handoff_at": [
+        "after_gift",
+        "farm"
+      ]
+    },
+    "scope": "Managed single-unit seed purchases against one approved commitment. Historical opening and controlled replay are separate. No live acceptance, training or full-day result claimed."
+  },
+  "index_digest": "1ee3467040710766491a6ba338681b7b4d1431689e2877f67ed017cc28f6cf76"
+}
