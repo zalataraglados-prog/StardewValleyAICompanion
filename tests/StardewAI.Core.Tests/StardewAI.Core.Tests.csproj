@@ -307,6 +307,7 @@
     <Compile Include="StoragePlacementMainlineTests.cs" />
     <Compile Include="StoragePlacementMainlineTests.Access.cs" />
     <Compile Include="StoragePlacementMainlineTests.Shipping.cs" />
+    <Compile Include="StoragePlacementMainlineTests.NativeProbe.cs" />
     <Compile Include="TeacherStorageDepositTests.cs" />
     <Compile Include="TeacherStorageDepositTests.Shipping.cs" />
     <Compile Include="TeacherProductionTradeTests.cs" />
