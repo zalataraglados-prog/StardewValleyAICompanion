@@ -219,7 +219,6 @@ QuestBuildingConstructionMainlineTests.cs
 QuestCancellationMainlineTests.cs
 QuestCraftingMainlineTests.cs
 QuestItemHarvestTypedExecutionTests.cs
-QuestResourceCollectionTypedExecutionTests.cs
 QuestRewardClaimMainlineTests.cs
 QuestRuntimeValidationSourceGuardTests.cs
 QuestSlayTypedExecutionTests.cs
