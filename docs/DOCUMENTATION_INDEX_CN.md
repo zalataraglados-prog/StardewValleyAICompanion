@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T18:50:07+08:00 进图会自动领物时，先核对背包空位（合入后生效）。** [第 4.173 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-gift-inventory-20261229) 区分放箱、入包、任务移除、原帧重编与真正改道。
 - **2026-12-29T18:38:22+08:00 放箱前用当前角色和实物检查相邻四格（合入后生效）。** [第 4.172 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#adjacent-storage-probe-20261229) 区分静态可放、当前可放、受控重编与真正放置。
 - **2026-12-29T18:25:06+08:00 制作刚好用尽一堆木材时，放箱前核对真实出口（合入后生效）。** [第 4.171 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-chest-boundary-exit-20261229) 核对制作、放下、存入及后续剧情四个不同结果。
 - **2026-12-29T18:16:39+08:00 原地等待期间有人让开求助板，复查委托与站位（合入后生效）。** [第 4.170 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#control-wait-quest-stand-20261229) 补充春 8 日实跑及等待单步、尾段与到家验收的边界。

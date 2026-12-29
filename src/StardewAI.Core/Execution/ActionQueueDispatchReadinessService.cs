@@ -43,6 +43,9 @@ public sealed partial class ActionQueueDispatchReadinessService
         _ => false
     };
 
+    public static bool RequiresEntryGiftCheck(string optionId, string? next) =>
+        EntryGiftCapacity.Applies(optionId, next);
+
     public static bool RequiresObjectInteractionCheck(string optionId) => ObjectInteractionTrap.Applies(optionId);
 
     public static bool RequiresMineElevatorCheck(string optionId, Func<string, string?> read) => optionId switch
@@ -104,6 +107,14 @@ public sealed partial class ActionQueueDispatchReadinessService
             result.Ready = false;
             result.Status = "blocked";
             result.BlockingReasons = [exitReason];
+            return result;
+        }
+        if (snapshot is not null &&
+            EntryGiftCapacity.Block(snapshot, item.OptionId, item.NormalizedCommand.Parameters) is { } entryBlock)
+        {
+            result.Ready = false;
+            result.Status = "blocked";
+            result.BlockingReasons = [entryBlock];
             return result;
         }
         if (snapshot is not null && ObjectInteractionTrap.Blocks(snapshot, item.OptionId, item.NormalizedCommand.Parameters))
@@ -308,7 +319,9 @@ public sealed partial class ActionQueueDispatchReadinessService
             !IsStrategicMachineRemoval(item))
         {
             result.Ready = true;
-            result.Status = payment || snapshot is not null && RequiresObjectInteractionCheck(item.OptionId) ? "ready" : "not_applicable";
+            result.Status = payment || snapshot is not null && (RequiresObjectInteractionCheck(item.OptionId) ||
+                item.OptionId == "executor.traverse_connector" &&
+                RequiresEntryGiftCheck(item.OptionId, Parameter(item, "expected_target_location"))) ? "ready" : "not_applicable";
             return result;
         }
 

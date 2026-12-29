@@ -3377,3 +3377,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **处理。** 保留静态范围和缓存。携带箱子时，用当前角色、实际物品和同一原生函数检查相邻四格。[选址和编译](../src/StardewAI.Core/Infrastructure/StoragePlacementLayoutProjection.Reads.cs)核对时间、地点、玩家格、物品、槽位、四个方向及结果。拒绝放置的格子仍然可以走。即时检查不能扩充静态范围，缺失方向或身份不符不予采用。旧录制没有这组观察时仍解释原有静态布局。保留菜单、预留、通路和原生执行复查，不直接写地图。
 
 **验证。** `cc621c77` 保留原帧重编到 (53,13) 的结果，另以西侧遭拒、其他三侧可用为对照，改为走一步、放到 (53,12)。两组均重新绑定。其他三侧是受控输入，并非从历史画面读出。[专项 14 项](../tests/StardewAI.Core.Tests/StoragePlacementMainlineTests.NativeProbe.cs)在前版 13 项失败，修后全部通过。核心定向 687 项、全量 7,739 项，后端定向 641 项。第 4.171 节后端全量 5,768 项通过。重编不等于放置或存入。[验收摘要](../experiments/r2-lab-evidence/20261229/adjacent-storage-probe.json) 的 Git 原文（LF）SHA-256 为 `c63fd4d636f7c822de393635e9175a0a89738f947f0173f2ab7bae1edec82a0a`。正式训练未授权。
+
+<a id="entry-gift-inventory-20261229"></a>
+### 4.173 2026-12-29T18:50:07+08:00 进图会自动领物时，先核对背包空位（合入后生效）
+
+**三份原件。** 春 2 日 06:30，三次都从镇上选中去海滩找威利。第 4.169 节版本 `18b574c9` 第 15 轮出发时已满包。进入海滩触发事件 739330，第 35 号指令为 `awardFestivalPrize rod`。任务 13 消失，背包没有竹钓竿，第 36 号指令前物品领取菜单仍打开。第 15 至 18 轮同一原因阻塞，四文件不变。另两份各剩一格，剧情推进后可见新增的 `(T)BambooPole`，其后实际问候成功。
+
+**放箱实测。** 第 4.172 节版本 `cc621c77` 是其中一份空一格原件。第 11 轮站在农场 (54,13)，身边仅南侧通过原生探查，西侧 (53,13) 确实被拒。走一步后在 (53,12) 放下首箱，物资图读到空箱。第 16 轮到海滩正常领竿。不能把放下空箱算成已存物。
+
+<!-- audit_invalidation: scope=enter-known-gift-event-on-a-full-bag-using-a-different-route-intent; invalidated_at=2026-12-29T18:50:07+08:00; superseded_by=entry-gift-inventory-20261229; reason=the-entry-script-awards-the-tool-regardless-of-the-selected-intent; historical_only=true -->
+
+**修正。** [原版事件表](../src/StardewAI.Core/OptionRegistry/VanillaBasicQuestEventRouteCatalog.cs)记录自动发放的工具需要一格。[共用检查](../src/StardewAI.Core/Infrastructure/EntryGiftCapacity.cs)只看下一张地图。当 1.6.15 的当前时间在登记窗口、信件已读、基础任务仍在、没有进行中剧情且明确空位不足时，暂不穿过这个入口。无论原意是找人、做任务还是去鱼店，都可能先触发同一个事件。未把信件当作永久限制。旧计划编译与旧队列派发再查一次，不操作领奖菜单，不丢东西。途中拾取导致已派发后才满包，以及已在菜单中的恢复不在这次证明范围内。
+
+**验证。** `93f2f2f1` 在三份原帧上重新选线和绑定。满包原帧中原有的任务 13、认识村民及普通问候三种入选路线全部退出排序，改选莱纳斯。旧选线重编和派发均返回 `entry_event_requires_inventory_space:739330`。两份余一格原帧仍选威利并放行旧路线。尚未实跑改道。修前[派发边界](../tests/StardewAI.Core.Tests/StoryGiftCapacityTests.cs)失败 3/20，原帧失败 1/3。修后均通过。核心定向 1,715、全量 7,759 项和后端定向 1,363 项通过。第 4.172 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/entry-gift-inventory.json) 的 Git 原文（LF）SHA-256 为 `443617da2054ba6f28857c23524d54beb5f36b050b356f1cb6499763c172e0d3`。正式训练未授权。

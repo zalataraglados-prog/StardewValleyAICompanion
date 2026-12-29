@@ -14,6 +14,10 @@ namespace StardewAI.Core.OptionRegistry
 
         public string RequiredMailId { get; init; } = string.Empty;
 
+        public int RequiredEntrySlots { get; init; }
+
+        public bool InWindow(int time) => time >= StartTimeInclusive && time <= EndTimeInclusive;
+
         public int StartTimeInclusive { get; init; }
 
         public int EndTimeInclusive { get; init; }
@@ -40,6 +44,8 @@ namespace StardewAI.Core.OptionRegistry
                 TargetLocation = "Beach",
                 EventId = "739330",
                 RequiredMailId = "spring_2_1",
+                // The locked script runs "awardFestivalPrize rod" on entry.
+                RequiredEntrySlots = 1,
                 StartTimeInclusive = 600,
                 EndTimeInclusive = 1710,
                 SourceAsset = "Data/Events/Beach",
@@ -48,6 +54,9 @@ namespace StardewAI.Core.OptionRegistry
                     "1cf2e7ceaeccb12e26eda84a484c95fb7750b4bd2f35775309a49930819223a3"
             }
         };
+
+        public static bool HasEntryGift(string? target) =>
+            Array.Exists(Rows, row => row.RequiredEntrySlots > 0 && row.TargetLocation == target);
 
         public static bool TryGet(
             string questId,

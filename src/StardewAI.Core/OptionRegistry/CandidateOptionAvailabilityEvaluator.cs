@@ -315,6 +315,17 @@ namespace StardewAI.Core.OptionRegistry
 
         private static void ApplyInteractionTraps(SnapshotEnvelope snapshot, EventCandidate[] eventCandidates)
         {
+            foreach (var row in eventCandidates)
+            {
+                if (row.Available && row.Kind == "route_connector_tile" &&
+                    EntryGiftCapacity.Block(snapshot, ReadParameter(row.Parameters, "execution_option_id"),
+                        row.Parameters) is { } reason)
+                {
+                    row.Available = false;
+                    row.AllowedNow = false;
+                    row.BlockReasons = row.BlockReasons.Append(reason).ToArray();
+                }
+            }
             foreach (var row in eventCandidates.Where(c => c.Available && ObjectInteractionTrap.Blocks(snapshot, c)))
             {
                 row.Available = false;
