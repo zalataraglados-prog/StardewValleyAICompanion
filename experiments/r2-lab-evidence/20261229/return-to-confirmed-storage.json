@@ -1,0 +1,57 @@
+{
+  "recorded_at": "2026-12-29T14:02:20+08:00",
+  "proof": {
+    "pre_correction_test_revision": "2223757e91bd05f626de86c931c83f5bcd00f3b8",
+    "inherited_door_fix": "8fe6b4cffe2135a1e708ad6bfe26d795e45aa985",
+    "revision": "081d155c365327104dcacbe9392c1b8fa4204a76",
+    "base": "42835b9e2052726489883ac4b81c344c551c63f9",
+    "tests": {
+      "bag-focused": {
+        "total": 215,
+        "failed": 0,
+        "passed": 215,
+        "executed": 215
+      },
+      "bag-backend": {
+        "total": 5596,
+        "failed": 0,
+        "passed": 5596,
+        "executed": 5596
+      },
+      "bag-final": {
+        "total": 315,
+        "failed": 0,
+        "passed": 315,
+        "executed": 315
+      }
+    },
+    "original": {
+      "revision": "fe5dcdf4d107fde185e11674d0251ca42e2a39f0",
+      "day": 2,
+      "placement_turn": 88,
+      "return_turn": 97,
+      "return_map": "Farm",
+      "energy": 141.50021,
+      "free_slots": 0,
+      "last_time": 1650,
+      "sleep": 99
+    },
+    "replay": {
+      "before_opened": false,
+      "after_opened": true,
+      "repeat": false,
+      "source_hash": "5cc03ca8dbeb6d939a512ad6d5c482e0614ffb15ed37943a3a46e23d118a9f56",
+      "compiled_action": "executor.transfer_material",
+      "item": "(O)771",
+      "quantity": 1,
+      "spot": [
+        78,
+        16
+      ],
+      "forced_deposit": false,
+      "executed": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "4cb481d1af0641d30ecdd5e881944b0c0ede8abcfb88cc1011e5c87d747948a5"
+}

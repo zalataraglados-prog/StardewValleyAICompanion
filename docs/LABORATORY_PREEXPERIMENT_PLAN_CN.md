@@ -3140,3 +3140,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=unrestricted-door-wait-compile; invalidated_at=2026-12-29T13:39:09+08:00; superseded_by=door-wait-shared-event-20261229; reason=compiling-discarded-work-can-reserve-resources; historical_only=true -->
 
 **复核。** 旧版新增 5 例均失败，修订后定向 119 项全部通过。三种资源操作及原地问候的编译调用均为 0，行程对照只有 1 次且请求仅含首行。原 6:30 状态接真实后端重放仍得到威利，未记克林特已完成。补正复核索引 SHA-256 为 `8eddcd6bfedd1d0be4e608584d5f5229cb58413ae9d6556d530821da97a239cc`。
+
+<a id="return-to-confirmed-storage-20261229"></a>
+### 4.153 2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）
+
+**为什么有空箱还进屋。** 春 2 日 `fe5dcdf4` 第 88 轮在农场 (78,16) 放好箱子，空出 1 格。放箱后已经用过一次恢复机会。第 97 轮在巴士站没有可行工作，回农场时再次满包，仍有 141.5 体力。第 98 轮进屋，16:50 收工。对照同一进屋前状态，原先限定在回家路上的备选只看得到砍树，完整日程却可以用 8 分钟、0 体力入箱。
+
+**修订。** [返场判断](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)保留当天该玩家放好且已经验明能用的箱子位置。[入口](../tools/StardewAI.LiveTrainingLoop/Program.cs)只接受自主日程没有可行工作后的真实返程。单步过图成功、回执和地图变化一致，再从到达后的新状态确认同档同人、仍满包、箱子可用且有空格、没有菜单和紧急返家要求，才重新交给日程判断一次。没有指定必须存哪件物品，也不会把任意外出、普通路过或睡前紧急返回当作补办理由。
+<!-- audit_invalidation: scope=first-placement-review-exhausts-later-return; invalidated_at=2026-12-29T14:02:20+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=verified-new-excursion-can-refill-the-bag-after-placement; historical_only=true -->
+
+**核对。** [同一批证据与边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)覆盖首次放箱与后来返场的区别。原回执在修订前后重放，返场重排从拒绝变为允许，重复申请仍拒绝。相同的真实帧独立编译只选中把背包里最后 1 份纤维放入这个箱子。未将提议计为已执行。原修订 `2223757e` 定向 215、后端 5,596 项通过。接入第 4.152 节等门补正后，`081d155c` 定向 315 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-to-confirmed-storage.json) 的 Git 原文（LF）SHA-256 为 `d1e6e94f1cf98a9bdb248373881921208daefe4f7d2c134ed01b4924c7e12d7b`。
