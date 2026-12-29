@@ -20,10 +20,10 @@ public static partial class SocialCandidateBuilder
     }
 
     public static ScheduledStand? ShorterTalkApproach(SnapshotEnvelope snapshot, string name, string map,
-        int standX, int standY, int distance, int reserve, int retries)
+        int standX, int standY, int distance, int reserve, int retries, bool allowFirstDeparture = false)
     {
         if (retries is < 0 or >= CandidateOptionAvailabilityEvaluator.MaxSocialContinuationRetryCount ||
-            CurrentLegStand(snapshot, name, map) is not { Distance: > 0, HasWaitWindow: true } stand ||
+            CurrentLegStand(snapshot, name, map, allowDepartureWait: false, allowFirstDeparture: allowFirstDeparture) is not { Distance: > 0, HasWaitWindow: true } stand ||
             stand.Distance >= distance ||
             ActionQueueCompiler.HomewardMinutes(snapshot, map, standX, standY, out _) is not int original ||
             original > reserve || ActionQueueCompiler.HomewardMinutes(snapshot, map, stand.X, stand.Y, out _) is not int home ||
@@ -36,7 +36,8 @@ public static partial class SocialCandidateBuilder
     public static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map) =>
         CurrentLegStand(snapshot, name, map, allowDepartureWait: false);
 
-    internal static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map, bool allowDepartureWait)
+    internal static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map, bool allowDepartureWait,
+        bool allowFirstDeparture = false)
     {
         if (string.IsNullOrWhiteSpace(map) || map != ReadStateFieldString(snapshot, "player", "location_id") ||
             ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
@@ -67,9 +68,18 @@ public static partial class SocialCandidateBuilder
         if (!NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(active, out var entries)) return null;
         var index = entries.GetArrayLength() - 1;
         while (index > 0 && ReadInt(entries[index], "time") > now) index--;
-        if (index == 0 || ReadString(entries[index - 1], "target_location_name") != map ||
-            ReadInt(entries[index - 1], "route_count") != 0 ||
-            projection.Windows.SingleOrDefault(w => w.ScheduleEntryOrdinal == index) is not
+        // The first departure has no previous row. It can justify a cheaper
+        // walking prefix once the actor is seen moving on the destination map.
+        // It never authorizes a wait, an initial placement, or a future departure.
+        if (index == 0)
+        {
+            if (!allowFirstDeparture || allowDepartureWait || !busy ||
+                ReadInt(entries[0], "time") <= 0 || ReadInt(entries[0], "time") > now) return null;
+        }
+        else if (ReadString(entries[index - 1], "target_location_name") != map ||
+            ReadInt(entries[index - 1], "route_count") != 0)
+            return null;
+        if (projection.Windows.SingleOrDefault(w => w.ScheduleEntryOrdinal == index) is not
                 { IsInitialPosition: false, HasStableInterval: true, EndpointBehaviorComplete: true } window ||
             window.LocationName != map || now >= window.WindowEndTimeExclusive)
             return null;

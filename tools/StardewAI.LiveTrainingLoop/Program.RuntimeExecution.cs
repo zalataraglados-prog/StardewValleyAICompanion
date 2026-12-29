@@ -161,6 +161,15 @@ static partial class Program
             selectedCandidateId,
             selectedQueueIndex);
 
+        var scheduledWalk = useDailyPlan && seedPrefix is null && activeObjectiveContinuation is null &&
+            selectedQueueIndex == 0 && stateHash == decisionSourceStateHash &&
+            string.Equals(Path.GetFullPath(decisionCompiledQueuePath), Path.GetFullPath(initialMechanicalCompiledQueuePath),
+                StringComparison.OrdinalIgnoreCase)
+            ? await ReviewDailyContactWalkAsync(http, options, iteration, beforeSnapshot, stateHash,
+                decisionModelPlanPath, selectedQueueDecision!.CandidateAt(0), queueItems)
+            : null;
+        if (scheduledWalk is not null) queueItems = [scheduledWalk.Move];
+
         WaitIntroduction? introduction = null;
         for (var itemIndex = 0; itemIndex < queueItems.Length && attemptedCount < options.MaxQueueItemAttempts; itemIndex++)
         {
@@ -584,6 +593,19 @@ static partial class Program
                 failedSemanticKeys.Add(itemSemanticKey);
 
             var executionStatus = ReadString(execution, "status");
+            if (scheduledWalk is not null)
+            {
+                // The quoted contact and suffix still describe the old stand.
+                // Reconsider everyone from the arrival frame. Never count the walk as a talk.
+                execution["scheduled_contact_leg"] = scheduledWalk.Leg;
+                execution["selected_queue_candidate_completed"] = false;
+                execution["selected_queue_redecision_required"] = true;
+                execution["queue_replan_stop_reason"] = "review_contacts_after_scheduled_walk";
+                await File.WriteAllTextAsync(executionPath, execution.ToJsonString(JsonOptions), Encoding.UTF8);
+                stepResults.Add(execution.DeepClone());
+                finalExecution = execution;
+                break;
+            }
             if (introduction is not null)
             {
                 execution["wait_introduction_for_candidate_id"] = selectedCandidateId;
