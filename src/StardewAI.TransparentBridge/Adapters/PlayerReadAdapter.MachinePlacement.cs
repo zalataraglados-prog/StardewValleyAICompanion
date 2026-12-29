@@ -328,6 +328,8 @@ public sealed partial class PlayerReadAdapter
             var location = locationRef.Location;
             source.Append("location|").Append(location.NameOrUniqueName).Append('|')
                 .Append(location.map?.Id).Append('|')
+                // The cached placement rows also carry location_is_current.
+                .Append(ReferenceEquals(location, Game1.currentLocation)).Append('|')
                 .Append(location.GetSeason()).Append('|')
                 .Append(Utility.isPlacementForbiddenHere(location)).AppendLine();
             foreach (var pair in location.objects.Pairs.OrderBy(pair => pair.Key.Y).ThenBy(pair => pair.Key.X))

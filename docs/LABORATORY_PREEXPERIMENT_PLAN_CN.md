@@ -3055,3 +3055,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=daily-board-close-only-has-projection-proof; invalidated_at=2026-12-29T10:37:39+08:00; superseded_by=managed-home-review-20261229; reason=close-and-next-queue-confirmed-in-separate-native-run; historical_only=true -->
 
 **回归。** [11 种场景](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturn.cs)覆盖尚可工作、体力不足、时间过晚、路径受阻、路线未知、没有工作、背包满、菜单打开或缺失、返程不可达与过期状态。第 4.144 节合入后定向 42 项通过。与第 4.145 节组合后 `1eb36e4a` 核心 7,581 项、后端 5,546 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-home-review.json) 的 Git 原文（LF）SHA-256 为 `1575e283f15765a13409b9beb9394bc863d0934dbec800af4ff5e63b2ed65d73`。
+
+<a id="current-placement-map-20261229"></a>
+### 4.147 2026-12-29T11:00:20+08:00 返家时按当前地图放箱，按剩余可选项确定首位（合入后生效）
+
+**实况。** 春 2 日 `e5f8fbec` 已有一个随身箱子，背包无空位。第 85 轮在巴士站，第 86 轮抵达农场，放置列表仍把镇上标为当前地点。第 86 轮实际执行了砍树。第 87 轮列表才标回农场，进屋时又落后一张地图。第 85 至 89 轮分别只修正当前地图标记，只有第 86 轮多出可放箱候选。
+
+**两处原因。** [放置缓存](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.MachinePlacement.cs)记录各地图是否为当前位置，现把这项输入纳入共用缓存键。[目标筛选](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)原本会移除与当前交友目标无关的首次出货，避免把收集例外当普通收入。校正地图后重算 94 项，原第 1、2、4 项为黏土、树液、纤维的专用出货。放箱成了剩余 91 项中第一项，原编号 3 却过不了返家检查。仅对原来连续编号且确实移除过例外的结果重新编号，分数、顺序、原始排名及指定出货目标的绑定保持不变。
+
+<!-- audit_invalidation: scope=carry-forward-current-map-and-deleted-ranks; invalidated_at=2026-12-29T11:00:20+08:00; superseded_by=current-placement-map-20261229; reason=stale-location-and-filtered-head; historical_only=true -->
+
+**第 84 至 86 轮对照。** 每组从同一返家入口开始，使用独立空账本。第 85 轮均正常过图。第 86 轮原状、只校正地图、只更新编号都计划去 (70,23) 砍树。同时修正两处后，计划要求在 (78,17) 向 (78,16) 放箱。人物已经站在所需位置，待执行队列只含 `executor.place_storage`。重放校正了放置行的当前地图标志，未改原件。此结果只证明计划能下发。
+
+**回归。** [目标绑定与普通任务对照](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.Recurring.cs)及[缓存键检查](../tests/StardewAI.Core.Tests/MachineCraftingMainlineTests.cs)修正前 3 项失败。修正后 `da502356` 定向 538 项、核心 7,583 项、后端 5,546 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/current-placement-map.json) 的 Git 原文（LF）SHA-256 为 `7c7c52a8fb4f4772b76af0c204ead6ac72a17e1af64b98aa0f9e6bfebff99fc5`。

@@ -361,6 +361,13 @@ namespace StardewAI.Contracts.Training
 
     public sealed class PolicyEventCandidatePrediction
     {
+        public PolicyEventCandidatePrediction CopyWithRank(int rank)
+        {
+            var copy = (PolicyEventCandidatePrediction)MemberwiseClone();
+            copy.Rank = rank;
+            return copy;
+        }
+
         [JsonPropertyName("policy_features")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public FeatureVector? PolicyFeatures { get; set; }
