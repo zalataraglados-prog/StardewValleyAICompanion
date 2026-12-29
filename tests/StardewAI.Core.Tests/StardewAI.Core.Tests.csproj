@@ -333,6 +333,8 @@
     <Compile Include="TeacherWateringRouteReplayTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />
     <Compile Include="DailyQuestAcceptanceMainlineTests.cs" />
+    <Compile Include="DailyQuestLogTests.cs" />
+    <Compile Include="QuestResourceCollectionTypedExecutionTests.cs" />
     <Compile Include="PrairieKingMainlineTests.cs" />
     <Compile Include="PrairieKingMainlineTests.Routes.cs" />
     <Compile Include="DailyPlanRequiredWorkTests.cs" />
