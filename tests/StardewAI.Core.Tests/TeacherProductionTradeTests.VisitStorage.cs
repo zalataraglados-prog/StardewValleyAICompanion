@@ -188,6 +188,64 @@ public sealed partial class TeacherProductionTradeTests
         Assert.Equal(allowed, DailyPlanCompiler.FeasibleVisitQuote(first, other, deposit, direct, alternative));
     }
 
+    [Theory]
+    [InlineData("gather", true)]
+    [InlineData("craft", true)]
+    [InlineData("place", true)]
+    [InlineData("same_gate_limit", false)]
+    [InlineData("just_inside", true)]
+    [InlineData("no_tool_trip", false)]
+    [InlineData("duplicate_reserve", false)]
+    [InlineData("unrelated_action", false)]
+    [InlineData("missing_duration", false)]
+    [InlineData("other_map", false)]
+    [InlineData("lower_rank", false)]
+    [InlineData("no_schedule_conflict", false)]
+    [InlineData("mismatched_job", false)]
+    [InlineData("required_introduction", false)]
+    [InlineData("different_reward", false)]
+    public void FirstChestWorkCanUseAnotherHouseOnlyWithinTheSharedTrip(string test, bool allowed)
+    {
+        var first = StorageVisit("Alex", 2, false, 12, "direct");
+        var other = StorageVisit("Sam", 3, false, 12, "different_house");
+        if (test == "required_introduction")
+            first.Parameters = [.. first.Parameters, new() { Name = "quest_candidate_id", Value = "intro" }];
+        if (test == "different_reward") other.Parameters.Single(p => p.Name == "expected_friendship_delta").Value = "10";
+        var job = test switch
+        {
+            "craft" => "craft_storage_item", "place" => "place_storage_item",
+            "unrelated_action" => "sell_to_shop", _ => "clear_obstacle"
+        };
+        var prep = new PolicyEventCandidatePrediction
+        {
+            Available = true, TimelineStatus = "ready_now", Rank = test == "lower_rank" ? 2 : 1,
+            LocationId = test == "other_map" ? "Town" : "Farm",
+            Kind = job == "clear_obstacle" ? "clear_obstacle_tile" : job,
+            OptionId = job == "clear_obstacle" ? "foraging.chop_wild_tree" : "farm.process_machines"
+        };
+        static SmallModelPlanStep Exit(int minutes, string reserve) => new()
+        {
+            Kind = "traverse_connector", EstimatedMinutes = minutes,
+            Parameters = [new() { Name = PlannedDayClose.ReserveParameter, Value = reserve }]
+        };
+        var direct = new SmallModelPlanEnvelope { Steps = [Exit(42, "267")] };
+        var exit = Exit(60, test switch { "same_gate_limit" => "291", "just_inside" => "290", _ => "275" });
+        if (test == "duplicate_reserve") exit.Parameters = [exit.Parameters[0], exit.Parameters[0]];
+        var work = new SmallModelPlanStep
+        {
+            Kind = test == "mismatched_job" ? "place_storage_item" : job,
+            EstimatedMinutes = test == "missing_duration" ? null : 27
+        };
+        var pair = new SmallModelPlanEnvelope
+        {
+            Steps = test == "craft" ? [work, exit] : [new() { Kind = "move_to_tile", EstimatedMinutes = 19 }, work, exit],
+            CandidateAudit = [new() { CandidateId = first.CandidateId, Decision = "skipped",
+                Reasons = [test == "no_schedule_conflict" ? "other" : "projected_social_schedule_conflict"] }]
+        };
+        Assert.Equal(allowed, DailyPlanCompiler.FeasibleVisitQuote(first, other, prep, direct, pair,
+            firstStorageTrip: test != "no_tool_trip"));
+    }
+
     private static PolicyEventCandidatePrediction StorageVisit(string npc, int rank, bool limited, int exitX, string test)
     {
         var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:{exitX},1", "social.talk_npc", rank);
