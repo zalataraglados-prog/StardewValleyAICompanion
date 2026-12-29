@@ -10,9 +10,10 @@ public sealed partial class PlayerReadAdapter
 {
     private static readonly object StoragePlacementCacheLock = new();
     private static string cachedStoragePlacementFingerprint = string.Empty;
-    private static object? cachedStoragePlacementContext;
+    private sealed record StoragePlacementCache(long Tick, object[] Rows);
+    private static StoragePlacementCache? cachedStoragePlacementContext;
 
-    private static object ReadStoragePlacementContext(Farmer? player)
+    private static object ReadStoragePlacementContext(Farmer? player, long tick)
     {
         if (player is null || Game1.getFarm() is not { } farm)
         {
@@ -64,23 +65,21 @@ public sealed partial class PlayerReadAdapter
                 row.Item.GetType().FullName + "|" +
                 row.Branch),
             locations);
+        StoragePlacementCache? layout;
         lock (StoragePlacementCacheLock)
+            layout = cachedStoragePlacementFingerprint == fingerprint ? cachedStoragePlacementContext : null;
+        if (layout is null)
         {
-            if (cachedStoragePlacementContext is not null &&
-                string.Equals(
-                    cachedStoragePlacementFingerprint,
-                    fingerprint,
-                    StringComparison.Ordinal))
+            layout = new StoragePlacementCache(unchecked((long)Game1.ticks),
+                inventoryStorage.Select(storage => ReadStoragePlacementRow(storage, locations)).ToArray());
+            lock (StoragePlacementCacheLock)
             {
-                return cachedStoragePlacementContext;
+                cachedStoragePlacementFingerprint = fingerprint;
+                cachedStoragePlacementContext = layout;
             }
         }
 
-        var rows = inventoryStorage
-            .Select(storage =>
-                ReadStoragePlacementRow(storage, locations))
-            .ToArray();
-        var context = new
+        return new
         {
             schema_version = "storage_placement.v1",
             projection_status =
@@ -88,7 +87,7 @@ public sealed partial class PlayerReadAdapter
             inventory_storage_count = inventoryStorage.Length,
             location_count = locations.Length,
             static_projection_fingerprint = fingerprint,
-            static_projection_tick = unchecked((long)Game1.ticks),
+            static_projection_tick = layout.Tick,
             location_scope =
                 "Utility.ForEachLocation(includeInteriors:true,includeGenerated:false)_plus_native_player_home_topology",
             layout_policy_owner = "small_model",
@@ -99,14 +98,41 @@ public sealed partial class PlayerReadAdapter
                 "current_map_candidate_compiler_and_native_executor_connected_runtime_validation_and_cross_map_continuation_pending",
             native_runtime_contract =
                 "Utility.playerCanPlaceItemHere->Utility.tryToPlaceItem->Chest.placementAction",
-            rows
+            adjacent_probe = inventoryStorage.Length == 0 ? null : ProbeAdjacentStorage(player, inventoryStorage, tick),
+            rows = layout.Rows
         };
-        lock (StoragePlacementCacheLock)
+    }
+
+    // The persistent scan deliberately excludes transient actors. Sample only
+    // the four neighbours for each carried storage item, including on cache hits.
+    private static object ProbeAdjacentStorage(Farmer player, InventoryStorageRef[] storage, long tick)
+    {
+        var here = player.TilePoint;
+        var location = player.currentLocation;
+        var offsets = new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) };
+        return new
         {
-            cachedStoragePlacementFingerprint = fingerprint;
-            cachedStoragePlacementContext = context;
-        }
-        return context;
+            tick, location_id = location?.NameOrUniqueName, stand_x = here.X, stand_y = here.Y,
+            items = storage.Select(row => new
+            {
+                inventory_slot_index = row.SlotIndex,
+                qualified_item_id = row.Item.QualifiedItemId,
+                tiles = offsets.Select(offset =>
+                {
+                    var x = here.X + offset.X;
+                    var y = here.Y + offset.Y;
+                    bool? allowed = null;
+                    try
+                    {
+                        allowed = location is not null && location.isTileOnMap(x, y) &&
+                            !location.objects.ContainsKey(new Vector2(x, y)) &&
+                            Utility.playerCanPlaceItemHere(location, row.Item, x * Game1.tileSize, y * Game1.tileSize, player);
+                    }
+                    catch (Exception) { /* Unknown never authorizes adjacent placement. */ }
+                    return new { tile_x = x, tile_y = y, allowed };
+                }).ToArray()
+            }).ToArray()
+        };
     }
 
     private static object ReadStoragePlacementRow(

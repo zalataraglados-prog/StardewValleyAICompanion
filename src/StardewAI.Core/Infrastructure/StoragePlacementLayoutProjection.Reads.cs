@@ -9,6 +9,36 @@ namespace StardewAI.Core.Infrastructure;
 
 internal sealed partial class StoragePlacementLayoutProjection
 {
+    // A placement refusal excludes a target, never a walking tile. Older
+    // snapshots have no probe and retain their original static interpretation.
+    private static bool ReadAdjacentRestrictions(SnapshotEnvelope snapshot, string map, Tile start,
+        int slot, string? item, ISet<Tile> excluded)
+    {
+        if (ReadStateFieldValue(snapshot, "player", "storage_placement") is not
+                { ValueKind: JsonValueKind.Object } context ||
+            !context.TryGetProperty("adjacent_probe", out var probe)) return true;
+        if (probe.ValueKind != JsonValueKind.Object || slot < 0 || string.IsNullOrWhiteSpace(item) ||
+            !probe.TryGetProperty("tick", out var tick) || tick.ValueKind != JsonValueKind.Number ||
+            !tick.TryGetInt64(out var at) || at != snapshot.GameTick ||
+            ReadString(probe, "location_id") != map || ReadIntOptional(probe, "stand_x") != start.X ||
+            ReadIntOptional(probe, "stand_y") != start.Y ||
+            !probe.TryGetProperty("items", out var entries) || entries.ValueKind != JsonValueKind.Array ||
+            entries.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object &&
+                ReadIntOptional(r, "inventory_slot_index") == slot).Take(2).ToArray() is not [var row] ||
+            ReadString(row, "qualified_item_id") != item || !row.TryGetProperty("tiles", out var tiles) ||
+            tiles.ValueKind != JsonValueKind.Array || tiles.GetArrayLength() != 4) return false;
+        var unseen = new HashSet<Tile>(CardinalNeighbors(start));
+        foreach (var cell in tiles.EnumerateArray())
+        {
+            if (cell.ValueKind != JsonValueKind.Object || ReadIntOptional(cell, "tile_x") is not int x ||
+                ReadIntOptional(cell, "tile_y") is not int y || !unseen.Remove(new Tile(x, y)) ||
+                !cell.TryGetProperty("allowed", out var allowed) ||
+                allowed.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return false;
+            if (!allowed.GetBoolean()) excluded.Add(new Tile(x, y));
+        }
+        return unseen.Count == 0;
+    }
+
     private static bool ReadCollisionFacts(
         JsonElement grid,
         int width,

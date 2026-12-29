@@ -38,7 +38,7 @@ internal sealed partial class StoragePlacementLayoutProjection
 
     public StoragePlacementLayoutResult SelectCurrentMapTile(
         SnapshotEnvelope snapshot,
-        JsonElement placementLocation)
+        JsonElement placementLocation, int slot = -1, string? qualifiedItemId = null)
     {
         var reasons = new List<string>();
         var currentLocationId = ReadStateFieldString(
@@ -131,6 +131,9 @@ internal sealed partial class StoragePlacementLayoutProjection
                 "storage_placement_player_start_not_walkable");
             return StoragePlacementLayoutResult.Blocked(reasons);
         }
+
+        if (!ReadAdjacentRestrictions(snapshot, currentLocationId, start, slot, qualifiedItemId, protectedTargets))
+            return StoragePlacementLayoutResult.Blocked(new[] { "storage_placement_adjacent_probe_invalid" });
 
         var baseline = Search(
             start,

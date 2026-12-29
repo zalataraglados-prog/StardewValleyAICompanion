@@ -38,7 +38,7 @@ namespace StardewAI.Core.OptionRegistry
                 ? new StoragePlacementLayoutProjection()
                     .SelectCurrentMapTile(
                         snapshot,
-                        location.Value)
+                        location.Value, slotIndex, qualifiedItemId)
                 : StoragePlacementLayoutResult.Blocked(
                     new[]
                     {

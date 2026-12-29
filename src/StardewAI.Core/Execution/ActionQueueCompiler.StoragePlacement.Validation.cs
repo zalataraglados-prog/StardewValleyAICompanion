@@ -151,7 +151,7 @@ namespace StardewAI.Core.Execution
                         new StoragePlacementLayoutProjection()
                             .SelectCurrentMapTile(
                                 snapshot,
-                                location.Value);
+                                location.Value, slotIndex.Value, qualifiedItemId);
                     if (!StoragePlacementLayoutMatches(
                             action,
                             layout,
