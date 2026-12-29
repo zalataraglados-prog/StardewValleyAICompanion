@@ -35,6 +35,15 @@ public sealed partial class JointDailyCalendarIntegrationTests
 
     [Theory]
     [InlineData("returned", true)]
+    [InlineData("via_bus", true)]
+    [InlineData("via_town_and_bus", true)]
+    [InlineData("via_wrong_goal", false)]
+    [InlineData("via_failed", false)]
+    [InlineData("via_different_map", false)]
+    [InlineData("via_wrong_player", false)]
+    [InlineData("via_blocked_final", false)]
+    [InlineData("via_interrupted", false)]
+    [InlineData("unmarked", false)]
     [InlineData("early_placement_rejected", false)]
     [InlineData("another_goal", false)]
     [InlineData("blocked", false)]
@@ -88,6 +97,41 @@ public sealed partial class JointDailyCalendarIntegrationTests
         if (scenario == "different_owner") frame["player_id"]!["value"] = "456";
         if (scenario == "wrong_hash") frame["state_hash"] = "stale";
         var day = QueueReplanFilter.SnapshotDayKey(origin);
+        void Hop(string from, string to, bool first)
+        {
+            var prior = Arrival(1620, false);
+            var farmer = prior.State["player"].Deserialize<JsonObject>()!;
+            farmer["location_id"] = Field(from);
+            prior.State["player"] = JsonSerializer.SerializeToElement(farmer);
+            prior.StateHash = SnapshotHash.ComputeStateHash(prior.State);
+            var state = JsonSerializer.SerializeToNode(prior, Json)!.AsObject();
+            if (scenario == "via_wrong_player") state["player_id"]!["value"] = "456";
+            var hop = receipt.DeepClone().AsObject();
+            hop["source_state_hash"] = prior.StateHash;
+            hop["step_results"]![0]!["before_state_hash"] = prior.StateHash;
+            hop["changed_facts"]![0]!["before"] = from;
+            hop["changed_facts"]![0]!["after"] = to;
+            if (scenario == "via_failed") hop["status"] = "blocked";
+            ingress.Refresh(day, from);
+            ingress.ObserveStorageReturn(state, first ? rank : new JsonObject(), hop);
+        }
+        if (scenario.StartsWith("via_", StringComparison.Ordinal))
+        {
+            if (scenario == "via_wrong_goal") rank["global_primary_budget_recovery"]!["reason"] = "emergency";
+            if (scenario == "via_town_and_bus") Hop("Mountain", "Town", true);
+            Hop("Town", scenario == "via_different_map" ? "Forest" : "BusStop", scenario != "via_town_and_bus");
+            ingress.Refresh(day, "BusStop");
+            Assert.False(ingress.CanResumeOnStorageReturn(origin));
+            if (scenario == "via_blocked_final") receipt["status"] = "blocked";
+            if (scenario == "via_interrupted")
+            {
+                var interrupted = receipt.DeepClone().AsObject();
+                interrupted["option_id"] = "executor.wait_ticks";
+                ingress.ObserveStorageReturn(origin, new JsonObject(), interrupted);
+            }
+            rank.Clear(); // The continuation ranking has no initial no-work marker.
+        }
+        if (scenario == "unmarked") rank.Clear();
         ingress.Refresh(day, "BusStop");
         ingress.ObserveStorageReturn(origin, rank, receipt);
         ingress.Refresh(scenario == "new_day" ? "tomorrow" : day, "Farm");
