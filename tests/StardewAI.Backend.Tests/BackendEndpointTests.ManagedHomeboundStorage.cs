@@ -193,6 +193,22 @@ public sealed partial class BackendEndpointTests
         var (_, _, queue, _) = await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)refresh.Invoke(null,
             [http, options, frame.StateHash, (string)plan["goal_id"]!, selected, null, true])!;
         Assert.Equal("pending", (string?)queue["status"]);
-        Assert.Equal(expected, (string?)queue["items"]!.AsArray().Last()!["option_id"]);
+        var item = queue["items"]!.AsArray().Last()!.AsObject();
+        Assert.Equal(expected, (string?)item["option_id"]);
+        if (expected is not ("executor.craft_storage_item" or "executor.place_storage")) return;
+
+        // Exercise the same command -> request -> native evidence check as the managed run.
+        var build = program.GetMethod("BuildExecutionRequest", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var request = (TrainingExecutionRequest)build.Invoke(null,
+            [options, item, frame.StateHash, (string)queue["queue_id"]!, selected.OptionId])!;
+        Assert.Equal(expected, request.OptionId);
+        var command = item["normalized_command"]!.Deserialize<NormalizedCommand>()!;
+        var verify = typeof(NativeExecutionFrameReader).GetMethod("ValidateWireParameters",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        verify.Invoke(null, [JsonSerializer.SerializeToElement(request), command]);
+        Assert.Equal("native_object_placement_normal_chest", request.NativeStorageBranch);
+        Assert.Equal("None", request.SpecialChestType);
+        Assert.Equal(36, request.ExpectedStorageCapacity);
+        Assert.Equal("ordinary_material", request.StorageRole);
     }
 }
