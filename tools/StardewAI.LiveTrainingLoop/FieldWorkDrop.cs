@@ -8,22 +8,27 @@ using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.LiveTrainingLoop
 {
-    // One opportunity immediately after a verified work queue. Never carry inventory
-    // credit or rebind a pile to a later snapshot just because its index still exists.
+    // A verified job can precede another job with one pickup. Only an empty
+    // homeward leg may reprice its remainder. Retain evidence, never a queue.
     public sealed class FieldWorkDrop
     {
         private readonly JsonObject before;
         private readonly string afterHash;
         private readonly ActionQueueItem terminal;
 
+        private sealed record Pickup(SnapshotEnvelope Produced, SnapshotEnvelope Before, ActionQueueItem Item);
+        private readonly Pickup? pickup;
         private readonly string? afterPath;
-        private FieldWorkDrop(JsonObject before, string afterHash, ActionQueueItem terminal, string? afterPath) =>
-            (this.before, this.afterHash, this.terminal, this.afterPath) = (before, afterHash, terminal, afterPath);
+        private FieldWorkDrop(JsonObject before, string afterHash, ActionQueueItem terminal, string? afterPath,
+            Pickup? pickup = null) =>
+            (this.before, this.afterHash, this.terminal, this.afterPath, this.pickup) =
+                (before, afterHash, terminal, afterPath, pickup);
 
-        public static FieldWorkDrop? Capture(JsonObject before, JsonObject receipt, string? recordedAfterPath = null)
+        public static FieldWorkDrop? Capture(JsonObject before, JsonObject receipt, string? recordedAfterPath = null,
+            FieldWorkDrop? previous = null)
         {
             if ((string?)receipt["option_id"] is not ("executor.clear_obstacle" or "executor.harvest_tree_product" or
-                    "executor.harvest_fruit_tree") || (string?)receipt["status"] != "applied" ||
+                    "executor.harvest_fruit_tree" or "executor.pickup_debris") || (string?)receipt["status"] != "applied" ||
                 receipt["objective_continuation"] is not null || (bool?)receipt["selected_queue_decision_complete"] != true ||
                 (bool?)receipt["selected_candidate_completed"] != true || (bool?)receipt["queue_progress_verified"] != true ||
                 receipt["step_results"] is not JsonArray { Count: > 0 } steps ||
@@ -41,13 +46,31 @@ namespace StardewAI.LiveTrainingLoop
                     return null;
                 state = next;
             }
-            return state == (string?)receipt["after_state_hash"] ? new(before, state, item, recordedAfterPath) : null;
+            if (state != (string?)receipt["after_state_hash"]) return null;
+            if (item.OptionId != "executor.pickup_debris") return new(before, state, item, recordedAfterPath);
+
+            // Never make a pickup its own producer or retain an unbounded receipt chain.
+            if (previous is null || steps.Count != 1 || (bool?)receipt["after_snapshot_fresh"] != true ||
+                !QueueReplanFilter.IsTrainingVerifiedExecution(receipt) ||
+                (bool?)last["selected_queue_candidate_completed"] != true ||
+                (string?)receipt["selected_candidate_id"] is not { Length: > 0 } id ||
+                EffectiveDecisionArtifactTracker.ReadCandidateId(last) != id ||
+                before.Deserialize<SnapshotEnvelope>() is not { } frame || item.NormalizedCommand.StateHash != frame.StateHash ||
+                !NativeSaveIngressRecovery.SameWorkFrame(previous.afterHash, previous.afterPath, frame)) return null;
+            return new(previous.before, state, previous.terminal, recordedAfterPath,
+                new(previous.pickup?.Produced ?? frame, frame, item));
         }
 
-        public EventCandidate? Match(SnapshotEnvelope current) =>
-            NativeSaveIngressRecovery.SameWorkFrame(afterHash, afterPath, current)
-            ? CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(before.Deserialize<SnapshotEnvelope>()!, current, terminal)
-            : null;
+        public EventCandidate? Match(SnapshotEnvelope current, string? home = null)
+        {
+            if (pickup is not null && home is null ||
+                !NativeSaveIngressRecovery.SameWorkFrame(afterHash, afterPath, current)) return null;
+            var origin = before.Deserialize<SnapshotEnvelope>()!;
+            return pickup is null
+                ? CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(origin, current, terminal)
+                : CandidateOptionAvailabilityEvaluator.HomewardDropRemainder(origin, pickup.Produced, terminal,
+                    pickup.Before, pickup.Item, current, home!);
+        }
     }
 }
 
