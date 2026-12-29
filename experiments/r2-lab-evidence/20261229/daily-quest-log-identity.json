@@ -1,0 +1,55 @@
+{
+  "recorded_at": "2026-12-29T19:31:40+08:00",
+  "proof": {
+    "revision": "e4cc165be0813f2509faabcb8d23c9142cd06dd3",
+    "base": "d9c882a6715a6f899c0c024154d3a5f52de5368a",
+    "tests": {
+      "id-green": 1506,
+      "id-core": 7811,
+      "id-focus": 1363,
+      "probe-green": 2,
+      "deposit-backend": 5768
+    },
+    "original": {
+      "revision": "cc621c77",
+      "accepted_at": 74,
+      "native_id": null,
+      "target_npc": "Clint",
+      "required_item": "(O)378",
+      "required_count": 6
+    },
+    "prior_fixture": {
+      "total": 12,
+      "failed": 12,
+      "passed": 0,
+      "executed": 12
+    },
+    "prior_replay": {
+      "total": 2,
+      "failed": 2,
+      "passed": 0,
+      "executed": 2
+    },
+    "replay": [
+      {
+        "frame": "before-snapshot-0078",
+        "state_hash": "8d99cf4c53ebf09d9bdf05755006f335d45107f58defcd6c0a10bb6e74a4e791",
+        "days_remaining": 2,
+        "progress": 0
+      },
+      {
+        "frame": "after-snapshot-0091-item-0001",
+        "state_hash": "d6a370f4e6e7e443928fa56ba20a69e4cfc7175447e763b16461591c8fc13f96",
+        "days_remaining": 1,
+        "progress": 0
+      }
+    ],
+    "same_execution_key": true,
+    "before_reason": "quest_live_row_not_found",
+    "after_reason": "quest_matching_resource_source_not_available_in_current_projection",
+    "native_in_memory_types_checked": 4,
+    "native_quest_completion_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "46d1c98d51689f0c0aa01ebc3dde5b53021a34e36cf8814fae5fbffe4b1bdb3d"
+}
