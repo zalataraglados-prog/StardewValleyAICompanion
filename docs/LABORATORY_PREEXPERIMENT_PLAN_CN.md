@@ -3497,3 +3497,10 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **处理范围。** [普通问候](../tools/StardewAI.LiveTrainingLoop/Program.DailyContactStand.cs)已有分段行走、到达后重选的入口。原先只比较同图的日程终点。居民正按已加载的日程走向另一张地图时，无法在当前地图使用那个终点。[站位判断](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)此时仅为第一次普通问候比较中途复查。按原有正常行走估算超过一个游戏时钟刻度（10 分钟）才比较。按当前碰撞和人物占格检查，前后两段合计必须等于原距离，返家预算不可增加。距离相同时取最靠近几何中点的格子。沿用原有时间余量检查，走完后重新观察，不能据此等待、过图或记为已交谈。没有用回放里的未来位置决定路线。
 
 **复核。** `010a360a` 用原始计划、队列、排序与起点快照重编。玛鲁一段从 48 格改为先走 24 格到 (49,50)，罗宾一段从 76 格改为先走 38 格到 (56,40)。两个点都在当时实际走过的路径上，返家预留分别仍是 112、122 分钟。第 24、28、54、65 轮短途保持原移动。离线重放 6 组改前缺两次复查，改后全过。[派发等定向测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.OrdinaryContactStand.cs) 87 项、核心全量 7,857 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/outbound-talk-review.json) 的 Git 原文（LF）SHA-256 为 `c6b04cb4b8f051d78af40118d229294cc53210e7fbef3c0b625be2d6f3f9ceff`。新路线的实际耗时和最终交谈待游戏复验，未开放正式训练。
+
+<a id="outbound-talk-transit-20261229"></a>
+**2026-12-29T21:21:03+08:00 途经当前地图的补充核对（合入后生效）。** 在 8 份春 2 至 8 日记录中筛出 14 次长途普通问候，目标都有移动控制器。两份春 2 日来自同一晨档。第 4.182 节原先要求上一站在玩家当前地图，漏掉居民从室内出门、途经镇上去另一处室内的情形。
+
+<!-- audit_invalidation: scope=prior-stop-on-current-map-for-walk-only-midpoint; invalidated_at=2026-12-29T21:21:03+08:00; superseded_by=outbound-talk-transit-20261229; reason=an-ordinary-refresh-on-the-current-shortest-path-does-not-require-the-actor-to-have-started-on-the-map; historical_only=true -->
+
+`c87b0202` 只放宽途中重新观察的起点地图要求，保留上一站已知且没有先行路程的检查。同图日程终点和原地等待仍按原条件。14 次中仅春 5 日第 75 轮改动，赛巴斯从家中经镇上前往酒吧，原计划走 67 格，新计划先走 33 格再观察，返家预留为 119 分钟。艾米丽、莉亚和哈维的中间点分别会使返家预留增加 9、10、20 分钟，均未更改。其余记录也没有更换方案。定向 90 项通过。初版 `010a360a` 后端全量 5,791 项通过，不能代替补充版本的实测。[补充记录](../experiments/r2-lab-evidence/20261229/outbound-talk-transit.json) 的 Git 原文（LF）SHA-256 为 `1454acb1d54bad50ea811b8583deefaf49962e2927b5b24685cf219058226474`。未验证实际节省。
