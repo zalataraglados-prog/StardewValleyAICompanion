@@ -17,7 +17,7 @@ public sealed partial class DailyPlanCompiler
 
     // Look only at the owned, local head of the queue. Opening must unlock a
     // known location event without an inventory attachment or a player choice.
-    private static PolicyEventCandidatePrediction? LocalQuestLetter(SnapshotEnvelope snapshot,
+    internal static PolicyEventCandidatePrediction? LocalQuestLetter(SnapshotEnvelope snapshot,
         PolicyEventCandidatePrediction[] rows, int clock)
     {
         if (rows.Where(r => r.Rank == 1).Take(2).ToArray() is not

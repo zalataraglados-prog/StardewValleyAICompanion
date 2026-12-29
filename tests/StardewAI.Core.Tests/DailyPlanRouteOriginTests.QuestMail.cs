@@ -1,4 +1,5 @@
 using System.Text.Json;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Training;
 
@@ -20,6 +21,33 @@ public sealed partial class DailyPlanRouteOriginTests
     [InlineData("same_position", false)]
     [InlineData("unreadable", false)]
     public void ReadImmediateEventQuestBeforeAnAffordableFlexibleVisit(string scenario, bool expected)
+    {
+        var (world, mail) = QuestMailFixture(scenario);
+        var open = mail.Kind == "open_mailbox_letter";
+        var visit = DailyPlanPrimaryGoalTests.Connector("social:talk:Alex:route:Farm:23,1", "social.talk_npc", 2);
+        visit.LocationId = "Farm";
+        visit.TileX = 23;
+        visit.TileY = 1;
+        visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        visit.Parameters = [..visit.Parameters, new() { Name = "npc_name", Value = "Alex" },
+            new() { Name = "continuation.npc_name", Value = "Alex" }, new() { Name = "target_location", Value = "Town" }];
+        if (scenario == "time_window")
+            visit.Parameters = [..visit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "395" }];
+        var request = new DailyPlanCompileRequest
+        {
+            GoalId = "goal.social.raise_friendships", StateHash = world.StateHash,
+            ExecutionMode = "training_singleplayer", UseJointCalendar = true, PlanDayClose = true,
+            CompareOptionalLocalWork = scenario != "explicit_goal",
+            RankedEventCandidates = [mail, visit], PrimaryCandidateIds = [visit.CandidateId]
+        };
+        var result = new DailyPlanCompiler().CompileJointRequest(request, world, 600, 820, 100);
+        var chosen = Assert.Single(result.CandidateAudit.Where(a => a.Decision == "accepted"));
+        Assert.Equal(expected ? mail.CandidateId : visit.CandidateId, chosen.CandidateId);
+        Assert.Equal(expected ? open ? "interact" : "move_to_tile" : "traverse_connector", Assert.Single(result.Steps).Kind);
+        Assert.Equal(visit.CandidateId, Assert.Single(result.PrimaryCandidateIds!));
+    }
+
+    internal static (SnapshotEnvelope World, PolicyEventCandidatePrediction Mail) QuestMailFixture(string scenario)
     {
         var open = scenario is "open" or "not_at_stand";
         var world = World(startX: scenario is "open" or "same_position" ? 8 : scenario == "time_window" ? 20 : 10);
@@ -52,26 +80,9 @@ public sealed partial class DailyPlanRouteOriginTests
                 new() { Name = "max_movement_tiles", Value = "128" }
             ]
         };
-        var visit = DailyPlanPrimaryGoalTests.Connector("social:talk:Alex:route:Farm:23,1", "social.talk_npc", 2);
-        visit.LocationId = "Farm";
-        visit.TileX = 23;
-        visit.TileY = 1;
-        visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
-        visit.Parameters = [..visit.Parameters, new() { Name = "npc_name", Value = "Alex" },
-            new() { Name = "continuation.npc_name", Value = "Alex" }, new() { Name = "target_location", Value = "Town" }];
-        if (scenario == "time_window")
-            visit.Parameters = [..visit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "395" }];
-        var request = new DailyPlanCompileRequest
-        {
-            GoalId = "goal.social.raise_friendships", StateHash = world.StateHash,
-            ExecutionMode = "training_singleplayer", UseJointCalendar = true, PlanDayClose = true,
-            CompareOptionalLocalWork = scenario != "explicit_goal",
-            RankedEventCandidates = [mail, visit], PrimaryCandidateIds = [visit.CandidateId]
-        };
-        var result = new DailyPlanCompiler().CompileJointRequest(request, world, 600, 820, 100);
-        var chosen = Assert.Single(result.CandidateAudit.Where(a => a.Decision == "accepted"));
-        Assert.Equal(expected ? mail.CandidateId : visit.CandidateId, chosen.CandidateId);
-        Assert.Equal(expected ? open ? "interact" : "move_to_tile" : "traverse_connector", Assert.Single(result.Steps).Kind);
-        Assert.Equal(visit.CandidateId, Assert.Single(result.PrimaryCandidateIds!));
+        if (open)
+            mail.Parameters = [..mail.Parameters, new() { Name = "expected_action_type", Value = "Mailbox" },
+                new() { Name = "interaction_kind", Value = "map_action" }];
+        return (world, mail);
     }
 }

@@ -50,12 +50,18 @@ public sealed partial class GrandpaDailySubgoalResolver
             RankedEventCandidates = rows, PlanDayClose = planDayClose, CompareOptionalLocalWork = planDayClose
         }, snapshot, clock, planDayClose ? PlannedDayClose.AvailableMinutes(clock, rows)
             : DailyPlanResourceBudget.AvailablePlanMinutes(clock, rows), energy, ledger, currentRead);
-        return plan.CandidateAudit.FirstOrDefault(a => a.Decision == "accepted") is { } accepted &&
-            rows.Where(r => r.CandidateId == accepted.CandidateId).ToArray() is
+        if (plan.CandidateAudit.FirstOrDefault(a => a.Decision == "accepted") is not { } accepted ||
+            rows.Where(r => r.CandidateId == accepted.CandidateId).ToArray() is not
                 [{ Available: true, TimelineStatus: "ready_now", AllowedNow: not false, AllowedToday: not false,
-                   BlockReasons.Length: 0, GateReasons.Length: 0 }] &&
-            plan.Steps.Any(step => step.Kind is "clear_obstacle" or "collect_spawned_object" or
-                   "harvest_crop" or "water_crop" or "plant_seed") &&
-            queueCompiler.Value.Compile(plan, snapshot, ledger).Status == "pending";
+                   BlockReasons.Length: 0, GateReasons.Length: 0 } row]) return false;
+
+        // A local approach counts only when it is the verified first step of
+        // an immediate event quest. A generic walk or an ordinary letter cannot defer shipping.
+        var productive = plan.Steps.Any(step => step.Kind is "clear_obstacle" or "collect_spawned_object" or
+            "harvest_crop" or "water_crop" or "plant_seed");
+        var questMail = planDayClose && row.OptionId == "mail.process_letter" &&
+            plan.Steps is [{ Kind: "move_to_tile" or "interact" }] &&
+            DailyPlanCompiler.LocalQuestLetter(snapshot, rows, clock) == row;
+        return (productive || questMail) && queueCompiler.Value.Compile(plan, snapshot, ledger).Status == "pending";
     }
 }
