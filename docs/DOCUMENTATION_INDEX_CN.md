@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T16:45:45+08:00 托管返家时为首箱留一格，放置前重新核对家门（合入后生效）。** [第 4.164 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-return-first-chest-20261229) 区分普通返家、托管派发、实物入包与成功放置。
 - **2026-12-29T16:23:02+08:00 按预计抵达时刻检查居民房门，实见走出后恢复比较（合入后生效）。** [第 4.163 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#contact-room-departure-20261229) 比较到达与下一次移动的时间，区分行程恢复、实际接触、移动目标失效及重试。
 - **2026-12-29T16:07:08+08:00 返家前保留首个普通箱的制作候选（合入后生效）。** [第 4.162 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-first-chest-slot-20261229) 区分原决策帧、普通返家重放和实际物品变化。补记春 4 日结束与春 5 日过图。
 - **2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）。** [第 4.161 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#static-connector-transfer-regions-20261229) 对照后山上下层、同图多个入口、边界出口及通路恢复，保留首版没有拦住折返的实测。

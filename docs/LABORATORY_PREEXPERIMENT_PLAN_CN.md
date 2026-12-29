@@ -3273,3 +3273,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **对照。** 原帧重放从选艾米丽改成选谢恩，仅发出第一段过图。另取第 33 轮门禁记录单独对照，第 38 轮人还在房间，保留限制。第 44 轮修改后能比较艾米丽，两版仍都先选择海莉。替代路线未实跑。原实跑后来在镇上遇见艾米丽与莉亚，分别第 72、79 轮因人已移动而拒绝，次轮均完成交谈。不能把她们算作在屋内已交谈，也不据此认定追赶已优化。
 
 **测试。** [抵达时间回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RemoteDoor.cs)修改前 13 例失败 3 例。`cded1810` 核心 7,677 项、[门禁和社交定向](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DoorGreeting.cs) 23 项通过。第 4.162 节版本后端 5,670 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/contact-room-departure.json) 的 Git 原文（LF）SHA-256 为 `b6bf93fd7dff573ff122ea48f7fe6686c89c8cc941e3d0e9a074112728ed4c60`。未批准正式训练。
+
+<a id="managed-return-first-chest-20261229"></a>
+### 4.164 2026-12-29T16:45:45+08:00 托管返家时为首箱留一格，放置前重新核对家门（合入后生效）
+
+**原因。** 第 4.162 节处理了普通返家和配方准入。托管返家的[独立复查](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)还会按工作类型筛选。春 1 日原件 `209b0a71` 第 180 和 182 轮各剩一格，分别有 52 和 59 木材。两个原账本都够做普通箱子，原派发仍各选了移动和砍树。
+
+**修正。** 已经在返家、当前农场有直达家门的路线、确定只剩一格且没有刚完工要优先捡的掉落时，允许把制作首箱列入比较。仍须满足配方、预留、时限和单项派发条件。手持箱子时从当前帧重新核对家门、可站位置与放置格。普通传送点不能代替家门。放置后重新规划，不复用旧路线。必须完成的工作、关菜单、强制恢复和独立收支核验保持原规则。
+<!-- audit_invalidation: scope=managed-close-excludes-first-storage-from-return-review; invalidated_at=2026-12-29T16:45:45+08:00; superseded_by=managed-return-first-chest-20261229; reason=ordinary-quote-alone-does-not-admit-a-managed-return; historical_only=true -->
+
+**对照。** 用第 179、181 轮结束的观察和修订号 201、203 的账本分别重放。修前均发移动加砍树，修后均只发一次制作，分别对应待执行序号 174、176。两轮互相独立，不能解读成连续制造两只箱子，也没有由此证明实物入包、放下或转存。`bb5c514d` 的[托管与收纳定向测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedHomeboundStorage.cs) 90 项通过。第 4.163 节版本后端全量 5,681 项通过。
+
+**独立进度。** `dfcc4df5` 从春 5 日到春 6 日，101 份回执，187 个动作中 184 个通过，26 人交谈、6 株推进。第 17 轮移动受阻，第 72、79 轮交谈时对方已移动，后两次各在下一轮成功。录制封存 30,971 个事件和 110 帧。该日使用更早版本，不作为首箱或门禁修正的实机证明。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-return-first-chest.json) 的 Git 原文（LF）SHA-256 为 `896ddc62282259f22a6cfd517163056208d0dbc01e0497591b340fb252e01f59`。正式训练仍未授权。
