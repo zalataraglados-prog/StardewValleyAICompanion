@@ -3236,3 +3236,6 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实跑保留问题。** 同一晨档另起副本，仍浇 6 格。第 5 轮到公交站，第 8 轮进后山。第 9 轮发现出口不可达，第 11 轮退回公交站，第 14 轮进镇，第 17 轮进商店。第 20、22、24、26 轮核实交谈。后山入口 (48,30) 所在的 142 格和山区出口旁 (49,11) 所在的 377 格彼此隔断。原生碰撞和执行网格分别验证，结果一致。此前只有远端地图摘要，不能把地图名相同当成中间走得通。此处仅记录到第 26 轮，不计整日完成。
 
 **验证范围。** [回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RouteCost.cs) 修前 9 项有 5 项失败，修后全部通过。该版核心 7,636 项通过。前一版普通返家的后端 5,665 项通过。同步第 4.158 节同堆选格修正后，`1333d1f7` 定向 387 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quoted-connector-trip-ranking.json) 的 Git 原文（LF）SHA-256 为 `60d77cfec3839a41c6ec94ea64fe36c0cd61882bfa12322c050566e057b833f4`。未批准正式训练。
+
+**2026-12-29T15:26:26+08:00 证据范围更正。** 上文“此前只有远端地图摘要”判断有误。普通地图摘要未附碰撞网格，但第 8 轮出发前 `locations.social_route_date_evidence` 已包含后山 519 个可行走格，逐格核对第 9 轮原生网格，差异为零。落点 (49,30) 和山区出口旁 (49,11) 分属两片区域。应修正选路读取，保留到图后的现场检查。核对记录 SHA-256 为 `cc3e71c3218a8a2dd6313031762e6e51cf8f0520e62b460da1c94543a26e63ae`。
+<!-- audit_invalidation: scope=only-summary-before-backwoods; invalidated_at=2026-12-29T15:26:26+08:00; superseded_by=quoted-connector-trip-ranking-20261229; reason=separate-static-walkability-already-present-in-source-frame; historical_only=true -->

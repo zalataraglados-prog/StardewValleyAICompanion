@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 春 4 日副本已越过原第 11 轮阻塞，进镇并完成四次交谈。仍绕行后山，尚未验收整天。核心 7,636 项、同步后定向 387 项通过。
+> **2026-12-29T15:26:26+08:00 第 4.160 节证据范围更正。** [出发前已具备可走格](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 后山 519 格与进图逐格对照一致，问题在选路没有读取这份证据。
 > **2026-12-29T14:58:37+08:00 普通返家前的最后一次拾取不依赖下一项工作（合入后生效）。** [第 4.159 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#last-leg-pickup-on-empty-plan-20261229) 雨天实跑已过夜，6 株生长，9 棵树、8 次拾取，末次进屋自动吸入 16 木材和 4 树液。重放第 79 轮改为先拾取。组合 827 项通过。
 > **2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）。** [第 4.158 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 春 1 日第 184 轮同一账本重放，现能派出农场 (50,12) 木材拾取，预算 8 分钟。原过门回执仍被拒，过夜另验。
 > **2026-12-29T15:17:33+08:00 同组多格补正（合入后生效）。** [第 4.158 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 侧方近格遮住顺路远格的两种排列均已复现并修正，相关测试 284 项通过。
