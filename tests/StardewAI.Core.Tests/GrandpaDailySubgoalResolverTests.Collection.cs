@@ -78,6 +78,58 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal("ready", exact.BindingStatus);
     }
 
+    [Theory]
+    [InlineData("approach", true)]
+    [InlineData("open", true)]
+    [InlineData("unmapped_quest", false)]
+    [InlineData("changed_letter", false)]
+    [InlineData("not_at_stand", false)]
+    [InlineData("attachment", false)]
+    [InlineData("off_map", false)]
+    [InlineData("unknown_date", false)]
+    [InlineData("pressure", false)]
+    [InlineData("finish", false)]
+    [InlineData("blocked", false)]
+    [InlineData("rank_gap", false)]
+    [InlineData("no_close", false)]
+    [InlineData("no_map", false)]
+    public void ProtectedStockCanWaitForVerifiedLocalQuestMail(string scenario, bool defer)
+    {
+        var frame = CollectionFrame(scenario);
+        var (world, mail) = DailyPlanRouteOriginTests.QuestMailFixture(scenario);
+        var player = JsonSerializer.SerializeToNode(frame.State["player"])!;
+        foreach (var field in world.State["player"].EnumerateObject())
+            player[field.Name] = JsonSerializer.SerializeToNode(field.Value);
+        static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+        player["facing_direction"] = Field(0);
+        frame.State["player"] = JsonSerializer.SerializeToElement(player);
+        var routes = JsonSerializer.SerializeToNode(world.State["locations"])!;
+        routes["route_action_branch_coverage"] = Field(new
+        {
+            rows = new[] { new { tile_x = 8, tile_y = 0, branch = "Mailbox", route_training_blocked = false } }
+        });
+        frame.State["locations"] = JsonSerializer.SerializeToElement(routes);
+        frame.State["current_location"] = JsonSerializer.SerializeToElement(new
+        {
+            map = scenario == "no_map" ? null : Field("Farm"), route_context = Field(new { })
+        });
+        var quests = JsonSerializer.SerializeToNode(frame.State["quests"])!;
+        quests["mailbox_processing"] = JsonSerializer.SerializeToNode(world.State["quests"].GetProperty("mailbox_processing"));
+        frame.State["quests"] = JsonSerializer.SerializeToElement(quests);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        var ship = CollectionRow("material", true);
+        ship.Rank = 1;
+        mail.Rank = scenario == "rank_gap" ? 3 : 2;
+        if (scenario == "blocked") mail.GateReasons = ["closed"];
+        var resolver = new GrandpaDailySubgoalResolver();
+        var resolution = resolver.ResolveWithBinding(frame, "grandpa.maximum_21",
+            [ship, mail], [], null, planDayClose: scenario != "no_close");
+        Assert.Equal(defer, resolution.GoalResolution.Reason == "protected_first_shipment_deferred_for_local_work");
+        if (defer) Assert.Empty(resolution.BoundCandidates);
+        else Assert.Equal("complete_full_shipment", resolution.GoalResolution.DirectionId);
+        Assert.Equal(scenario == "rank_gap" ? 3 : 2, mail.Rank);
+    }
+
     private static PolicyEventCandidatePrediction CollectionRow(string id, bool held) => new()
     {
         CandidateId = "ship:" + id, OptionId = "economy.ship_items", Kind = "ship_inventory_item_to_bin",

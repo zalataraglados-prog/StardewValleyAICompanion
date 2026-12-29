@@ -1,0 +1,103 @@
+{
+  "recorded_at": "2026-12-29T12:40:14+08:00",
+  "proof": {
+    "revision": "90f0d7f016bbe0e263064fa92cea3097d558b78f",
+    "base": "a4e03bfd4a7f546d09453869e86b12a1a43130fb",
+    "tests": {
+      "shipping-red": {
+        "total": 26,
+        "failed": 2,
+        "passed": 24,
+        "executed": 26
+      },
+      "shipping-focused": {
+        "total": 693,
+        "failed": 0,
+        "passed": 693,
+        "executed": 693
+      },
+      "shipping-core": {
+        "total": 7609,
+        "failed": 0,
+        "passed": 7609,
+        "executed": 7609
+      },
+      "shipping-backend": {
+        "total": 5554,
+        "failed": 0,
+        "passed": 5554,
+        "executed": 5554
+      }
+    },
+    "native_before": {
+      "revision": "d459bdcf30d98213c5087f6d926a730a2e64a01c",
+      "day": 2,
+      "receipts": 93,
+      "verified_steps": 178,
+      "verified_sleep": true,
+      "trees_after_placement": 7,
+      "turn": 87,
+      "missing_before": 154,
+      "first_shipment": {
+        "330": 1,
+        "771": 1,
+        "92": 1
+      },
+      "settled_gold": 23,
+      "mail_time": 1610,
+      "quest_13": true,
+      "rod_acquired": false
+    },
+    "native_morning": {
+      "revision": "fe5dcdf4d107fde185e11674d0251ca42e2a39f0",
+      "day": 2,
+      "turn": 5,
+      "steps": [
+        "executor.move_to_tile",
+        "executor.interact",
+        "executor.wait_ticks",
+        "executor.close_menu"
+      ],
+      "quest_13_time": 600,
+      "departure_time": 600,
+      "rod_at_departure": false
+    },
+    "replay": {
+      "NoVisits": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.move_to_tile"
+        ],
+        "reason": "current_snapshot_and_candidate_binding_ready",
+        "candidates": 94
+      },
+      "NoFirst": {
+        "operations": [
+          "executor.move_to_tile"
+        ],
+        "reason": "no_current_direction_has_exact_ready_candidate_binding",
+        "candidates": 91
+      },
+      "After": {
+        "operations": [
+          "executor.move_to_tile"
+        ],
+        "reason": "protected_first_shipment_deferred_for_local_work",
+        "candidates": 91
+      },
+      "Calendar": {
+        "operations": [
+          "executor.move_to_tile"
+        ],
+        "reason": "protected_first_shipment_deferred_for_local_work",
+        "candidates": 91
+      }
+    },
+    "revised_execution_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "43e1ecd3cc3b8ed485aae38b3afb56e88b41908ecd290ebeaae6db100b1d6edc"
+}

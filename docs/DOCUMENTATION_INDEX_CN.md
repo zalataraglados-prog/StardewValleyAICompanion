@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T12:40:14+08:00 有结算余地时先接本地事件任务，保留首次出货用料（合入后生效）。** [第 4.150 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-quest-before-protected-shipping-20261229) 接续第 4.148、4.149 节。补记实机过夜、信件接取与保留材料对照，不把暂缓出货记成已入库。
 - **2026-12-29T12:04:14+08:00 交友出门前检查本地事件任务信（合入后生效）。** [第 4.149 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quest-mail-before-visit-20261229) 接续第 4.147、4.148 节。区分信件排位、交友主任务、走到信箱和原生开信。
 - **2026-12-29T11:44:02+08:00 放箱后按同一时刻的实况恢复日程（合入后生效）。** [第 4.148 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#same-tick-after-placement-20261229) 补记第 4.147 节实机放箱，修订第 4.142 节所涉放置后状态一致性的判定。
 - **2026-12-29T11:00:20+08:00 返家时按当前地图放箱，按剩余可选项确定首位（合入后生效）。** [第 4.147 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#current-placement-map-20261229) 接续第 4.146 节，区分原局回执、放置候选、计划和执行队列。

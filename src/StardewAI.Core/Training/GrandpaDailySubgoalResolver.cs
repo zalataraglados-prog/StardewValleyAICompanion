@@ -224,7 +224,7 @@ namespace StardewAI.Core.Training
             }
 
             if (deferredCollection is not null &&
-                !HasLocalAlternative(snapshot, commitmentLedger, requested, ordinary, planDayClose, currentRead))
+                !HasLocalAlternative(snapshot, commitmentLedger, requested, RankRetained(allCandidates, ordinary), planDayClose, currentRead))
             {
                 deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
                 return deferredCollection;
@@ -241,6 +241,17 @@ namespace StardewAI.Core.Training
             return Detailed(unresolved);
         }
 
+        private static PolicyEventCandidatePrediction[] RankRetained(
+            PolicyEventCandidatePrediction[] rankedCandidates, PolicyEventCandidatePrediction[] retained)
+        {
+            // A removed collection exception cannot occupy the first position.
+            // Preserve the original scores, order and broad ranking used by other goals.
+            if (retained.Length != rankedCandidates.Length &&
+                !rankedCandidates.Where((row, index) => row.Rank != index + 1).Any())
+                retained = retained.Select((row, index) => row.CopyWithRank(index + 1)).ToArray();
+            return retained;
+        }
+
         public PolicyEventCandidatePrediction[] ApplyBindingProvenance(
             PolicyEventCandidatePrediction[] rankedCandidates,
             GrandpaDailySubgoalResolution resolution)
@@ -249,12 +260,7 @@ namespace StardewAI.Core.Training
             var retained = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates,
                 resolution.GoalResolution is { Status: "resolved", DirectionId: "complete_full_shipment" }
                     ? resolution.GoalResolution.BoundCandidateIds : null);
-            // A removed collection exception cannot occupy the first position.
-            // Preserve the original scores, order and broad ranking used by other goals.
-            if (retained.Length != rankedCandidates.Length &&
-                !rankedCandidates.Where((row, index) => row.Rank != index + 1).Any())
-                retained = retained.Select((row, index) => row.CopyWithRank(index + 1)).ToArray();
-            rankedCandidates = retained;
+            rankedCandidates = RankRetained(rankedCandidates, retained);
             if (!string.Equals(
                     resolution.GoalResolution.Status,
                     "resolved",
