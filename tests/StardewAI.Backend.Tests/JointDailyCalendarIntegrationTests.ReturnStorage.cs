@@ -30,6 +30,75 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [InlineData("late")]
     public void RestartDailyPlanOnlyAfterTheNewChestAndFreeSlotAreVerified(string scenario)
     {
+        PlaceChest(scenario);
+    }
+
+    [Theory]
+    [InlineData("returned", true)]
+    [InlineData("early_placement_rejected", false)]
+    [InlineData("another_goal", false)]
+    [InlineData("blocked", false)]
+    [InlineData("wrong_route", false)]
+    [InlineData("not_a_crossing", false)]
+    [InlineData("unverified_step", false)]
+    [InlineData("different_owner", false)]
+    [InlineData("wrong_chest", false)]
+    [InlineData("chest_full", false)]
+    [InlineData("bag_has_space", false)]
+    [InlineData("open_menu", false)]
+    [InlineData("new_day", false)]
+    [InlineData("wrong_hash", false)]
+    public void FullBagOnlyReopensPlanningOnceAfterReturningToTheVerifiedChest(string scenario, bool expected)
+    {
+        var (ingress, landed) = PlaceChest(scenario == "early_placement_rejected" ? "same_bag" : "ready");
+        var before = Arrival(1640, false);
+        static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+        var player = before.State["player"].Deserialize<JsonObject>()!;
+        player["location_id"] = Field("BusStop");
+        before.State["player"] = JsonSerializer.SerializeToElement(player);
+        before.StateHash = SnapshotHash.ComputeStateHash(before.State);
+        var origin = JsonSerializer.SerializeToNode(before, Json)!.AsObject();
+        var rank = new JsonObject { ["global_primary_budget_recovery"] = new JsonObject {
+            ["reason"] = scenario == "another_goal" ? "late" : NativeSaveIngressRecovery.NoWorkReason } };
+        var receipt = JsonSerializer.SerializeToNode(new
+        {
+            source_state_hash = before.StateHash, after_state_hash = "after", selected_candidate_id = "recovery:native_save_boundary",
+            selected_candidate_completed = true, queue_progress_verified = true, after_snapshot_fresh = true,
+            status = scenario == "blocked" ? "blocked" : "applied", primitive_verification_status = "verified",
+            option_id = "executor.traverse_connector",
+            changed_facts = new[] { new { path = "player.location_id", before = "BusStop", after = scenario == "wrong_route" ? "Town" : "Farm" } },
+            step_results = new[] { new { option_id = scenario == "not_a_crossing" ? "executor.move_to_tile" : "executor.traverse_connector",
+                status = "applied", primitive_verification_status = scenario == "unverified_step" ? "missing" : "verified",
+                after_snapshot_fresh = true, before_state_hash = before.StateHash, after_state_hash = "after" } }
+        })!.AsObject();
+
+        var current = Arrival(1650, false);
+        player = current.State["player"].Deserialize<JsonObject>()!;
+        player["inventory_capacity"] = Field(new { empty_slots = scenario == "bag_has_space" ? 1 : 0,
+            has_empty_slot = scenario == "bag_has_space" });
+        current.State["player"] = JsonSerializer.SerializeToElement(player);
+        current.State["menus"] = JsonSerializer.SerializeToElement(new { active_menu = Field(new { is_open = scenario == "open_menu" }) });
+        var farm = landed.State["farm"].Deserialize<JsonObject>()!;
+        var node = farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!;
+        if (scenario == "wrong_chest") node["tile_x"] = 61;
+        if (scenario == "chest_full") node["capacity"] = 0;
+        current.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        current.StateHash = SnapshotHash.ComputeStateHash(current.State);
+        var frame = JsonSerializer.SerializeToNode(current, Json)!.AsObject();
+        if (scenario == "different_owner") frame["player_id"]!["value"] = "456";
+        if (scenario == "wrong_hash") frame["state_hash"] = "stale";
+        var day = QueueReplanFilter.SnapshotDayKey(origin);
+        ingress.Refresh(day, "BusStop");
+        ingress.ObserveStorageReturn(origin, rank, receipt);
+        ingress.Refresh(scenario == "new_day" ? "tomorrow" : day, "Farm");
+        Assert.Equal(expected, ingress.CanResumeOnStorageReturn(frame));
+        ingress.ObserveStorageReturn(origin, rank, receipt);
+        Assert.False(ingress.CanResumeOnStorageReturn(frame));
+        Assert.False(ingress.TakeHomeArrival(frame));
+    }
+
+    private static (NativeSaveIngressRecovery, SnapshotEnvelope) PlaceChest(string scenario)
+    {
         var ingress = new NativeSaveIngressRecovery();
         var before = Arrival(1510, false);
         var source = JsonSerializer.SerializeToNode(before, Json)!.AsObject();
@@ -116,6 +185,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
             Assert.Equal(scenario is "ready" or "terrain", ingress.CanResumeAfterStorage(frame));
             Assert.False(ingress.CanResumeAfterStorage(frame));
             Assert.Equal(next.StateHash, (string?)frame["state_hash"]);
+            return (ingress, next);
         }
         finally
         {

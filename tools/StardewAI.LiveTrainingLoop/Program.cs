@@ -440,6 +440,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             globalNativeSaveRecoveryDayKey = string.Empty;
             AppendProgress(options, "homebound_storage_capacity_confirmed", iteration, lastStateHash, "", "resume_daily_plan");
         }
+        else if (!closingNativeSaveBoundary && !string.IsNullOrEmpty(globalNativeSaveRecoveryDayKey) &&
+            nativeSaveIngress.CanResumeOnStorageReturn(beforeSnapshot))
+        {
+            globalNativeSaveRecoveryDayKey = string.Empty;
+            AppendProgress(options, "homebound_return_to_storage", iteration, lastStateHash, "", "review_full_bag_once");
+        }
         if (pendingCropTeacherDayBoundary is not null)
         {
             var boundaryCheck = await CheckCropTeacherDayBoundaryAsync(
@@ -1936,6 +1942,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 cropTeacherManagedOwner.Current is null && !inventoryCapacityRecoveryControlActive &&
                 deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
                 pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution);
+            if (dailyPlanRanking?["global_primary_budget_recovery"] is JsonObject &&
+                QueueReplanFilter.IsGlobalBaselineTeacher(options) && cropManagedOperationForExecution is null &&
+                activeObjectiveContinuation is null && !closingNativeSaveBoundary)
+                nativeSaveIngress.ObserveStorageReturn(beforeSnapshot, dailyPlanRanking, execution);
             if (dailyPlanRanking?["homebound_work_review"] is JsonObject)
                 nativeSaveIngress.ObserveLocalWork(execution,
                     Path.Combine(options.SnapshotDir, $"after-snapshot-{iteration:D4}.json"));
