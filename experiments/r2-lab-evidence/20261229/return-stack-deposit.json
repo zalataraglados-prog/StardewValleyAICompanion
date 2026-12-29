@@ -1,0 +1,94 @@
+{
+  "recorded_at": "2026-12-29T19:14:30+08:00",
+  "proof": {
+    "revision": "dbf9d282a0c6f42de99c0b073431e39f168d052a",
+    "base": "b5468de7041cab68246ddebc2d1e4327771d3c53",
+    "tests": {
+      "deposit-green": 430,
+      "deposit-core": 7799,
+      "deposit-focus": 1277,
+      "probe-refresh": 2,
+      "window-backend": 5768
+    },
+    "original": {
+      "revision": "cc621c7706a42b62e9d72d90e29b2efa88f4d039",
+      "full_bag_next_morning": true,
+      "stored_stacks": 0,
+      "storage_rank": 1,
+      "return_route": [
+        "Town",
+        "BusStop",
+        "Farm"
+      ]
+    },
+    "prior_fixture": {
+      "total": 22,
+      "failed": 2,
+      "passed": 20,
+      "executed": 22
+    },
+    "prior_replay": {
+      "total": 2,
+      "failed": 2,
+      "passed": 0,
+      "executed": 2
+    },
+    "replay": {
+      "return": {
+        "turn": 78,
+        "capacity_free": 0,
+        "item": "(O)330",
+        "slot": 7,
+        "quantity": 1,
+        "stand": [
+          53,
+          13
+        ],
+        "destination": [
+          53,
+          12
+        ],
+        "before": "chop-wild-tree:Farm:49,20",
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "candidate_minutes": 50,
+        "reserved_minutes": [
+          40,
+          40
+        ],
+        "ordinary_and_managed_rebound": true
+      },
+      "after": {
+        "turn": 80,
+        "capacity_free": 0,
+        "item": "(O)330",
+        "slot": 7,
+        "quantity": 1,
+        "stand": [
+          52,
+          12
+        ],
+        "destination": [
+          53,
+          12
+        ],
+        "before": "chop-wild-tree:Farm:45,17",
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "candidate_minutes": 23,
+        "reserved_minutes": [
+          41,
+          41
+        ],
+        "ordinary_and_managed_rebound": true
+      }
+    },
+    "deposit_executed_by_replay": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "72a25535a29606d56d59a1d739a2345e542fb76320581f7ac19eb276763fa5bb"
+}
