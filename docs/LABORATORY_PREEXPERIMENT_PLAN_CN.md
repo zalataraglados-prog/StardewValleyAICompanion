@@ -3098,3 +3098,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **另查见人时间。** 对春 2、3 日选取的 13 帧保留原编排时，选中动作均能重现。只保留去找威利的路线时，第 66 轮 14:30 从镇上出发的第一段预计 55 分钟，可以通过时间检查。先去问候其他人后，第 68 和 70 轮仍显示 14:30，但从新位置出发分别要 172 和 179 分钟，均过不了后续门禁时间检查。此项只比较计划，未证明换顺序一定能见到人。
 
 **回归。** [信件与时限](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.QuestMail.cs)修前两项正例失败。修正及补充反例后 `d6f4ac3a` 定向 438 项、核心 7,595 项、后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quest-mail-before-visit.json) 的 Git 原文（LF）SHA-256 为 `3634cc41409ba724fc84efc2cb320ea1abbdaef2d4f488f2c8c2da3c0601a7f0`。
+
+<a id="local-quest-before-protected-shipping-20261229"></a>
+### 4.150 2026-12-29T12:40:14+08:00 有结算余地时先接本地事件任务，保留首次出货用料（合入后生效）
+
+**原始结果。** 春 2 日 `d459bdcf` 第 86 轮放箱，第 87 轮同一时刻发生地形移速刷新，日程确实恢复了一次。问候方向的第一段超时后，自动改选首次出货，先交掉唯一的黏土、19 个树液中的 1 个、2 个纤维中的 1 个，16:10 读信接任务 13。随后又砍了 7 棵树，体力从 228 降到约 26。93 份回执共 178 步均通过，26 人交谈，春 3 日 6 株作物都生长，手中有 59 木材，三种物品均首次登记，持金从 20 到 43。放下的箱子仍空，未认定存料完成。
+
+**来信对照。** 另一份相同晨档用 `fe5dcdf4` 重跑，[上一节](#quest-mail-before-visit-20261229)的计划在 6:00 生效。第 5 轮先走到 (68,17)，信仍未读。后续用各自的新帧编译开信、等待、关信。与 (68,16) 交互后信箱从 1 到 0，已读记录出现 `spring_2_1`，任务栏新增 13。第 6 轮同为 6:00，按原路线出村。这里只确认接到任务。
+
+**调整范围。** 12 月 21 日的[自主全出货回退](https://github.com/zalataraglados-prog/StardewValleyAICompanion/commit/204ae3281f5bb05bada849e81556b62663a66667)只把清障、采集、收获、浇水和播种算作本地替代。第 87 轮还缺 154 种且剩余结算机会充足。移除首次出货专用项后，[比较和实排](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)现在沿用相同的连续排名。[替代检查](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.Collection.cs)在自动规划收工时也识别[同图即时事件任务信](../src/StardewAI.Core/Training/DailyPlanCompiler.Mail.cs)。必须是实际首选、能编译出待执行的单步且满足身份和站位核验。没有为普通走路、需选择的邮件或跨图任务开放例外。保留原图鉴期限、明确出货及其他专项规则。
+
+<!-- audit_invalidation: scope=only-five-kinds-of-local-alternative-when-collection-has-slack; invalidated_at=2026-12-29T12:40:14+08:00; superseded_by=local-quest-before-protected-shipping-20261229; reason=verified-local-event-mail-was-ignored-before-spending-last-stock; historical_only=true -->
+
+**验证。** 在第 87 轮的同一原件上复现原来 94 个候选和 5 步初始队列。只排除首次出货作对照时，留下 91 个候选，首项走向信箱。修订版从完整日程重算和从交友超时后重算均得到相同单步。尚未证明读信后会持续留料。[新增回归](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.Collection.cs)修前接近、开信两例失败。修后 `90f0d7f0` 定向 693、核心 7,609、后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/local-quest-before-protected-shipping.json) 的 Git 原文（LF）SHA-256 为 `f41a82be6a1889e458d5e48573e6de393af2c5b6d706878f57a6122ca9484f5a`。
