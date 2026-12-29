@@ -35,6 +35,15 @@ public sealed partial class DailyPlanCompiler
         internal readonly HashSet<PolicyEventCandidatePrediction> UsesLastSlot = new();
         internal readonly HashSet<PolicyEventCandidatePrediction> SuppliesStorage = new();
 
+        private PolicyEventCandidatePrediction? storageFirst;
+
+        // Keep the original quote. The preference explains ordering only, and
+        // cannot by itself authorize a detour on the last leg home.
+        internal string[]? AcceptedReasons(PolicyEventCandidatePrediction row) =>
+            !Reasons.TryGetValue(row, out var quote) ? null :
+            row == storageFirst ? new[] { "fits_aggregate_budget", quote, "optional_local_keep_storage_output_slot" } :
+                new[] { "fits_aggregate_budget", quote };
+
         // First compare equivalent sources. Within the feasible discretionary
         // slots only, prefer a demonstrated use to an incidental detour.
         internal PolicyEventCandidatePrediction[] Order(PolicyEventCandidatePrediction[] rows)
@@ -49,7 +58,7 @@ public sealed partial class DailyPlanCompiler
                 var preferred = choices[position];
                 Array.Copy(choices, 0, choices, 1, position);
                 choices[0] = preferred;
-                Reasons[preferred] = "optional_local_keep_storage_output_slot";
+                storageFirst = preferred;
             }
             var index = 0;
             return rows.Select(row => Reasons.ContainsKey(row) ? choices[index++] : row).ToArray();

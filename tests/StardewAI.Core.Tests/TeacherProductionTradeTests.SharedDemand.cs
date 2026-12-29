@@ -210,5 +210,11 @@ public sealed partial class TeacherProductionTradeTests
         var first = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted"));
         Assert.Equal(materialFirst ? "collect:3" : "collect:2", first.CandidateId);
         Assert.Equal(materialFirst, first.Reasons.Contains("optional_local_keep_storage_output_slot"));
+        if (!materialFirst) return;
+
+        Assert.True(DailyPlanCompiler.IsHomeboundWork(source, plan, resource), string.Join(",", first.Reasons));
+        // A ranking tie-break alone is not a quote or permission to interrupt the return.
+        first.Reasons = ["fits_aggregate_budget", "optional_local_keep_storage_output_slot"];
+        Assert.False(DailyPlanCompiler.IsHomeboundWork(source, plan, resource));
     }
 }
