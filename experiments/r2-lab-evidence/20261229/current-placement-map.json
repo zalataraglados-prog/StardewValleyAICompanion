@@ -1,0 +1,151 @@
+{
+  "recorded_at": "2026-12-29T11:00:20+08:00",
+  "proof": {
+    "revision": "da50235694c381e308ac25338af161d1e14f099d",
+    "base": "cdca7ea557934e779b4af0fdbef2296120495033",
+    "tests": {
+      "red": {
+        "total": 121,
+        "failed": 3,
+        "passed": 118,
+        "executed": 121
+      },
+      "focus": {
+        "total": 538,
+        "failed": 0,
+        "passed": 538,
+        "executed": 538
+      },
+      "core": {
+        "total": 7583,
+        "failed": 0,
+        "passed": 7583,
+        "executed": 7583
+      },
+      "full": {
+        "total": 5546,
+        "failed": 0,
+        "passed": 5546,
+        "executed": 5546
+      }
+    },
+    "recording_revision": "e5f8fbec",
+    "day": 2,
+    "turns": [
+      {
+        "turn": 84,
+        "location": "Town",
+        "current": "Town",
+        "slot": 0,
+        "position": [
+          42,
+          57
+        ]
+      },
+      {
+        "turn": 85,
+        "location": "BusStop",
+        "current": "Town",
+        "slot": 0,
+        "position": [
+          42,
+          23
+        ]
+      },
+      {
+        "turn": 86,
+        "location": "Farm",
+        "current": "Town",
+        "slot": 0,
+        "position": [
+          78,
+          17
+        ]
+      },
+      {
+        "turn": 87,
+        "location": "Farm",
+        "current": "Farm",
+        "slot": 0,
+        "position": [
+          69,
+          23
+        ]
+      },
+      {
+        "turn": 88,
+        "location": "FarmHouse",
+        "current": "Farm",
+        "slot": 0,
+        "position": [
+          3,
+          11
+        ]
+      },
+      {
+        "turn": 89,
+        "location": "FarmHouse",
+        "current": "FarmHouse",
+        "slot": 0,
+        "position": [
+          9,
+          9
+        ]
+      }
+    ],
+    "actual_86": "executor.clear_obstacle",
+    "projection_probe_unique_change": 86,
+    "isolated_ledger": true,
+    "replay_only": {
+      "Original": {
+        "first": 4,
+        "retained": 90,
+        "selected": "chop-wild-tree:Farm:70,23",
+        "next_commands": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ]
+      },
+      "LiveFlag": {
+        "first": 3,
+        "retained": 91,
+        "selected": "chop-wild-tree:Farm:70,23",
+        "next_commands": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ]
+      },
+      "RankOnly": {
+        "first": 1,
+        "retained": 90,
+        "selected": "chop-wild-tree:Farm:70,23",
+        "next_commands": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ]
+      },
+      "Combined": {
+        "first": 1,
+        "retained": 91,
+        "selected": "storage-place:Farm:slot11:(BC)130:78,16",
+        "next_commands": [
+          "executor.place_storage"
+        ]
+      }
+    },
+    "pre_filter": 94,
+    "collection_only_removed": [
+      1,
+      2,
+      4
+    ],
+    "unchanged_retained_order_and_scores": true,
+    "not_verified": [
+      "placement_in_new_game",
+      "transfer",
+      "daily_plan_after_placement"
+    ],
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "e00fecf52e5787c25c17ed50e9f35fc957862d9e9e5b80f2d0d8aaa2d3964a62"
+}
