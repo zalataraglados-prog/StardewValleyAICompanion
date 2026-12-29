@@ -1,0 +1,138 @@
+{
+  "recorded_at": "2026-12-29T18:50:07+08:00",
+  "proof": {
+    "revision": "93f2f2f1b26e501ab5c7795d5ab84215bc7f593f",
+    "base": "c42606b3c49859eca08b8eb7b20b7ad70dc6a0b8",
+    "tests": {
+      "gift-green": 1715,
+      "gift-core": 7759,
+      "gift-focus": 1363,
+      "probe-checked": 3,
+      "near-backend": 5768
+    },
+    "original": {
+      "revision": "18b574c9f85662b41947ba40aba52b5c860f3a4d",
+      "event_id": "739330",
+      "gift_command": [
+        35,
+        "awardFestivalPrize rod"
+      ],
+      "turns": [
+        15,
+        16,
+        17,
+        18
+      ],
+      "blocked": [
+        "story_event_unsupported_native_menu:StardewValley.Menus.ItemGrabMenu"
+      ],
+      "events": 3129,
+      "snapshots": 15,
+      "morning_files_unchanged": true,
+      "quest_13_removed_without_gift": true
+    },
+    "prior_fixture": {
+      "total": 20,
+      "failed": 3,
+      "passed": 17,
+      "executed": 20
+    },
+    "prior_replay": {
+      "total": 3,
+      "failed": 1,
+      "passed": 2,
+      "executed": 3
+    },
+    "replay": {
+      "full": {
+        "revision": "18b574c9",
+        "turn": 15,
+        "empty_slots": 0,
+        "native_pole_received": false,
+        "native_selected": "social:talk:Willy:route:Town:53,110",
+        "same_gate_ranked_before": [
+          "quest:13:Quest:bound:route:Town:53,110:warp:to=Beach:arrival=38,0",
+          "quest:9:SocializeQuest:bound:social:talk:Willy:route:Town:53,110",
+          "social:talk:Willy:route:Town:53,110"
+        ],
+        "same_gate_blocked_after": 3,
+        "previous_plan_after": "blocked",
+        "previous_dispatch_after": "blocked",
+        "new_selected": "social:talk:Linus:route:Town:79,-1",
+        "rebound": "pending"
+      },
+      "last": {
+        "revision": "df75e3f1",
+        "turn": 10,
+        "empty_slots": 1,
+        "native_pole_received": true,
+        "native_selected": "social:talk:Willy:route:Town:53,110",
+        "same_gate_ranked_before": [
+          "quest:13:Quest:bound:route:Town:53,110:warp:to=Beach:arrival=38,0",
+          "quest:9:SocializeQuest:bound:social:talk:Willy:route:Town:53,110",
+          "social:talk:Willy:route:Town:53,110"
+        ],
+        "same_gate_blocked_after": 0,
+        "previous_plan_after": "pending",
+        "previous_dispatch_after": "ready",
+        "new_selected": "social:talk:Willy:route:Town:53,110",
+        "rebound": "pending"
+      },
+      "fresh": {
+        "revision": "cc621c77",
+        "turn": 16,
+        "empty_slots": 1,
+        "native_pole_received": true,
+        "native_selected": "social:talk:Willy:route:Town:53,110",
+        "same_gate_ranked_before": [
+          "quest:13:Quest:bound:route:Town:53,110:warp:to=Beach:arrival=38,0",
+          "quest:9:SocializeQuest:bound:social:talk:Willy:route:Town:53,110",
+          "social:talk:Willy:route:Town:53,110"
+        ],
+        "same_gate_blocked_after": 0,
+        "previous_plan_after": "pending",
+        "previous_dispatch_after": "ready",
+        "new_selected": "social:talk:Willy:route:Town:53,110",
+        "rebound": "pending"
+      }
+    },
+    "observed_placement": {
+      "revision": "cc621c7706a42b62e9d72d90e29b2efa88f4d039",
+      "turn": 11,
+      "stand": [
+        54,
+        13
+      ],
+      "permissions": [
+        [
+          55,
+          13,
+          false
+        ],
+        [
+          53,
+          13,
+          false
+        ],
+        [
+          54,
+          14,
+          true
+        ],
+        [
+          54,
+          12,
+          false
+        ]
+      ],
+      "placed": [
+        53,
+        12
+      ],
+      "empty_after_placement": true
+    },
+    "new_selection_executed_in_game": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "2f49445c3f030fc09a0e60de2dcee5a6c286e42974e9889804f6d317b40839b9"
+}
