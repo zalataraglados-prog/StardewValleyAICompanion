@@ -3249,3 +3249,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=map-only-intermediate-route-when-static-transfer-disproved; invalidated_at=2026-12-29T15:39:23+08:00; superseded_by=static-connector-transfer-regions-20261229; reason=one-location-has-multiple-disconnected-entrances; historical_only=true -->
 
 **对照。** 两个方向的断路测试原先都失败，初修 12 项通过。第 8 轮原件重放仍误走后山，因为边界站位全堵被当作未知。增加站位和可开门反例，修前 14 项中 1 项失败。保留特殊传送后，`dfcc4df5` 的[定向回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RouteTransfer.cs) 15 项和核心 7,651 项通过。第 8 轮重放现在选伊芙琳，直接进镇。单看德米特里厄斯，从公交站改走镇上，从农场仍走后山。两轮都只下发一次过图。原实跑第 14 轮才进镇，新路线尚未实跑。上一版后端 5,665 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/static-connector-transfer-regions.json) 的 Git 原文（LF）SHA-256 为 `ca93e3e5d1f9f5e3b746e7d32451ed6d4ed72b495c91c1fcb37bccbcd070d6cc`。未批准正式训练。
+
+<a id="homebound-first-chest-slot-20261229"></a>
+### 4.162 2026-12-29T16:07:08+08:00 返家前保留首个普通箱的制作候选（合入后生效）
+
+**原因。** 春 1 日 `209b0a71` 第 180、182 轮在农场，背包 12 格用了 11 格，槽 9 分别有 52、59 木材。原生配方需要 50，首个普通箱都排第 1，而进入返家比较的 76、81 项里没有它。两次实跑走到别处砍树。共同的[候选筛选](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)保留了地面作业和持箱放置，排除了制作。
+
+**调整。** [普通返家](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)只在当前农场、最后一格可用、没有优先复查的掉落时开放比较。[首箱条件](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)要求原排名第一、当前可做、普通存储缺口、背包原生配方、材料没有被占用、零体力、同状态单步及返程预算。工作台、扩容、晚归、强制恢复和既有出行不变。验证完成前不再花第二份木材。托管还有独立复核，本节只改普通入口和共用筛选的可选参数。
+<!-- audit_invalidation: scope=homebound-ordinary-first-storage-recipe-excluded-despite-last-free-slot; invalidated_at=2026-12-29T16:07:08+08:00; superseded_by=homebound-first-chest-slot-20261229; reason=ranked-ready-personal-craft-was-lost-before-calendar-comparison; historical_only=true -->
+
+**验证范围。** 依据原账本与第 174、176 份接受记录，取上一轮结束的共享决策帧。两轮各自标为执行前的另一次采样与决策哈希不符，未用作原帧。用相同输入重放普通返家比较，策略账本为空、未提供前序掉落。改前与实录选择相同的两棵树。改后各排入一次制作，报价 1 分钟，重新绑定仍仅有一个待发动作，取槽 9 的 50 木材。第 182 轮是独立对照，不能算作第 180 轮修正后的续跑。`9284e444` 核心 7,664 项、[返家集成](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.LastLeg.cs) 18 项通过。尚未据此证明托管已改或箱子已做出、放好、存入物品。
+
+**实跑补记。** 第 4.160 节的春 4 日完成 90 份回执、169 步全部核验，交谈 24 人，浇水 6 格，次日 6 株都推进一天，砍树与主动拾取各 9 次。第 103 轮拾取后，附近复查的 6 格均未缩短同一回家路线。第 104 轮进屋时另增 4 木材、2 树液，只记自动吸入，不单列新拾取。第 4.161 节的 `dfcc4df5` 后端 5,667 项通过，春 5 日第 8 轮由公交站直接进镇，第 10 轮进屋交谈。两天的场景不同，同帧因果对照仍见上一节。[验收摘要](../experiments/r2-lab-evidence/20261229/homebound-first-chest-slot.json) 的 Git 原文（LF）SHA-256 为 `2f151bd2982877ddc3db88c30616386a7a4f973b1028c60eb2367264e6c140c3`。未批准正式训练。

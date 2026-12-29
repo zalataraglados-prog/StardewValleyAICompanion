@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T16:07:08+08:00 返家前保留首个普通箱的制作候选（合入后生效）。** [第 4.162 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-first-chest-slot-20261229) 春 1 日两组托管决策原帧在普通返家入口重放，均由砍树改为制作首箱。核心 7,664 项、返家集成 18 项通过。春 5 日从公交站直接进镇。
 > **2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）。** [第 4.161 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#static-connector-transfer-regions-20261229) 春 4 日同帧重放，公交站出发改走镇上，农场出发仍可走后山。定向 15 项和核心 7,651 项通过，未将重放记为实际到达。
 > **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 春 4 日副本已越过原第 11 轮阻塞，进镇并完成四次交谈。仍绕行后山，尚未验收整天。核心 7,636 项、同步后定向 387 项通过。
 > **2026-12-29T15:26:26+08:00 第 4.160 节证据范围更正。** [出发前已具备可走格](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 后山 519 格与进图逐格对照一致，问题在选路没有读取这份证据。
