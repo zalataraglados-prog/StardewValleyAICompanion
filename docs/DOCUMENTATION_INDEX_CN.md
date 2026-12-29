@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 把返家前的作业复查与掉落归属放在同一个观察条件下，保留时刻变化、背包变化和身份不符时的拒绝。
+- **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 增补实跑、过夜、拾取与走路时库存变化的证据边界。
 - **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 区分能进入地图和能走到交谈位置，记录原件、受控重排和桥读取各自能验证的范围。
 - **2026-12-29T14:11:31+08:00 补记（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 增补同局完成介绍任务与实际好感变化的分步回执。
 - **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 补充第 4.150 节以外的已读信场景，分别核对候选范围和首笔交易的时机。

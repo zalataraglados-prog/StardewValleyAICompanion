@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 收工前沿用作业的真实回执，比较相同游戏时刻的两个状态。地形移速刷新允许重新排程，实际执行仍用新状态。
+> **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 返家前两次拾取已实跑，入屋途中另增的木材仍分开核对。
 > **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 只在直接进入目标房间前检查此刻和下一站的交谈位置。目标移动、即将外出、存在可绕路线或信息不足时仍保留原流程。
 > **2026-12-29T14:11:31+08:00 补记（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 记录上午绕过锁门、下午在公共区域问候的两段原生结果。
 > **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 共用执行端原有的工作用途判断。先排除没有当前目标的过图，再看可用时间内有没有本地工作可做。

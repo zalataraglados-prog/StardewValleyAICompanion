@@ -30,7 +30,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [InlineData("late")]
     public void RestartDailyPlanOnlyAfterTheNewChestAndFreeSlotAreVerified(string scenario)
     {
-        PlaceChest(scenario);
+        PrepareLastLeg(scenario);
     }
 
     [Theory]
@@ -59,7 +59,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [InlineData("wrong_hash", false)]
     public void FullBagOnlyReopensPlanningOnceAfterReturningToTheVerifiedChest(string scenario, bool expected)
     {
-        var (ingress, landed) = PlaceChest(scenario == "early_placement_rejected" ? "same_bag" : "ready");
+        var (ingress, landed) = PrepareLastLeg(scenario == "early_placement_rejected" ? "same_bag" : "ready");
         var before = Arrival(1640, false);
         static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
         var player = before.State["player"].Deserialize<JsonObject>()!;
@@ -141,7 +141,20 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.False(ingress.TakeHomeArrival(frame));
     }
 
-    private static (NativeSaveIngressRecovery, SnapshotEnvelope) PlaceChest(string scenario)
+    [Theory]
+    [InlineData("terrain")]
+    [InlineData("terrain_bad_speed")]
+    [InlineData("terrain_other_change")]
+    [InlineData("terrain_wrong_evidence")]
+    [InlineData("terrain_missing")]
+    [InlineData("terrain_later_tick")]
+    [InlineData("terrain_invalid_record")]
+    [InlineData("terrain_inventory")]
+    [InlineData("terrain_wrong_player")]
+    public void LastWorkMayRepriceOnceAcrossOnlyATerrainRefresh(string scenario) =>
+        PrepareLastLeg(scenario, fieldWork: true);
+
+    private static (NativeSaveIngressRecovery, SnapshotEnvelope) PrepareLastLeg(string scenario, bool fieldWork = false)
     {
         var ingress = new NativeSaveIngressRecovery();
         var before = Arrival(1510, false);
@@ -159,8 +172,11 @@ public sealed partial class JointDailyCalendarIntegrationTests
             (bool)typeof(NativeSaveIngressRecovery).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!
                 .Invoke(ingress, args)!;
         Assert.False(ingress.TakeHomeArrival(source));
-        Assert.True(Invoke("TakeLastLegReview", before.StateHash, "FarmHouse"));
-        Assert.True(Invoke("BindWork", before.StateHash, "box", "executor.place_storage", ("Farm", 58, 17)));
+        Assert.True(Invoke("TakeLastLegReview", before.StateHash, "FarmHouse", source));
+        var id = fieldWork ? "tree" : "box";
+        var terminal = fieldWork ? "executor.clear_obstacle" : "executor.place_storage";
+        Assert.True(Invoke("BindWork", before.StateHash, id, terminal,
+            fieldWork ? null : ("Farm", 58, 17)));
         var next = Arrival(scenario == "late" ? 2500 : 1520, false, scenario == "different_day" ? 5 : 4);
         var player = next.State["player"].Deserialize<JsonObject>()!;
         var free = scenario == "same_bag" ? 0 : 1;
@@ -203,14 +219,14 @@ public sealed partial class JointDailyCalendarIntegrationTests
         var recorded = JsonSerializer.Serialize(next, Json);
         var path = Path.Combine(Path.GetTempPath(), $"placement-{Guid.NewGuid():N}.json");
         var after = scenario == "stale" ? "old" : next.StateHash;
-        var option = scenario == "walk_only" ? "executor.move_to_tile" : "executor.place_storage";
+        var option = scenario == "walk_only" ? "executor.move_to_tile" : terminal;
         ingress.ObserveLocalWork(JsonSerializer.SerializeToNode(new
         {
-            source_state_hash = before.StateHash, after_state_hash = after, selected_candidate_id = "box",
+            source_state_hash = before.StateHash, after_state_hash = after, selected_candidate_id = id,
             selected_queue_decision_complete = true, selected_candidate_completed = true, queue_progress_verified = true,
             status = "applied", option_id = option, primitive_verification_status = "verified", after_snapshot_fresh = true,
             step_results = new[] { new { option_id = option, status = "applied", primitive_verification_status = "verified",
-                after_snapshot_fresh = true, effective_selected_candidate_id = "box", selected_queue_candidate_completed = true,
+                after_snapshot_fresh = true, effective_selected_candidate_id = id, selected_queue_candidate_completed = true,
                 before_state_hash = before.StateHash, after_state_hash = after } }
         })!.AsObject(), path);
         try
@@ -218,6 +234,8 @@ public sealed partial class JointDailyCalendarIntegrationTests
             if (terrain)
             {
                 if (scenario == "terrain_other_change") player["tile_x"] = 77;
+                if (scenario == "terrain_inventory") player["inventory"] = new JsonArray(1);
+                if (scenario == "terrain_wrong_player") next.PlayerId!.Value = "456";
                 Speed(-1, scenario == "terrain_bad_speed" ? 2 : 4);
                 if (scenario == "terrain_stale_hash") next.StateHash = after;
                 if (scenario == "terrain_later_tick") next.GameTick++;
@@ -226,6 +244,14 @@ public sealed partial class JointDailyCalendarIntegrationTests
                     File.WriteAllText(path, scenario == "terrain_wrong_evidence" ? JsonSerializer.Serialize(next, Json) : recorded);
             }
             var frame = JsonSerializer.SerializeToNode(next, Json)!.AsObject();
+            if (fieldWork)
+            {
+                Assert.False(ingress.CanResumeAfterStorage(frame));
+                bool Review() => Invoke("TakeLastLegReview", next.StateHash, "FarmHouse", frame);
+                Assert.Equal(scenario == "terrain", Review());
+                Assert.False(Review());
+                return (ingress, next);
+            }
             Assert.Equal(scenario is "ready" or "terrain", ingress.CanResumeAfterStorage(frame));
             Assert.False(ingress.CanResumeAfterStorage(frame));
             Assert.Equal(next.StateHash, (string?)frame["state_hash"]);

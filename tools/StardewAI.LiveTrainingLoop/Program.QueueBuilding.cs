@@ -576,7 +576,7 @@ static partial class Program
         if (inside && SingleArrivalAction(boundary.Queue, stateHash, "executor.sleep", out _))
             return await ReviewHomeArrivalAsync(http, options, stateHash, current) ?? boundary;
         if (!inside && SingleArrivalAction(boundary.Queue, stateHash, "executor.traverse_connector", out var connector) &&
-            ingress.TakeLastLegReview(stateHash, ReadQueueParameterString(connector, "expected_target_location")))
+            ingress.TakeLastLegReview(stateHash, ReadQueueParameterString(connector, "expected_target_location"), current))
             return await ReviewLastLegAsync(http, options, stateHash, current, ingress, suppressed ?? [], previousDrop, boundary.Ranking) ?? boundary;
         return boundary;
     }

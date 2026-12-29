@@ -16,10 +16,11 @@ namespace StardewAI.LiveTrainingLoop
         private readonly string afterHash;
         private readonly ActionQueueItem terminal;
 
-        private FieldWorkDrop(JsonObject before, string afterHash, ActionQueueItem terminal) =>
-            (this.before, this.afterHash, this.terminal) = (before, afterHash, terminal);
+        private readonly string? afterPath;
+        private FieldWorkDrop(JsonObject before, string afterHash, ActionQueueItem terminal, string? afterPath) =>
+            (this.before, this.afterHash, this.terminal, this.afterPath) = (before, afterHash, terminal, afterPath);
 
-        public static FieldWorkDrop? Capture(JsonObject before, JsonObject receipt)
+        public static FieldWorkDrop? Capture(JsonObject before, JsonObject receipt, string? recordedAfterPath = null)
         {
             if ((string?)receipt["option_id"] is not ("executor.clear_obstacle" or "executor.harvest_tree_product" or
                     "executor.harvest_fruit_tree") || (string?)receipt["status"] != "applied" ||
@@ -40,10 +41,11 @@ namespace StardewAI.LiveTrainingLoop
                     return null;
                 state = next;
             }
-            return state == (string?)receipt["after_state_hash"] ? new(before, state, item) : null;
+            return state == (string?)receipt["after_state_hash"] ? new(before, state, item, recordedAfterPath) : null;
         }
 
-        public EventCandidate? Match(SnapshotEnvelope current) => current.StateHash == afterHash
+        public EventCandidate? Match(SnapshotEnvelope current) =>
+            NativeSaveIngressRecovery.SameWorkFrame(afterHash, afterPath, current)
             ? CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(before.Deserialize<SnapshotEnvelope>()!, current, terminal)
             : null;
     }

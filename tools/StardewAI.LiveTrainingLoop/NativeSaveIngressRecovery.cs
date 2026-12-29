@@ -18,7 +18,7 @@ public sealed class NativeSaveIngressRecovery
     private readonly HashSet<string> offered = new(StringComparer.Ordinal);
     private (string Hash, string Id, string Terminal)? outstanding;
     private string? nextFrame;
-    private string? placementEvidence;
+    private string? workEvidence;
     private (string Map, int X, int Y)? placement;
     private (string Home, string Save, string Player)? arrival;
     public const string NoWorkReason = "no_feasible_goal_or_productive_work_before_return";
@@ -36,7 +36,7 @@ public sealed class NativeSaveIngressRecovery
             outstanding = null;
             nextFrame = null;
             placement = null;
-            placementEvidence = null;
+            workEvidence = null;
             placedChest = null;
             storageReturnMap = null;
         }
@@ -99,10 +99,14 @@ public sealed class NativeSaveIngressRecovery
 
     // TakeHomeArrival just verified actor, day and destination. A failed attempt,
     // refusal or identical frame can never postpone the original trip twice.
-    internal bool TakeLastLegReview(string hash, string destination)
+    internal bool TakeLastLegReview(string hash, string destination, JsonObject? current)
     {
         if (arrival is not { } pending || pending.Home != destination || string.IsNullOrEmpty(hash)) return false;
-        var fresh = !legReviewed || nextFrame == hash;
+        var fresh = !legReviewed || nextFrame == hash ||
+            nextFrame is { Length: > 0 } after && workEvidence is not null &&
+            current?.Deserialize<SnapshotEnvelope>() is { State: not null } live &&
+            live.StateHash == hash && SameWorkFrame(after, workEvidence, live);
+        workEvidence = null;
         legReviewed = true;
         nextFrame = null;
         outstanding = null;
@@ -113,7 +117,7 @@ public sealed class NativeSaveIngressRecovery
     {
         if (string.IsNullOrWhiteSpace(id) || !offered.Add(id)) return false;
         placement = chest;
-        placementEvidence = null;
+        workEvidence = null;
         outstanding = (hash, id, terminal);
         return true;
     }
@@ -142,13 +146,12 @@ public sealed class NativeSaveIngressRecovery
         }
         if (state != after) return;
         nextFrame = after;
-        if (placement is not null && pending.Terminal == "executor.place_storage")
-            placementEvidence = recordedAfterPath;
+        workEvidence = recordedAfterPath;
     }
 
     // Only compare a trusted aggregate after-frame to its own receipt. A terrain
     // refresh permits fresh planning, never execution against the previous hash.
-    private static bool SamePlacementFrame(string hash, string? path, SnapshotEnvelope live)
+    internal static bool SameWorkFrame(string hash, string? path, SnapshotEnvelope live)
     {
         if (live.StateHash == hash) return true;
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
@@ -160,6 +163,7 @@ public sealed class NativeSaveIngressRecovery
                 after.GameTick == live.GameTick && after.GameVersion == live.GameVersion &&
                 after.SaveId?.Value == live.SaveId?.Value && after.PlayerId?.Value == live.PlayerId?.Value &&
                 after.InGameTime?.Value == live.InGameTime?.Value &&
+                live.State is not null && SnapshotHash.MatchesStateHash(live.State, live.StateHash) &&
                 SnapshotHash.MatchesStateHash(after.State, hash) &&
                 CropTeacherManagedSeedOwner.SameLiveObservationBoundary(after, live, out var kind) &&
                 kind == "native_terrain_speed_refresh";
@@ -177,15 +181,15 @@ public sealed class NativeSaveIngressRecovery
     {
         if (placement is not { } tile) return false;
         placement = null;
-        var evidence = placementEvidence;
-        placementEvidence = null;
+        var evidence = workEvidence;
+        workEvidence = null;
         if (nextFrame is not { Length: > 0 } hash ||
             arrival is not { } pending || day != QueueReplanFilter.SnapshotDayKey(source) ||
             Owner(source) != (pending.Save, pending.Player) ||
             (string?)Field(source["state"]?["player"], "location_id") != tile.Map ||
             source.Deserialize<SnapshotEnvelope>() is not { } snapshot ||
             snapshot.State is null || !SnapshotHash.MatchesStateHash(snapshot.State, snapshot.StateHash) ||
-            !SamePlacementFrame(hash, evidence, snapshot) ||
+            !SameWorkFrame(hash, evidence, snapshot) ||
             DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not > 0 ||
             !StorageAvailable(snapshot, tile, pending.Player)) return false;
         placedChest = (tile, pending.Save, pending.Player);
