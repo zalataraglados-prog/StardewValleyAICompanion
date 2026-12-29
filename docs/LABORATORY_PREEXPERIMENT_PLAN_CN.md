@@ -3390,3 +3390,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** [原版事件表](../src/StardewAI.Core/OptionRegistry/VanillaBasicQuestEventRouteCatalog.cs)记录自动发放的工具需要一格。[共用检查](../src/StardewAI.Core/Infrastructure/EntryGiftCapacity.cs)只看下一张地图。当 1.6.15 的当前时间在登记窗口、信件已读、基础任务仍在、没有进行中剧情且明确空位不足时，暂不穿过这个入口。无论原意是找人、做任务还是去鱼店，都可能先触发同一个事件。未把信件当作永久限制。旧计划编译与旧队列派发再查一次，不操作领奖菜单，不丢东西。途中拾取导致已派发后才满包，以及已在菜单中的恢复不在这次证明范围内。
 
 **验证。** `93f2f2f1` 在三份原帧上重新选线和绑定。满包原帧中原有的任务 13、认识村民及普通问候三种入选路线全部退出排序，改选莱纳斯。旧选线重编和派发均返回 `entry_event_requires_inventory_space:739330`。两份余一格原帧仍选威利并放行旧路线。尚未实跑改道。修前[派发边界](../tests/StardewAI.Core.Tests/StoryGiftCapacityTests.cs)失败 3/20，原帧失败 1/3。修后均通过。核心定向 1,715、全量 7,759 项和后端定向 1,363 项通过。第 4.172 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/entry-gift-inventory.json) 的 Git 原文（LF）SHA-256 为 `443617da2054ba6f28857c23524d54beb5f36b050b356f1cb6499763c172e0d3`。正式训练未授权。
+
+<a id="locked-contact-window-20261229"></a>
+### 4.174 2026-12-29T19:02:57+08:00 居民已到锁门内的日程停点，按本次抵达时间判断（合入后生效）
+
+**原件。** 第 4.172 节版本 `cc621c77` 第 61 轮，春 2 日 10:40 从木匠家下楼。抵达地下室 (1,1)，(1,3) 是锁着的卧室门。塞巴斯蒂安已在 10:30 日程指定的 (9,4)，剩余路线点数和相邻路线像素距离都为 0，移动控制器仍挂着。下一条日程是 15:00 去楼上。第 62 轮旧选线重新绑定得到 0 个匹配，随后释放，第 64 轮上楼另找艾米丽。没有完成这次问候。
+
+<!-- audit_invalidation: scope=ignore-locked-approach-on-controller-or-later-cross-map-departure; invalidated_at=2026-12-29T19:02:57+08:00; superseded_by=locked-contact-window-20261229; reason=the-current-scheduled-stop-remains-behind-the-door-until-the-next-departure; historical_only=true -->
+
+**修正。** [出发前检查](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.SocialEntry.cs)原来遇到移动控制器或下一站换图就退出。有本次抵达时间时，抵达早于下一次出发，按当前门两侧能否相邻站立来判断。若控制器仍在，还要求当前地图和坐标与已生效的日程落点一致，且两项剩余路程都明确为零。仍在移动、可能绕行、日期或日程不符时不据此拦路。没有抵达时间的检查仍需两处站位都被门隔开。日程不授权对未来位置发出交互。
+
+**重放。** `d0e9e275` 在原始 10:40 帧中以日程冲突跳过这次下楼，改选乔迪。另一份第 59 轮原帧仍去木匠家找德米特里厄斯。两份都重编和重绑，只发第一段过图，未实跑改道。[新增边界](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RemoteDoor.cs)原先失败 2/18，原帧失败 1/2，修后均通过。核心定向 1,365 项、全量 7,777 项，后端定向 389 项，第 4.173 节后端全量 5,768 项通过。
+
+**另记实机。** 第 74 轮第 4.168 节的求助板接续已执行走到板前、交互、接单。再读任务栏确认克林特的 6 份铜矿石收集委托已接，尚未交付。春 2 日有 84 份执行回执，157 步中 156 步核验通过。第 37 轮靠近潘妮超时，第 38 轮面对本人问候成功。共问候 21 人。完整录制 22,152 条事件、102 份快照，读回春 3 日六株推进，箱子仍为空。[验收摘要](../experiments/r2-lab-evidence/20261229/locked-contact-window.json) 的 Git 原文（LF）SHA-256 为 `bcb5a729749622dafb84a70d2a9f9becb7be1e14633e94f405c2029df4b134ee`。正式训练未授权。
