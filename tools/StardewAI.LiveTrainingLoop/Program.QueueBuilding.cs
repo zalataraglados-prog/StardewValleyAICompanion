@@ -83,7 +83,8 @@ static partial class Program
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
         string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
-        bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false)
+        bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
+        bool allowHomeboundStorageCraft = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -317,7 +318,8 @@ static partial class Program
                 {
                     var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
                     return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
-                        DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap);
+                        DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap) ||
+                        allowHomeboundStorageCraft && DailyPlanCompiler.HomeboundStorageCraftCandidate(candidate, homeboundMap);
                 }).Select(row => row.DeepClone()).ToArray());
             if (selectedCandidates.Count == 0)
             {

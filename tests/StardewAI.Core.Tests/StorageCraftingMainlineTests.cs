@@ -47,6 +47,75 @@ public sealed class StorageCraftingMainlineTests
         Assert.DoesNotContain(item.NormalizedCommand.Parameters, p => p.Name == "grandpa_storage_support");
     }
 
+    [Theory]
+    [InlineData("ready")]
+    [InlineData("lower_rank")]
+    [InlineData("workbench")]
+    [InlineData("reserved")]
+    [InlineData("other_role")]
+    [InlineData("wrong_output")]
+    [InlineData("unavailable")]
+    [InlineData("wait")]
+    [InlineData("no_reserve")]
+    [InlineData("stale")]
+    [InlineData("other_map")]
+    [InlineData("no_slots")]
+    [InlineData("two_slots")]
+    public void HomewardFirstChestRequiresTheRankedPersonalRecipeAndOwnReturnBudget(string scenario)
+    {
+        var (route, _) = DailyPlanCatchCapacityTests.ReturnTrip();
+        var snapshot = Mutate(Snapshot(), root =>
+        {
+            root["player"]!["location_id"]!["value"] = "Farm";
+            foreach (var name in new[] { "tile_x", "tile_y" })
+                root["player"]![name] = route.State["player"].GetProperty(name).Deserialize<JsonNode>();
+            root["locations"] = route.State["locations"].Deserialize<JsonNode>();
+            root["current_location"] = route.State["current_location"].Deserialize<JsonNode>();
+            root["current_location"]!["objects"]!["value"] = new JsonArray();
+            root["time"] = JsonNode.Parse("""{"time":{"value":1510,"status":"available"}}""");
+        });
+        var ledger = new StrategyCommitmentLedger { LedgerId = "storage", Revision = 2 };
+        var available = new CandidateOptionAvailabilityEvaluator()
+            .EvaluateForAutonomousRuntimePlanning(snapshot, [], ledger, prepareStorage: true);
+        var row = Assert.Single(new EventCandidateRanker().Rank(new(), available, "grandpa.maximum_21")
+            .Where(r => r.Kind == "craft_storage_item"));
+        var plan = new DailyPlanCompiler().CompileJointRequest(new()
+        {
+            UseJointCalendar = true, StateHash = snapshot.StateHash, GoalId = "grandpa.maximum_21",
+            RankedEventCandidates = [row], PlanDayClose = true, CompareOptionalLocalWork = true
+        }, snapshot, 1510, PlannedDayClose.AvailableMinutes(1510, [row]), 100);
+        Assert.True(plan.Steps.Length > 0, string.Join(",", plan.CandidateAudit.SelectMany(a => a.Reasons)));
+        var step = Assert.Single(plan.Steps);
+        Assert.True(DailyPlanCompiler.HomeboundStorageCraftCandidate(row, "Farm"));
+        Assert.True(DailyPlanCompiler.IsHomeboundStorageCraft(snapshot, plan, row));
+        void Set(string key, string value) => row.Parameters.Single(p => p.Name == key).Value = value;
+        switch (scenario)
+        {
+            case "lower_rank": row.Rank = 2; break;
+            case "workbench": Set("crafting_source", "workbench"); break;
+            case "reserved": Set("material_reservation_guard_status", "reserved"); break;
+            case "other_role": Set("storage_role", "special"); break;
+            case "wrong_output": Set("output_qualified_item_id", "(BC)232"); break;
+            case "unavailable": row.Available = false; break;
+            case "wait": row.TimelineStatus = "wait"; break;
+            case "no_reserve": step.Parameters = step.Parameters.Where(p => p.Name != PlannedDayClose.ReserveParameter).ToArray(); break;
+            case "stale": plan.StateHash = "earlier"; break;
+            case "other_map": row.LocationId = "Town"; break;
+            case "no_slots":
+            case "two_slots":
+                snapshot = Mutate(snapshot, root =>
+                {
+                    var capacity = root["player"]!["inventory_capacity"]!["value"]!;
+                    capacity["empty_slots"] = scenario == "no_slots" ? 0 : 2;
+                    capacity["has_empty_slot"] = scenario != "no_slots";
+                });
+                plan.StateHash = snapshot.StateHash;
+                break;
+        }
+        Assert.False(DailyPlanCompiler.HomeboundStorageCraftCandidate(row, "FarmHouse"));
+        Assert.Equal(scenario == "ready", DailyPlanCompiler.IsHomeboundStorageCraft(snapshot, plan, row));
+    }
+
     [Fact]
     public void NoOrdinaryStorageFlowsThroughNativeCraftingChain()
     {
@@ -371,38 +440,7 @@ public sealed class StorageCraftingMainlineTests
 
     internal static SnapshotEnvelope Snapshot()
     {
-        var stateJson = """
-        {
-          "player":{
-            "location_id":{"value":"FarmHouse","status":"available"},
-            "inventory":{"value":[{"slot_index":0,"item_id":"388","qualified_item_id":"(O)388","stack":50,"quality":0,"maximum_stack_size":999,"is_empty":false}],"status":"available"},
-            "inventory_capacity":{"value":{"empty_slots":1,"has_empty_slot":true},"status":"available"},
-            "storage_placement":{"value":{"schema_version":"storage_placement.v1","projection_status":"complete_inventory_player_chests_across_persistent_player_locations","inventory_storage_count":0,"rows":[]},"status":"available"},
-            "storage_crafting":{"value":{"schema_version":"storage_crafting.v1","projection_status":"complete_known_storage_recipe_projection","rows":[{
-              "recipe_name":"Chest","times_crafted":0,"output_selection_status":"exact_single_native_storage_output",
-              "output_item_id":"130","output_qualified_item_id":"(BC)130","output_count_per_craft":1,
-              "native_storage_branch":"native_object_placement_normal_chest","special_chest_type":"None","actual_capacity":36,
-              "ordinary_material_storage":true,
-              "ingredient_rows":[{"requirement_id_or_category":"388","required_count":50,"available_count_before_this_ingredient":50,"satisfied":true,"reverse_slot_consumption_plan":[{"slot_index":0,"qualified_item_id":"(O)388","amount":50}]}],
-              "workbench_crafting_sources":[],"has_ingredients_for_one":true,"craftable_count_from_player_inventory":1,
-              "output_inventory_acceptance_after_material_consumption":true,
-              "craft_candidate_status":"ready_for_native_personal_crafting_menu"
-            }]},"status":"available"}
-          },
-          "farm":{
-            "machines":{"value":[],"status":"available"},
-            "chests":{"value":{
-              "schema_version":"storage_infrastructure.v1","status":"available","source_graph_schema_version":"material_inventory_graph.v1",
-              "source_graph_player_id":123,"inventory_node_reference":"farm.material_inventory_graph.inventory_nodes[node_id]",
-              "access_points":[],"access_point_count":0,"distinct_inventory_node_count":0,"actor_authorized_access_point_count":0,
-              "locked_access_point_count":0,"removable_empty_access_point_count":0,"nonempty_shove_access_point_count":0,
-              "content_duplication_policy":"reference_canonical_material_graph_nodes"
-            },"status":"available"},
-            "material_inventory_graph":{"value":{"schema_version":"material_inventory_graph.v1","status":"available","player_id":123,"inventory_nodes":[]},"status":"available"}
-          },
-          "menus":{"active_menu":{"value":{"is_open":false,"type":"none"},"status":"available"}}
-        }
-        """;
+        const string stateJson = StorageCraftFixture.StateJson;
         var state = JsonSerializer.Deserialize<
             Dictionary<string, JsonElement>>(stateJson)!;
         return Envelope(state);
