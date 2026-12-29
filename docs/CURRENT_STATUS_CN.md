@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 春 2 日 10:20 的原状态能走进地下室却不能交谈。单独补入门锁证据重编，改选乔治。同档实跑 10:50 确认问候乔治。
+> **2026-12-29T14:11:31+08:00 补记（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 15:10 完成介绍任务，出现后续任务 25。任务奖励与单次问候分开统计。
 > **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 原帧重编得到同样的三项出货。修订后有无近期访问记录都先去砍树，未把队列变化算作全天保住材料。
 > **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 原返场回执重放由直接进屋改为允许重排一次。独立重编提议把 1 份纤维入箱，没有执行转移。
 > **2026-12-29T14:09:49+08:00 补正（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 两段与三段返程反例均通过，补正后定向 324 项通过。
