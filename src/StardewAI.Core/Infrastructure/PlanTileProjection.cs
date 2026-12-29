@@ -51,6 +51,12 @@ internal static class PlanTileProjection
             if (step.Kind == "traverse_connector" || string.IsNullOrWhiteSpace(location) ||
                 !string.Equals(step.TargetLocation, location, StringComparison.OrdinalIgnoreCase))
                 return null;
+            // The personal menu consumes material in place. A workbench has its
+            // own approach and must still prove a stand below.
+            if (step.Kind == "craft_storage_item" &&
+                step.Parameters.Where(p => p.Name == "crafting_source").ToArray()
+                    is [{ Value: "native_personal_crafting_menu" }])
+                continue;
             if (AdjacentWorkApproach.Applies(step))
                 return AdjacentWorkApproach.Read(step)?.End;
             if (step.Kind == "clear_obstacle")

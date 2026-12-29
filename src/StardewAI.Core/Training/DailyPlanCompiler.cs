@@ -356,8 +356,9 @@ namespace StardewAI.Core.Training
                 var primary = primaryCandidates?.Contains(candidate.CandidateId) == true;
                 var refresh = quote.Refresh || comparison?.Reasons.ContainsKey(candidate) == true ||
                     sharedDonation ||
-                    (localWork is not null && primary) || localPlant || storageSupport ||
-                    (refreshExtras && candidate == localWork && candidate.OptionId == "mail.process_letter") ||
+                    (localWork is not null && primary) || localPlant ||
+                    (storageSupport && (candidate != localWork || refreshExtras)) ||
+                    (refreshExtras && candidate == localWork && goalId == "goal.social.raise_friendships") ||
                     candidate == sharedDeparture || departAt.HasValue || RequiresFreshContext(candidate, primary);
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
                 var nextRemainingEnergy = remainingEnergy.HasValue ? Math.Max(0, remainingEnergy.Value - quote.Energy) : (int?)null;
@@ -406,6 +407,8 @@ namespace StardewAI.Core.Training
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
                     : candidate == localWork && candidate.OptionId == "mail.process_letter"
                         ? new[] { "fits_aggregate_budget", "event_quest_mail_before_visit_replan" }
+                    : candidate == localWork && goalId == "goal.social.raise_friendships"
+                        ? new[] { "fits_aggregate_budget", "first_storage_before_visit_replan" }
                     : candidate == localWork
                         ? new[] { "fits_aggregate_budget", "shorter_local_work_before_same_shipment" }
                     : candidate == sharedDeparture
