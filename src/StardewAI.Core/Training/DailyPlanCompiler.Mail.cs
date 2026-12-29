@@ -2,13 +2,62 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Training;
+using StardewAI.Contracts.State;
+using StardewAI.Core.OptionRegistry;
+using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    private const int MailboxOpenMinutes = 1;
+
+    // Look only at the owned, local head of the queue. Opening must unlock a
+    // known location event without an inventory attachment or a player choice.
+    private static PolicyEventCandidatePrediction? LocalQuestLetter(SnapshotEnvelope snapshot,
+        PolicyEventCandidatePrediction[] rows, int clock)
+    {
+        if (rows.Where(r => r.Rank == 1).Take(2).ToArray() is not
+            [{ OptionId: "mail.process_letter", Available: true, TimelineStatus: "ready_now",
+               Kind: "mailbox_approach" or "open_mailbox_letter", EnergyCost: 0 } mail] ||
+            mail.LocationId != ReadStateFieldString(snapshot, "player", "location_id") ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "mailbox_processing")) ||
+            ReadStateFieldValue(snapshot, "quests", "mailbox_processing") is not { ValueKind: JsonValueKind.Object } box ||
+            ReadString(box, "status") != "ready" || ReadString(box, "mailbox_location_id") != mail.LocationId ||
+            ReadNullableInt(box, "attachment_slot_upper_bound") != 0 ||
+            ReadString(box, "mail_data_sha256") is not { Length: 64 } digest ||
+            digest != CandidateParameter(mail, "mail_data_sha256") ||
+            !EventQuestLetter(box, clock, CandidateParameter(mail, "target_runtime_identity")) ||
+            rows.Count(r => r.CandidateId == mail.CandidateId) != 1 ||
+            ReadNullableInt(box, "stand_tile_x") is not int x || ReadNullableInt(box, "stand_tile_y") is not int y)
+            return null;
+
+        var atStand = ReadStateFieldIntOptional(snapshot, "player", "tile_x") == x &&
+            ReadStateFieldIntOptional(snapshot, "player", "tile_y") == y;
+        if (mail.Kind == "mailbox_approach")
+            return !atStand && mail.TileX == x && mail.TileY == y ? mail : null;
+        return atStand && CandidateInt(mail, "stand_tile_x") == x && CandidateInt(mail, "stand_tile_y") == y &&
+            mail.TileX.HasValue && mail.TileY.HasValue && mail.TileX == ReadNullableInt(box, "mailbox_action_tile_x") &&
+            mail.TileY == ReadNullableInt(box, "mailbox_action_tile_y") ? mail : null;
+    }
+
+    private static bool EventQuestLetter(JsonElement box, int clock, string? mailId)
+    {
+        if (!box.TryGetProperty("constructor_effect_classes", out var effects) || effects.ValueKind != JsonValueKind.Array ||
+            effects.GetArrayLength() != 1 || effects[0].ValueKind != JsonValueKind.String || !effects[0].ValueEquals("quest_immediate") ||
+            !box.TryGetProperty("directives", out var script) || script.ValueKind != JsonValueKind.Array ||
+            script.GetArrayLength() != 1 || script[0].ValueKind != JsonValueKind.Object || ReadString(script[0], "command") != "quest" ||
+            !script[0].TryGetProperty("arguments", out var args) || args.ValueKind != JsonValueKind.Array ||
+            args.GetArrayLength() != 2 || args[0].ValueKind != JsonValueKind.String || args[1].ValueKind != JsonValueKind.String ||
+            !args[1].ValueEquals("true") || !VanillaBasicQuestEventRouteCatalog.TryGet(args[0].GetString()!, "Quest", out var route))
+            return false;
+        return route.RequiredMailId == ReadString(box, "pending_mail_id") && mailId == route.RequiredMailId &&
+            clock <= route.EndTimeInclusive;
+    }
+
     private static IEnumerable<SmallModelPlanStep> MailboxApproachSteps(PolicyEventCandidatePrediction candidate)
     {
         if (!candidate.TileX.HasValue || !candidate.TileY.HasValue)
@@ -50,7 +99,7 @@ public sealed partial class DailyPlanCompiler
                 TargetLocation = candidate.LocationId,
                 TargetTileX = candidate.TileX,
                 TargetTileY = candidate.TileY,
-                EstimatedMinutes = 1,
+                EstimatedMinutes = MailboxOpenMinutes,
                 Preconditions = new[]
                 {
                     "candidate_id:" + candidate.CandidateId,

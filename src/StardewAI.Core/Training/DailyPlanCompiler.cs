@@ -303,6 +303,10 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                // The comparison alone reserves the next mailbox interaction.
+                // The actual walk ends at a fresh snapshot and earns no quest.
+                if (!refreshExtras && candidate == localWork && candidate.Kind == "mailbox_approach")
+                    candidateMinutes += MailboxOpenMinutes;
                 var quote = pricing.Evaluate(candidate, candidateSteps, candidateMinutes,
                     remainingMinutes, remainingEnergy, rollingDeferred, departAt);
                 if (quote.Block is "payment_currency_reserved" or "shop_batch_stock_exhausted" or "shop_batch_inventory_full" &&
@@ -353,6 +357,7 @@ namespace StardewAI.Core.Training
                 var refresh = quote.Refresh || comparison?.Reasons.ContainsKey(candidate) == true ||
                     sharedDonation ||
                     (localWork is not null && primary) || localPlant || storageSupport ||
+                    (refreshExtras && candidate == localWork && candidate.OptionId == "mail.process_letter") ||
                     candidate == sharedDeparture || departAt.HasValue || RequiresFreshContext(candidate, primary);
                 var nextRemainingMinutes = remainingMinutes.HasValue ? Math.Max(0, remainingMinutes.Value - candidateMinutes) : (int?)null;
                 var nextRemainingEnergy = remainingEnergy.HasValue ? Math.Max(0, remainingEnergy.Value - quote.Energy) : (int?)null;
@@ -399,6 +404,8 @@ namespace StardewAI.Core.Training
                     : candidate == storagePreparation
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
+                    : candidate == localWork && candidate.OptionId == "mail.process_letter"
+                        ? new[] { "fits_aggregate_budget", "event_quest_mail_before_visit_replan" }
                     : candidate == localWork
                         ? new[] { "fits_aggregate_budget", "shorter_local_work_before_same_shipment" }
                     : candidate == sharedDeparture

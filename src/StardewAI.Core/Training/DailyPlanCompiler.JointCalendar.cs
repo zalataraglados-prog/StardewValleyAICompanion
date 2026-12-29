@@ -54,6 +54,22 @@ namespace StardewAI.Core.Training
                 bundleChoices: choices, plannedLedger: plannedLedger);
 
             var original = Schedule(null);
+            if (refreshExtras && required.Count == 0 && primary is { Count: > 0 } &&
+                original.GoalId == "goal.social.raise_friendships" &&
+                original.Steps is [{ Kind: "traverse_connector" }] &&
+                original.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var visit] &&
+                primary.Contains(visit.CandidateId) && rows.Any(r => r.CandidateId == visit.CandidateId &&
+                    r.OptionId == "social.talk_npc" && r.TimelineStatus == "ready_now") &&
+                LocalQuestLetter(snapshot, rows, currentTime) is { } letter && !primary.Contains(letter.CandidateId))
+            {
+                // Reprice the original departure from the mailbox, including its
+                // closing window. Never send that speculative second action.
+                var pair = Schedule(null, letter, probePair: true);
+                if (pair.Steps is [_, { Kind: "traverse_connector" }] &&
+                    pair.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var first, var second] &&
+                    first.CandidateId == letter.CandidateId && second.CandidateId == visit.CandidateId)
+                    return Schedule(null, letter);
+            }
             if (required.Count != 0 || primary is not { Count: > 0 } ||
                 original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
                 original.GoalId != "goal.economy.earn_money")
