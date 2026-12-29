@@ -236,7 +236,8 @@ namespace StardewAI.Core.OptionRegistry
 
         private static QuestCandidateRef BuildOrdinaryCandidate(QuestProgressRef quest)
         {
-            var candidateId = "quest:" + (quest.Id ?? "unknown") + ":" + quest.RuntimeType;
+            var logId = QuestLogIdentity.For(quest);
+            var candidateId = "quest:" + (logId ?? "unknown") + ":" + quest.RuntimeType;
             var diagnostics = new List<string>();
             string nextActionCategory;
             string targetNpc = string.Empty;
@@ -252,6 +253,9 @@ namespace StardewAI.Core.OptionRegistry
                 quest.Id ?? string.Empty,
                 quest.RuntimeType ?? string.Empty,
                 out var eventRoute);
+
+            if (quest.DailyQuest && logId is null && !complete)
+                diagnostics.Add("quest_daily_log_identity_unavailable");
 
             if (complete)
             {
@@ -338,7 +342,7 @@ namespace StardewAI.Core.OptionRegistry
             {
                 CandidateId = candidateId,
                 Family = "ordinary_quest",
-                QuestId = quest.Id ?? string.Empty,
+                QuestId = logId ?? string.Empty,
                 QuestKey = string.Empty,
                 RuntimeType = !string.IsNullOrWhiteSpace(quest.RuntimeType) ? quest.RuntimeType : QuestTypeToRuntimeClass.GetValueOrDefault(quest.QuestType, "unknown_type_" + quest.QuestType),
                 Title = quest.Title ?? string.Empty,

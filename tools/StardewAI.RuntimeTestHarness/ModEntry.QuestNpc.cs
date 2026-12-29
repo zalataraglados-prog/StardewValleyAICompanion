@@ -92,9 +92,7 @@ public sealed partial class ModEntry
         OrderObjective? specialObjective = null;
         if (request.QuestFamily == "ordinary_quest")
         {
-            ordinaryQuest = Game1.player.questLog.SingleOrDefault(quest =>
-                string.Equals(quest.id.Value, request.QuestId, StringComparison.Ordinal) &&
-                string.Equals(quest.GetType().Name, request.QuestRuntimeType, StringComparison.Ordinal));
+            ordinaryQuest = FindLiveQuest<Quest>(request);
             if (ordinaryQuest is null)
             {
                 return QuestBlocked(request, requestedEffect, QuestObservedEffect(), "quest_live_identity_not_found");

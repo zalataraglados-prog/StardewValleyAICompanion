@@ -26,9 +26,7 @@ namespace StardewAI.Core.OptionRegistry
             var results = new List<EventCandidate>();
             foreach (var candidate in ordinaryCandidates)
             {
-                var quest = quests.FirstOrDefault(row =>
-                    string.Equals(row.Id, candidate.QuestId, StringComparison.Ordinal) &&
-                    string.Equals(row.RuntimeType, candidate.RuntimeType, StringComparison.Ordinal));
+                var quest = QuestLogIdentity.Find(quests, candidate.QuestId, candidate.RuntimeType);
                 results.AddRange(BindOrdinaryQuestCandidate(
                     snapshot,
                     candidate,

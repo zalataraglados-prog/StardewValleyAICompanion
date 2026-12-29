@@ -376,8 +376,9 @@ public sealed class ReadQuestProgressMapper : IQuestProgressMapper
 
     private static string ResolveRuntimeClass(Quest quest)
     {
-        // An unaccepted mod subclass is not proof of the vanilla progress handler.
-        if (!quest.accepted.Value && quest.GetType().Assembly != typeof(Quest).Assembly)
+        // Do not infer native log progression or an anonymous daily identity for a mod subclass.
+        if ((!quest.accepted.Value || (quest.dailyQuest.Value && string.IsNullOrWhiteSpace(quest.id.Value))) &&
+            quest.GetType().Assembly != typeof(Quest).Assembly)
             return quest.GetType().FullName ?? quest.GetType().Name;
 
         if (quest.GetType() == typeof(Quest))

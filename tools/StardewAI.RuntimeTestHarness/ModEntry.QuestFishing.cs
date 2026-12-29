@@ -19,10 +19,7 @@ public sealed partial class ModEntry
         if (string.Equals(request.QuestFamily, "ordinary_quest", StringComparison.Ordinal) &&
             string.Equals(request.QuestRuntimeType, "FishingQuest", StringComparison.Ordinal))
         {
-            var quest = Game1.player.questLog
-                .OfType<FishingQuest>()
-                .SingleOrDefault(candidate =>
-                    string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+            var quest = FindLiveQuest<FishingQuest>(request);
             if (quest is null || quest.completed.Value)
             {
                 return "fishing_quest_live_identity_not_found";
@@ -97,10 +94,7 @@ public sealed partial class ModEntry
         if (string.Equals(request.QuestFamily, "ordinary_quest", StringComparison.Ordinal) &&
             string.Equals(request.QuestRuntimeType, "FishingQuest", StringComparison.Ordinal))
         {
-            var quest = Game1.player.questLog
-                .OfType<FishingQuest>()
-                .SingleOrDefault(candidate =>
-                    string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+            if (!TryReadQuestAfter<FishingQuest>(request, result, out var quest)) return;
             ApplyFishingProgressObservation(
                 result,
                 request,

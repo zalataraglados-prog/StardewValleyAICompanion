@@ -113,9 +113,7 @@ namespace StardewAI.Core.Execution
             var rows = state.HasValue && state.Value.ValueKind == JsonValueKind.Array
                 ? JsonSerializer.Deserialize<QuestProgressRef[]>(state.Value.GetRawText()) ?? Array.Empty<QuestProgressRef>()
                 : Array.Empty<QuestProgressRef>();
-            return rows.SingleOrDefault(row =>
-                string.Equals(row.Id, questId, StringComparison.Ordinal) &&
-                string.Equals(row.RuntimeType, runtimeType, StringComparison.Ordinal));
+            return QuestLogIdentity.Find(rows, questId, runtimeType);
         }
 
         private static SpecialOrderObjectiveProgressRef? ReadSpecialOrderSlayObjective(
