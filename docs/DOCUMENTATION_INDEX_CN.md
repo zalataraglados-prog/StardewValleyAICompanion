@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-29T21:42:35+08:00 领工具前的首箱准备与可选拜访一起算（合入后生效）。** [第 4.184 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-trip-20261229) 补入首箱各步与同路领工具、临时改访、掉落拾取的关系。
 - **2026-12-29T21:26:12+08:00 途中重算不能重新领一笔移动距离（合入后生效）。** [第 4.183 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-walk-limit-20261229) 收录移动实际格数、跨图样本缺口与重算余量的验证边界。
 - **2026-12-29T21:08:12+08:00 长距离问候走到半程再看居民位置（合入后生效）。** [第 4.182 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-review-20261229) 记录两次追赶的逐格轨迹、普通问候的重编条件及实机待验项。
 - **2026-12-29T20:39:58+08:00 领工具前在箱边比较作业需用的空格（合入后生效）。** [第 4.181 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-work-slot-20261229) 记录原始选线、入包次序、可选问候的时间比较和新队列的验收范围。

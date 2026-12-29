@@ -3515,3 +3515,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **原因与修正。** [首次寻路](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)已有请求上限。旧[重算](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.ObstacleClearance.cs)从 512 格扣掉当前路径的索引，新路径又把索引归零。[重叠脱身](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.SoftObstacles.cs)先绕开人物和再尝试原生让路还使用不同的余量。`63f3f415` 按[同一请求的实际跨格](../tools/StardewAI.RuntimeTestHarness/NativeMovementTileBudget.cs)保留余量，站在原格对齐不扣，走回上一格再扣一格。绕不开时仍可在原有条件下等待让路。普通移动用尽余量而未到目标即交回。换图和连接器的终点动作仍有各自判据，原本计入请求的动态余量继续生效。
 
 **对照。** 从两处原生实现抽出实际换路分支，在可控寻路返回值下组合 324 种余量、重复换路与脱身。原实现 222 种不符，修后 324 种通过。寻路返回值由测试提供，实机新路线的耗时和到达率待验。核心定向 31、全量 7,868、无游戏核心 5,427 项通过，执行器构建通过。[验收摘要](../experiments/r2-lab-evidence/20261229/shared-walk-limit.json) 的 Git 原文（LF）SHA-256 为 `2abaec97d29be955f46f02073a6ffcdbed9a17d5b6f1fda4a00735d0bc5e5e73`。正式训练未开放。
+
+<a id="first-storage-tool-trip-20261229"></a>
+### 4.184 2026-12-29T21:42:35+08:00 领工具前的首箱准备与可选拜访一起算（合入后生效）
+
+**实跑。** 继[第 4.181 节](#entry-work-slot-20261229)后，用同一春 2 晨档复跑。010a360a 第 6 轮有 43 木材，背包余一格，排名第一是砍树，最后直接出门。第 10 轮领鱼竿后满包。核对两局原件，先完成当前工作会与乔迪的行程冲突。计划已算出从同一出口去找阿比盖尔能取得相同的好感进展，但先前只在箱边存整堆时才接受这个不同终点的估算。
+
+<!-- audit_invalidation: scope=use-same-exit-alternative-only-for-final-deposit; invalidated_at=2026-12-29T21:42:35+08:00; superseded_by=first-storage-tool-trip-20261229; reason=the-earlier-first-chest-jobs-also-lose-the-same-outbound-window; historical_only=true -->
+
+**适用条件。** `3dfecb08` 在[联合日程](../src/StardewAI.Core/Training/DailyPlanCompiler.JointCalendar.cs)中保留原有的可选拜访、无指定对象、同出口同收益、工具事件和脚本一致等约束。[首箱准备](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)还须剩一格、当前工作排名首位，并通过对应的配方缺口与最少产出、制作条件或摆放通行检查。时间、体力及返家余量仍按完整计划核算。以第 6 轮为例，走到树边 19 分钟、砍树 27 分钟都计入日程。到出口从 42 变 60，返家预留从 267 变 275，额外 26 分钟小于再走一次出口所需的 42 分钟。此处只派当前工作，不预定拜访对象，不把预计掉落记成库存。指定任务、送礼和已选定的对象不改。
+
+**对照。** 在 dbf9d282 第 6–12 轮和 010a360a 第 6 轮分别重放。两次拾取均带上前次实际砍树回执。修前 6/8 不符，修后 8/8 均选中预期动作并在同帧重新绑定相同目标。由旧帧分别重编得到两次砍树、两次拾取、制箱、摆箱与存入黏土的选择，未证明新版能在一局连续完成。核心定向 214、全量 7,883、无游戏核心 5,442、后端定向 306 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/first-storage-tool-trip.json) 的 Git 原文（LF）SHA-256 为 `682a3f9220bd43feba056f4ab3c39cac1e27a6129e7be3889d98dc6556bb50b9`。正式训练未开放。
