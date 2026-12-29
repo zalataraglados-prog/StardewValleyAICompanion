@@ -157,6 +157,8 @@ public static class StageOneInventoryCapacityRecovery
             candidate.OptionId,
             "economy.ship_items",
             StringComparison.Ordinal) &&
+        // Clearing space cannot spend a unit reserved exclusively for collection.
+        !candidate.Parameters.Any(p => p.Name == "teacher_first_shipment_only" && p.Value == "true") &&
         candidate.Quantity == 1 &&
         candidate.AvailableStack is > 0 &&
         CapacityReleaseValue(candidate) <= int.MaxValue &&

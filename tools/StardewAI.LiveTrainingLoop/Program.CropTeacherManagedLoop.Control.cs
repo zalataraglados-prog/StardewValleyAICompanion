@@ -98,7 +98,9 @@ static partial class Program
             sourcePath, before, snapshot.StateHash).ConfigureAwait(false);
         if (original.InterruptKind != "crop_teacher_harvest_inventory_capacity_recovery")
             throw new InvalidDataException("Original capacity control did not select its harvest interrupt.");
+        var expected = original.Queue is { } queue && IsHarvestDepositQueue(queue)
+            ? "inventory.transfer_item" : "economy.ship_items";
         return await PrepareCropTeacherOwnedSelectedInterruptAsync(http, options, iteration, owner, artifacts,
-            snapshot, sourcePath, before, original, "economy.ship_items", "capacity-source").ConfigureAwait(false);
+            snapshot, sourcePath, before, original, expected, "capacity-source").ConfigureAwait(false);
     }
 }

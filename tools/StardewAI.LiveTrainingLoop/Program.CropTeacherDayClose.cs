@@ -13,6 +13,20 @@ using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
+    private static string? CurrentWorkMap(SnapshotEnvelope snapshot)
+    {
+        if (!snapshot.State.TryGetValue("player", out var player) || player.ValueKind != JsonValueKind.Object ||
+            !player.TryGetProperty("location_id", out var location) ||
+            location.Deserialize<FieldEnvelope<string>>(JsonOptions) is not { Value.Length: > 0 } field ||
+            !FieldEnvelopeValidator.IsReadableStatus(field.Status) ||
+            !snapshot.State.TryGetValue("menus", out var menus) || menus.ValueKind != JsonValueKind.Object ||
+            !menus.TryGetProperty("active_menu", out var active) ||
+            active.Deserialize<FieldEnvelope<JsonElement>>(JsonOptions) is not { Status: FieldStatus.Available, Value.ValueKind: JsonValueKind.Object } menu ||
+            !menu.Value.TryGetProperty("is_open", out var open) || open.ValueKind != JsonValueKind.False)
+            return null;
+        return field.Value;
+    }
+
     private static bool ShouldReviewManagedClose(CropTeacherRunStep next, LiveTrainingOptions options,
         SnapshotEnvelope snapshot, bool returning) =>
         CropTeacherRunPlanner.CanReviewDayClose(next, options) &&
@@ -71,16 +85,8 @@ static partial class Program
         string? homeboundMap = null;
         if (returning && next.Stage == CropTeacherRunStageKinds.RouteHome)
         {
-            if (!snapshot.State.TryGetValue("player", out var player) || player.ValueKind != JsonValueKind.Object ||
-                !player.TryGetProperty("location_id", out var location) ||
-                location.Deserialize<FieldEnvelope<string>>(JsonOptions) is not { Value.Length: > 0 } field ||
-                !FieldEnvelopeValidator.IsReadableStatus(field.Status) ||
-                !snapshot.State.TryGetValue("menus", out var menus) || menus.ValueKind != JsonValueKind.Object ||
-                !menus.TryGetProperty("active_menu", out var active) ||
-                active.Deserialize<FieldEnvelope<JsonElement>>(JsonOptions) is not { Status: FieldStatus.Available, Value.ValueKind: JsonValueKind.Object } menu ||
-                !menu.Value.TryGetProperty("is_open", out var open) || open.ValueKind != JsonValueKind.False)
-                return null;
-            homeboundMap = field.Value;
+            homeboundMap = CurrentWorkMap(snapshot);
+            if (homeboundMap is null) return null;
         }
 
         // Compare with the global calendar without binding a mixed queue or opening

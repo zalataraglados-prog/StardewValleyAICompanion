@@ -67,15 +67,26 @@ static partial class Program
         AvailabilityAwarePolicyPredictionEnvelope typedRanking;
         if (capacityRecoveryOnly)
         {
+            var managedHarvest = !requireFishingAttemptBlockedForCapacityRecovery && allowObjectiveSafeCapacityRecovery &&
+                options.UseManagedCropTeacher && options.UseDailyPlan && options.UseJointDailyCalendar &&
+                QueueReplanFilter.IsGlobalBaselineTeacher(options) && StageOneInventoryCapacityRecovery.HasFullInventory(snapshot);
+            if (managedHarvest && typedSnapshot.StateHash == stateHash &&
+                await TryQuoteHarvestDepositAsync(http, options, typedSnapshot, plainSnapshotPath, planPath, rankingPath, queuePath)
+                    .ConfigureAwait(false) is { } deposit)
+                return deposit;
+
+            // The owned interrupt rebinds against the current production ledger.
+            // Use that same budget before choosing a stack, not after committing to it.
+            var request = new OptionAvailabilityRequest { StateHash = stateHash };
+            if (managedHarvest)
+            {
+                request.RefreshTeacherTrade = true;
+                request.Candidates = [new() { OptionId = "economy.ship_items" }];
+            }
             var availabilityResponse = await PostJsonStringAsync(
                 http,
                 options.BackendUrl + "/api/v1/planner/options/availability",
-                JsonSerializer.Serialize(
-                    new OptionAvailabilityRequest
-                    {
-                        StateHash = stateHash
-                    },
-                    JsonOptions));
+                JsonSerializer.Serialize(request, JsonOptions));
             var availability = JsonSerializer.Deserialize<
                 OptionAvailabilityEnvelope>(
                 availabilityResponse.ToJsonString(JsonOptions),

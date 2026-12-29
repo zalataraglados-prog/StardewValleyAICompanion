@@ -68,32 +68,6 @@ public sealed partial class TeacherStorageDepositTests
             c => c.Kind == "transfer_inventory_item" && c.Available);
     }
 
-    private static SnapshotEnvelope Snapshot(string condition = "")
-    {
-        var snapshot = MaterialTransferTestFixture.Snapshot(condition is "locked" or "near_locked");
-        var farm = JsonSerializer.SerializeToNode(snapshot.State["farm"])!;
-        if (condition == "locked")
-            farm["material_inventory_graph"]!["value"]!["access_points"]![1]!["locked_by_other_player"] = true;
-        var slots = farm["material_inventory_graph"]!["value"]!["inventory_nodes"]![0]!["slots"]!.AsArray();
-        slots[0]!["edibility_projection_status"] = "exact_object_edibility";
-        slots[0]!["edibility"] = condition == "food" ? 12 : -300;
-        var occupied = condition == "space" ? 11 : 12;
-        for (var i = 0; i < occupied; i++)
-            if (i != 2) slots.Add(new { slot_index = i, qualified_item_id = "(T)Axe", stack = 1, maximum_stack_size = 1 });
-        snapshot.State["farm"] = JsonSerializer.SerializeToElement(farm);
-        var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
-        var inventory = slots.DeepClone();
-        inventory[0]!["protected_from_auto_sell"] = condition == "protected";
-        inventory[0]!["context_tags"] = JsonSerializer.SerializeToNode(new[]
-            { condition == "wrong_tag" ? "category_resource" : "category_building_resources" });
-        if (condition == "changed") inventory[0]!["stack"] = 39;
-        player["inventory"] = JsonSerializer.SerializeToNode(new { status = "available", value = inventory });
-        if (condition != "unknown")
-            player["inventory_capacity"] = JsonSerializer.SerializeToNode(new { status = "available",
-                value = new { max_items = 12, occupied_item_stacks = occupied, empty_slots = 12 - occupied,
-                    has_empty_slot = occupied < 12 } });
-        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
-        snapshot.StateHash = SnapshotHash.ComputeStateHash(snapshot.State);
-        return snapshot;
-    }
+    private static SnapshotEnvelope Snapshot(string condition = "") =>
+        MaterialTransferTestFixture.DepositSnapshot(condition);
 }

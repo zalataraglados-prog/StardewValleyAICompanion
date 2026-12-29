@@ -125,6 +125,26 @@ public sealed class StageOneInventoryCapacityRecoveryTests
             Snapshot("(O)771")));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void CapacityNeverConvertsACollectionOnlyUnitToAnOrdinarySale(bool fishing, bool hasAlternative)
+    {
+        var clay = ShippingCandidate("ship:Farm:slot-7:clay", "(O)330", 7, 10,
+            fullShipmentContributes: true);
+        clay.Parameters = [.. clay.Parameters, new() { Name = "teacher_first_shipment_only", Value = "true" }];
+        var surplus = ShippingCandidate("ship:Farm:slot-6:surplus", "(O)190", 6, 100);
+        var offers = hasAlternative ? Ranking(clay, surplus) : Ranking(clay);
+        var decision = StageOneInventoryCapacityRecovery.TrySelect(offers,
+            Snapshot(fishing ? "(O)330" : string.Empty), allowObjectiveSafeRelease: true,
+            requireFishingAttemptBlocked: fishing);
+
+        Assert.Equal(hasAlternative ? surplus.CandidateId : null, decision?.Candidate.CandidateId);
+        Assert.Equal("true", clay.Parameters.Single(p => p.Name == "teacher_first_shipment_only").Value);
+    }
+
     [Fact]
     public void CropHarvestRecoverySelectsOneAvailableUnprotectedSingleton()
     {
