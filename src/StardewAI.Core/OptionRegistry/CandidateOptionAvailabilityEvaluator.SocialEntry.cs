@@ -11,7 +11,7 @@ namespace StardewAI.Core.OptionRegistry;
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     private static bool CurrentContactRoom(SnapshotEnvelope snapshot, string map, string name,
-        out int now, out JsonElement room, out JsonElement person)
+        out int now, out JsonElement room, out JsonElement person, bool inspectController = false)
     {
         now = 0;
         room = person = default;
@@ -29,7 +29,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             people.ValueKind != JsonValueKind.Array ||
             people.EnumerateArray().Where(r => ReadString(r, "name") == name).Take(2).ToArray() is not [var actor] ||
             ReadString(actor, "location_id") != map || ReadBool(actor, "current_instance_loaded") != true ||
-            ReadBool(actor, "has_controller") != false || ReadBool(actor, "is_busy") != false) return false;
+            ReadBool(actor, "has_controller") is not bool controlled ||
+            (!inspectController && controlled) || ReadBool(actor, "is_busy") != false) return false;
         now = clock;
         room = row;
         person = actor;
@@ -67,7 +68,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     internal static bool ClosedDoorBeforeContact(SnapshotEnvelope snapshot, string map, string name,
         int x, int y, int? arrivalMinute = null)
     {
-        if (!CurrentContactRoom(snapshot, map, name, out var now, out var row, out var actor) ||
+        if (!CurrentContactRoom(snapshot, map, name, out var now, out var row, out var actor,
+                inspectController: arrivalMinute.HasValue) ||
             !row.GetProperty("action_gates").EnumerateArray().Any(g => ReadBool(g, "closed_friendship_entry") == true) ||
             ReadBool(actor, "ignore_schedule_today") != false || ReadBool(actor, "follow_schedule") != true ||
             ReadBool(actor, "schedule_loaded") != true || ReadString(actor, "schedule_key") is not { Length: > 0 } key ||
@@ -78,6 +80,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadString(schedule, "schedule_key") != key ||
             !NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(schedule, out var entries)) return false;
 
+        var current = default(JsonElement);
         var next = default(JsonElement);
         var departure = 0;
         var last = -1;
@@ -85,6 +88,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         {
             if (entry.ValueKind != JsonValueKind.Object || ReadIntOptional(entry, "time") is not int time ||
                 !NpcCurrentLoadedSchedulePresenceResolver.IsNativeScheduleTime(time) || time <= last) return false;
+            if (time > 0 && time <= now) current = entry;
             if (time > now && next.ValueKind == JsonValueKind.Undefined)
             {
                 next = entry;
@@ -92,7 +96,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             }
             last = time;
         }
-        if (next.ValueKind != JsonValueKind.Object || ReadString(next, "target_location_name") != map ||
+        if (next.ValueKind != JsonValueKind.Object || string.IsNullOrWhiteSpace(ReadString(next, "target_location_name")) ||
             ReadIntOptional(next, "target_tile_x") is not int targetX || ReadIntOptional(next, "target_tile_y") is not int targetY ||
             !SocialRouteDateEvidenceIndex.TryReadMap(row, out var room, out _) || !room.AccessibleOnCaptureDate)
             return false;
@@ -102,8 +106,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             if (arrival < GameClockBudgetPolicy.ClockMinutesBetween(0, now) ||
                 arrival >= GameClockBudgetPolicy.ClockMinutesBetween(0, departure))
                 return false;
+            // A native controller can remain attached at a scheduled stop.
+            // Never infer arrival from the clock or an empty route alone.
+            if (ReadBool(actor, "has_controller") == true &&
+                (current.ValueKind != JsonValueKind.Object || ReadString(current, "target_location_name") != map ||
+                 ReadIntOptional(current, "target_tile_x") != currentX || ReadIntOptional(current, "target_tile_y") != currentY ||
+                 ReadIntOptional(current, "route_count") != 0 || ReadIntOptional(current, "adjacent_route_pixel_distance") != 0))
+                return false;
             (targetX, targetY) = (currentX, currentY);
         }
+        else if (ReadString(next, "target_location_name") != map)
+            return false;
 
         return room.ActionGates.Any(g => ReadString(g, "kind") == "door_action" &&
             ReadString(g, "source_property") == "Buildings.Action" && ReadBool(g, "closed_friendship_entry") == true &&

@@ -1,0 +1,107 @@
+{
+  "recorded_at": "2026-12-29T19:02:57+08:00",
+  "proof": {
+    "revision": "d0e9e2757275c247e936eb5eaecc519a910f0e5c",
+    "base": "a68ae6910b7022222a7fc7c6e18f44243f8aea74",
+    "tests": {
+      "window-green": 1365,
+      "window-core": 7777,
+      "window-focus": 389,
+      "probe-green": 2,
+      "gift-backend": 5768
+    },
+    "original": {
+      "revision": "cc621c7706a42b62e9d72d90e29b2efa88f4d039",
+      "arrival": [
+        1,
+        1
+      ],
+      "door": [
+        1,
+        3
+      ],
+      "npc": [
+        9,
+        4
+      ],
+      "time": 1040,
+      "scheduled_stop": 1030,
+      "remaining_route_count": 0,
+      "next_departure": 1500,
+      "contact_on_trip": false,
+      "turns": [
+        61,
+        62,
+        63,
+        64
+      ],
+      "quest_accepted_turn": 74,
+      "quest_fulfilled": false,
+      "events": 22152,
+      "snapshots": 102,
+      "verified": {
+        "executor.traverse_connector": 28,
+        "executor.water_crop": 6,
+        "executor.move_to_tile": 50,
+        "executor.interact": 2,
+        "executor.wait_ticks": 5,
+        "executor.close_menu": 23,
+        "executor.clear_obstacle": 8,
+        "executor.pickup_debris": 8,
+        "executor.craft_storage_item": 1,
+        "executor.place_storage": 1,
+        "executor.advance_story_event": 1,
+        "executor.social_interact": 21,
+        "executor.accept_daily_quest": 1,
+        "executor.sleep": 1
+      },
+      "receipts": 84,
+      "blocked": [
+        [
+          37,
+          "executor.move_to_tile",
+          "blocked"
+        ]
+      ],
+      "next_day": 3,
+      "storage_slots_used": 0
+    },
+    "prior_fixture": {
+      "total": 18,
+      "failed": 2,
+      "passed": 16,
+      "executed": 18
+    },
+    "prior_replay": {
+      "total": 2,
+      "failed": 1,
+      "passed": 1,
+      "executed": 2
+    },
+    "replay": {
+      "locked_red": {
+        "selected": "social:talk:Sebastian:route:ScienceHouse:12,23",
+        "candidate_minutes": 65,
+        "rebound": "pending"
+      },
+      "locked_green": {
+        "selected": "social:talk:Jodi:route:ScienceHouse:6,25",
+        "candidate_minutes": 76,
+        "rebound": "pending"
+      },
+      "public_red": {
+        "selected": "social:talk:Demetrius:route:Mountain:12,25",
+        "candidate_minutes": 88,
+        "rebound": "pending"
+      },
+      "public_green": {
+        "selected": "social:talk:Demetrius:route:Mountain:12,25",
+        "candidate_minutes": 88,
+        "rebound": "pending"
+      }
+    },
+    "new_trip_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "88e1921fe9b0db0c5b487563b4895502a41e791f13ca3434987da807a7d2e161"
+}

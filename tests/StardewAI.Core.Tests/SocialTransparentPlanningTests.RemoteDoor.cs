@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Training;
@@ -65,6 +66,52 @@ public sealed partial class SocialTransparentPlanningTests
         };
         (int? Earliest, int Latest) window = (null, 1260);
         Assert.Equal(allowed, new PlannedDayClose(frame, 1020).AllowsSocialTrip(row, arrival, hops > 1 ? 4 : 0, ref window));
+    }
+
+    [Theory]
+    [InlineData("stationary", 629, true)]
+    [InlineData("arrived", 629, true)]
+    [InlineData("arrived", 630, false)]
+    [InlineData("arrived", 631, false)]
+    [InlineData("arrived", 619, false)]
+    [InlineData("arrived", null, false)]
+    [InlineData("stationary", null, false)]
+    [InlineData("remaining", 629, false)]
+    [InlineData("unknown", 629, false)]
+    [InlineData("offset", 629, false)]
+    [InlineData("different-map", 629, false)]
+    [InlineData("not-yet", 629, false)]
+    [InlineData("duplicate", 629, false)]
+    [InlineData("busy", 629, false)]
+    [InlineData("other-side", 629, false)]
+    [InlineData("missing-next", 629, false)]
+    [InlineData("wrong-schedule", 629, false)]
+    [InlineData("unrelated-movement", 629, false)]
+    public void DoorAtTheCurrentStopOnlyBlocksUntilTheNextDeparture(string scenario, int? arrival, bool blocked)
+    {
+        var frame = RemoteRoom("leaving");
+        var npcs = JsonNode.Parse(frame.State["npcs"].GetRawText())!;
+        var person = npcs["social_interaction"]!["value"]![0]!;
+        person["has_controller"] = scenario != "stationary";
+        person["is_busy"] = scenario == "busy";
+        var schedule = npcs["schedules"]!["value"]![0]!;
+        if (scenario == "wrong-schedule") schedule["schedule_key"] = "other";
+        var entries = schedule["entries"]!.AsArray();
+        if (scenario == "missing-next") entries[0]!["target_location_name"] = "";
+        var prior = new JsonObject
+        {
+            ["time"] = scenario switch { "duplicate" => 1030, "not-yet" => 1025, _ => 1010 },
+            ["target_location_name"] = scenario == "different-map" ? "Hall" : "Room",
+            ["target_tile_x"] = scenario == "offset" ? 5 : 6,
+            ["target_tile_y"] = 1,
+            ["route_count"] = scenario == "remaining" ? 1 : 0,
+            ["adjacent_route_pixel_distance"] = scenario == "unrelated-movement" ? 64 : 0
+        };
+        if (scenario == "unknown") prior.Remove("route_count");
+        entries.Insert(0, prior);
+        frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+        Assert.Equal(blocked, CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(frame, "Room",
+            "Visitor", scenario == "other-side" ? 4 : 1, 1, arrival));
     }
 
     private static SnapshotEnvelope RemoteRoom(string scenario)
