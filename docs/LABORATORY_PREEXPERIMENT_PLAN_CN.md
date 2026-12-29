@@ -3365,3 +3365,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **处理。** 仅在原日程允许比较的首箱场景，零格或一格时均用[出行核对](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)检查原定出口。[箱位选择器](../src/StardewAI.Core/Infrastructure/StoragePlacementLayoutProjection.cs)在已有安全选址附近最多再看一步，优先保留地图边缘已解析出口的原距离。没有更好位置时仍返回原安全布局，出行核对仍可拒绝。没有忽略障碍、挪动存档物件或自动丢弃背包物品。
 
 **验收。** `85914400` 用同四帧复查，旧版仅放置失败。修订后第 11 轮先走到 (52,12)，放在 (52,11)，编译预算 4 分钟，留 41 分钟回家。原站位往出口仍是 33 格，放置站位往出口是 34 格，另有走向箱子的一格。单项重新绑定通过。重放共 4 项，[核心定向](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.ChestExit.cs) 502 项、全量 7,725 项、后端定向 641 项通过。重编不能证明实物已放下或能处理满包的剧情菜单。[验收摘要](../experiments/r2-lab-evidence/20261229/first-chest-boundary-exit.json) 的 Git 原文（LF）SHA-256 为 `a092fee6b8737a14113eca3546e0263cd94da6dd4e135b007039761bbc99f8e8`。正式训练未授权。
+
+<a id="adjacent-storage-probe-20261229"></a>
+### 4.172 2026-12-29T18:38:22+08:00 放箱前用当前角色和实物检查相邻四格（合入后生效）
+
+**实跑。** 第 4.171 节版本 `85914400` 复用同一原档。拾取位置有变化，做出首箱后站在 (54,13)，原日程第 11 至 14 轮都要在 (53,13) 放箱。四次原生重查失败后停下。静态投影一直来自游戏刻 2615，四次观察分别为 2615 至 2618。封存 962 条事件、5 份快照，晨档四文件未变。
+
+**原因。** [透明桥](../src/StardewAI.TransparentBridge/Adapters/PlayerReadAdapter.StoragePlacement.cs)的整图静态探查排除居民和玩家碰撞。[执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.StoragePlacement.cs)检查实物、已占格及原生放置条件。原生日志合并了已有物件与原生条件失败两类原因，无法据此确认是谁挡住了箱位。已证实的是，静态许可并不能保证此刻能放。
+<!-- audit_invalidation: scope=static-chest-layout-suffices-for-adjacent-choice; invalidated_at=2026-12-29T18:38:22+08:00; superseded_by=adjacent-storage-probe-20261229; reason=the-current-player-and-native-item-are-absent-from-static-placement-collision; historical_only=true -->
+
+**处理。** 保留静态范围和缓存。携带箱子时，用当前角色、实际物品和同一原生函数检查相邻四格。[选址和编译](../src/StardewAI.Core/Infrastructure/StoragePlacementLayoutProjection.Reads.cs)核对时间、地点、玩家格、物品、槽位、四个方向及结果。拒绝放置的格子仍然可以走。即时检查不能扩充静态范围，缺失方向或身份不符不予采用。旧录制没有这组观察时仍解释原有静态布局。保留菜单、预留、通路和原生执行复查，不直接写地图。
+
+**验证。** `cc621c77` 保留原帧重编到 (53,13) 的结果，另以西侧遭拒、其他三侧可用为对照，改为走一步、放到 (53,12)。两组均重新绑定。其他三侧是受控输入，并非从历史画面读出。[专项 14 项](../tests/StardewAI.Core.Tests/StoragePlacementMainlineTests.NativeProbe.cs)在前版 13 项失败，修后全部通过。核心定向 687 项、全量 7,739 项，后端定向 641 项。第 4.171 节后端全量 5,768 项通过。重编不等于放置或存入。[验收摘要](../experiments/r2-lab-evidence/20261229/adjacent-storage-probe.json) 的 Git 原文（LF）SHA-256 为 `c63fd4d636f7c822de393635e9175a0a89738f947f0173f2ab7bae1edec82a0a`。正式训练未授权。

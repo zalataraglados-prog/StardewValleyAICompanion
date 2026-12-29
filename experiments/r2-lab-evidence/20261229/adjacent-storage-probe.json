@@ -1,0 +1,79 @@
+{
+  "recorded_at": "2026-12-29T18:38:22+08:00",
+  "proof": {
+    "revision": "cc621c7706a42b62e9d72d90e29b2efa88f4d039",
+    "base": "8e75cd64ccb1db6250b9b810678043cd885ac0cb",
+    "tests": {
+      "probe-green": 687,
+      "probe-core": 7739,
+      "near-focus": 641,
+      "probe-replay": 2,
+      "placement-backend": 5768
+    },
+    "original": {
+      "revision": "85914400b8f27c5a47dfa47e1f9922ea83bf87ff",
+      "turn_static_tick_observation_tick": [
+        [
+          11,
+          2615,
+          2615
+        ],
+        [
+          12,
+          2615,
+          2616
+        ],
+        [
+          13,
+          2615,
+          2617
+        ],
+        [
+          14,
+          2615,
+          2618
+        ]
+      ],
+      "stand": [
+        54,
+        13
+      ],
+      "target": [
+        53,
+        13
+      ],
+      "blocked": [
+        "place_storage_native_placement_recheck_failed"
+      ],
+      "events": 962,
+      "snapshots": 5,
+      "morning_files_unchanged": true
+    },
+    "prior_fixture": {
+      "total": 14,
+      "failed": 13,
+      "passed": 1,
+      "executed": 14
+    },
+    "replay": {
+      "observed": {
+        "selected": "storage-place:Farm:slot9:(BC)130:53,13",
+        "actions": [
+          "executor.place_storage"
+        ]
+      },
+      "adjacent": {
+        "selected": "storage-place:Farm:slot9:(BC)130:53,12",
+        "actions": [
+          "executor.move_to_tile",
+          "executor.place_storage"
+        ]
+      }
+    },
+    "controlled_case": "adjacent: west refused, the other three allowed as a controlled comparison",
+    "actual_overlapping_actor_verified": false,
+    "native_placement_verified_by_replay": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "54165bcc9abaefd8d35f8b974488745f0e8f999051ed84a45af9ad9aa080f9fa"
+}
