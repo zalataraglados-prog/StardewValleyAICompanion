@@ -1941,7 +1941,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             if (useDailyPlanDecisionLease && cropManagedOperationForExecution is null &&
                 cropTeacherManagedOwner.Current is null && !inventoryCapacityRecoveryControlActive &&
                 deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
-                pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution);
+                pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution,
+                    Path.Combine(options.SnapshotDir, $"after-snapshot-{iteration:D4}.json"));
             if (dailyPlanRanking?["global_primary_budget_recovery"] is JsonObject &&
                 QueueReplanFilter.IsGlobalBaselineTeacher(options) && cropManagedOperationForExecution is null &&
                 activeObjectiveContinuation is null && !closingNativeSaveBoundary)
