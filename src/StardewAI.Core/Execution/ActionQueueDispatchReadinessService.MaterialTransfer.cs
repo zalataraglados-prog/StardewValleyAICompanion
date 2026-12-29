@@ -12,6 +12,13 @@ public sealed partial class ActionQueueDispatchReadinessService
 {
     private static readonly JsonSerializerOptions MaterialTransferExecutionJsonOptions = new(JsonSerializerDefaults.Web);
 
+    public static bool IsControlledTransferParameter(string name) =>
+        name == PreparedMaterialTransferContract.BindingParameter ||
+        name.StartsWith("acquisition_", StringComparison.Ordinal) ||
+        CropSaleStockMaterialTransferBinding.IsControlParameter(name) ||
+        CropSeedMaterialTransferBinding.IsControlParameter(name) ||
+        MuseumOutputCustodyTransferBinding.IsControlParameter(name);
+
     private static ActionQueueDispatchReadiness EvaluateMaterialTransfer(ActionQueueItem item,
         StrategyCommitmentLedger ledger, string stateHash, ActionQueueDispatchReadiness result)
     {
@@ -19,12 +26,8 @@ public sealed partial class ActionQueueDispatchReadinessService
         var parameters = item.NormalizedCommand.Parameters;
         var binding = Parameter(item, PreparedMaterialTransferContract.BindingParameter);
         if (parameters.Where(row => MaterialTransferIntentBinder.RequiredParameterNames.Contains(row.Name) ||
-                row.Name == PreparedMaterialTransferContract.BindingParameter ||
                 row.Name is "material_transfer_intent_json" or "material_transfer_projection_json" ||
-                row.Name.StartsWith("acquisition_", StringComparison.Ordinal) ||
-                CropSaleStockMaterialTransferBinding.IsControlParameter(row.Name) ||
-                CropSeedMaterialTransferBinding.IsControlParameter(row.Name) ||
-                MuseumOutputCustodyTransferBinding.IsControlParameter(row.Name))
+                IsControlledTransferParameter(row.Name))
             .GroupBy(row => row.Name, StringComparer.Ordinal).Any(group => group.Count() != 1))
             reasons.Add("dispatch_material_transfer_parameters_not_unique");
         if (item.Status != "pending") reasons.Add("dispatch_queue_item_not_pending");
