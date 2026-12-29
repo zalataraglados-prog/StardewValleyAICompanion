@@ -57,6 +57,11 @@ internal static class EntryGiftCapacity
             new PickupStack(quality).ExistingRoom(snapshot, id) is { Room: 0 });
     }
 
+    internal static VanillaBasicQuestEventRoute? AvailableIntroduction(SnapshotEnvelope snapshot) =>
+        DailyPlanResourceBudget.KnownEmptySlots(snapshot) is int free &&
+        Active(snapshot, null, null) is { IntroducesNpc.Length: > 0 } route && free >= route.RequiredEntrySlots
+            ? route : null;
+
     private static VanillaBasicQuestEventRoute? Active(SnapshotEnvelope snapshot, string? next, int? slots)
     {
         if (snapshot.GameVersion != "1.6.15" ||
