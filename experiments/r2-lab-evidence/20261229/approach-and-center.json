@@ -1,0 +1,437 @@
+{
+  "recorded_at": "2026-12-29T08:45:11+08:00",
+  "proof": {
+    "revision": "32f611fb71a5dac3790e5ef297f67de4e9c1fe2f",
+    "base": "942bca6ba38602197cffa0a1c3e91b3fae7feaf8",
+    "tests": {
+      "gfree": {
+        "total": 5084,
+        "failed": 0,
+        "passed": 5084,
+        "executed": 5084
+      },
+      "centering-core": {
+        "total": 7534,
+        "failed": 0,
+        "passed": 7534,
+        "executed": 7534
+      },
+      "centering-cli": {
+        "total": 6,
+        "failed": 0,
+        "passed": 6,
+        "executed": 6
+      },
+      "door-2": {
+        "total": 187,
+        "failed": 0,
+        "passed": 187,
+        "executed": 187
+      },
+      "visits-core": {
+        "total": 7534,
+        "failed": 0,
+        "passed": 7534,
+        "executed": 7534
+      },
+      "visits-full": {
+        "total": 5528,
+        "failed": 0,
+        "passed": 5528,
+        "executed": 5528
+      },
+      "focused": {
+        "total": 40,
+        "failed": 0,
+        "passed": 40,
+        "executed": 40
+      },
+      "centering-full": {
+        "total": 5512,
+        "failed": 2,
+        "passed": 5510,
+        "executed": 5512
+      },
+      "door-1": {
+        "total": 14,
+        "failed": 1,
+        "passed": 13,
+        "executed": 14
+      }
+    },
+    "earlier_run": {
+      "revision": "1b258846184bafce23ba8125ead55f5e72098210",
+      "steps": 152,
+      "receipts": 85,
+      "unique_contacts": 25,
+      "advanced_crops": 6,
+      "wake_day": 3,
+      "return_work": "chop-wild-tree:Farm:45,10",
+      "placed": false,
+      "events": 24686,
+      "snapshots": 97
+    },
+    "approaches": {
+      "source_revisions": [
+        "6baca309",
+        "1b258846184bafce23ba8125ead55f5e72098210"
+      ],
+      "actual_clock_after_8_to_12": [
+        640,
+        720,
+        800,
+        840,
+        930
+      ],
+      "original_position": [
+        0,
+        54
+      ],
+      "door": [
+        94,
+        81
+      ],
+      "opening": 900,
+      "inputs": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "modes": [
+        "direct",
+        "shared"
+      ],
+      "baseline": "executor.wait_ticks",
+      "replay": "executor.move_to_tile",
+      "stand": [
+        94,
+        82
+      ],
+      "unchanged_objective": "social.talk_npc/Clint/Blacksmith",
+      "terminal_credit": false,
+      "replay_only": true
+    },
+    "centering": {
+      "original_revision": "ed799ddca1b6ae6012563698af77cd7d6a6c5507",
+      "turn": 106,
+      "time": 1210,
+      "stage": "movement only",
+      "target": [
+        10,
+        19
+      ],
+      "npc": "Emily",
+      "observation": "last measured player position and terminal NPC bounds, no per-frame NPC history",
+      "controls": "offline contact fixtures, no amended receipt",
+      "original": {
+        "boundary": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "yield": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "depart": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "staticAfterDepart": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "permanent": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "originalCap": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "timeout": [
+          "movement_target_tile_centering_timeout",
+          39
+        ],
+        "otherMap": [
+          "location_changed_during_movement",
+          0
+        ],
+        "static": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "other": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "behind": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "hidden": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "special": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "custom": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "passable": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "riding": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "monster": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "unblocked": [
+          "verified",
+          0
+        ]
+      },
+      "replay": {
+        "boundary": [
+          "pending",
+          46
+        ],
+        "yield": [
+          "verified",
+          0
+        ],
+        "depart": [
+          "verified",
+          0
+        ],
+        "staticAfterDepart": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          48
+        ],
+        "permanent": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          181
+        ],
+        "originalCap": [
+          "movement_target_tile_centering_timeout",
+          159
+        ],
+        "timeout": [
+          "movement_target_tile_centering_timeout",
+          39
+        ],
+        "otherMap": [
+          "location_changed_during_movement",
+          0
+        ],
+        "static": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "other": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "behind": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "hidden": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "special": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "custom": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "passable": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "riding": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "monster": [
+          "movement_target_tile_centering_stuck_or_collision_blocked",
+          46
+        ],
+        "unblocked": [
+          "verified",
+          0
+        ]
+      }
+    },
+    "formal_product_training_authorized": false,
+    "door_real_game": {
+      "revision": "83fdfa36d36602331c525be9afe7247d215c86b6",
+      "observed": [
+        {
+          "turn": 8,
+          "primitive": "executor.traverse_connector",
+          "clock": 600,
+          "at": [
+            "Town",
+            0,
+            54
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 407,
+          "closest_other_in_town_manhattan": null,
+          "forage_objects": 0
+        },
+        {
+          "turn": 8,
+          "primitive": "executor.move_to_tile",
+          "clock": 630,
+          "at": [
+            "Town",
+            94,
+            82
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 1444,
+          "closest_other_in_town_manhattan": null,
+          "forage_objects": 0
+        },
+        {
+          "turn": 8,
+          "primitive": "executor.wait_ticks",
+          "clock": 710,
+          "at": [
+            "Town",
+            94,
+            82
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 1800,
+          "closest_other_in_town_manhattan": null,
+          "forage_objects": 0
+        },
+        {
+          "turn": 9,
+          "primitive": "executor.wait_ticks",
+          "clock": 750,
+          "at": [
+            "Town",
+            94,
+            82
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 1800,
+          "closest_other_in_town_manhattan": 96,
+          "forage_objects": 0
+        },
+        {
+          "turn": 10,
+          "primitive": "executor.wait_ticks",
+          "clock": 830,
+          "at": [
+            "Town",
+            94,
+            82
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 1800,
+          "closest_other_in_town_manhattan": 43,
+          "forage_objects": 0
+        },
+        {
+          "turn": 11,
+          "primitive": "executor.wait_ticks",
+          "clock": 900,
+          "at": [
+            "Town",
+            94,
+            82
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 1313,
+          "closest_other_in_town_manhattan": 48,
+          "forage_objects": 0
+        },
+        {
+          "turn": 11,
+          "primitive": "executor.traverse_connector",
+          "clock": 900,
+          "at": [
+            "Blacksmith",
+            5,
+            19
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 37,
+          "closest_other_in_town_manhattan": 63,
+          "forage_objects": 0
+        },
+        {
+          "turn": 11,
+          "primitive": "executor.move_to_tile",
+          "clock": 900,
+          "at": [
+            "Blacksmith",
+            3,
+            12
+          ],
+          "talked": false,
+          "completed": false,
+          "ticks": 101,
+          "closest_other_in_town_manhattan": 76,
+          "forage_objects": 0
+        },
+        {
+          "turn": 11,
+          "primitive": "executor.social_interact",
+          "clock": 900,
+          "at": [
+            "Blacksmith",
+            3,
+            12
+          ],
+          "talked": true,
+          "completed": true,
+          "ticks": 0,
+          "closest_other_in_town_manhattan": 76,
+          "forage_objects": 0
+        },
+        {
+          "turn": 12,
+          "primitive": "executor.close_menu",
+          "clock": 900,
+          "at": [
+            "Blacksmith",
+            3,
+            12
+          ],
+          "talked": true,
+          "completed": true,
+          "ticks": null,
+          "closest_other_in_town_manhattan": 76,
+          "forage_objects": 0
+        }
+      ],
+      "previous_contact_time": 930,
+      "old_contact_time_source": "1b258846184bafce23ba8125ead55f5e72098210",
+      "files_verified": 80
+    }
+  },
+  "index_digest": "f381a7188670b3057c75c72dcf80af68605cc501a94aaddcd337ee2243de1b3a"
+}
