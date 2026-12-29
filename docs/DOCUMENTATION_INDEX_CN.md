@@ -24,8 +24,10 @@
 
 - **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 把返家前的作业复查与掉落归属放在同一个观察条件下，保留时刻变化、背包变化和身份不符时的拒绝。
 - **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 区分能进入地图和能走到交谈位置，记录原件、受控重排和桥读取各自能验证的范围。
+- **2026-12-29T14:11:31+08:00 补记（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 增补同局完成介绍任务与实际好感变化的分步回执。
 - **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 补充第 4.150 节以外的已读信场景，分别核对候选范围和首笔交易的时机。
 - **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 接续第 4.148 节放箱后的恢复，补充再次离场并满包返回的情况。
+- **2026-12-29T14:09:49+08:00 补正（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 补记多段返程的判据与中断条件。
 - **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 增补等门复查的编译范围、失效原因和验证记录。
 - **2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 接续第 4.149 节的晨间任务信，补上跨图、剧情、问候和稍后回访的各步证据。
 - **2026-12-29T13:01:46+08:00 托管返家前核对最后一笔掉落，复核首日种子账（合入后生效）。** [第 4.151 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-last-local-drop-20261229) 接续返家收工和托管留证。区分原生动作确认、托管接纳与独立重编译，记录现货种子如何进入单作物选择。

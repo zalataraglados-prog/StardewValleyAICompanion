@@ -3149,6 +3149,9 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订。** [返场判断](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)保留当天该玩家放好且已经验明能用的箱子位置。[入口](../tools/StardewAI.LiveTrainingLoop/Program.cs)只接受自主日程没有可行工作后的真实返程。单步过图成功、回执和地图变化一致，再从到达后的新状态确认同档同人、仍满包、箱子可用且有空格、没有菜单和紧急返家要求，才重新交给日程判断一次。没有指定必须存哪件物品，也不会把任意外出、普通路过或睡前紧急返回当作补办理由。
 <!-- audit_invalidation: scope=first-placement-review-exhausts-later-return; invalidated_at=2026-12-29T14:02:20+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=verified-new-excursion-can-refill-the-bag-after-placement; historical_only=true -->
 
+**2026-12-29T14:09:49+08:00 补正（合入后生效）。** `c6c2bbb1` 将复查范围从单次过图扩展至连续返程。另一局 `f6fe8487` 的第 94、95 轮从镇上经巴士站回农场，只有首段排名携带无可行工作原因。该局没有已放箱子，只证明返程原因在何处出现。每段都核对实际地图变化、同档同人、成功回执和下一段起点，到达箱子所在地图才复查。中途失败、跳图或改做其他事会终止传递。旧版两段、三段对照均失败，修订后定向 324 项通过。复核索引 SHA-256 为 `64247ec1bf7ea08858c6a738e6c43799a3fe8a970d95ad3dd4f613fb79c5a4f6`。
+<!-- audit_invalidation: scope=single-hop-storage-return-only; invalidated_at=2026-12-29T14:09:49+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=only-the-initial-recovery-hop-carries-the-no-work-marker; historical_only=true -->
+
 **核对。** [同一批证据与边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)覆盖首次放箱与后来返场的区别。原回执在修订前后重放，返场重排从拒绝变为允许，重复申请仍拒绝。相同的真实帧独立编译只选中把背包里最后 1 份纤维放入这个箱子。未将提议计为已执行。原修订 `2223757e` 定向 215、后端 5,596 项通过。接入第 4.152 节等门补正后，`081d155c` 定向 315 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-to-confirmed-storage.json) 的 Git 原文（LF）SHA-256 为 `d1e6e94f1cf98a9bdb248373881921208daefe4f7d2c134ed01b4924c7e12d7b`。
 
 <a id="unbound-local-work-before-shipping-20261229"></a>
@@ -3168,6 +3171,8 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 
 **判断范围。** 进入房间时游戏会为地图声明的室内门补交互。[透明桥](../src/StardewAI.TransparentBridge/Adapters/ShopAccessReadAdapter.GatesBlockers.cs)核对门清单、动作、现有触发属性、玩家通行权、永久解锁、绿雨与事件状态。仅看到地图门名不足以判断上锁。[候选判断](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.SocialEntry.cs)要求当日当刻、同一住民、当前实况和已加载的下一站一致可用。[可达性比较](../src/StardewAI.Core/Infrastructure/SocialRouteDateEvidenceIndex.cs)从实际落点出发，比较关门与只放通该门时的相邻交谈格。仅在关门时两处都到不了、放通时两处都能到才拒绝本次直接进入。坐在电脑前不用站上电脑占用的格子。不会禁掉整天的见面，也不操作游戏门锁。
 <!-- audit_invalidation: scope=direct-room-entry-implies-approachable-contact; invalidated_at=2026-12-29T14:05:19+08:00; superseded_by=closed-friendship-entry-20261229; reason=a-locked-interior-door-separates-both-conversation-stands; historical_only=true -->
+
+**2026-12-29T14:11:31+08:00 后续原生回执（合入后生效）。** `df75e3f1` 同局第 10 轮后介绍名单余玛鲁、塞巴斯蒂安。第 55 轮 11:00 问候玛鲁。第 85 轮 15:10 塞巴斯蒂安已在木匠家公共区域，接近尚未完成交谈。第 86 轮实际问候，任务 9 完成字段从假变真，活动日志中任务 9 移除、任务 25 出现。该步 27 人各加 100 点，塞巴斯蒂安加 120 点，两部分合计 2,820 点，不能算成 28 次交谈。这说明门禁只排除了当时无法接近的行程。没有把单次介绍任务验收算作全部目标完成。复核索引 SHA-256 为 `1dc3b21b4a9de1ebd4b3668367a724e8c262f04d4427b13ccdb4820a910a40e2`。
 
 **复核。** 原状态重排仍选塞巴斯蒂安。只补 `closed_friendship_entry` 后重算状态指纹，再编译改选乔治。另在 `df75e3f1` 第 9 轮直接读到地下室该门的锁定标志。同档重跑第 42 轮 10:20 到木匠家，真实桥仍显示上锁，排名中没有进地下室找塞巴斯蒂安的行程。实际选中乔治，三次过图、移动与交谈逐步验证，10:50 好感 20→40。前一个对照只验证排程，后一个原生回执才确认见面。[边界测试](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RemoteDoor.cs)所在修订 `34a9d7ef` 定向 415、核心 7,627、后端 5,596 项通过。接入第 4.152 节补正后 `29c3a527` 定向 415 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/closed-friendship-entry.json) 的 Git 原文（LF）SHA-256 为 `4c35a1f2c3a2226f06facd577574c87c3be8f0151c18e326f6444f7b304eaafc`。
 
