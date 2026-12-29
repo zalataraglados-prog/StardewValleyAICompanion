@@ -82,17 +82,21 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var current = default(JsonElement);
         var next = default(JsonElement);
-        var departure = 0;
+        var projected = default(JsonElement);
         var last = -1;
         foreach (var entry in entries.EnumerateArray())
         {
             if (entry.ValueKind != JsonValueKind.Object || ReadIntOptional(entry, "time") is not int time ||
                 !NpcCurrentLoadedSchedulePresenceResolver.IsNativeScheduleTime(time) || time <= last) return false;
             if (time > 0 && time <= now) current = entry;
-            if (time > now && next.ValueKind == JsonValueKind.Undefined)
+            if (time > now)
             {
-                next = entry;
-                departure = time;
+                if (next.ValueKind == JsonValueKind.Undefined) next = entry;
+                if (arrivalMinute is int eta && GameClockBudgetPolicy.ClockMinutesBetween(0, time) <= eta)
+                {
+                    if (string.IsNullOrWhiteSpace(ReadString(entry, "target_location_name"))) return false;
+                    projected = entry;
+                }
             }
             last = time;
         }
@@ -103,9 +107,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         if (arrivalMinute is int arrival)
         {
-            if (arrival < GameClockBudgetPolicy.ClockMinutesBetween(0, now) ||
-                arrival >= GameClockBudgetPolicy.ClockMinutesBetween(0, departure))
-                return false;
+            if (arrival < GameClockBudgetPolicy.ClockMinutesBetween(0, now)) return false;
             // A native controller can remain attached at a scheduled stop.
             // Never infer arrival from the clock or an empty route alone.
             if (ReadBool(actor, "has_controller") == true &&
@@ -113,7 +115,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                  ReadIntOptional(current, "target_tile_x") != currentX || ReadIntOptional(current, "target_tile_y") != currentY ||
                  ReadIntOptional(current, "route_count") != 0 || ReadIntOptional(current, "adjacent_route_pixel_distance") != 0))
                 return false;
+            // A longer trip can span a departure and a return. The return only
+            // ends the absence, not the lock on the room. Veto a dedicated
+            // trip only when the same closed door cuts off both stands below.
             (targetX, targetY) = (currentX, currentY);
+            if (projected.ValueKind == JsonValueKind.Object)
+            {
+                if (ReadString(projected, "target_location_name") != map ||
+                    ReadIntOptional(projected, "target_tile_x") is not int px ||
+                    ReadIntOptional(projected, "target_tile_y") is not int py) return false;
+                (targetX, targetY) = (px, py);
+            }
         }
         else if (ReadString(next, "target_location_name") != map)
             return false;
