@@ -2960,3 +2960,19 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=legal-ground-implies-usable-inventory; invalidated_at=2026-12-29T07:46:02+08:00; superseded_by=usable-chest-20261229; reason=storage-placement-must-match-the-actor-use-policy; historical_only=true -->
 
 **复验。** 用上述五份动作前原帧分别建立无预留的独立账本，比较原程序和 `6ed8ca23` 的候选。第 56 轮均可制作，第 57 轮旧版自动、手动均有该位置，新版仅手动保留。后三帧来自已经放错的旧局，只证明原有容量缺口持续。未把重放算成在农场完成存入。[回归](../tests/StardewAI.Core.Tests/StoragePlacementMainlineTests.Access.cs)将自动放置的成功样本从农舍改到农场，另测多人、残留农工、主机、身份不符、特殊库存和缺字段等。修前新增 11 项失败，修后定向 77 项、核心 7,532 项、后端 5,470 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/usable-chest.json) 的 Git 原文（LF）SHA-256 为 `a1e99cea2590058273bf5dcca0107088daa0aa1552ff5e1b1784ee4b478df708`。
+
+<a id="return-capacity-20261229"></a>
+### 4.142 2026-12-29T08:24:39+08:00 返家前重查手头工作和整批收获所需的空间（合入后生效）
+
+**实跑基线。** [上节](#usable-chest-20261229)的独立春 2 日局 `e6524d9f` 已到春 3 日。共 84 份执行回执，149 个动作逐项验证，25 位村民有交谈记录，次晨六株均推进。连续录制封存 24,841 个事件和 96 份快照。过夜成功仍遗漏了两类机会。
+
+**满包并不等于所有工作都停。** 第 54 轮木材有同类堆可用，第 56 轮做箱后木材清零。原流程在第 57、59、61 轮还会砍树，能收树液却无法装木材。[整批检查](../src/StardewAI.Core/Training/DailyPlanCompiler.PickupCapacity.cs)按物品、品质、已知余量和最低产出合计占格。成对比较共用空格，两个目标不能各自重复使用最后一格。只约束有证据装不下的可选工作，未知数量或上限不额外猜测。保留必经清障和指定任务原有验收。
+
+**到家前还有一次看新情况的机会。** 旧局 `6baca309` 从塞巴斯蒂安房间返家。第 80 轮先清必经障碍，下一轮才有可用站位。原来一路沿用出发时的“没有可做的事”。[末段复核](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)仅在主动因无事可做而返家、当下可直接进家时重新估算，不改变指定存档、强制恢复或剧情优先级。第 81 轮原帧从直接进屋改为先到农场 (45,10) 的树旁作业。重送同帧不会重复派工。
+
+**带箱返家。** 在 `e6524d9f` 的第 87 轮，放置观察仍指向上一张地图，先走原清障路线。第 88 轮能确认农场位置和回家通路，原帧重放改为走到 (42,9)，在 (42,10) 放普通木箱。只走到站位不能恢复日程。[回执检查](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)要求同日同人、放置完整成功、状态一致、背包有空位且指定格新箱可访问并有容量。任何一项不满足都沿原返家计划处理。放置不直接等于存入。
+<!-- audit_invalidation: scope=earlier-no-work-decision-survives-local-capacity-change; invalidated_at=2026-12-29T08:24:39+08:00; superseded_by=return-capacity-20261229; reason=review-usable-local-yield-before-final-connector; historical_only=true -->
+
+**证据边界。** 森林四份原帧各用独立空账本重算，不复制历史预留和排除项。第 54 轮仍砍原树，后三轮各有 51、50、49 个候选因容量不足退出，最终均选返家。返家两组用原快照顺序重放，并额外重送决策帧。不同轮的重放结果不可拼成一次新实跑。修订 `e7f9af82` 整合[末段](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.LastLeg.cs)、[容量](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.DropSpace.cs)、[回执](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)三组检查。前两组修前分别 1、7 项失败。组合定向 59 项、核心 7,532 项、后端 5,512 项通过。
+
+**另一条实跑分支。** 同一晨档使用合并前代码 `1b258846`，与本修订生产代码相同。第 53 轮已持 43 木材，采到野山葵占用最后一格。第 55 轮拾取后共 44 木材，第 57 轮结束已有 52。第 58 轮原版配方回报材料充足，但扣除 50 后余下 2 仍占格，产物无处存放。此时木材能继续堆叠，第 58、60 轮仍可砍树。本次实跑没有验证随身箱的放置与存入。需继续比较“先补齐材料”和“先取走最后一格”的后果，不能用重放结果代替。[验收摘要](../experiments/r2-lab-evidence/20261229/return-capacity.json) 的 Git 原文（LF）SHA-256 为 `80affd9d49b3e1b5d50bcb1bc32bb860518cdfb51402fb4ae15a80b9ab98deff`。

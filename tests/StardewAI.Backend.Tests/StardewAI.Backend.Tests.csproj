@@ -27,6 +27,7 @@
     <Compile Include="..\..\experiments\StardewAI.DemonstrationRecorder\AsyncJsonlSink.cs" Link="Recorder\AsyncJsonlSink.cs" />
     <Compile Include="..\Shared\PolicySupervisionFixture.cs" Link="PolicySupervisionFixture.cs" />
     <Compile Include="..\Shared\MoneyCropTeacherFixture.cs" Link="MoneyCropTeacherFixture.cs" />
+    <Compile Include="..\Shared\WildTreeFixture.cs" Link="WildTreeFixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\MaterialTransferTestFixture.cs" Link="MaterialTransferTestFixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\BookReadingMainlineTests.Fixture.cs" Link="BookReadingMainlineTests.Fixture.cs" />
     <Compile Include="..\StardewAI.Core.Tests\CookingMainlineTests.Fixture.cs" Link="CookingMainlineTests.Fixture.cs" />

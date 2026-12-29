@@ -12,6 +12,37 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // Loose drops need not enter the bag when work finishes. For discretionary
+    // work only, price its minimum yield together. Unknowns cannot prove overflow.
+    // Pair scoring shares one bag and does not commit either hypothetical pickup.
+    private sealed class MinimumYieldCapacity(SnapshotEnvelope snapshot, int? empty)
+    {
+        private readonly Dictionary<Product, (long Room, int? Limit)?> rooms = new();
+
+        public bool Fits(Dictionary<Product, int> drops, Dictionary<Product, int>? next = null)
+        {
+            if (empty is not int free) return true;
+            long slots = 0;
+            bool Add(Product key, long quantity)
+            {
+                if (!rooms.TryGetValue(key, out var space))
+                    rooms[key] = space = new PickupStack(key.Quality).ExistingRoom(snapshot, key.Item);
+                if (space is { } known) slots += Slots(quantity, known.Room, known.Limit);
+                return slots <= free;
+            }
+            foreach (var pair in drops)
+                if (!Add(pair.Key, (long)pair.Value + (next?.GetValueOrDefault(pair.Key) ?? 0))) return false;
+            if (next is not null)
+                foreach (var pair in next)
+                    if (!drops.ContainsKey(pair.Key) && !Add(pair.Key, pair.Value)) return false;
+            return true;
+        }
+    }
+
+    // Without a known limit, count one new stack, never one slot per item.
+    private static long Slots(long count, long room, int? limit) => count <= room ? 0 :
+        limit is > 0 ? 1 + (count - room - 1) / limit.Value : 1;
+
     // A lower bound on new stacks, not a prediction of which slot the game will pick.
     // Never credit an intervening sale or deposit until a fresh inventory confirms it.
     private sealed class PickupCapacity
@@ -41,13 +72,9 @@ public sealed partial class DailyPlanCompiler
                 return null;
             var (room, limit) = available;
 
-            // A newly seen kind/quality needs at least one slot. Without a known
-            // stack limit, don't assume a fixed maximum or one slot per pickup.
-            long Slots(long count) => count <= room ? 0 :
-                limit is > 0 ? 1 + (count - room - 1) / limit.Value : 1;
             var key = (id, output.Quality, output.Group);
             var prior = accepted.GetValueOrDefault(key);
-            var after = NewSlots + Slots(prior + quantity) - Slots(prior);
+            var after = NewSlots + Slots(prior + quantity, room, limit) - Slots(prior, room, limit);
 
             // CrabPot.checkForAction checks the double against a single pile or a free
             // slot before adding it. Insertion itself may split, so don't charge that

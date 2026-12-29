@@ -28,6 +28,7 @@ public sealed partial class DailyPlanCompiler
     private sealed class LocalComparison
     {
         internal readonly HashSet<PolicyEventCandidatePrediction> Deferred = new();
+        internal readonly HashSet<PolicyEventCandidatePrediction> NoSpace = new();
         internal readonly Dictionary<PolicyEventCandidatePrediction, string> Reasons = new();
         internal readonly Dictionary<PolicyEventCandidatePrediction, PolicyEventCandidatePrediction> Preferred = new();
         internal readonly HashSet<PolicyEventCandidatePrediction> Useful = new();
@@ -53,6 +54,7 @@ public sealed partial class DailyPlanCompiler
         var gaps = TeacherProductionTradeBudget.AcquisitionGaps(snapshot, ledger, read);
         var quotes = new List<LocalQuote>();
         var capacity = new PickupCapacity();
+        var yields = new MinimumYieldCapacity(snapshot, emptySlots);
         var direct = PlanTileProjection.RouteOrigin(snapshot, [], map) is { } start
             ? close.HomeMinutes(map, start, compareWork: true) : null;
         foreach (var row in ordered)
@@ -75,6 +77,11 @@ public sealed partial class DailyPlanCompiler
                 continue;
             }
             var drops = MinimumDrops(row);
+            if (!yields.Fits(drops))
+            {
+                result.NoSpace.Add(row);
+                continue;
+            }
             var work = Math.Max(1, total - ConnectorRouteExecutionBudgetPolicy.WalkMinutes(tiles));
             // A quick pickup may round to the same time as walking. Bound its
             // marginal trip by one clock step, not a price per item or XP point.
@@ -109,6 +116,7 @@ public sealed partial class DailyPlanCompiler
                         first.Row.EnergyCost + second.Row.EnergyCost >= energy || second.Row.EnergyCost > first.Row.EnergyCost ||
                         second.Row.Kind != "clear_obstacle_tile" || first.Drops.Count == 0 ||
                         !first.Drops.All(p => second.Drops.TryGetValue(p.Key, out var qty) && qty >= p.Value) ||
+                        !yields.Fits(first.Drops, second.Drops) ||
                         routes.Find(snapshot, first.Stand, second.Stand.X, second.Stand.Y, second.Stand) is not { } path)
                         continue;
                     var leg = ConnectorRouteExecutionBudgetPolicy.WalkMinutes(path.Distance) + second.Work;
@@ -147,15 +155,22 @@ public sealed partial class DailyPlanCompiler
         PolicyEventCandidatePrediction row)
     {
         var map = ReadStateFieldString(snapshot, "player", "location_id");
-        return !string.IsNullOrWhiteSpace(map) && row.LocationId == map && Discretionary(row) &&
-            plan.StateHash == snapshot.StateHash && plan.Steps.Length > 0 &&
+        return CanQuoteHomeboundWork(row, map) && SingleReservedJob(snapshot, plan, row, map) &&
+            plan.CandidateAudit.Single(a => a.Decision == "accepted").Reasons.Any(r =>
+                r is LocalGap or LocalPair or LocalPickup or LocalDetour);
+    }
+
+    private static bool SingleReservedJob(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row, string map) =>
+        !string.IsNullOrWhiteSpace(map) && row.LocationId == map && plan.StateHash == snapshot.StateHash && plan.Steps.Length > 0 &&
             plan.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var accepted] &&
             accepted.CandidateId == row.CandidateId &&
-            accepted.Reasons.Any(r => r is LocalGap or LocalPair or LocalPickup or LocalDetour) &&
             plan.Steps.All(step => step.TargetLocation == map &&
                 step.Parameters.Any(p => p.Name == PlannedDayClose.ReserveParameter && int.TryParse(p.Value, out var reserve) && reserve > 0) &&
                 step.Parameters.Any(p => p.Name == PlannedDayClose.DispatchParameter && int.TryParse(p.Value, out _)));
-    }
+
+    public static bool CanQuoteHomeboundWork(PolicyEventCandidatePrediction row, string map) =>
+        row.LocationId == map && Discretionary(row);
 
     public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row)
     {

@@ -12,6 +12,32 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // A full bag and an already carried ordinary chest can be resolved in one
+    // local operation. Never create an order to craft, ship or move someone else's stock.
+    public static bool CarriedStorageCandidate(PolicyEventCandidatePrediction row, string map) =>
+        row is { Rank: 1, LocationId: not null, OptionId: "farm.process_machines", Kind: "place_storage_item",
+            Available: true, TimelineStatus: "ready_now", TileX: not null, TileY: not null,
+            QualifiedItemId: "(BC)130", Quantity: 1, EnergyCost: 0, SlotIndex: >= 0 } &&
+        row.LocationId == map && CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "placement_pending" &&
+        CandidateParameter(row, "storage_role") == "ordinary_material" &&
+        CandidateInt(row, "inventory_slot_index") == row.SlotIndex && CandidateInt(row, "inventory_stack_before") == 1;
+
+    public static bool IsHomeboundPlacement(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row, PolicyEventCandidatePrediction leg)
+    {
+        var map = ReadStateFieldString(snapshot, "player", "location_id");
+        return leg.CandidateId == "recovery:native_save_boundary" && leg.LocationId == map &&
+            CandidateInt(leg, "stand_tile_x") is int doorX && CandidateInt(leg, "stand_tile_y") is int doorY &&
+            CarriedStorageCandidate(row, map) && DailyPlanResourceBudget.KnownEmptySlots(snapshot) == 0 &&
+            StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
+            SingleReservedJob(snapshot, plan, row, map) && plan.Steps is
+                [{ Kind: "move_to_tile", TargetTileX: int x, TargetTileY: int y }, { Kind: "place_storage_item" } place] &&
+            place.TargetTileX == row.TileX && place.TargetTileY == row.TileY &&
+            CandidateInt(row, "stand_tile_x") == x && CandidateInt(row, "stand_tile_y") == y &&
+            StoragePlacementLayoutProjection.PreservesWalk(snapshot, map, row.TileX!.Value, row.TileY!.Value,
+                doorX, doorY, (x, y));
+    }
+
     private static PolicyEventCandidatePrediction? StorageBeforeShipping(SnapshotEnvelope snapshot,
         PolicyEventCandidatePrediction[] rows, SmallModelPlanEnvelope original, ISet<string> primary, int currentTime)
     {

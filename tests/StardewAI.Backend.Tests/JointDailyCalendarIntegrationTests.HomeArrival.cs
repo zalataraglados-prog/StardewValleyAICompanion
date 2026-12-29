@@ -89,7 +89,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
             var result = autonomous
                 ? daily.Invoke(null, [http, options, frame.StateHash, Array.Empty<JsonObject>(),
                     null, null, null, null, null, null, false, null, null])
-                : method.Invoke(null, [http, options, frame.StateHash, ingress, explicitSave ? null : node]);
+                : method.Invoke(null, [http, options, frame.StateHash, ingress, explicitSave ? null : node, null, null]);
             var (_, plan, queue, ranking) = await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)result!;
             Assert.True((string?)queue["status"] == "pending", plan.ToJsonString() + queue.ToJsonString());
             if (autonomous)

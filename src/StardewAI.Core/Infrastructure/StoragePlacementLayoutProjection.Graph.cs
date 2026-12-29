@@ -7,14 +7,15 @@ namespace StardewAI.Core.Infrastructure;
 internal sealed partial class StoragePlacementLayoutProjection
 {
     internal static bool PreservesWalk(SnapshotEnvelope snapshot, string location,
-        int targetX, int targetY, int destinationX, int destinationY)
+        int targetX, int targetY, int destinationX, int destinationY,
+        (int X, int Y)? origin = null)
     {
         if (ReadStateFieldValue(snapshot, "locations", "collision_grid") is not
                 { ValueKind: System.Text.Json.JsonValueKind.Object } grid ||
             ReadString(grid, "location_id") != location) return false;
         var width = ReadInt(grid, "width");
         var height = ReadInt(grid, "height");
-        var start = new Tile(ReadStateFieldInt(snapshot, "player", "tile_x", -1),
+        var start = origin is { } at ? new Tile(at.X, at.Y) : new Tile(ReadStateFieldInt(snapshot, "player", "tile_x", -1),
             ReadStateFieldInt(snapshot, "player", "tile_y", -1));
         var destination = new Tile(destinationX, destinationY);
         var blocked = new HashSet<Tile>();

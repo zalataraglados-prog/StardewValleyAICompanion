@@ -137,9 +137,10 @@ namespace StardewAI.Core.Training
                         remainingEnergy));
                     continue;
                 }
-                if (comparison?.Deferred.Contains(candidate) == true)
+                if (comparison is not null && (comparison.NoSpace.Contains(candidate) || comparison.Deferred.Contains(candidate)))
                 {
-                    audit.Add(CandidateAudit(candidate, "skipped", ["optional_local_detour_deferred"],
+                    var reason = comparison.NoSpace.Contains(candidate) ? "optional_local_yield_no_space" : "optional_local_detour_deferred";
+                    audit.Add(CandidateAudit(candidate, "skipped", [reason],
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
