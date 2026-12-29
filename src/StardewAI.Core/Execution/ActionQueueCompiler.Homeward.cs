@@ -11,10 +11,22 @@ public sealed partial class ActionQueueCompiler
 {
     // Use the same walkability and gate checks as recovery, including for cabins.
     public static bool HasDirectHomeRoute(SnapshotEnvelope snapshot, string home) =>
+        DirectHomeLeg(snapshot, home) is not null;
+
+    private static RecoveryRouteStep? DirectHomeLeg(SnapshotEnvelope snapshot, string home) =>
         ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) &&
         ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_graph")) &&
         BuildRecoveryRoutePlan(snapshot).Step is { RemainingConnectorCount: 1 } leg &&
-        leg.Edge.TargetLocation == home;
+        leg.Edge.TargetLocation == home ? leg : null;
+
+    internal static Func<int, int, bool>? AdvancesDirectHomeLeg(SnapshotEnvelope snapshot, string home)
+    {
+        if (DirectHomeLeg(snapshot, home) is not { PathTiles: > 0 } current) return null;
+        return (x, y) => BuildReachableRoutePlan(snapshot, current.Edge.FromLocation, home, (x, y)).Step is
+            { RemainingConnectorCount: 1 } next && next.Edge.Kind == current.Edge.Kind &&
+            next.Edge.FromX == current.Edge.FromX && next.Edge.FromY == current.Edge.FromY &&
+            next.PathTiles < current.PathTiles;
+    }
 
     // Estimate from the end of work, not the original player tile. Never use the
     // source map's collision grid as evidence for a different map.

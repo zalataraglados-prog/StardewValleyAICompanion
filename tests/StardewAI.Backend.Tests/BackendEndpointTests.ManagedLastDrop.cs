@@ -48,7 +48,8 @@ public sealed partial class BackendEndpointTests
         var step = CloseStep(scenario == "mandatory" ? CropTeacherRunStageKinds.ExecuteCropBatch : CropTeacherRunStageKinds.RouteHome);
         var method = program.GetMethod("BuildManagedClosePlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         var result = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
-            method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true, drop])!;
+            method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true,
+                (Func<bool, StardewAI.Contracts.Options.EventCandidate?>)(_ => drop)])!;
         if (!expected)
         {
             Assert.Null(result);

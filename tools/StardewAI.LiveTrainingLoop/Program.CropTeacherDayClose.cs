@@ -33,9 +33,10 @@ static partial class Program
             throw new InvalidDataException("Managed close review requires the current same-actor ledger.");
 
         var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
-        var drop = next.Stage == CropTeacherRunStageKinds.RouteHome ? owner.LastWorkDrop(snapshot) : null;
+        EventCandidate? Drop(bool lastLeg) => owner.LastWorkDrop(snapshot) ??
+            (lastLeg ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) : null);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
-            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, drop).ConfigureAwait(false);
+            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, Drop).ConfigureAwait(false);
         inputs.Validate();
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
@@ -59,7 +60,7 @@ static partial class Program
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
         BuildManagedClosePlanAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning, EventCandidate? drop)
+            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning, Func<bool, EventCandidate?>? reviewDrop)
     {
         if (!ShouldReviewManagedClose(next, options, snapshot, returning) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
@@ -97,13 +98,14 @@ static partial class Program
             built.Ranking["objective_continuation_filter"]?["exclusive_recovery_override"]?.GetValue<bool>() == true)
             return null;
 
-        // An empty last leg has no next job to defer. Price just the accepted
-        // producer's one fresh pickup, with its own return, before the neutral hop.
+        // Only an empty last leg can reconsider the producer's remainder.
+        // Every walk needs its own fresh pickup and full return quote.
         if (noQuotes || built.Plan["steps"] is not JsonArray { Count: > 0 })
         {
-            if (homeboundMap is null || drop is null || drop.LocationId != homeboundMap ||
-                !noQuotes && (built.Plan["steps"] is not JsonArray { Count: 0 } || !ExhaustedDay(built.Plan))) return null;
-            return await ReviewLocalDropAsync(http, options, snapshot, drop, null, null).ConfigureAwait(false);
+            if (homeboundMap is null ||
+                !noQuotes && (built.Plan["steps"] is not JsonArray { Count: 0 } || !ExhaustedDay(built.Plan)) ||
+                reviewDrop?.Invoke(true) is not { } last || last.LocationId != homeboundMap) return null;
+            return await ReviewLocalDropAsync(http, options, snapshot, last, null, null).ConfigureAwait(false);
         }
 
         var plan = built.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
@@ -112,7 +114,7 @@ static partial class Program
         if (homeboundMap is not null &&
             (lease.Candidates is not [var selected] || !DailyPlanCompiler.IsHomeboundWork(snapshot,
                 plan, selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!))) return null;
-        if (next.Stage == CropTeacherRunStageKinds.RouteHome && drop is not null &&
+        if (next.Stage == CropTeacherRunStageKinds.RouteHome && reviewDrop?.Invoke(false) is { } drop &&
             await ReviewLocalDropAsync(http, options, snapshot, drop, built.Plan, lease).ConfigureAwait(false) is { } pickup)
             return pickup;
         return (built.Plan, built.Ranking, lease);

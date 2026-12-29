@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）。** [第 4.158 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 春 1 日第 184 轮同一账本重放，现能派出农场 (50,12) 木材拾取，预算 8 分钟。原过门回执仍被拒，过夜另验。
+> **2026-12-29T15:17:33+08:00 同组多格补正（合入后生效）。** [第 4.158 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 侧方近格遮住顺路远格的两种排列均已复现并修正，相关测试 284 项通过。
 > **2026-12-29T14:29:38+08:00 拾取后遇到执行器暂停，返家前仍需复查附近工作（合入后生效）。** [第 4.157 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#verified-idle-pause-return-20261229) 春 2 日 16:20 的原件重放从进屋改为走向农场 (45,17) 再砍树。定向 351 项通过。这里只验证选取和编译。
 > **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 春 2 日第 96 轮后，游戏时刻不变但移速由 5 变成 4。原件重放由进屋改为拾取这棵树的木材。
 > **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 同局问候 28 人，净增 3,360 点。两次移动受阻均已恢复，次日晨档与备份已核。
