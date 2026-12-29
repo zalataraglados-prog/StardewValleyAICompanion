@@ -382,6 +382,14 @@ public static partial class QueueReplanFilter
         JsonObject? afterSnapshot,
         bool afterSnapshotFresh)
     {
+        if (IsBoardTrip(continuation))
+        {
+            var id = ReadString(continuation, "quest_offer_fingerprint");
+            return executionStatus == "applied" && queueItem is not null &&
+                ReadString(queueItem, "option_id") == "executor.accept_daily_quest" && BoardCommand(queueItem, id) &&
+                afterSnapshotFresh && afterSnapshot is not null && LiveOffer(afterSnapshot, id, accepted: true);
+        }
+
         if (!string.Equals(
                 ReadString(continuation, "kind"),
                 "master_angler",
@@ -749,7 +757,8 @@ public static partial class QueueReplanFilter
         }
         if (string.Equals(continuationKind, "quest", StringComparison.Ordinal))
         {
-            return (string.Equals(optionId, "executor.quest_npc_interact", StringComparison.Ordinal) ||
+            return !IsBoardTrip(continuation) &&
+                (string.Equals(optionId, "executor.quest_npc_interact", StringComparison.Ordinal) ||
                     string.Equals(optionId, "executor.quest_drop_box_donate", StringComparison.Ordinal)) &&
                 string.Equals(
                     ReadParameter(queueItem, "quest_candidate_id"),
