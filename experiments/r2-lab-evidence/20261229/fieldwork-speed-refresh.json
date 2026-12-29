@@ -1,0 +1,68 @@
+{
+  "recorded_at": "2026-12-29T14:05:36+08:00",
+  "proof": {
+    "revision": "4c41879cec3c729c3d436fbbba1803d595d2b3c1",
+    "base": "b004456f16811c18b00d1f52ee8c1844c9730884",
+    "tests": {
+      "leg-focused": {
+        "total": 233,
+        "failed": 0,
+        "passed": 233,
+        "executed": 233
+      },
+      "NextRun/combined-focused": {
+        "total": 333,
+        "failed": 0,
+        "passed": 333,
+        "executed": 333
+      },
+      "NextRun/combined-backend": {
+        "total": 5610,
+        "failed": 0,
+        "passed": 5610,
+        "executed": 5610
+      }
+    },
+    "original": {
+      "revision": "f6fe848796ece7152a5966e7fb20cf0dede0251e",
+      "day": 2,
+      "turn": 96,
+      "tick": 58935,
+      "time": 1620,
+      "next_step": "enter_home",
+      "sleep_turn": 98
+    },
+    "comparison": {
+      "Old": {
+        "StateHash": "e0e4d827d7379d88f0c09f9ff77cb784acb731fffc5b9f4e1425e3d96e1d2ba4",
+        "after": "8872e5756f6e50cf7d5713a8fb7936e26567e64bf9a61ac5cbc93b2c9a56e242",
+        "drop": null,
+        "steps": [
+          "executor.traverse_connector"
+        ]
+      },
+      "Revised": {
+        "StateHash": "e0e4d827d7379d88f0c09f9ff77cb784acb731fffc5b9f4e1425e3d96e1d2ba4",
+        "after": "8872e5756f6e50cf7d5713a8fb7936e26567e64bf9a61ac5cbc93b2c9a56e242",
+        "drop": "pickup-debris:Farm:14:70,23:(O)388",
+        "steps": [
+          "executor.pickup_debris"
+        ]
+      }
+    },
+    "changed_movement": {
+      "temporary_speed_buff_now": [
+        0,
+        -1
+      ],
+      "current_native_on_foot_speed_scalar": [
+        5,
+        4
+      ]
+    },
+    "combined_revision": "df75e3f1e8ba959c4c0f396a6438741a90d3891a",
+    "pickup_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "a69ba3252fecbd39ae0e286c9f5889d58a1e37ceaf9a52a646273b8d2b8a9309"
+}
