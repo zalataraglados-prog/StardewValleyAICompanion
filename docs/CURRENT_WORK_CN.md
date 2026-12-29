@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）。** [第 4.158 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 托管返家时，若已无待做工作，核对最近一笔拾取后仍在归途的物品。每次只派一笔，重新计算预算，保留跨图验收。
 > **2026-12-29T14:29:38+08:00 拾取后遇到执行器暂停，返家前仍需复查附近工作（合入后生效）。** [第 4.157 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#verified-idle-pause-return-20261229) 同一游戏刻拾取后，核对执行器自身的暂停和地形移速变化，在新状态上重排。继续分开核算拾取与移动时自动吸入的物品。
 > **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 收工前沿用作业的真实回执，比较相同游戏时刻的两个状态。地形移速刷新允许重新排程，实际执行仍用新状态。
 > **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 返家前两次拾取已实跑，入屋途中另增的木材仍分开核对。
