@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）。** [第 4.179 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-craft-request-20261229) 实际制作已扣 50 木材，原验收停在第 188 轮。按原队列重新构造请求后，四项储物字段一致，旧拒收保留。
 > **2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）。** [第 4.178 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#transfer-arrival-recompile-20261229) 第 91 轮出发后自动拾取木材和树液，已走到箱旁，旧命令被派发检查拒绝。原帧重放已派发同一份黏土，进箱情况另验。
 > **2026-12-29T19:40:48+08:00 跨过外出和返回时重新核对拜访目的地（合入后生效）。** [第 4.177 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-window-room-access-20261229) 春 2 日三份原帧重放保留两次可行问候，11:30 改去告示板。另有一次行走超时和一次存入派发拒绝。
 > **2026-12-29T19:31:40+08:00 找回任务栏中没有原生编号的已接委托（合入后生效）。** [第 4.176 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#daily-quest-log-identity-20261229) 克林特的铜矿委托跨日仍为 0/6。原来查不到任务，现在能识别，当前投影缺少可用来源。

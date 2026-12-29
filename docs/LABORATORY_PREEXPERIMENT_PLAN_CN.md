@@ -3449,3 +3449,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** [执行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)在普通日计划的移动已验证、有新快照且转移归属同一候选时，复用该候选重新编译。[到达核对](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)要求只剩同一笔转移，目标箱、站位、来源、槽位、物品、品质、数量和原堆大小一致。核对不通过就释放旧命令重新决策。走到箱旁不算完成，未直接替换状态摘要。保留专项准备、保管、资源预留与派发检查。
 
 **核验。** `1b95557f` 在第 91 轮原始队列和移动回执上重放。旧命令仍被拒绝。普通与托管选线均能从到达帧重编并通过派发检查。完整执行循环改前未能发出转移，修订后在发出原定一份黏土的请求时停止，不模拟游戏成功。[8 项用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.TransferArrival.cs)覆盖无变化、另一堆变化、目标堆变化、箱子失去权限和站位失效。核心全量 7,828 项、后端定向 632 项，第 4.177 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/transfer-arrival-recompile.json) 的 Git 原文（LF）SHA-256 为 `fd5a88dc0c4d8bb94ce128f46365c25015916a31e0731f8ecba02c57b187b18d`。正式训练未授权。
+
+<a id="storage-craft-request-20261229"></a>
+### 4.179 2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）
+
+**原件。** 春 1 日独立复验版本 `b9e9297b`。第 186 轮拾取第 37 组掉落，连续录制显示第 72,105、72,109 个更新分两次收到一份木材，木材 86 → 87 → 88。回执结束在第二次入包时。第 187 轮进屋未再增木材或树液。第 188 轮等待获验收。核对了连续录制 24,170 条事件及此次证据包所附的最后 26 帧。
+
+**拒收。** 第 189 轮实际制作成功，木材 88 → 38，普通箱 0 → 1。队列有箱型、特殊箱类型、容量、用途，原生请求却只在放置时填写这些字段。托管验收首先在 `native_storage_branch` 处拒绝。不得凭此重复扣料或补签成功。
+
+<!-- audit_invalidation: scope=map-storage-wire-fields-on-placement-only; invalidated_at=2026-12-29T20:00:18+08:00; superseded_by=storage-craft-request-20261229; reason=the-managed-craft-command-also-carries-the-selected-storage-output-contract; historical_only=true -->
+
+**修正与核验。** [制作和放置](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.StoragePlacement.cs)共用原有字段映射。[托管测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedHomeboundStorage.cs)从队列继续走到请求构造和原有验收器。修订前两项制作场景和第 189 轮原件重放失败。`5f2947c6` 的 17 项场景和后端定向 573 项通过，原件重编通过，旧请求仍被拒绝。本次没有重新制作或验证过夜。第 4.178 节核心全量 7,828 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-craft-request.json) 的 Git 原文（LF）SHA-256 为 `b1df73357ee64a1c6a1a80ff2ed961e95cf85f28785b09716854ddbc27d95e74`。正式训练未授权。

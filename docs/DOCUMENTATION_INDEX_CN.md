@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）。** [第 4.179 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-craft-request-20261229) 区分制作、放置和入箱。补录两次木材入包与过门对照。
 - **2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）。** [第 4.178 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#transfer-arrival-recompile-20261229) 保留原命令被拒的对照，区分走到箱旁、发出转移和实际入箱。
 - **2026-12-29T19:40:48+08:00 跨过外出和返回时重新核对拜访目的地（合入后生效）。** [第 4.177 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-window-room-access-20261229) 区分已返回、能否见面与实际抵达。记录春 2 日跨夜结果。
 - **2026-12-29T19:31:40+08:00 找回任务栏中没有原生编号的已接委托（合入后生效）。** [第 4.176 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#daily-quest-log-identity-20261229) 记录四类委托的身份规则、重复行拒绝与两帧重放。
