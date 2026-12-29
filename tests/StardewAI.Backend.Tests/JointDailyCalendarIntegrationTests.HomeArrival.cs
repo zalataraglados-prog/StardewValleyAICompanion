@@ -12,7 +12,7 @@ namespace StardewAI.Backend.Tests;
 
 public sealed partial class JointDailyCalendarIntegrationTests
 {
-    private static SnapshotEnvelope Arrival(int time, bool inside = true, int day = 4)
+    internal static SnapshotEnvelope Arrival(int time, bool inside = true, int day = 4)
     {
         var source = Evening(time, home: inside);
         static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;

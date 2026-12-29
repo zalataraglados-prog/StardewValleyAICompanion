@@ -27,6 +27,27 @@ public static partial class QueueReplanFilter
         return fields.All(name => ReadParameter(original, name) == ReadParameter(current, name));
     }
 
+    // A new decision after a failed rebind may only reprice the same whole
+    // stack at the same stand. Retain its identity, never a dispatch command.
+    internal sealed record Deposit(string[] Identity, int Stack)
+    {
+        public bool GrewTo(Deposit? next) => next is not null && next.Stack > Stack &&
+            Identity.SequenceEqual(next.Identity);
+    }
+
+    internal static Deposit? ReadDeposit(JsonObject item, string id, string hash)
+    {
+        if (!IsBoundInteraction(item, id, "inventory.transfer_item") ||
+            ReadString(item["normalized_command"] as JsonObject, "state_hash") != hash ||
+            !int.TryParse(ReadParameter(item, "quantity"), out var count) || count <= 0 ||
+            ReadParameter(item, "quantity") != ReadParameter(item, "expected_source_stack") ||
+            !ReadParameter(item, "source_node_id").StartsWith("player:", StringComparison.Ordinal) ||
+            !ReadParameter(item, "destination_node_id").StartsWith("chest:", StringComparison.Ordinal)) return null;
+        return new Deposit(TransferLockFields
+            .Where(key => key is not ("quantity" or "expected_source_stack" or "material_transfer_intent_json"))
+            .Select(key => ReadParameter(item, key)).ToArray(), count);
+    }
+
     private static readonly string[] TransferLockFields = MaterialTransferIntentBinder.RequiredParameterNames
         .Concat(new[] { "location_id", "target_tile_x", "target_tile_y", "stand_tile_x", "stand_tile_y",
             "material_transfer_intent_json" }).ToArray();

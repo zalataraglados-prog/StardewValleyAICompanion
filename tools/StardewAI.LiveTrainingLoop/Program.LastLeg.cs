@@ -91,7 +91,7 @@ static partial class Program
         if (work.Queue["items"] is not JsonArray { Count: > 0 } actions ||
             (string?)actions[^1]?["option_id"] is not { Length: > 0 } terminal ||
             placement is not null && terminal != "executor.place_storage" ||
-            !ingress.BindWork(hash, candidateId, terminal, placement)) return null;
+            !ingress.BindReviewedWork(hash, candidateId, terminal, placement, actions)) return null;
         work.Ranking["homebound_work_review"] = new JsonObject
         {
             ["resume_native_save"] = true, ["source_state_hash"] = hash,
