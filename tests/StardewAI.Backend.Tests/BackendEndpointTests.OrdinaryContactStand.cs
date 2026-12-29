@@ -30,8 +30,17 @@ public sealed partial class BackendEndpointTests
         frame.State["locations"] = JsonSerializer.SerializeToElement(locations);
         var npcs = frame.State["npcs"].Deserialize<JsonObject>()!;
         var entries = npcs["schedules"]!["value"]![0]!["entries"]!.AsArray();
-        entries.RemoveAt(0);
-        entries[0]!["target_location_name"] = "Town";
+        if (scenario is "transit" or "prior-walk" or "unknown-start")
+        {
+            entries[0]!["target_location_name"] = scenario == "unknown-start" ? "" : "Farm";
+            if (scenario == "prior-walk") entries[0]!["route_count"] = 2;
+            entries[1]!["target_location_name"] = "Town";
+        }
+        else
+        {
+            entries.RemoveAt(0);
+            entries[0]!["target_location_name"] = "Town";
+        }
         frame.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
         frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
         return frame;
@@ -40,6 +49,9 @@ public sealed partial class BackendEndpointTests
     [Theory]
     [InlineData("outgoing", 41, true)]
     [InlineData("odd", 42, true)]
+    [InlineData("transit", 41, true)]
+    [InlineData("prior-walk", 41, false)]
+    [InlineData("unknown-start", 41, false)]
     [InlineData("one-clock-step", 35, false)]
     [InlineData("stale", 41, false)]
     [InlineData("future", 41, false)]

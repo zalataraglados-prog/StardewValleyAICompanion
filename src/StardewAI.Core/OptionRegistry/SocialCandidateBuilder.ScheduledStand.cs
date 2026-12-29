@@ -147,8 +147,8 @@ public static partial class SocialCandidateBuilder
             if (!allowFirstDeparture || allowDepartureWait || !busy ||
                 ReadInt(entries[0], "time") <= 0 || ReadInt(entries[0], "time") > now) return null;
         }
-        else if (ReadString(entries[index - 1], "target_location_name") != map ||
-            ReadInt(entries[index - 1], "route_count") != 0)
+        else if (ReadNullableInt(entries[index - 1], "route_count") != 0 ||
+            string.IsNullOrWhiteSpace(ReadString(entries[index - 1], "target_location_name")))
             return null;
         if (projection.Windows.SingleOrDefault(w => w.ScheduleEntryOrdinal == index) is not
                 { IsInitialPosition: false, HasStableInterval: true, EndpointBehaviorComplete: true } window ||
@@ -168,6 +168,9 @@ public static partial class SocialCandidateBuilder
             return WalkingReview(snapshot, map, walk, review,
                 GameClockBudgetPolicy.ClockMinutesBetween(now, window.WindowEndTimeExclusive));
         }
+        // Seeing the actor in transit is enough to re-read the walk. A fixed
+        // destination or wait still requires the previous stop on this map.
+        if (index > 0 && ReadString(entries[index - 1], "target_location_name") != map) return null;
         // The clock can tick before the NPC takes the first step. Only the
         // single blocked-room retry may bridge that exact departure at its origin.
         if (!busy && (now != ReadInt(leg, "time") ||
