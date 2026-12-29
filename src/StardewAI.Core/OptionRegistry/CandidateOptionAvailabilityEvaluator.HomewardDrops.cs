@@ -73,10 +73,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         // Prefer a walk through a pile to its outer edge. Reprice the return on
         // the actual stopping tile next time, never on the predicted destination.
+        // ReadPickupDebris selects one reachable tile per group. A closer
+        // sideways chunk must not conceal another on the way home.
         return ReachableDrops(after, (item, col, line) => NearWork(x, y, col, line) &&
                 remaining.TryGetValue(new(ReadString(item, "qualified_item_id"), ReadInt(item, "item_quality")), out var tiles) &&
-                tiles.Contains((col, line)))
+                tiles.Contains((col, line)) && advances(col, line))
             .OrderByDescending(row => row.Quantity).ThenByDescending(row => row.EstimatedTicks)
-            .FirstOrDefault(row => advances(row.TileX!.Value, row.TileY!.Value));
+            .FirstOrDefault();
     }
 }
