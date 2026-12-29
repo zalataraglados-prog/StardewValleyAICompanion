@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）。** [第 4.161 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#static-connector-transfer-regions-20261229) 对照后山上下层、同图多个入口、边界出口及通路恢复，保留首版没有拦住折返的实测。
 - **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 保留公交站同一状态下的首段与全程对照、原路往返和新副本的实际轨迹，区分报价与可达性。
 - **2026-12-29T15:26:26+08:00 第 4.160 节证据范围更正。** [出发前已具备可走格](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 后山 519 格与进图逐格对照一致，问题在选路没有读取这份证据。
 - **2026-12-29T14:58:37+08:00 普通返家前的最后一次拾取不依赖下一项工作（合入后生效）。** [第 4.159 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#last-leg-pickup-on-empty-plan-20261229) 区分没有工作、没有资格比较和其他工作已排定三种情况。保留原始过门记录，单独列出新计划与第三天实际结果。

@@ -1,0 +1,120 @@
+{
+  "recorded_at": "2026-12-29T15:39:23+08:00",
+  "proof": {
+    "revision": "dfcc4df51150b20e231d7d17ada8cac9490948da",
+    "base": "dffbac00d9fff17a639f15c8167f163b5edf54a2",
+    "tests": {
+      "initial": {
+        "total": 12,
+        "failed": 2,
+        "passed": 10,
+        "executed": 12
+      },
+      "partial": {
+        "total": 12,
+        "failed": 0,
+        "passed": 12,
+        "executed": 12
+      },
+      "edge": {
+        "total": 14,
+        "failed": 1,
+        "passed": 13,
+        "executed": 14
+      },
+      "edge_fixed": {
+        "total": 14,
+        "failed": 0,
+        "passed": 14,
+        "executed": 14
+      },
+      "final": {
+        "total": 15,
+        "failed": 0,
+        "passed": 15,
+        "executed": 15
+      },
+      "prior_backend": {
+        "total": 5665,
+        "failed": 0,
+        "passed": 5665,
+        "executed": 5665
+      },
+      "core": {
+        "total": 7651,
+        "failed": 0,
+        "passed": 7651,
+        "executed": 7651
+      }
+    },
+    "observed": {
+      "revision": "4ee36927a3e24991a8d6c1b930b6435d111a5258",
+      "day": 4,
+      "turns": [
+        5,
+        8,
+        11,
+        14
+      ],
+      "maps": [
+        "BusStop",
+        "Backwoods",
+        "BusStop",
+        "Town"
+      ],
+      "pre_departure_walkable": 519,
+      "different_tiles": 0,
+      "regions": [
+        377,
+        142
+      ],
+      "landing": [
+        49,
+        30
+      ],
+      "observed_stop": [
+        48,
+        30
+      ],
+      "exits_to_mountain": 8,
+      "blocked_stand": [
+        49,
+        10
+      ],
+      "other_bank": 7,
+      "farm_arrival": [
+        14,
+        39
+      ]
+    },
+    "compared": [
+      {
+        "turn": 5,
+        "calculation": "initial",
+        "same_science_house_first_hop": "Backwoods",
+        "selected": "social:talk:Jodi:route:Farm:80,15"
+      },
+      {
+        "turn": 5,
+        "calculation": "revised",
+        "same_science_house_first_hop": "Backwoods",
+        "selected": "social:talk:Jodi:route:Farm:80,15"
+      },
+      {
+        "turn": 8,
+        "calculation": "initial",
+        "same_science_house_first_hop": "Backwoods",
+        "selected": "social:talk:Demetrius:route:BusStop:11,6"
+      },
+      {
+        "turn": 8,
+        "calculation": "revised",
+        "same_science_house_first_hop": "Town",
+        "selected": "social:talk:Evelyn:route:BusStop:44,22"
+      }
+    ],
+    "new_route_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f3657a1ce095c4197a1bdf0706f00b9c600b133b32792a7dc9bfa99231f2cd94"
+}

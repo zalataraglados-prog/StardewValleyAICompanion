@@ -63,6 +63,25 @@ namespace StardewAI.Core.Infrastructure
             return distance >= 0 ? distance : null;
         }
 
+        // An intermediate map can contain several disconnected paths. Allow
+        // every action tile and door when proving that two parts are separate.
+        // This field is never a walk instruction or permission to open a gate.
+        internal int[]? PossibleTransferTiles()
+        {
+            if (!AccessibleOnCaptureDate || (long)Width * Height > int.MaxValue) return null;
+            var cells = new int[Width * Height];
+            foreach (var (x, y) in walkable) cells[y * Width + x] = -1;
+            foreach (var (x, y) in unsupportedActionTiles) cells[y * Width + x] = -1;
+            foreach (var gate in ActionGates)
+            {
+                var x = SocialRouteDateEvidenceIndex.ReadInt(gate, "tile_x", -1);
+                var y = SocialRouteDateEvidenceIndex.ReadInt(gate, "tile_y", -1);
+                if (x < 0 || x >= Width || y < 0 || y >= Height) return null;
+                cells[y * Width + x] = -1;
+            }
+            return cells;
+        }
+
         // Deliberately optimistic. Include unsupported action tiles as passable
         // when marked walkable, and ignore actors. A negative finding must depend
         // on the single closed door, not on an obstacle elsewhere in the room.

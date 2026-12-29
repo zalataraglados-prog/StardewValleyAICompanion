@@ -52,7 +52,7 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<ResolvedRoutePlan>();
 
             var plans = new List<ResolvedRoutePlan>();
-            foreach (var path in resolver.FindShortestPathsByFirstEdge(startLocation, targetLocation))
+            foreach (var path in resolver.FindShortestPathsByFirstEdge(startLocation, targetLocation, RouteTransferIndex.For(snapshot)))
             {
                 if (path.Length == 0)
                     continue;
@@ -72,7 +72,7 @@ namespace StardewAI.Core.OptionRegistry
                     if (minutes > 0)
                         parameters.Add(Parameter(followupParameter, minutes.ToString()));
                     if (minutes > 0 && path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
-                        e.Kind is "warp" or "locked_door_warp" or "action_warp" or "building_door") &&
+                        e.UsesProjectedWalk) &&
                         path[^1].TargetX is int endX && path[^1].TargetY is int endY)
                     {
                         parameters.Add(Parameter("route.projected_end_map", path[^1].TargetLocation));
@@ -118,8 +118,7 @@ namespace StardewAI.Core.OptionRegistry
             {
                 var arrival = path[index - 1];
                 var next = path[index];
-                if (arrival.Kind is not ("warp" or "locked_door_warp" or "action_warp" or "building_door") ||
-                    next.Kind is not ("warp" or "locked_door_warp" or "action_warp" or "building_door") ||
+                if (!arrival.UsesProjectedWalk || !next.UsesProjectedWalk ||
                     arrival.TargetX is not int arrivalX || arrival.TargetY is not int arrivalY ||
                     next.FromX is not int nextX || next.FromY is not int nextY)
                 {

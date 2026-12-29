@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）。** [第 4.161 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#static-connector-transfer-regions-20261229) 同帧地图能证明断路时，换入口或换路。动态门、特殊传送和缺失资料仍交给原有检查。保留现场复核。
 > **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 排序计入后续路程，首段仍只执行一次。后山上下层互不相通，继续检查规划如何识别不同入口能走到哪些出口。
 > **2026-12-29T15:26:26+08:00 第 4.160 节证据范围更正。** [出发前已具备可走格](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 后山 519 格与进图逐格对照一致，问题在选路没有读取这份证据。
 > **2026-12-29T14:58:37+08:00 普通返家前的最后一次拾取不依赖下一项工作（合入后生效）。** [第 4.159 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#last-leg-pickup-on-empty-plan-20261229) 刚做完最后一项工作时也要复查附近掉落。若有余量，只在地面减少、物品守恒且能向家推进时重选。春 4 日实跑另行记录。
