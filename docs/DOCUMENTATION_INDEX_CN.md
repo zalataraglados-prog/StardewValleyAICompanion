@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 补充第 4.150 节以外的已读信场景，分别核对候选范围和首笔交易的时机。
 - **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 接续第 4.148 节放箱后的恢复，补充再次离场并满包返回的情况。
 - **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 增补等门复查的编译范围、失效原因和验证记录。
 - **2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 接续第 4.149 节的晨间任务信，补上跨图、剧情、问候和稍后回访的各步证据。

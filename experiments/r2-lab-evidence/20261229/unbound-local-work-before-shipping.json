@@ -1,0 +1,113 @@
+{
+  "recorded_at": "2026-12-29T14:04:27+08:00",
+  "proof": {
+    "pre_correction_test_revision": "dd9aa7699a7f236eaaf99f1ef4506c602eec2515",
+    "inherited_door_fix": "8fe6b4cffe2135a1e708ad6bfe26d795e45aa985",
+    "revision": "2899647f5b8105f99859820dc7c697be658ba46f",
+    "base": "02e2b27b1780552984e42ea16336301dc3a8b78f",
+    "tests": {
+      "scope-red2": {
+        "total": 4,
+        "failed": 3,
+        "passed": 1,
+        "executed": 4
+      },
+      "scope-focused": {
+        "total": 946,
+        "failed": 0,
+        "passed": 946,
+        "executed": 946
+      },
+      "scope-core": {
+        "total": 7613,
+        "failed": 0,
+        "passed": 7613,
+        "executed": 7613
+      },
+      "scope-backend": {
+        "total": 5596,
+        "failed": 0,
+        "passed": 5596,
+        "executed": 5596
+      },
+      "scope-final": {
+        "total": 946,
+        "failed": 0,
+        "passed": 946,
+        "executed": 946
+      }
+    },
+    "original": {
+      "revision": "fe5dcdf4d107fde185e11674d0251ca42e2a39f0",
+      "day": 2,
+      "turn": 89,
+      "hash": "f352a6161d5a388890297ba93f397c2c5d5d5f074928c627903e1c8b69cc1937",
+      "registered_for_shipping": {
+        "330": 1,
+        "92": 1,
+        "771": 1
+      }
+    },
+    "unbound_comparison_without_ledger": {
+      "old": [
+        "prairie-king-route:Farm"
+      ],
+      "onlyQuest": [
+        "quest:13:Quest:bound:route:Farm:80,15:warp:to=BusStop:arrival=11,23"
+      ],
+      "purpose": []
+    },
+    "full_scheduler": {
+      "AsRecorded": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.traverse_connector"
+        ],
+        "reason": "current_snapshot_and_candidate_binding_ready",
+        "ranked": 94
+      },
+      "Retain": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "reason": "no_current_direction_has_exact_ready_candidate_binding",
+        "ranked": 91
+      },
+      "All": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin",
+          "executor.traverse_connector"
+        ],
+        "reason": "current_snapshot_and_candidate_binding_ready",
+        "ranked": 94
+      },
+      "AfterAll": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "reason": "protected_first_shipment_deferred_for_local_work",
+        "ranked": 91
+      },
+      "AfterNoVisits": {
+        "operations": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "reason": "protected_first_shipment_deferred_for_local_work",
+        "ranked": 91
+      }
+    },
+    "corrected_first_job": "chop-wild-tree:Farm:70,23",
+    "revised_execution_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "242e7ad0ea04e57e24b3cb8879a1857e328c58220e5b86ecb69549b2e2b43bb8"
+}
