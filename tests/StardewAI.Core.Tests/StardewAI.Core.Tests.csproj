@@ -314,6 +314,7 @@
     <Compile Include="TeacherProductionTradeTests.Recurring.cs" />
     <Compile Include="TeacherProductionTradeTests.Bundles.cs" />
     <Compile Include="TeacherProductionTradeTests.SharedDemand.cs" />
+    <Compile Include="TeacherProductionTradeTests.VisitStorage.cs" />
     <Compile Include="TeacherLocalPlantingTests.cs" />
     <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
@@ -324,6 +325,7 @@
     <Compile Include="DailyPlanRouteOriginTests.cs" />
     <Compile Include="DailyPlanRouteOriginTests.Collection.cs" />
     <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />
+    <Compile Include="DailyPlanRouteOriginTests.ChestExit.cs" />
     <Compile Include="DailyPlanRouteOriginTests.QuestMail.cs" />
     <Compile Include="TeacherWateringRouteReplayTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />
