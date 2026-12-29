@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-12-29T13:20:52+08:00",
+  "proof": {
+    "revision": "ad6c206504fd27339f1d524e883bd1e282bb739d",
+    "base": "a6ed5a5b1569506d8e5e6fc34409429faf7d3584",
+    "tests": {
+      "door-focused": {
+        "total": 114,
+        "failed": 0,
+        "passed": 114,
+        "executed": 114
+      },
+      "door-backend": {
+        "total": 5582,
+        "failed": 0,
+        "passed": 5582,
+        "executed": 5582
+      }
+    },
+    "original": {
+      "revision": "fe5dcdf4d107fde185e11674d0251ca42e2a39f0",
+      "day": 2,
+      "already_met": "Clint",
+      "wait_at": 630,
+      "contact": 900,
+      "review_hash": "6573c9aea21ebb38d78071a4c45c3000ff06ee055b302fccdd51b818686a448d",
+      "fresh_choice": "Willy",
+      "budget_minutes": 120,
+      "missed_contact_window": [
+        710,
+        750,
+        830
+      ]
+    },
+    "native": {
+      "revision": "f6fe848796ece7152a5966e7fb20cf0dede0251e",
+      "day": 2,
+      "door_turn": 9,
+      "wait_credited": false,
+      "displaced_greeting_credited": false,
+      "independent_turn": 10,
+      "replanned_from_new_state": "8ab50bba55ca04f56f931be2846bd302ca2673380885fcd3552b159d6bb57ba3",
+      "commands": [
+        "executor.traverse_connector",
+        "executor.advance_story_event",
+        "executor.move_to_tile",
+        "executor.social_interact"
+      ],
+      "event_id": 739330,
+      "bamboo_pole_count": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "quest_13_active": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "willy_introduction_pending": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "willy_points_from_talk": 20,
+      "arrival_time": 640,
+      "clint_talk": 940,
+      "clint_points": [
+        20,
+        40
+      ],
+      "intervening_npc_moved_and_rebound": [
+        21,
+        22
+      ]
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "be4a2738908bbfd6994d83a70914637b36a00f6ab42d68833d8d625592f1685e"
+}
