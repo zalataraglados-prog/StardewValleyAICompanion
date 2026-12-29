@@ -246,9 +246,15 @@ namespace StardewAI.Core.Training
             GrandpaDailySubgoalResolution resolution)
         {
             // A collection exception must not leak back into unrelated optional work.
-            rankedCandidates = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates,
+            var retained = TeacherProductionTradeBudget.WithoutCollectionOnly(rankedCandidates,
                 resolution.GoalResolution is { Status: "resolved", DirectionId: "complete_full_shipment" }
                     ? resolution.GoalResolution.BoundCandidateIds : null);
+            // A removed collection exception cannot occupy the first position.
+            // Preserve the original scores, order and broad ranking used by other goals.
+            if (retained.Length != rankedCandidates.Length &&
+                !rankedCandidates.Where((row, index) => row.Rank != index + 1).Any())
+                retained = retained.Select((row, index) => row.CopyWithRank(index + 1)).ToArray();
+            rankedCandidates = retained;
             if (!string.Equals(
                     resolution.GoalResolution.Status,
                     "resolved",

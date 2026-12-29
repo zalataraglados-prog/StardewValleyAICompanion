@@ -74,6 +74,35 @@ public sealed partial class TeacherProductionTradeTests
         Assert.Equal(6, sell.Quantity);
     }
 
+    [Theory]
+    [InlineData(false, "box", 2)]
+    [InlineData(true, "goal", 3)]
+    public void FinalRankingCountsOnlyRetainedShipmentExceptions(bool bindGoal, string firstId, int count)
+    {
+        PolicyEventCandidatePrediction Shipment(int rank, string id) => new()
+        {
+            Rank = rank, OptionId = Ship, CandidateId = id,
+            Parameters = [new() { Name = TeacherProductionTradeBudget.CollectionOnly, Value = "true" }]
+        };
+        PolicyEventCandidatePrediction[] source =
+        [
+            Shipment(1, "unused"), Shipment(2, "goal"),
+            new() { Rank = 3, CandidateId = "box", Kind = "place_storage_item", Score = 0.5 },
+            Shipment(4, "other"), new() { Rank = 5, CandidateId = "work", Score = 0.1 }
+        ];
+        var resolution = new GrandpaDailySubgoalResolution();
+        resolution.GoalResolution.Status = "resolved";
+        resolution.GoalResolution.DirectionId = bindGoal ? "complete_full_shipment" : "raise_friendships";
+        resolution.GoalResolution.BoundCandidateIds = ["goal"];
+        var published = new GrandpaDailySubgoalResolver().ApplyBindingProvenance(source, resolution);
+        Assert.Equal(count, published.Length);
+        Assert.Equal(firstId, published[0].CandidateId);
+        Assert.Equal(Enumerable.Range(1, count), published.Select(c => c.Rank));
+        Assert.Equal(0.5, published[^2].Score);
+        Assert.Equal("work", published[^1].CandidateId);
+        Assert.Equal(Enumerable.Range(1, 5), source.Select(c => c.Rank));
+    }
+
     [Fact]
     public void CollectionExceptionCannotLeakIntoOrdinaryEarnings()
     {

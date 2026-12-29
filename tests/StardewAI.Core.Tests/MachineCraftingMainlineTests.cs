@@ -454,6 +454,8 @@ public sealed partial class MachineCraftingMainlineTests
         Assert.Contains("home.GetCellarName()", topology, StringComparison.Ordinal);
         Assert.Contains("isCellar", topology, StringComparison.Ordinal);
         Assert.Contains("no_map_name_allowlist", placement, StringComparison.Ordinal);
+        var key = placement[placement.IndexOf("private static string PersistentPlacementTopologyFingerprint(", StringComparison.Ordinal)..];
+        Assert.Contains(".Append(ReferenceEquals(location, Game1.currentLocation))", key, StringComparison.Ordinal);
         Assert.Contains("StaticNativePlacementCompatible(", placement, StringComparison.Ordinal);
         Assert.Contains("StaticNativePlacementCompatible(", placementProbe, StringComparison.Ordinal);
         Assert.Contains("probe.canBePlacedHere", placementProbe, StringComparison.Ordinal);
