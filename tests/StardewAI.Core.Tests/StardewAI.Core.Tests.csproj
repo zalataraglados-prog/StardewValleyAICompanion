@@ -43,6 +43,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\DelayedReceiptJournal.cs" Link="DelayedReceiptJournal.cs" />
     <Compile Include="..\..\src\SharedNative\NativeMaterialTransferBatch.cs" Link="Native\NativeMaterialTransferBatch.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeCombatBudget.cs" Link="NativeCombatBudget.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativePickupSettlement.cs" Link="NativePickupSettlement.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeConstructionPayment.cs" Link="NativeConstructionPayment.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeAnimalPayment.cs" Link="NativeAnimalPayment.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeGeodePayment.cs" Link="NativeGeodePayment.cs" />
@@ -202,6 +203,7 @@
     <Compile Include="RouteRepairToolPreconditionTests.cs" />
     <Compile Include="NativeCurrentWarpStandPolicyTests.cs" />
     <Compile Include="NativeCombatBudgetTests.cs" />
+    <Compile Include="NativePickupSettlementTests.cs" />
     <Compile Include="ActionQueueCompilerTests.SnapshotStateCache.cs" />
     <Compile Include="ActionQueueCompilerShopSafetyWaitTests.cs" />
     <Compile Include="MachinePlacementMainlineTests.cs" />

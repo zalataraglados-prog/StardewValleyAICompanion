@@ -296,6 +296,20 @@ public sealed partial class ModEntry : Mod
             (!debrisStillPresent || !chunkStillPresent) &&
             itemCountAfter > active.ItemCountBefore)
         {
+            // A partial native collection can leave another chunk of the same
+            // group flying into the player. Keep it on this receipt, not the next walk.
+            if (active.Location is Farm && active.ActionOriginRecord is null &&
+                !active.RequiredItemCountAfter.HasValue && string.IsNullOrEmpty(active.Pending.Request.QuestFamily) &&
+                Game1.activeClickableMenu is null && !Game1.dialogueUp && Game1.timeOfDay < 2550 &&
+                debrisStillPresent && active.Debris.chunksMoveTowardPlayer &&
+                ReferenceEquals(active.Debris.player.Value, Game1.player) &&
+                NativePickupSettlement.ShouldWait(active.PickupSettlementTicks, active.ElapsedTicks, active.MaxTicks,
+                    active.Debris.Chunks.Any(chunk => chunk.xVelocity.Value != 0 || chunk.yVelocity.Value != 0)))
+            {
+                StopAllMovement();
+                active.PickupSettlementTicks++;
+                return;
+            }
             CompletePickupDebris(active, itemCountAfter);
             return;
         }
