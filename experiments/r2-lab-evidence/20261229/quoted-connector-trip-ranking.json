@@ -1,0 +1,242 @@
+{
+  "recorded_at": "2026-12-29T15:23:29+08:00",
+  "proof": {
+    "revision": "1333d1f79ab3a9d146f7d57558af3243fdc7312e",
+    "base": "b94d4f1fc8cbf213c0cfa6b26879cd08d89bbb1b",
+    "tests": {
+      "route": {
+        "total": 9,
+        "failed": 0,
+        "passed": 9,
+        "executed": 9
+      },
+      "core": {
+        "total": 7636,
+        "failed": 0,
+        "passed": 7636,
+        "executed": 7636
+      },
+      "prior_backend": {
+        "total": 5665,
+        "failed": 0,
+        "passed": 5665,
+        "executed": 5665
+      },
+      "integrated": {
+        "total": 387,
+        "failed": 0,
+        "passed": 387,
+        "executed": 387
+      }
+    },
+    "red": {
+      "total": 9,
+      "failed": 5,
+      "passed": 4,
+      "executed": 9
+    },
+    "prior": {
+      "version": "c41e21f76230970c4857ae2ef9a5c35033e4b37e",
+      "day": 4,
+      "stop": "semantic_route_oscillation_detected",
+      "turn": 11,
+      "events": 501,
+      "snapshots": 5
+    },
+    "comparison": [
+      {
+        "iteration": 5,
+        "arm": "Original",
+        "npc": "Abigail",
+        "first_map": "BusStop",
+        "first_minutes": 38,
+        "later_minutes": 156,
+        "total": 194,
+        "first_ticks": 1560
+      },
+      {
+        "iteration": 5,
+        "arm": "Revised",
+        "npc": "Jodi",
+        "first_map": "BusStop",
+        "first_minutes": 38,
+        "later_minutes": 150,
+        "total": 188,
+        "first_ticks": 1560
+      },
+      {
+        "iteration": 8,
+        "arm": "Original",
+        "npc": "Jas",
+        "first_map": "Farm",
+        "first_minutes": 26,
+        "later_minutes": 221,
+        "total": 247,
+        "first_ticks": 1080
+      },
+      {
+        "iteration": 8,
+        "arm": "Revised",
+        "npc": "Demetrius",
+        "first_map": "Backwoods",
+        "first_minutes": 78,
+        "later_minutes": 108,
+        "total": 186,
+        "first_ticks": 3240
+      }
+    ],
+    "partial_live": {
+      "version": "4ee36927a3e24991a8d6c1b930b6435d111a5258",
+      "first_day": 4,
+      "turns": [
+        [
+          1,
+          "Farm",
+          [
+            "traverse_connector"
+          ]
+        ],
+        [
+          2,
+          "Farm",
+          [
+            "water_crop",
+            "water_crop",
+            "water_crop",
+            "water_crop"
+          ]
+        ],
+        [
+          3,
+          "Farm",
+          [
+            "water_crop",
+            "water_crop"
+          ]
+        ],
+        [
+          5,
+          "BusStop",
+          [
+            "traverse_connector"
+          ]
+        ],
+        [
+          8,
+          "Backwoods",
+          [
+            "traverse_connector"
+          ]
+        ],
+        [
+          11,
+          "BusStop",
+          [
+            "traverse_connector"
+          ]
+        ],
+        [
+          14,
+          "Town",
+          [
+            "traverse_connector",
+            "move_to_tile",
+            "wait_ticks"
+          ]
+        ],
+        [
+          15,
+          "Town",
+          [
+            "wait_ticks"
+          ]
+        ],
+        [
+          16,
+          "Town",
+          [
+            "wait_ticks"
+          ]
+        ],
+        [
+          17,
+          "SeedShop",
+          [
+            "wait_ticks",
+            "traverse_connector"
+          ]
+        ],
+        [
+          20,
+          "SeedShop",
+          [
+            "move_to_tile",
+            "social_interact"
+          ]
+        ],
+        [
+          21,
+          "SeedShop",
+          [
+            "close_menu"
+          ]
+        ],
+        [
+          22,
+          "SeedShop",
+          [
+            "move_to_tile",
+            "social_interact"
+          ]
+        ],
+        [
+          23,
+          "SeedShop",
+          [
+            "close_menu"
+          ]
+        ],
+        [
+          24,
+          "Town",
+          [
+            "traverse_connector",
+            "move_to_tile",
+            "social_interact"
+          ]
+        ],
+        [
+          25,
+          "Town",
+          [
+            "close_menu"
+          ]
+        ],
+        [
+          26,
+          "Town",
+          [
+            "move_to_tile",
+            "social_interact"
+          ]
+        ]
+      ],
+      "complete_day": false,
+      "disconnected_map": "Backwoods",
+      "component_tiles": [
+        377,
+        142
+      ],
+      "from_bus": [
+        48,
+        30
+      ],
+      "to_mountain": [
+        49,
+        11
+      ]
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "cfe66a73b91a2b7dbed04cb9d9e432f468ce421e3e5a4a8e4b7f296fb4febd9f"
+}

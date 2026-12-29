@@ -3224,3 +3224,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=ordinary-local-drop-requires-another-discretionary-job; invalidated_at=2026-12-29T14:58:37+08:00; superseded_by=last-leg-pickup-on-empty-plan-20261229; reason=a-verified-last-job-can-produce-collectible-drops-without-a-following-job; historical_only=true -->
 
 **复核。** 对第 58 至 80 轮逐项核查，在返家入口用相同回执和第 79 轮原始状态重放。上版选进屋，`c41e21f7` 只编译一笔农场 (49,27) 的木材拾取，当前索引 46，计 7 分钟。未将新选择算作实际执行。[回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.FieldWorkDrop.cs)中最后一次工作、部分吸入、同一格余量三例先后复现，修后组合 827 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/last-leg-pickup-on-empty-plan.json) 的 Git 原文（LF）SHA-256 为 `a8bb596a4c3b734ddf28c64354ee7a9db93a159bb1e94b521b7e54155e0f2396`。
+
+<a id="quoted-connector-trip-ranking-20261229"></a>
+### 4.160 2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）
+
+**春 4 日的原记录。** `c41e21f7` 浇完 6 株作物后，从农场到公交站，又回到农场再去公交站。第 11 轮触发折返保护，未过夜。保留 501 条事件和 5 帧。第 8 轮去找贾斯，首段 26 分钟，余下 221 分钟。去找德米特里厄斯，首段 78 分钟，余下 108 分钟。原排序只比较第一段，日程审核却按整条路留时间。
+
+**调整。** `4ee36927` 对跨图候选把余程按同一游戏时钟折算为成本，兼容旧社交字段且只取一次。保留首段的执行时间、到图重查、营业时段、返家保护和未报价时的原行为。第 5、8 轮原始状态各重放两版。第 8 轮从全程 247 分钟的方案改选报价 186 分钟的方案，队列仍只发一个过图动作。
+<!-- audit_invalidation: scope=rank-only-first-priced-connector-when-later-legs-known; invalidated_at=2026-12-29T15:23:29+08:00; superseded_by=quoted-connector-trip-ranking-20261229; reason=first-leg-only-ranking-prefers-a-longer-quoted-trip; historical_only=true -->
+
+**实跑保留问题。** 同一晨档另起副本，仍浇 6 格。第 5 轮到公交站，第 8 轮进后山。第 9 轮发现出口不可达，第 11 轮退回公交站，第 14 轮进镇，第 17 轮进商店。第 20、22、24、26 轮核实交谈。后山入口 (48,30) 所在的 142 格和山区出口旁 (49,11) 所在的 377 格彼此隔断。原生碰撞和执行网格分别验证，结果一致。此前只有远端地图摘要，不能把地图名相同当成中间走得通。此处仅记录到第 26 轮，不计整日完成。
+
+**验证范围。** [回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RouteCost.cs) 修前 9 项有 5 项失败，修后全部通过。该版核心 7,636 项通过。前一版普通返家的后端 5,665 项通过。同步第 4.158 节同堆选格修正后，`1333d1f7` 定向 387 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quoted-connector-trip-ranking.json) 的 Git 原文（LF）SHA-256 为 `60d77cfec3839a41c6ec94ea64fe36c0cd61882bfa12322c050566e057b833f4`。未批准正式训练。

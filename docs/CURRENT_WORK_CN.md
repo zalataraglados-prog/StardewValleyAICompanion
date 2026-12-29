@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 排序计入后续路程，首段仍只执行一次。后山上下层互不相通，继续检查规划如何识别不同入口能走到哪些出口。
 > **2026-12-29T14:58:37+08:00 普通返家前的最后一次拾取不依赖下一项工作（合入后生效）。** [第 4.159 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#last-leg-pickup-on-empty-plan-20261229) 刚做完最后一项工作时也要复查附近掉落。若有余量，只在地面减少、物品守恒且能向家推进时重选。春 4 日实跑另行记录。
 > **2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）。** [第 4.158 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 托管返家时，若已无待做工作，核对最近一笔拾取后仍在归途的物品。每次只派一笔，重新计算预算，保留跨图验收。
 > **2026-12-29T15:17:33+08:00 同组多格补正（合入后生效）。** [第 4.158 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 对同一堆的各格先核对返程方向，再选最近可达格。
