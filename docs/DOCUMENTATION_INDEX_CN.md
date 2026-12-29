@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T19:14:30+08:00 返家时保留能腾出背包空格的整堆存入（合入后生效）。** [第 4.175 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-stack-deposit-20261229) 区分存物排序、返家筛选、重绑与原生转移。
 - **2026-12-29T19:02:57+08:00 居民已到锁门内的日程停点，按本次抵达时间判断（合入后生效）。** [第 4.174 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#locked-contact-window-20261229) 区分进图、可接触、问候成功和日程改选。补记春 2 日完整录制和求助板接单。
 - **2026-12-29T18:50:07+08:00 进图会自动领物时，先核对背包空位（合入后生效）。** [第 4.173 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-gift-inventory-20261229) 区分放箱、入包、任务移除、原帧重编与真正改道。
 - **2026-12-29T18:38:22+08:00 放箱前用当前角色和实物检查相邻四格（合入后生效）。** [第 4.172 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#adjacent-storage-probe-20261229) 区分静态可放、当前可放、受控重编与真正放置。

@@ -66,7 +66,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return false;
     }
 
-    private static bool CanDepositResource(MaterialInventorySlot slot, JsonElement inventory) =>
+    internal static bool CanDepositResource(MaterialInventorySlot slot, JsonElement inventory) =>
         slot.RuntimeType == "StardewValley.Object" && slot.Stack > 0 && slot.MaximumStackSize > 1 &&
         slot.EdibilityProjectionStatus == "exact_object_edibility" && slot.Edibility is <= 0 &&
         inventory.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&

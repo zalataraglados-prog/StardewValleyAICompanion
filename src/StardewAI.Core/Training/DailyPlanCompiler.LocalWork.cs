@@ -194,8 +194,9 @@ public sealed partial class DailyPlanCompiler
         PolicyEventCandidatePrediction row)
     {
         var map = ReadStateFieldString(snapshot, "player", "location_id");
-        return CanQuoteHomeboundWork(row, map) && SingleReservedJob(snapshot, plan, row, map) &&
-            plan.CandidateAudit.Single(a => a.Decision == "accepted").Reasons.Any(r =>
+        if (!CanQuoteHomeboundWork(row, map) || !SingleReservedJob(snapshot, plan, row, map)) return false;
+        if (row.Kind == "transfer_inventory_item") return IsHomeboundDeposit(snapshot, plan, row);
+        return plan.CandidateAudit.Single(a => a.Decision == "accepted").Reasons.Any(r =>
                 r is LocalGap or LocalPair or LocalPickup or LocalDetour);
     }
 
@@ -209,7 +210,7 @@ public sealed partial class DailyPlanCompiler
                 step.Parameters.Any(p => p.Name == PlannedDayClose.DispatchParameter && int.TryParse(p.Value, out _)));
 
     public static bool CanQuoteHomeboundWork(PolicyEventCandidatePrediction row, string map) =>
-        row.LocationId == map && Discretionary(row);
+        row.LocationId == map && (Discretionary(row) || HomeboundSlotRelease(row));
 
     public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row)
     {

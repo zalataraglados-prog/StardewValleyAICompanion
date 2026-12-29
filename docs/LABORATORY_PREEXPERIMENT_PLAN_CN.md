@@ -3403,3 +3403,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **重放。** `d0e9e275` 在原始 10:40 帧中以日程冲突跳过这次下楼，改选乔迪。另一份第 59 轮原帧仍去木匠家找德米特里厄斯。两份都重编和重绑，只发第一段过图，未实跑改道。[新增边界](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RemoteDoor.cs)原先失败 2/18，原帧失败 1/2，修后均通过。核心定向 1,365 项、全量 7,777 项，后端定向 389 项，第 4.173 节后端全量 5,768 项通过。
 
 **另记实机。** 第 74 轮第 4.168 节的求助板接续已执行走到板前、交互、接单。再读任务栏确认克林特的 6 份铜矿石收集委托已接，尚未交付。春 2 日有 84 份执行回执，157 步中 156 步核验通过。第 37 轮靠近潘妮超时，第 38 轮面对本人问候成功。共问候 21 人。完整录制 22,152 条事件、102 份快照，读回春 3 日六株推进，箱子仍为空。[验收摘要](../experiments/r2-lab-evidence/20261229/locked-contact-window.json) 的 Git 原文（LF）SHA-256 为 `bcb5a729749622dafb84a70d2a9f9becb7be1e14633e94f405c2029df4b134ee`。正式训练未授权。
+
+<a id="return-stack-deposit-20261229"></a>
+### 4.175 2026-12-29T19:14:30+08:00 返家时保留能腾出背包空格的整堆存入（合入后生效）
+
+**原件。** 第 4.172 节版本 `cc621c77` 从镇上经车站回农场。第 78、80 轮背包 12 格已满，农场 (53,12) 有空箱。普通存物候选在两轮都排第一，准备把背包槽位 7 的一份黏土整堆存入。返家筛选却遗漏了这类存物，先后选了 (49,20)、(45,17) 的树。次日读回箱子仍为空，背包仍满。
+
+<!-- audit_invalidation: scope=exclude-first-ranked-inventory-release-from-last-leg-local-work; invalidated_at=2026-12-29T19:14:30+08:00; superseded_by=return-stack-deposit-20261229; reason=the-existing-chest-and-full-stack-projection-allow-a-single-priced-local-deposit; historical_only=true -->
+
+**修正。** [返家筛选](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)保留第一名、当前可用、标明释放背包空间的完整材料堆。[重新核对](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)转移来源、物品、数量、目标箱、相邻站位和移动和存物用时，复用材料资格与物资图投影。移动与存物共同组成一件工作，必须独立留足回家时间。原有出货前原地存物仍按移动距离为零检查。旧计划不会获得取物、丢弃或出售权限。
+
+**核验。** `dbf9d282` 两份原帧原先均选砍树，修后普通和托管两条路径重绑，均形成走到箱边、存入黏土两步。前一帧站位 (53,13)，预计用时 50 分钟，回家预留 40 分钟。后一帧站位 (52,12)，预计用时 23 分钟，回家预留 41 分钟。重绑不能证明原生存入。[22 个边界](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.Return.cs)包括远箱、受保护物品、非整堆与待执行参数变化，原先两例失败，修后全部通过。核心定向 430 项、全量 7,799 项，后端定向 1,277 项，第 4.174 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-stack-deposit.json) 的 Git 原文（LF）SHA-256 为 `64de11b1c5759ba3eaaee7a1ca2779348fd8bd2de37eeb5e228fccd2828b08ee`。正式训练未授权。
