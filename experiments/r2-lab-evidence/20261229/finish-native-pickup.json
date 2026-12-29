@@ -1,0 +1,72 @@
+{
+  "recorded_at": "2026-12-29T16:48:43+08:00",
+  "proof": {
+    "revision": "af4cf6e063e49ba6d41a0871c83db7c4d6b1246e",
+    "base": "a25c29cc3ec72e1de1b06b83f07cc514cc3f8472",
+    "tests": {
+      "pickup-focus": 128,
+      "pickup-all": 7681,
+      "harness_build": true
+    },
+    "original_revision": "b78b863c0c93f09850dbc6e67bdfd9acd9eb094d",
+    "source_snapshots": [
+      "d9ca8ed8828a4dd3ffe8591ff8cf8f0ee7f325eac285b5230e226c148eb08f05",
+      "605d029c8c69f9f07a8fd7ec41679b74cba8a5d4da4691705b41f01db20cd1ac",
+      "2754361ebf55c24e12b3c12cc900e0c443d6d9a117dbf1c1f51386736b5810db",
+      "22a644e418833e20edd2d033107cb21967ff4835370ba3897c2c7f0d29d9b248"
+    ],
+    "turns": [
+      186,
+      187
+    ],
+    "wood_inventory": [
+      82,
+      84,
+      84,
+      85
+    ],
+    "wood_on_farm": [
+      56,
+      54,
+      54,
+      53
+    ],
+    "pickup": {
+      "before": 3,
+      "after": 1,
+      "remaining_tile": [
+        49,
+        11
+      ],
+      "velocity": [
+        8,
+        8
+      ],
+      "ticks": 40
+    },
+    "native_route": {
+      "ticks": 294,
+      "applied": true,
+      "accepted": false,
+      "other_changes": {
+        "world_progress.marriage_house": [
+          "/value/house_upgrade/inventory_item_count",
+          "/value/house_upgrade/required_item_native_stacks/0/stack"
+        ],
+        "farm.material_inventory_graph": [
+          "/value/inventory_nodes/0/location_id",
+          "/value/inventory_nodes/0/slots/9/stack",
+          "/value/quantity_rows/1/available_quantity"
+        ],
+        "player.inventory": [
+          "/value/9/stack"
+        ]
+      }
+    },
+    "bounded_wait_ticks": 30,
+    "original_ledger": 208,
+    "live_retest_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "1c86eeb5a1acac4bf0200abf44fdebd9d0e179abff39cc8afa2c54bb7df5c5c9"
+}

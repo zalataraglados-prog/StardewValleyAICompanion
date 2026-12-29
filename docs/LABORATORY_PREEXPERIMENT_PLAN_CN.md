@@ -3285,3 +3285,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **对照。** 用第 179、181 轮结束的观察和修订号 201、203 的账本分别重放。修前均发移动加砍树，修后均只发一次制作，分别对应待执行序号 174、176。两轮互相独立，不能解读成连续制造两只箱子，也没有由此证明实物入包、放下或转存。`bb5c514d` 的[托管与收纳定向测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedHomeboundStorage.cs) 90 项通过。第 4.163 节版本后端全量 5,681 项通过。
 
 **独立进度。** `dfcc4df5` 从春 5 日到春 6 日，101 份回执，187 个动作中 184 个通过，26 人交谈、6 株推进。第 17 轮移动受阻，第 72、79 轮交谈时对方已移动，后两次各在下一轮成功。录制封存 30,971 个事件和 110 帧。该日使用更早版本，不作为首箱或门禁修正的实机证明。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-return-first-chest.json) 的 Git 原文（LF）SHA-256 为 `896ddc62282259f22a6cfd517163056208d0dbc01e0497591b340fb252e01f59`。正式训练仍未授权。
+
+<a id="finish-native-pickup-20261229"></a>
+### 4.165 2026-12-29T16:48:43+08:00 普通拾取原地收尾，避免把同一堆的余料算进过门（合入后生效）
+
+**原件。** `b78b863c` 春 1 日第 186 轮，原版拾取目标组由三块减到一块，木材 82 → 84，实际移动 40 个更新。拾取回执已满足目标块消失且库存增加的条件。结束时还剩一块位于像素 (3148,687)，原版速度分量为 (8,8)。第 187 轮同一游戏刻开始进屋，经过 294 个动作更新，库存 84 → 85，地上木材 54 → 53。对照整个农场的掉落明细，恰好少了上面这一块，其余不变。背包、材料图和房屋升级材料计数都反映同一个增量。过门动作成功，原托管核验拒绝，账本停在 208。观察只说明前后差异，不能补签拾取。
+
+**修改。** [执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.MachinesAndPickup.cs)在农场普通拾取已经符合成功条件后，检查原对象仍在、原版正把该组吸向本人且还有移动的块。只停步观察，条件消失立刻按现有计数上报。最多 30 个更新，保留父动作截止时间。菜单、对话、凌晨 1:50 起、定量、任务与来源绑定拾取不加等待。不碰库存、不直接调用收集、不追邻堆。第 4.158 节的再次选路和过门资源核验保留。
+<!-- audit_invalidation: scope=first-collected-chunk-always-ends-ordinary-farm-pickup; invalidated_at=2026-12-29T16:48:43+08:00; superseded_by=finish-native-pickup-20261229; reason=same-group-chunk-still-in-native-attraction; historical_only=true -->
+
+**验证。** `af4cf6e0` 运行时发布构建通过。[等待上限及提前退出](../tests/StardewAI.Core.Tests/NativePickupSettlementTests.cs)等定向 128 项、核心全量 7,681 项通过。原件不包含原版吸附目标引用，修后能否实际提前收完仍需原生实测，不能据此判定已完成过夜。[验收摘要](../experiments/r2-lab-evidence/20261229/finish-native-pickup.json) 的 Git 原文（LF）SHA-256 为 `85f240d17fe2013296b8b894410fc9b578655de30889e7f21254d445bd8a228e`。未授权正式训练。
