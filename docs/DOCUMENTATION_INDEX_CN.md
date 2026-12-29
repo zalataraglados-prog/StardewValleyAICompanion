@@ -22,6 +22,8 @@
 
 ## 关键时间关系
 
+- **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 增补等门复查的编译范围、失效原因和验证记录。
+- **2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 接续第 4.149 节的晨间任务信，补上跨图、剧情、问候和稍后回访的各步证据。
 - **2026-12-29T13:01:46+08:00 托管返家前核对最后一笔掉落，复核首日种子账（合入后生效）。** [第 4.151 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-last-local-drop-20261229) 接续返家收工和托管留证。区分原生动作确认、托管接纳与独立重编译，记录现货种子如何进入单作物选择。
 - **2026-12-29T12:40:14+08:00 有结算余地时先接本地事件任务，保留首次出货用料（合入后生效）。** [第 4.150 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#local-quest-before-protected-shipping-20261229) 接续第 4.148、4.149 节。补记实机过夜、信件接取与保留材料对照，不把暂缓出货记成已入库。
 - **2026-12-29T12:04:14+08:00 交友出门前检查本地事件任务信（合入后生效）。** [第 4.149 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quest-mail-before-visit-20261229) 接续第 4.147、4.148 节。区分信件排位、交友主任务、走到信箱和原生开信。

@@ -3123,3 +3123,20 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **复核。** 原始托管链和同一状态重编译两个对照都从失败转为通过。新队列只含 `executor.pickup_debris`，候选 `pickup-debris:Farm:43:51,8:(O)92`，估时 270 tick，预算 7 分钟、0 体力。它是待派发动作。未把旧过图回填为拾取或过夜。代码 `7a5554ff` 定向 546、后端 5,566 项通过。[收工逻辑](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)与[队列编译](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)均按实际余量核算。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-last-local-drop.json) 的 Git 原文（LF）SHA-256 为 `0208d8c29cb09f82e8a2f408285b8823c480640ef1089afc0dce8549d160654d`。
 
 **独立的种子对照。** 同一次开局 500 金、礼包防风草 15 包。单种方案中，花椰菜 6 格花 480 金，按该轮最低售价估算净额 570 金。用现有防风草种 8 格免购种，估算净额 280 金。九组对照中预留 260 金仍选 3 格花椰菜，预留 261 金改用 8 包现货。预留 480 金并锁定 8 包防风草时只补购 1 包。这排除了本例漏读礼包的猜测。混种的额外耕作、浇水和周转尚未整体验证，不能据此声称单种最优或收益已经到账。
+
+<a id="door-wait-shared-event-20261229"></a>
+### 4.152 2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）
+
+**失去的机会。** 春 2 日 `fe5dcdf4` 早晨已接任务 13。第 9 轮 6:30 到镇上铁匠铺门外，原目标克林特已经认识，开门要等到 9:00。当时从刚走到门口的新帧独立重编，首选去海滩找威利，预留 120 分钟。再用 7:10、7:50、8:30 三个真实状态重编，威利均因预计行程冲突而排不上。只回看出发时的名单会错过这个变化。
+
+**改动边界。** [复查](../tools/StardewAI.LiveTrainingLoop/Program.DoorWaitReview.cs)只比较新帧上的普通自主问候。原居民已认识、稍后仍有开门时段，新目标在介绍任务中、可在开门前到达，且与当下可触发的任务事件共用入口和落点，才撤销尚未执行的等待。[执行处](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)只结束旧队列。新的一轮从现场重新决定，不能借旧动作记成功。原目标仍未认识、不同落点、过期、封路或明确指定的任务均保留原流程。
+<!-- audit_invalidation: scope=always-hold-ordinary-visit-at-closed-door; invalidated_at=2026-12-29T13:20:52+08:00; superseded_by=door-wait-shared-event-20261229; reason=a-fresh-bound-introduction-and-available-event-can-share-an-earlier-trip; historical_only=true -->
+
+**同档复核。** 代码 `ad6c2065` 与实跑 `f6fe8487` 的相关源文件一致。第 9 轮只执行过图和接近，未给克林特加分。第 10 轮新状态重新选中威利，6:40 抵达海滩。进入时任务 13 仍在，背包没有竹钓竿。剧情 739330 推进后，背包出现 `(T)BambooPole` 一把，任务 13 消失，介绍名单同时划去威利。接着走到身边单独问候，好感 0→20。只算一次初识。第 37 轮 9:40 回访克林特，好感 20→40。其间第 21 轮阿比盖尔移动使一次交谈受阻，未加分，下一轮重定位后才通过。验证范围截止回访，不据此认定全天最优或钓鱼完成。
+
+**测试。** [定向边界](../tests/StardewAI.Backend.Tests/DoorWaitReviewTests.cs)包含原目标未见、入口或落点不同、过期及多任务队列等对照。定向 114 项、后端 5,582 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/door-wait-shared-event.json) 的 Git 原文（LF）SHA-256 为 `e47fb01180d3fce22d998799b651bef2bb89445a4e0b61c8a555cf7cd4189aed`。
+
+**2026-12-29T13:39:09+08:00 补正（合入后生效）。** 前述实跑和全套测试对应初版。初版到编译后才排除无关工作，编译造机器、摆机器或制作雨图腾时可能已写入意图或材料预留。未发现该晨档已经发生误占。修订 `8fe6b4cf` 在[编译前](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)只取首个绑定且当下可走的问候行程。无关或受阻即放弃复查，空队列也不再扩大搜索。完整排名仍供核对事件和回访机会。
+<!-- audit_invalidation: scope=unrestricted-door-wait-compile; invalidated_at=2026-12-29T13:39:09+08:00; superseded_by=door-wait-shared-event-20261229; reason=compiling-discarded-work-can-reserve-resources; historical_only=true -->
+
+**复核。** 旧版新增 5 例均失败，修订后定向 119 项全部通过。三种资源操作及原地问候的编译调用均为 0，行程对照只有 1 次且请求仅含首行。原 6:30 状态接真实后端重放仍得到威利，未记克林特已完成。补正复核索引 SHA-256 为 `8eddcd6bfedd1d0be4e608584d5f5229cb58413ae9d6556d530821da97a239cc`。
