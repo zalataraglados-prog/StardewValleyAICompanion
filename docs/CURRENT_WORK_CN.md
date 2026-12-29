@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-29T21:55:33+08:00 春 2 先存箱再领竿的实跑结果（合入后生效）。** [第 4.185 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-native-20261229) 核对第 6 至 14 轮实际派发、背包、箱内物品、入图和赠竿结果，继续观察剩余空间的用途。
 > **2026-12-29T21:42:35+08:00 领工具前的首箱准备与可选拜访一起算（合入后生效）。** [第 4.184 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-trip-20261229) 把同出口的等价拜访比较贯通到首箱备料、制作与摆放。只派当前工作，完成后重新观察。
 > **2026-12-29T21:26:12+08:00 途中重算不能重新领一笔移动距离（合入后生效）。** [第 4.183 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-walk-limit-20261229) 对齐普通绕行和起点与人物重叠时的两种脱身路径，同一请求只扣一笔距离。
 > **2026-12-29T21:08:12+08:00 长距离问候走到半程再看居民位置（合入后生效）。** [第 4.182 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-review-20261229) 普通问候遇到已动身去别处的居民，先检查原路线是否能分段，走完第一段再看现场。

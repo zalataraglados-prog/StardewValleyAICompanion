@@ -1,0 +1,79 @@
+{
+  "recorded_at": "2026-12-29T21:55:33+08:00",
+  "proof": {
+    "revision": "aa2ed82f6befeed8fc51a7226902482e32eca1a1",
+    "base": "3dfecb08132b26e029703999557ff1dd30a11066",
+    "runtime": "3dfecb08132b26e029703999557ff1dd30a11066",
+    "tests": {
+      "trip-backend": 5794,
+      "distinct_verified_native_receipts_6_to_14": 16
+    },
+    "spring": 2,
+    "goal": "first storage before tool collection",
+    "previous": {
+      "revision": "010a360ad684855692e10209b85efb4eb0c730d7",
+      "rod": 10,
+      "slots_after": 0
+    },
+    "now": {
+      "wood_after_actions_6_to_10": [
+        43,
+        45,
+        48,
+        57,
+        7
+      ],
+      "chest_location": [
+        "Farm",
+        51,
+        15
+      ],
+      "chest_contents_after_12": {
+        "(O)330": 1
+      },
+      "departure": 13,
+      "rod": 14,
+      "clock": 650,
+      "slots_at_beach": 2,
+      "slots_after": 1,
+      "verified_talk": true
+    },
+    "request_and_execution_prestate_differ": [
+      [
+        6,
+        2,
+        "executor.clear_obstacle"
+      ],
+      [
+        8,
+        2,
+        "executor.clear_obstacle"
+      ],
+      [
+        13,
+        2,
+        "executor.traverse_connector"
+      ],
+      [
+        13,
+        3,
+        "executor.move_to_tile"
+      ],
+      [
+        14,
+        3,
+        "executor.move_to_tile"
+      ],
+      [
+        14,
+        4,
+        "executor.social_interact"
+      ]
+    ],
+    "independent_observations_from_same_morning": true,
+    "not_a_single_change_ab_test": true,
+    "verified_catch_claimed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "89325620c2a21ccc3fd836bce2b2a75ed1a3d2d0d2770032975dce6a19f6660b"
+}
