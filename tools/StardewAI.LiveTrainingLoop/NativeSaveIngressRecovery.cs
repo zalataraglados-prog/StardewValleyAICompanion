@@ -16,6 +16,7 @@ public sealed class NativeSaveIngressRecovery
     private readonly HashSet<string> offered = new(StringComparer.Ordinal);
     private (string Hash, string Id, string Terminal)? outstanding;
     private string? nextFrame;
+    private string? placementEvidence;
     private (string Map, int X, int Y)? placement;
     private (string Home, string Save, string Player)? arrival;
     public const string NoWorkReason = "no_feasible_goal_or_productive_work_before_return";
@@ -33,6 +34,7 @@ public sealed class NativeSaveIngressRecovery
             outstanding = null;
             nextFrame = null;
             placement = null;
+            placementEvidence = null;
         }
         if (currentDay != day || string.Equals(location, Detour?.Waypoint, StringComparison.OrdinalIgnoreCase))
         {
@@ -106,11 +108,12 @@ public sealed class NativeSaveIngressRecovery
     {
         if (string.IsNullOrWhiteSpace(id) || !offered.Add(id)) return false;
         placement = chest;
+        placementEvidence = null;
         outstanding = (hash, id, terminal);
         return true;
     }
 
-    public void ObserveLocalWork(JsonObject receipt)
+    public void ObserveLocalWork(JsonObject receipt, string? recordedAfterPath = null)
     {
         if (outstanding is not { } pending) return;
         outstanding = null;
@@ -132,7 +135,35 @@ public sealed class NativeSaveIngressRecovery
                 (string?)step["after_state_hash"] is not { Length: > 0 } next) return;
             state = next;
         }
-        if (state == after) nextFrame = after;
+        if (state != after) return;
+        nextFrame = after;
+        if (placement is not null && pending.Terminal == "executor.place_storage")
+            placementEvidence = recordedAfterPath;
+    }
+
+    // Only compare a trusted aggregate after-frame to its own receipt. A terrain
+    // refresh permits fresh planning, never execution against the previous hash.
+    private static bool SamePlacementFrame(string hash, string? path, SnapshotEnvelope live)
+    {
+        if (live.StateHash == hash) return true;
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+        try
+        {
+            var after = JsonSerializer.Deserialize<SnapshotEnvelope>(ContentAddressedJsonArtifactReader.ReadAllText(path));
+            return after?.State is not null && after.StateHash == hash &&
+                after.SchemaVersion == "snapshot.v1" && after.SchemaVersion == live.SchemaVersion &&
+                after.GameTick == live.GameTick && after.GameVersion == live.GameVersion &&
+                after.SaveId?.Value == live.SaveId?.Value && after.PlayerId?.Value == live.PlayerId?.Value &&
+                after.InGameTime?.Value == live.InGameTime?.Value &&
+                SnapshotHash.MatchesStateHash(after.State, hash) &&
+                CropTeacherManagedSeedOwner.SameLiveObservationBoundary(after, live, out var kind) &&
+                kind == "native_terrain_speed_refresh";
+        }
+        catch (Exception error) when (error is JsonException or IOException or InvalidDataException or
+            UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return false;
+        }
     }
 
     // A completed placement alone is not evidence that storage became useful.
@@ -141,12 +172,15 @@ public sealed class NativeSaveIngressRecovery
     {
         if (placement is not { } tile) return false;
         placement = null;
-        if (nextFrame is not { Length: > 0 } hash || (string?)source["state_hash"] != hash ||
+        var evidence = placementEvidence;
+        placementEvidence = null;
+        if (nextFrame is not { Length: > 0 } hash ||
             arrival is not { } pending || day != QueueReplanFilter.SnapshotDayKey(source) ||
             Owner(source) != (pending.Save, pending.Player) ||
             (string?)Field(source["state"]?["player"], "location_id") != tile.Map ||
             source.Deserialize<SnapshotEnvelope>() is not { } snapshot ||
-            !SnapshotHash.MatchesStateHash(snapshot.State, hash) ||
+            snapshot.State is null || !SnapshotHash.MatchesStateHash(snapshot.State, snapshot.StateHash) ||
+            !SamePlacementFrame(hash, evidence, snapshot) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int time ||
             GameClockBudgetPolicy.RecoveryWindowStarted(time) ||
             CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose: true) ||

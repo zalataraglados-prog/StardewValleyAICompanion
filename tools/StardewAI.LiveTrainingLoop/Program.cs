@@ -1937,7 +1937,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
                 pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution);
             if (dailyPlanRanking?["homebound_work_review"] is JsonObject)
-                nativeSaveIngress.ObserveLocalWork(execution);
+                nativeSaveIngress.ObserveLocalWork(execution,
+                    Path.Combine(options.SnapshotDir, $"after-snapshot-{iteration:D4}.json"));
             var completedCandidateRepresentative =
                 QueueReplanFilter.LastTrainingVerifiedCompletedSelectedCandidateStep(
                     execution);
