@@ -167,6 +167,23 @@ public sealed partial class TeacherProductionTradeTests
     [InlineData("other_material", true)]
     public void FirstStorageAndForageCompeteForTheLastSlot(string scenario, bool materialFirst)
     {
+        var (source, ledger, item) = StorageSlotFixture(scenario);
+        var resource = Pickup(item, 3, scenario == "different_quality" ? 1 : 0, 2);
+        resource.Quantity = 2;
+        var plan = LocalPlan(source, ledger, Pickup("(O)16", 2, 0), resource);
+        var first = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted"));
+        Assert.Equal(materialFirst ? "collect:3" : "collect:2", first.CandidateId);
+        Assert.Equal(materialFirst, first.Reasons.Contains("optional_local_keep_storage_output_slot"));
+        if (!materialFirst) return;
+
+        Assert.True(DailyPlanCompiler.IsHomeboundWork(source, plan, resource), string.Join(",", first.Reasons));
+        // A ranking tie-break alone is not a quote or permission to interrupt the return.
+        first.Reasons = ["fits_aggregate_budget", "optional_local_keep_storage_output_slot"];
+        Assert.False(DailyPlanCompiler.IsHomeboundWork(source, plan, resource));
+    }
+
+    private static (SnapshotEnvelope, StrategyCommitmentLedger, string) StorageSlotFixture(string scenario)
+    {
         var held = scenario switch { "enough" => 50, "short" => 47, _ => 49 };
         var stock = Stock(held, true, days: 2, development: true);
         var bundle = Bundle();
@@ -204,17 +221,6 @@ public sealed partial class TeacherProductionTradeTests
                 recipe_name = "Chest", output_qualified_item_id = "(BC)130",
                 ingredient_rows = new[] { new { requirement_id_or_category = material, required_count = 50 } } } } });
         source.State["player"] = JsonSerializer.SerializeToElement(player);
-        var resource = Pickup(item, 3, scenario == "different_quality" ? 1 : 0, 2);
-        resource.Quantity = 2;
-        var plan = LocalPlan(source, stock.Ledger, Pickup("(O)16", 2, 0), resource);
-        var first = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted"));
-        Assert.Equal(materialFirst ? "collect:3" : "collect:2", first.CandidateId);
-        Assert.Equal(materialFirst, first.Reasons.Contains("optional_local_keep_storage_output_slot"));
-        if (!materialFirst) return;
-
-        Assert.True(DailyPlanCompiler.IsHomeboundWork(source, plan, resource), string.Join(",", first.Reasons));
-        // A ranking tie-break alone is not a quote or permission to interrupt the return.
-        first.Reasons = ["fits_aggregate_budget", "optional_local_keep_storage_output_slot"];
-        Assert.False(DailyPlanCompiler.IsHomeboundWork(source, plan, resource));
+        return (source, stock.Ledger, item);
     }
 }

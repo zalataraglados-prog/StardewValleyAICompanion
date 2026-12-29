@@ -3,6 +3,8 @@ using System.Linq;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
+using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Strategy;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.OptionRegistry;
@@ -62,6 +64,58 @@ public sealed partial class DailyPlanCompiler
             CandidateInt(row, "stand_tile_x") == x && CandidateInt(row, "stand_tile_y") == y &&
             StoragePlacementLayoutProjection.PreservesWalk(snapshot, map, row.TileX!.Value, row.TileY!.Value,
                 doorX, doorY, (x, y));
+    }
+
+    // This is only a feasibility quote for an uncommitted friendship plan.
+    // Never substitute a person on a lease, a required introduction or a gift.
+    private static bool EqualVisitQuote(PolicyEventCandidatePrediction visit, PolicyEventCandidatePrediction other)
+    {
+        if (ResolvedDeparture(visit) is not { } hop || ResolvedDeparture(other) != hop ||
+            !Untimed(visit) || !Untimed(other) || visit.OptionId != "social.talk_npc" || other.OptionId != visit.OptionId ||
+            other.EnergyCost != visit.EnergyCost || other.EstimatedTicks != visit.EstimatedTicks ||
+            CandidateInt(visit, "expected_friendship_delta") is not > 0) return false;
+
+        foreach (var row in new[] { visit, other })
+            if (DailyGreeting.Target(row.OptionId, row.Kind, row.CandidateId,
+                    row.Parameters.Select(p => (p.Name, p.Value))) is null ||
+                CandidateParameter(row, "grandpa_binding_rule_id") != "grandpa.direct.raise_friendships") return false;
+        foreach (var field in new[] { "target_location", "social_route.projected_followup_minutes",
+                     "route.projected_end_map", "route.projected_end_x", "route.projected_end_y",
+                     "friendship_row_exists_before", "friendship_points_before", "expected_friendship_delta",
+                     "grandpa_friendship_deficit_before", "grandpa_friendship_deficit_after" })
+            if (CandidateParameter(visit, field) is not { Length: > 0 } value ||
+                value != CandidateParameter(other, field)) return false;
+        return true;
+    }
+
+    // Compare only the first currently ranked job. A possible tree drop is not
+    // stock: after each job, re-read the bag, reservations, recipe and route.
+    private static PolicyEventCandidatePrediction? FirstStorageBeforeVisit(SnapshotEnvelope snapshot,
+        PolicyEventCandidatePrediction[] rows, PolicyEventCandidatePrediction departure, int? empty,
+        StrategyCommitmentLedger? ledger, StrategyCommitmentRead? read)
+    {
+        if (empty is not (0 or 1) || departure.LocationId != "Farm" || !Untimed(departure) ||
+            ReadStateFieldString(snapshot, "player", "location_id") != departure.LocationId ||
+            rows.Where(r => r.Rank == 1).Take(2).ToArray() is not [{ LocationId: "Farm" } first] ||
+            rows.Count(r => r.CandidateId == first.CandidateId) != 1) return null;
+
+        if (empty == 0)
+            return CarriedStorageCandidate(first, "Farm") &&
+                StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
+                departure.TileX is int exitX && departure.TileY is int exitY &&
+                CandidateInt(first, "stand_tile_x") is int x && CandidateInt(first, "stand_tile_y") is int y &&
+                StoragePlacementLayoutProjection.PreservesWalk(snapshot, "Farm", first.TileX!.Value, first.TileY!.Value,
+                    exitX, exitY, (x, y)) ? first : null;
+
+        if (StorageExpansionDemandProjection.Evaluate(snapshot) is not
+            { Status: "available", AcquisitionRequired: true, DemandClass: "bootstrap_ordinary_storage" }) return null;
+        if (HomeboundStorageCraftCandidate(first, "Farm")) return first;
+        if (!Discretionary(first) || TeacherProductionTradeBudget.AcquisitionGaps(snapshot, ledger, read)
+                .StorageIngredient is not { } need) return null;
+        var drops = MinimumDrops(first);
+        var capacity = new MinimumYieldCapacity(snapshot, empty);
+        return drops.Any(p => p.Key.Item == need.Item && p.Value >= need.Missing) &&
+            capacity.Fits(drops) && capacity.UsesLastSlot(drops) == false ? first : null;
     }
 
     private static PolicyEventCandidatePrediction? StorageBeforeShipping(SnapshotEnvelope snapshot,
