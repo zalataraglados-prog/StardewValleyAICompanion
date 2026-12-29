@@ -1,0 +1,275 @@
+{
+  "recorded_at": "2026-12-29T10:37:39+08:00",
+  "proof": {
+    "revision": "1eb36e4af3bbf2929a5b3ffab6d75739f9454de3",
+    "base": "96c6b2841ab0c4fb0989ba454fc797c57ab3df4f",
+    "tests": {
+      "home-focus": {
+        "total": 42,
+        "failed": 0,
+        "passed": 42,
+        "executed": 42
+      },
+      "home-core": {
+        "total": 7581,
+        "failed": 0,
+        "passed": 7581,
+        "executed": 7581
+      },
+      "home-backend": {
+        "total": 5546,
+        "failed": 0,
+        "passed": 5546,
+        "executed": 5546
+      }
+    },
+    "initial_focus_tree": "6fe55a9cc1e46db47535b892b6c4cd0d997b650e",
+    "managed_replay": {
+      "source_revision": "27ad669a",
+      "control": "d8b024f5377b62784265b3b6a7197b3ae91e4c2b",
+      "corrected_tree": "5c44da4be8736e293d9dc0dcf6e8c4c317098d0d",
+      "review_sha256": "821cc2c6583b771451ab2617b5def3dd59daa379555b738674fc4dfebbe41946",
+      "replays": [
+        {
+          "iteration": 161,
+          "clock": 1250,
+          "location": "JojaMart",
+          "ledger_version": 181,
+          "old_action": "Town",
+          "revised_action": "Town",
+          "before_sha256": "0358fcbe575fbb0d979f576dba3c149c563767699a7373ee3c81a8f122077384",
+          "after_sha256": "0358fcbe575fbb0d979f576dba3c149c563767699a7373ee3c81a8f122077384"
+        },
+        {
+          "iteration": 163,
+          "clock": 1250,
+          "location": "Town",
+          "ledger_version": 183,
+          "old_action": "BusStop",
+          "revised_action": "BusStop",
+          "before_sha256": "c317d61e6262884ae3e2878b7afa8f773cbc94defc74fdbad09f9a114f9924f8",
+          "after_sha256": "c317d61e6262884ae3e2878b7afa8f773cbc94defc74fdbad09f9a114f9924f8"
+        },
+        {
+          "iteration": 165,
+          "clock": 1310,
+          "location": "BusStop",
+          "ledger_version": 185,
+          "old_action": "Farm",
+          "revised_action": "Farm",
+          "before_sha256": "cf224f695d74e70fa1a80c8f909471b5973a95024141242de4e97e38d83038b9",
+          "after_sha256": "cf224f695d74e70fa1a80c8f909471b5973a95024141242de4e97e38d83038b9"
+        },
+        {
+          "iteration": 167,
+          "clock": 1310,
+          "location": "Farm",
+          "ledger_version": 187,
+          "old_action": "FarmHouse",
+          "revised_action": "chop-wild-tree:Farm:70,23",
+          "before_sha256": "0576b41fa844d6f4228466e910200bccac801d5b3bb00e83496106eefc4ec48c",
+          "after_sha256": "43f49c104a40bf653b009e7c1242f10d1c7852eda1d6cc5c60f645eae694a7cb"
+        },
+        {
+          "iteration": 169,
+          "clock": 1310,
+          "location": "FarmHouse",
+          "ledger_version": 189,
+          "old_action": "sleep",
+          "revised_action": "sleep",
+          "before_sha256": "cabc2a28fd41a53c470bddde027c55e3be8fe83faaa05853bd1a269c550eadf6",
+          "after_sha256": "cabc2a28fd41a53c470bddde027c55e3be8fe83faaa05853bd1a269c550eadf6"
+        }
+      ],
+      "frame_167": {
+        "source_state_hash": "98a693e355f9576b1f1207c9faf1026ed579136175817487e91d9419bc7cb50a",
+        "prior_acceptance": 159,
+        "ledger_digest": "765a1ccc79c8d6d63cb88799358493c0ecd731a7f51352192b87c75467d292a9",
+        "water": 34,
+        "capacity": 40,
+        "cash": 20,
+        "energy": 242,
+        "empty_slots": 3,
+        "watered": 6,
+        "reserve_return_minutes": 99,
+        "projected_end_energy": 212,
+        "remaining_minutes": 710,
+        "after_minutes": 661,
+        "move_minutes": 22,
+        "work_minutes": 27,
+        "reasons": [
+          "fits_aggregate_budget",
+          "optional_local_production_gap"
+        ],
+        "pending": 160,
+        "dispatched": false
+      },
+      "separate_frames": true,
+      "scope": "independent managed decision replay summary; no material credited; frame 169 is a control from the original run"
+    },
+    "formal_product_training_authorized": false,
+    "previous_section_native_check": {
+      "revision": "e5f8fbec87cbb34c66fb514ba9a82afa9baaa960",
+      "commit_tree": "8693940e2f9d505b6f826091af8ac8c825f085a4",
+      "frames": [
+        {
+          "i": 80,
+          "ops": [
+            "executor.craft_storage_item"
+          ],
+          "pre": {
+            "wood": 51,
+            "chests": 0,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": false,
+            "clock": 1550
+          },
+          "post": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": false,
+            "clock": 1550
+          }
+        },
+        {
+          "i": 81,
+          "ops": [
+            "executor.move_to_tile"
+          ],
+          "pre": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": false,
+            "clock": 1550
+          },
+          "post": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": false,
+            "clock": 1600
+          }
+        },
+        {
+          "i": 82,
+          "ops": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "pre": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": false,
+            "clock": 1600
+          },
+          "post": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "Billboard",
+            "open": true,
+            "status": "available",
+            "details": {
+              "kind": "billboard",
+              "daily_quest_board": true,
+              "accepted_daily_quest": true
+            },
+            "accepted": true,
+            "clock": 1600
+          }
+        },
+        {
+          "i": 83,
+          "ops": [
+            "executor.close_menu"
+          ],
+          "pre": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "Billboard",
+            "open": true,
+            "status": "available",
+            "details": {
+              "kind": "billboard",
+              "daily_quest_board": true,
+              "accepted_daily_quest": true
+            },
+            "accepted": true,
+            "clock": 1600
+          },
+          "post": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": true,
+            "clock": 1600
+          }
+        },
+        {
+          "i": 84,
+          "ops": [
+            "executor.traverse_connector"
+          ],
+          "pre": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": true,
+            "clock": 1600
+          },
+          "post": {
+            "wood": 1,
+            "chests": 1,
+            "menu": "none",
+            "open": false,
+            "status": "available",
+            "details": {},
+            "accepted": true,
+            "clock": 1610
+          }
+        }
+      ],
+      "close_digest": "7a4a9796614e9703baf6e8b677fbb3534985e277081e0e947af5b0c260c5ece7",
+      "wake_digest": "fe6a738d0a3a85c10b728cd027a3d99b25760d6dd9610116554efb40c00eb9df",
+      "dawn_state": [
+        3,
+        "rain",
+        6
+      ],
+      "spring2_receipts": 85,
+      "spring2_verified_actions": 158,
+      "first_next_day_queue": [
+        "executor.traverse_connector",
+        "executor.traverse_connector",
+        "executor.traverse_connector",
+        "executor.move_to_tile",
+        "executor.wait_ticks"
+      ],
+      "first_day_managed_replay": false
+    }
+  },
+  "index_digest": "1dded6fcc388ef0a849ed8762f6a9e2ddcb81c8b815c462641d783d5b668665c"
+}

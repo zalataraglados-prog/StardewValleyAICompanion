@@ -34,16 +34,11 @@ static partial class Program
 
         var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
-            suppressed.Concat(excluded).ToArray()).ConfigureAwait(false);
+            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep).ConfigureAwait(false);
         inputs.Validate();
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
         var (plan, ranking, lease) = built.Value;
-        if (next.Stage == CropTeacherRunStageKinds.RouteHome && owner.ReturningToSleep &&
-            (lease.Candidates.Count != 1 || !DailyPlanCompiler.IsHomeboundWork(snapshot,
-                plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!,
-                lease.CandidateAt(0).RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!)))
-            return new(null, true, excluded.Count > 0 ? exhausted : null);
         if (next.Stage == CropTeacherRunStageKinds.RouteHome && owner.LastWorkDrop(snapshot) is { } drop &&
             await ReviewLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false) is { } pickup)
             (plan, ranking, lease) = pickup;
@@ -67,21 +62,40 @@ static partial class Program
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
         BuildManagedClosePlanAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed)
+            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning)
     {
-        if (!CropTeacherRunPlanner.CanReviewDayClose(next, options) ||
+        if (!ShouldReviewManagedClose(next, options, snapshot, returning) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
             GameClockBudgetPolicy.RecoveryWindowStarted(now)) return null;
+
+        // An accepted return can only yield to one independently priced local job.
+        // Scope the comparison before scheduling; a mixed plan cannot supply that proof.
+        string? homeboundMap = null;
+        if (returning && next.Stage == CropTeacherRunStageKinds.RouteHome)
+        {
+            if (!snapshot.State.TryGetValue("player", out var player) || player.ValueKind != JsonValueKind.Object ||
+                !player.TryGetProperty("location_id", out var location) ||
+                location.Deserialize<FieldEnvelope<string>>(JsonOptions) is not { Value.Length: > 0 } field ||
+                !FieldEnvelopeValidator.IsReadableStatus(field.Status) ||
+                !snapshot.State.TryGetValue("menus", out var menus) || menus.ValueKind != JsonValueKind.Object ||
+                !menus.TryGetProperty("active_menu", out var active) ||
+                active.Deserialize<FieldEnvelope<JsonElement>>(JsonOptions) is not { Status: FieldStatus.Available, Value.ValueKind: JsonValueKind.Object } menu ||
+                !menu.Value.TryGetProperty("is_open", out var open) || open.ValueKind != JsonValueKind.False)
+                return null;
+            homeboundMap = field.Value;
+        }
 
         // Compare with the global calendar without binding a mixed queue or opening
         // a second crop owner. Only the locked shared-source path may compile work.
         var built = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, snapshot.StateHash,
-            suppressed, managedCloseReview: true).ConfigureAwait(false);
+            suppressed, managedCloseReview: true, homeboundMap: homeboundMap).ConfigureAwait(false);
         var resolution = built.Ranking["goal_resolution"]?.AsObject();
-        if (ReadString(built.Plan, "state_hash") != snapshot.StateHash ||
-            ReadString(resolution, "source_state_hash") != snapshot.StateHash ||
-            built.Response["action_queue"] is not null)
+        if (ReadString(resolution, "source_state_hash") != snapshot.StateHash || built.Response["action_queue"] is not null)
             throw new InvalidDataException("Managed close review changed the source or compiled a mixed queue.");
+        // The retained-return filter sends no compile request when nothing qualifies.
+        if (homeboundMap is not null && built.Response.Count == 0) return null;
+        if (ReadString(built.Plan, "state_hash") != snapshot.StateHash)
+            throw new InvalidDataException("Managed close plan belongs to a different snapshot.");
         if (ReadString(resolution, "status") is not ("resolved" or "no_actionable_direction") ||
             built.Plan["steps"] is not JsonArray { Count: > 0 } ||
             built.Ranking["objective_continuation_filter"]?["exclusive_recovery_override"]?.GetValue<bool>() == true)
@@ -90,6 +104,9 @@ static partial class Program
         var plan = built.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
         var lease = SelectedQueueDecisionLease.CreateFromPlan(plan, built.Ranking);
         if (lease.Candidates.Any(row => row.OptionId == "recovery.stabilize_day")) return null;
+        if (homeboundMap is not null &&
+            (lease.Candidates is not [var selected] || !DailyPlanCompiler.IsHomeboundWork(snapshot,
+                plan, selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!))) return null;
         return (built.Plan, built.Ranking, lease);
     }
 

@@ -3040,3 +3040,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=accepted-daily-billboard-has-no-recovery-projection; invalidated_at=2026-12-29T10:17:55+08:00; superseded_by=departure-window-20261229; reason=calendar-and-daily-board-share-a-menu-type; historical_only=true -->
 
 **组合验证。** 赛车定向 177 项，叠加储物返家修正后核心 7,574 项、后端 5,535 项通过。关板修前 23 项失败 1 项，修后定向 334 项。修订 `a60e71fc` 完整核心 7,581 项通过。首次后端缺少两项命令行程序构建产物，5,533 项通过、2 项失败。补建后原样重跑 5,535 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/departure-window.json) 的 Git 原文（LF）SHA-256 为 `461bc87999e94a7a17f3c8fb85067bc17743cd323a98b7274deffd6d56155a21`。
+
+<a id="managed-home-review-20261229"></a>
+### 4.146 2026-12-29T10:37:39+08:00 入户前只复查一项可独立完成的当地工作（合入后生效）
+
+**为何提前睡。** 春 1 日 `27ad669a` 在 12:50 离开超市，13:10 到农场，当时有 242 体力、3 个空格、20 金，水壶还有 34 份水，六株作物都已浇过。第 169 轮已在屋内睡觉。返程只许插入一项可以独立做完的工作，原本为防止重开整条日程或截取多步计划。托管入口先排出混合计划再检查单项，结果整个计划被拒绝，门前还来得及做的工作也没被评估。
+
+**调整与失效范围。** [托管收工](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)沿用[普通返家](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)的本地工作筛选。返程跨图仍按原路线，能直接回家时先缩小范围，再核算一项、检查原账本和状态，不能从混合计划里取第一项。没有合格工作就继续回家，不能借此重开全局选线。保留当日已放弃目标的排除记录、次日浇水预算和原生存档要求。
+<!-- audit_invalidation: scope=managed-close-mixed-plan-before-one-local-job-check; invalidated_at=2026-12-29T10:37:39+08:00; superseded_by=managed-home-review-20261229; reason=multi-item-plan-rejection-hid-affordable-work; historical_only=true -->
+
+**五帧对照。** 各轮分别从原有上一笔验收结果和账本开始。第 161、163、165、169 轮前后结果摘要一致。仅第 167 轮从直接进屋变为在农场 (70,23) 砍树，预计移动 22 分钟、清障 27 分钟，预计体力余 212，留 99 分钟收工。第 159 笔已验收，新增第 160 笔仅待执行。第 169 轮取自原局，不能证明做完新工作以后已经睡觉。本节以五帧回放摘要和校验值为据，不据此登记实机产出。
+
+**第 4.145 节实机补记。** `e5f8fbec` 与该节代码树一致。普通春 2 日第 80 轮背包 51 木变 1 木和一个箱子。第 82 轮开板并接单，第 83 轮实际关闭，下一轮通过连接点，委托仍在。第 88 轮完成原生睡眠，春 2 日共 85 份回执、158 步验证通过。四份存档和备份已核对，六株均推进生长。春 3 日下雨，第 89 轮自动继续行动。这补足了此前关板仅有重编的证据，不代表首日托管修正也已完成实跑。该局过夜时箱子仍在包内。
+<!-- audit_invalidation: scope=daily-board-close-only-has-projection-proof; invalidated_at=2026-12-29T10:37:39+08:00; superseded_by=managed-home-review-20261229; reason=close-and-next-queue-confirmed-in-separate-native-run; historical_only=true -->
+
+**回归。** [11 种场景](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturn.cs)覆盖尚可工作、体力不足、时间过晚、路径受阻、路线未知、没有工作、背包满、菜单打开或缺失、返程不可达与过期状态。第 4.144 节合入后定向 42 项通过。与第 4.145 节组合后 `1eb36e4a` 核心 7,581 项、后端 5,546 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-home-review.json) 的 Git 原文（LF）SHA-256 为 `1575e283f15765a13409b9beb9394bc863d0934dbec800af4ff5e63b2ed65d73`。
