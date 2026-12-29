@@ -1,0 +1,76 @@
+{
+  "recorded_at": "2026-12-29T17:17:26+08:00",
+  "proof": {
+    "revision": "294a4cbaeca9ee9f3ecb8babb0d50db1cde575fc",
+    "base": "adb683fe80a8187feb61830b95eea3884d5d0945",
+    "tests": {
+      "tie-core": 7681,
+      "tie-focus": 275,
+      "final": 1,
+      "walk-backend": 5706
+    },
+    "red": {
+      "total": 14,
+      "failed": 2,
+      "passed": 12,
+      "executed": 14
+    },
+    "source": "1cd67c6b42fa8820ed3480a8f91be1ae99d995f72a73e0d5f18ab48abbdbf8c4",
+    "original": {
+      "turn": 10,
+      "observed": [
+        2,
+        17
+      ],
+      "incoming": [
+        3,
+        17
+      ],
+      "reason": "movement_soft_obstacle_timeout",
+      "next_contact_verified": true
+    },
+    "walks": {
+      "original": [
+        3,
+        17
+      ],
+      "before": [
+        3,
+        17
+      ],
+      "after": [
+        2,
+        18
+      ],
+      "both_tiles": 13,
+      "both_home_minutes": 130
+    },
+    "spring6": {
+      "revision": "cded18107f7314d82f634f1c5f17d59521eed4b5",
+      "receipts": 103,
+      "contacts": 24,
+      "verified": 182,
+      "blocked": 1,
+      "advanced_plants": 6,
+      "events": 24273,
+      "snapshots": 96,
+      "exit": "independent_sleep_recorded"
+    },
+    "spring7_control": {
+      "revision": "bfda495e",
+      "turn": 10,
+      "original_stand": [
+        3,
+        17
+      ],
+      "observed_after_walk": [
+        2,
+        17
+      ],
+      "verified_contact": true
+    },
+    "live_retest_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "8f08c0f3e768d2162d882adf12b1339737d93f4d2661f31e62a39f8281532dd8"
+}
