@@ -422,6 +422,7 @@ public sealed partial class ModEntry : Mod
         public Vector2 LastPosition { get; set; }
         public int WaitAtTargetTicks { get; set; }
         public int TransientBusyTicks { get; set; }
+        public int PickupSettlementTicks { get; set; }
     }
 
     private sealed class ActiveDescendLadder
