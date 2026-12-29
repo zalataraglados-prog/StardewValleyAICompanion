@@ -758,6 +758,13 @@ static partial class Program
             if (refreshContact)
                 execution["social_approach_rebind_reason"] = contactReview.Reason;
 
+            var refreshTransfer = useDailyPlan && seedPrefix is null && activeObjectiveContinuation is null &&
+                !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue && !options.UseOwnedSupportingQueueBoundary &&
+                string.IsNullOrWhiteSpace(options.ExecutorOptionId) && item["runtime_priority_interrupt"] is null &&
+                executionStatus == "applied" && afterSnapshot.Fresh && QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
+                itemIndex + 1 < queueItems.Length && selectedQueueDecision!.CandidateAt(selectedQueueIndex).OptionId == "inventory.transfer_item" &&
+                QueueReplanFilter.IsTransferApproach(item, queueItems[itemIndex + 1], selectedCandidateId);
+            var refreshApproach = refreshContact || refreshTransfer;
             var hasVerifiedMenuStep = useDailyPlan && afterSnapshot.Fresh &&
                 attemptedCount < options.MaxQueueItemAttempts &&
                 QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
@@ -785,7 +792,7 @@ static partial class Program
                 !string.IsNullOrWhiteSpace(options.ExecutorOptionId),
                 afterSnapshot.Fresh,
                 attemptedCount < options.MaxQueueItemAttempts,
-                !continueShopResponse && !continueOffer && (refreshContact || activeObjectiveContinuation is not null ||
+                !continueShopResponse && !continueOffer && (refreshApproach || activeObjectiveContinuation is not null ||
                     QueueReplanFilter.RequiresFreshSnapshotReplan(item)),
                 objectiveContinuationCompleted: completedContinuationThisStep,
                 hasPendingCounterSale: counterSale is not null);
@@ -793,7 +800,7 @@ static partial class Program
             var wholeQueueBoundary = options.UseTeacherPreferenceQueue || options.UsePrecompiledQueue ||
                 options.UseOwnedSupportingQueueBoundary;
             bool CompletesDailyCandidate() =>
-                !refreshContact && QueueReplanFilter.CompletesSelectedQueueCandidate(
+                !refreshApproach && QueueReplanFilter.CompletesSelectedQueueCandidate(
                     executionStatus,
                     activeObjectiveContinuation,
                     selectedCandidateId,
@@ -970,7 +977,7 @@ static partial class Program
                     execution["selected_queue_redecision_required"] = true;
                     execution["queue_replan_stop_reason"] = contactReview.Reason;
                 }
-                else if (activeObjectiveContinuation is null && !refreshContact && counterSale is null)
+                else if (activeObjectiveContinuation is null && !refreshApproach && counterSale is null)
                 {
                     execution["queue_replan_applied"] = false;
                     if (!QueueReplanFilter.IsContinuableExecutionStatus(
@@ -1012,6 +1019,11 @@ static partial class Program
                     var refreshQueueId = ReadString(refresh.Queue, "queue_id");
                     var compiledItems = ExecutableQueueItems(refresh.Queue);
                     var refreshedItems = QueueReplanFilter.FilterContinuation(compiledItems, attemptedSemanticKeys, failedSemanticKeys);
+                    if (refreshTransfer && (ReadString(refresh.Queue, "status") != "pending" ||
+                        refreshedItems.Length != compiledItems.Length ||
+                        !QueueReplanFilter.MatchesTransferAtArrival(queueItems[itemIndex + 1], compiledItems,
+                            selectedCandidateId, currentStateHash)))
+                        refreshedItems = [];
                     if (refreshContact)
                     {
                         if (contactReview.AllowCorrection)
@@ -1073,7 +1085,12 @@ static partial class Program
                     execution["queue_replan_response_path"] = refreshResponsePath;
                     execution["queue_replan_queue_path"] = refreshQueuePath;
                     execution["queue_replan_evidence_path"] = refreshEvidencePath;
-                    if (refreshContact && refreshedItems.Length == 0 &&
+                    if (refreshTransfer && refreshedItems.Length == 0)
+                    {
+                        execution["selected_queue_redecision_required"] = true;
+                        execution["queue_replan_stop_reason"] = "selected_transfer_could_not_rebind";
+                    }
+                    else if (refreshContact && refreshedItems.Length == 0 &&
                         (activeObjectiveContinuation is null || compiledItems.Length > 0))
                     {
                         execution["selected_queue_redecision_required"] = true;
