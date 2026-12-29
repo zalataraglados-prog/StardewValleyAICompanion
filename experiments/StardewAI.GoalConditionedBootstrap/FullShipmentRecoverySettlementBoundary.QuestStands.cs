@@ -1,11 +1,59 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Training;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
 internal static partial class FullShipmentRecoverySettlementBoundaryProjector
 {
+    // A verified stationary control wait can outlast a passer-by at the board.
+    // Compare the raw offer too: persistent normalization drops can_accept and the fingerprint.
+    internal static bool MatchesControlQuestStand(SnapshotEnvelope before, SnapshotEnvelope after,
+        QueueExecutionStepReceipt[]? steps, FullShipmentRecoverySettlementBoundary expected,
+        FullShipmentRecoverySettlementBoundary observed)
+    {
+        const string field = "daily_quest_offer";
+        if (before.GameVersion != "1.6.15" || after.GameVersion != before.GameVersion ||
+            steps is not [{ OptionId: "executor.wait_ticks", Status: "applied", AfterSnapshotFresh: true,
+                PrimitiveVerificationStatus: "verified" } step] ||
+            step.SourceStateHash != before.StateHash || step.AfterStateHash != after.StateHash ||
+            step.BeforeGameTick != before.GameTick || step.AfterGameTick != after.GameTick ||
+            !before.State.TryGetValue("quests", out var left) || left.ValueKind != JsonValueKind.Object ||
+            !after.State.TryGetValue("quests", out var right) || right.ValueKind != JsonValueKind.Object ||
+            !left.TryGetProperty(field, out var original) || !right.TryGetProperty(field, out var current))
+            return false;
+
+        var a = JsonNode.Parse(NormalizeEnvelope(original).GetRawText());
+        var b = JsonNode.Parse(NormalizeEnvelope(current).GetRawText());
+        if (!StripControlStand(a) || !StripControlStand(b) || !JsonNode.DeepEquals(a, b)) return false;
+
+        var rows = PersistentStateRows(after).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        rows["quests." + field] = NormalizePersistentEnvelope("quests", field, original);
+        return expected == observed with { PersistentStateSha256 = HashCanonical(rows) };
+    }
+
+    // Mirror the two derived observations in ProgressReadAdapter.DailyQuest.
+    // Keep every diagnostic unrelated to the transient stand in the comparison.
+    private static bool StripControlStand(JsonNode? node)
+    {
+        if (node is not JsonObject envelope || envelope["value"] is not JsonObject view ||
+            view["blocked_diagnostics"] is not JsonArray diagnostics ||
+            view["can_accept"] is not JsonValue accept || !accept.TryGetValue<bool>(out var canAccept) ||
+            view["menu_clear"] is not JsonValue menu || !menu.TryGetValue<bool>(out var clear))
+            return false;
+
+        var reachable = view["stand_tile_x"] is not null;
+        if (!StripRouteStands(envelope, "daily_quest_offer") ||
+            !StringEquals(view["status"], canAccept && clear && reachable ? "ready" : "blocked"))
+            return false;
+
+        var missing = diagnostics.Where(d => StringEquals(d, "daily_quest_board_stand_tile_unavailable")).ToArray();
+        if (missing.Length != (reachable ? 0 : 1)) return false;
+        if (!reachable) diagnostics.Remove(missing[0]);
+        return view.Remove("status");
+    }
+
     // The bridge scans four neighbours against live collision. A passer-by
     // can change the usable stand even when the player is on another map.
     // Align only the temporary route comparison, never save or replay hashes.

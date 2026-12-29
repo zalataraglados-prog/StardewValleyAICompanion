@@ -3341,3 +3341,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订。** 仅在单人训练的自主日程、无必做项、从农场出发进行可选问候时，[比较本地首项](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)。先处理可处理的任务信。剩一格时，核实首箱需求、材料预留、最低产出能补足缺口且不会占最后一格，或已有可制作项。满包仅考虑已携带、能安全放下且不堵出口的首箱。[个人菜单沿用原地起点](../src/StardewAI.Core/Infrastructure/PlanTileProjection.cs)，工作台仍查站位。只有在原行程仍可行，或同组同路线、同目的地、耗时和友情收益等价的问候仍可行时才做准备。替代人选只用于估算，不改已选人物、不记问候。只发一项，按新观察重排。没有增加卖料或丢弃动作，未解决已经满包且没箱子的恢复。
 
 **验证。** `18b574c9` 在原帧选中 (70,23) 的树，预算 46 分钟、30 体力，留 40 分钟回家。另以 52 木材和对应的个人配方值作受控对照，选择制作。两者经重新绑定仍可执行。原件及对照共 4 项。[同一组测试](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.VisitStorage.cs)在前版连同共享场景共 38 项、失败 5 项，修订后核心定向 349 项、全量 7,707 项及后端定向 641 项通过。前版第 4.168 节后端全量 5,743 项通过。首箱连续实跑待验。另核对第 4.167 节，春 8 日第 10 轮，艾芙琳从 (2,17) 移至 (4,17)，角色到 (2,18) 后重新观察，走到 (3,17) 完成问候，五个步骤均核验。单次成功不推断节省时长。[验收摘要](../experiments/r2-lab-evidence/20261229/first-storage-before-visit.json) 的 Git 原文（LF）SHA-256 为 `ebad99c7f060105f057a3d0b3206df772f0e91db0806ef8f6e5c324c75783fa0`。正式训练未授权。
+
+<a id="control-wait-quest-stand-20261229"></a>
+### 4.170 2026-12-29T18:16:39+08:00 原地等待期间有人让开求助板，复查委托与站位（合入后生效）
+
+**原件。** 春 1 日第 135 轮，玩家在镇上等待恢复控制。编译依据是第 134 轮结束观察。30 次更新内，玛妮从 (42,57) 走到 (41,57)，原来被挡住的求助板前一格可以站了。两帧的委托都为空，都不能接单。任务栏只改了站位的横纵坐标和对应的不可站提示。托管单步与控制尾段均因 `quests.daily_quest_offer` 的摘要不同而拒绝。
+<!-- audit_invalidation: scope=exact-native-control-settle-requires-identical-board-stand; invalidated_at=2026-12-29T18:16:39+08:00; superseded_by=control-wait-quest-stand-20261229; reason=transient-board-occupancy-does-not-change-the-offer; historical_only=true -->
+
+**处理。** [路线核对](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueCropNativeLifecycleProofBuilder.Validation.cs)与[到家核对](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueResourceNeutralTerminalRouteVerifier.cs)先验单步原生控制等待及新鲜回执，再复用[站位核对](../experiments/StardewAI.GoalConditionedBootstrap/FullShipmentRecoverySettlementBoundary.QuestStands.cs)。对照[实际读取规则](../src/StardewAI.TransparentBridge/Adapters/ProgressReadAdapter.DailyQuest.cs)，检查站位与可用标记、菜单、可接单状态和不可站提示是否相符。只消除站位本身及其派生差异。委托、奖励、接单、指纹、其他提示及其余资源须一致。不改保存摘要，不为其他等待放行。
+
+**证据。** 先前仅处理站位的版本用原件复核，五项绑定匹配，单步通过，尾段计 1，仍未到家。进一步核对发现，若移除整组提示会错收四个异常对照。最终 `60efeca9` 在[专项测试](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.NativeSettleQuestStand.cs)保留这四个拒绝。前版 20 例中 6 个站位正例失败，最终 25 项全部通过，扩大共 1,978 项通过。未把原件重放记为新实跑成功。第 4.169 节后端全量 5,743 项通过。
+
+**独立记录。** 春 8 日 `cb5b8052` 运行到春 9 日早晨，四文件和备份核验，86 份回执的 151 步均通过，问候 22 人，6 株作物均推进。录制 24,156 条事件和 95 份快照。该日不证明已恢复背包容量。[验收摘要](../experiments/r2-lab-evidence/20261229/control-wait-quest-stand.json) 的 Git 原文（LF）SHA-256 为 `26a8158aa9a81abeceaf7bfefc9c089823e624797ee9d1e770513363c136f6e2`。正式训练未授权。

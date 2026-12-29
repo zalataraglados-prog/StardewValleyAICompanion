@@ -259,14 +259,15 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
             Require(beforeCalendar.TotalDay == totalDay &&
                     afterCalendar.TotalDay == totalDay,
                 "Money Revenue crop supporting route crossed a day boundary.");
+            var control = transition.Request.TransitionKind == SleepIngressRouteKind &&
+                optionIds is ["executor.wait_ticks"] &&
+                QueueExecutionReceiptValidator.IsExactNativeControlObservation(
+                    transition.Queue, transition.Before, transition.Receipt, transition.After);
             Require(optionIds.Length > 0 &&
                     optionIds.All(SupportingRouteOptions.Contains) &&
                     (optionIds.Any(value => value is
                         "executor.move_to_tile" or
-                        "executor.traverse_connector") ||
-                     transition.Request.TransitionKind == "supporting_route_to_sleep" &&
-                     QueueExecutionReceiptValidator.IsExactNativeControlObservation(
-                         transition.Queue, transition.Before, transition.Receipt, transition.After)),
+                        "executor.traverse_connector") || control),
                 "Money Revenue crop supporting route contains a non-route action.");
             FullShipmentRecoverySettlementBoundary? afterBoundary = null;
             Require(FullShipmentRecoverySettlementBoundaryProjector.TryProject(
@@ -277,6 +278,8 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
                         out afterBoundary),
                 "Money Revenue crop supporting route persistent boundary is unavailable.");
             Require(beforeBoundary == afterBoundary ||
+                    control && FullShipmentRecoverySettlementBoundaryProjector.MatchesControlQuestStand(
+                        transition.Before, transition.After, transition.Receipt.StepResults, beforeBoundary!, afterBoundary!) ||
                     FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(
                         transition.Before, transition.After, transition.Receipt.StepResults),
                 "Money Revenue crop supporting route changed persistent resources on day " +
