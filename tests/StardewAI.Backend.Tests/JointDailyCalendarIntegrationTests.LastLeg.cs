@@ -15,6 +15,9 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [Theory]
     [InlineData("ready")]
     [InlineData("progress")]
+    [InlineData("first_chest")]
+    [InlineData("spare_space")]
+    [InlineData("late_chest")]
     [InlineData("same_tree")]
     [InlineData("move_only")]
     [InlineData("changed_frame")]
@@ -70,7 +73,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
 
         static string Last(JsonObject queue) => (string)queue["items"]!.AsArray().Last()!["option_id"]!;
         Assert.Equal("executor.traverse_connector", Last((await Next(Arrival(1500, false), true)).Queue));
-        var clock = scenario == "late" ? 2430 : 1510;
+        var clock = scenario is "late" or "late_chest" ? 2430 : 1510;
         var current = Arrival(clock, false, scenario == "changed_day" ? 5 : 4);
         var local = current.State["current_location"].Deserialize<JsonObject>()!;
         var fixture = JsonNode.Parse(WildTreeFixture.StateJson("ready", false, false))!;
@@ -84,6 +87,22 @@ public sealed partial class JointDailyCalendarIntegrationTests
         var player = current.State["player"].Deserialize<JsonObject>()!;
         player["inventory_capacity"] = fixture["player"]!["inventory_capacity"]!.DeepClone();
         player["skills_detail"] = fixture["player"]!["skills_detail"]!.DeepClone();
+        if (scenario is "first_chest" or "spare_space" or "late_chest")
+        {
+            var storage = JsonNode.Parse(StorageCraftFixture.StateJson)!;
+            current.State["farm"] = JsonSerializer.SerializeToElement(storage["farm"]);
+            var source = storage["player"]!;
+            foreach (var name in new[] { "storage_crafting", "storage_placement", "inventory_capacity" })
+                player[name] = source[name]!.DeepClone();
+            var wood = source["inventory"]!["value"]![0]!.DeepClone();
+            wood["slot_index"] = 1;
+            wood["stack"] = 52;
+            player["inventory"]!["value"]!.AsArray().Add(wood);
+            var ingredient = player["storage_crafting"]!["value"]!["rows"]![0]!["ingredient_rows"]![0]!;
+            ingredient["available_count_before_this_ingredient"] = 52;
+            ingredient["reverse_slot_consumption_plan"]![0]!["slot_index"] = 1;
+            if (scenario == "spare_space") player["inventory_capacity"]!["value"]!["empty_slots"] = 2;
+        }
         if (scenario == "tired") player["energy"]!["value"] = 5;
         current.State["player"] = JsonSerializer.SerializeToElement(player);
         if (scenario == "switched") current.PlayerId.Value = "987";
@@ -95,6 +114,24 @@ public sealed partial class JointDailyCalendarIntegrationTests
         }
         current.StateHash = SnapshotHash.ComputeStateHash(current.State);
         var (queue, ranking) = await Next(current);
+        if (scenario is "first_chest" or "spare_space" or "late_chest")
+        {
+            Assert.Equal(scenario switch
+            {
+                "first_chest" => "executor.craft_storage_item",
+                "spare_space" => "executor.clear_obstacle",
+                _ => "executor.traverse_connector"
+            }, Last(queue));
+            if (scenario == "first_chest")
+            {
+                Assert.Single(queue["items"]!.AsArray());
+                Assert.True((bool?)ranking["homebound_work_review"]?["resume_native_save"]);
+                Assert.Equal(current.StateHash, (string?)ranking["homebound_work_review"]!["source_state_hash"]);
+                // An unverified or unchanged frame must not spend another 50 wood.
+                Assert.Equal("executor.traverse_connector", Last((await Next(current)).Queue));
+            }
+            return;
+        }
         if (scenario is not ("ready" or "progress" or "same_tree" or "move_only" or "changed_frame" or "broken_chain"))
         {
             Assert.Null(ranking["homebound_work_review"]);

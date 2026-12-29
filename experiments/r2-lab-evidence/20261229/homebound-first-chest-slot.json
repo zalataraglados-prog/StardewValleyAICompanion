@@ -1,0 +1,128 @@
+{
+  "recorded_at": "2026-12-29T16:07:08+08:00",
+  "proof": {
+    "revision": "9284e444be6f09d94009da0f51cf255b1bfe6f6f",
+    "base": "836e3b29116f6866b67dbaf5029922f6ee18ec3e",
+    "tests": {
+      "core": {
+        "total": 7664,
+        "failed": 0,
+        "passed": 7664,
+        "executed": 7664
+      },
+      "native_return": {
+        "total": 18,
+        "failed": 0,
+        "passed": 18,
+        "executed": 18
+      },
+      "previous_backend": {
+        "total": 5667,
+        "failed": 0,
+        "passed": 5667,
+        "executed": 5667
+      }
+    },
+    "original": "209b0a71",
+    "cases": [
+      {
+        "turn": 180,
+        "source_state_hash": "d01322fe9d4c4f06023df7d9debba20fa4f5051d3baa1c7a403e75eff5cd2d27",
+        "managed_candidate_count": 76,
+        "wood": 52,
+        "empty_slots": 1,
+        "live_managed_selection": "chop-wild-tree:Farm:45,10",
+        "before_ordinary": "chop-wild-tree:Farm:45,10",
+        "after_ordinary": "storage-craft:Chest:(BC)130",
+        "rebound_item": "executor.craft_storage_item",
+        "wood_slot": 9,
+        "quoted_wood": 50,
+        "energy": 0,
+        "minutes": 1
+      },
+      {
+        "turn": 182,
+        "source_state_hash": "5a3b0efa23da6a8ff05d072fa9d3e33d6c7bd62ed3043094b5854e846c568356",
+        "managed_candidate_count": 81,
+        "wood": 59,
+        "empty_slots": 1,
+        "live_managed_selection": "chop-wild-tree:Farm:48,8",
+        "before_ordinary": "chop-wild-tree:Farm:48,8",
+        "after_ordinary": "storage-craft:Chest:(BC)130",
+        "rebound_item": "executor.craft_storage_item",
+        "wood_slot": 9,
+        "quoted_wood": 50,
+        "energy": 0,
+        "minutes": 1
+      }
+    ],
+    "comparison": "ordinary ReviewLastLegAsync on managed frames, empty strategy ledger, no previous drop, no live dispatch",
+    "managed_repair_verified": false,
+    "placement_verified": false,
+    "spring4": {
+      "revision": "4ee36927",
+      "receipts": 90,
+      "verified": 169,
+      "failed": 0,
+      "unique_contacts": 24,
+      "watered": 6,
+      "trees": 9,
+      "pickups": 9,
+      "events": 31269,
+      "snapshots": 119,
+      "auto_on_entry": {
+        "wood": 4,
+        "sap": 2
+      },
+      "additional_checked_tiles": [
+        {
+          "x": 59,
+          "y": 31,
+          "near": true,
+          "advances": false
+        },
+        {
+          "x": 61,
+          "y": 31,
+          "near": true,
+          "advances": false
+        },
+        {
+          "x": 61,
+          "y": 30,
+          "near": true,
+          "advances": false
+        },
+        {
+          "x": 61,
+          "y": 32,
+          "near": true,
+          "advances": false
+        },
+        {
+          "x": 59,
+          "y": 30,
+          "near": true,
+          "advances": false
+        },
+        {
+          "x": 58,
+          "y": 31,
+          "near": true,
+          "advances": false
+        }
+      ],
+      "additional_pickup": false
+    },
+    "spring5": {
+      "revision": "dfcc4df5",
+      "turns_8_to_10": [
+        "Town",
+        "Town",
+        "JoshHouse"
+      ]
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "811cfb6387fef31271583269718bceb1e57086457f67be247d2e0d824536e696"
+}

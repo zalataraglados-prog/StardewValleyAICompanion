@@ -32,7 +32,12 @@ static partial class Program
             CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose: true) ||
             !ActionQueueCompiler.HasDirectHomeRoute(snapshot, target)) return null;
 
-        var work = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, hash, suppressed, homeboundMap: map);
+        // Keep the existing pickup review ahead of crafting. A pending
+        // ground item can change both ingredient counts and free space.
+        var allowCraft = DailyPlanResourceBudget.KnownEmptySlots(snapshot) == 1 &&
+            previousDrop?.Match(snapshot, target) is null;
+        var work = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, hash, suppressed,
+            homeboundMap: map, allowHomeboundStorageCraft: allowCraft);
         (string Map, int X, int Y)? placement = null;
         string? candidateId = null;
         var noQuotes = work.Response.Count == 0 && (bool?)work.Ranking["empty_homebound_work_review"] == true;
@@ -60,6 +65,12 @@ static partial class Program
                     candidates[0]?.Deserialize<PolicyEventCandidatePrediction>(JsonOptions) is not { } leg ||
                     !DailyPlanCompiler.IsHomeboundPlacement(snapshot, plan, row, leg)) return null;
                 placement = (map, row.TileX!.Value, row.TileY!.Value);
+            }
+            else if (row.Kind == "craft_storage_item")
+            {
+                if (!allowCraft || !DailyPlanCompiler.IsHomeboundStorageCraft(snapshot, plan, row) ||
+                    items.Count != 1 || ReadString(items[0]!.AsObject(), "option_id") != "executor.craft_storage_item")
+                    return null;
             }
             else if (!DailyPlanCompiler.IsHomeboundWork(snapshot, plan, row)) return null;
 

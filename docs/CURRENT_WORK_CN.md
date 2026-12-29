@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T16:07:08+08:00 返家前保留首个普通箱的制作候选（合入后生效）。** [第 4.162 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-first-chest-slot-20261229) 首箱优先且仅余一格时，普通返家复查允许一笔原生背包制作。托管二次准入、实际制作、放置和转存各自验收。
 > **2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）。** [第 4.161 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#static-connector-transfer-regions-20261229) 同帧地图能证明断路时，换入口或换路。动态门、特殊传送和缺失资料仍交给原有检查。保留现场复核。
 > **2026-12-29T15:23:29+08:00 跨图候选比较已知全程，逐段执行（合入后生效）。** [第 4.160 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 排序计入后续路程，首段仍只执行一次。后山上下层互不相通，继续检查规划如何识别不同入口能走到哪些出口。
 > **2026-12-29T15:26:26+08:00 第 4.160 节证据范围更正。** [出发前已具备可走格](LABORATORY_PREEXPERIMENT_PLAN_CN.md#quoted-connector-trip-ranking-20261229) 后山 519 格与进图逐格对照一致，问题在选路没有读取这份证据。

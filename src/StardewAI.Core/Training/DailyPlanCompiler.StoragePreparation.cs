@@ -12,6 +12,32 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // A first chest is already the top-ranked native recipe. Keep it in the
+    // last-leg comparison only while its output still has the last free slot.
+    // A workbench or an expansion would require a different inventory proof.
+    public static bool HomeboundStorageCraftCandidate(PolicyEventCandidatePrediction row, string map) =>
+        map == "Farm" && row is { Rank: 1, LocationId: "Farm", OptionId: "farm.process_machines",
+            Kind: "craft_storage_item", Available: true, TimelineStatus: "ready_now",
+            QualifiedItemId: "(BC)130", Quantity: 1, EnergyCost: 0 } &&
+        CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "bootstrap_ordinary_storage" &&
+        CandidateParameter(row, "storage_demand_class") == "bootstrap_ordinary_storage" &&
+        CandidateParameter(row, "storage_role") == "ordinary_material" &&
+        CandidateParameter(row, "crafting_source") == "native_personal_crafting_menu" &&
+        CandidateParameter(row, "output_qualified_item_id") == row.QualifiedItemId &&
+        CandidateInt(row, "output_count") == 1 &&
+        CandidateParameter(row, "material_reservation_guard_status") == "ready_no_active_material_reservations";
+
+    public static bool IsHomeboundStorageCraft(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row)
+    {
+        var map = ReadStateFieldString(snapshot, "player", "location_id");
+        return HomeboundStorageCraftCandidate(row, map) &&
+            DailyPlanResourceBudget.KnownEmptySlots(snapshot) == 1 &&
+            StorageExpansionDemandProjection.Evaluate(snapshot) is
+                { Status: "available", AcquisitionRequired: true, DemandClass: "bootstrap_ordinary_storage" } &&
+            SingleReservedJob(snapshot, plan, row, map) && plan.Steps is [{ Kind: "craft_storage_item" }];
+    }
+
     // A full bag and an already carried ordinary chest can be resolved in one
     // local operation. Never create an order to craft, ship or move someone else's stock.
     public static bool CarriedStorageCandidate(PolicyEventCandidatePrediction row, string map) =>

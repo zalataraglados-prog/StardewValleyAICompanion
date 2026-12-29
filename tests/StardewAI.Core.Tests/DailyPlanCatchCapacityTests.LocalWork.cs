@@ -13,7 +13,7 @@ public sealed partial class DailyPlanCatchCapacityTests
 {
     // Keep the real collection projection and ranking. The exit lies east;
     // moving the forage farther south changes only the cost of the diversion.
-    private static (SnapshotEnvelope Source, DailyPlanCompileRequest Request) ReturnTrip(
+    internal static (SnapshotEnvelope Source, DailyPlanCompileRequest Request) ReturnTrip(
         int south = 4, int free = 1, int existing = 0, int quantity = 1, bool pair = false)
     {
         var (source, _) = Forage(free, existing, "16", quantity: quantity);
