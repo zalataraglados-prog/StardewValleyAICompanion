@@ -541,7 +541,7 @@ public sealed partial class ModEntry : Mod
             move.LastPosition = Game1.player.Position;
         }
 
-        if (move.StuckTicks > 45)
+        if (move.StuckTicks > NativeMovementStall.OrdinaryLimit)
         {
             CompleteBlockedMove(
                 move,
@@ -852,7 +852,13 @@ public sealed partial class ModEntry : Mod
         MovePlayerForTick();
 
         move.StuckTicks = movedSinceLastTick ? 0 : move.StuckTicks + 1;
-        if (move.StuckTicks > 45)
+        // Entering the tile can precede clearing a character at its center.
+        // Keep the same input lease; only actual displacement resets StuckTicks.
+        var wasPushing = move.SoftObstacleTicks > 0;
+        var nativeContact = move.StuckTicks >= NativeMovementStall.OrdinaryLimit &&
+            IsNextNativeStepBlockedByCharacter(Game1.currentLocation, direction);
+        move.SoftObstacleTicks = nativeContact ? move.SoftObstacleTicks + 1 : 0;
+        if (NativeMovementStall.CenteringTimedOut(move.StuckTicks, nativeContact, wasPushing))
         {
             CompleteBlockedMove(
                 move,

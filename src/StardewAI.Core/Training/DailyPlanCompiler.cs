@@ -322,6 +322,15 @@ namespace StardewAI.Core.Training
                     continue;
                 }
 
+                var approachingDoor = false;
+                if (rollingDeferred && steps.Count == 0 && orderedCandidates.Length == 1 && departAt is null &&
+                    pricing.ApproachBeforeOpening(candidate, remainingMinutes, remainingEnergy) is { } approach)
+                {
+                    quote = approach;
+                    waitSteps = [];
+                    approachingDoor = true;
+                }
+
                 var pickup = emptyInventorySlots.HasValue && routeSnapshot is not null
                     ? pickups.Project(routeSnapshot, quote.Work) : null;
                 // A required harvest must also fit its full projected quantity. Never
@@ -394,6 +403,8 @@ namespace StardewAI.Core.Training
                         ? new[] { "fits_aggregate_budget", "shorter_local_work_before_same_shipment" }
                     : candidate == sharedDeparture
                         ? new[] { "fits_aggregate_budget", "shared_route_before_primary_opening" }
+                        : approachingDoor
+                            ? new[] { "fits_aggregate_budget", "approach_closed_door_then_refresh_snapshot" }
                         : rollingDeferred
                             ? new[] { "fits_aggregate_budget", "rolling_horizon_wait_then_refresh_snapshot" }
                             : new[] { "fits_aggregate_budget" },
