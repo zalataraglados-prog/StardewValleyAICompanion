@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）。** [第 4.179 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-craft-request-20261229) 核对原生制作动作、请求字段与托管回执，避免已扣料的动作被重复派发。
 > **2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）。** [第 4.178 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#transfer-arrival-recompile-20261229) 核对出发、抵达和派发三个时点。只允许原先选中的物品、槽位、数量、品质、目标和站位，库存变化仍需完整重算。
 > **2026-12-29T19:40:48+08:00 跨过外出和返回时重新核对拜访目的地（合入后生效）。** [第 4.177 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-window-room-access-20261229) 在长途拜访出发前复查当前站位和预计抵达时的日程目标，保留可通行的公共站位。
 > **2026-12-29T19:31:40+08:00 找回任务栏中没有原生编号的已接委托（合入后生效）。** [第 4.176 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#daily-quest-log-identity-20261229) 核对接单后和读档后的目标。即便认出同一张单，仍须分别证明来源、进度和交付。

@@ -1483,7 +1483,7 @@ static partial class Program
                     JsonOptions);
         }
 
-        ApplyStoragePlacementRequestFields(
+        ApplyStorageRequestFields(
             executionRequest,
             item);
         ApplyTentPlacementRequestFields(

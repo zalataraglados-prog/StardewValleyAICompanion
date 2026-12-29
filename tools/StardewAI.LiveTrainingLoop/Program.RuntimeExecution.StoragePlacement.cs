@@ -4,14 +4,13 @@ using StardewAI.Contracts.Training;
 static partial class Program
 {
     private static void
-        ApplyStoragePlacementRequestFields(
+        ApplyStorageRequestFields(
             TrainingExecutionRequest request,
             JsonObject? item)
     {
-        if (!string.Equals(
-                request.OptionId,
-                "executor.place_storage",
-                StringComparison.Ordinal))
+        // Both commands carry the selected output's storage contract. A craft
+        // can already consume materials before the managed receipt is checked.
+        if (request.OptionId is not ("executor.place_storage" or "executor.craft_storage_item"))
         {
             return;
         }

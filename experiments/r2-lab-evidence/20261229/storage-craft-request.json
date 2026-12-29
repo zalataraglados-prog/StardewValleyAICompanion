@@ -1,0 +1,64 @@
+{
+  "recorded_at": "2026-12-29T20:00:18+08:00",
+  "proof": {
+    "revision": "5f2947c6ceaf8c0e77384c6364261534f29ae53b",
+    "base": "f5c76040fc06c9ff3f7e2ddca9ad22bb2477fe83",
+    "tests": {
+      "probe-green": 1,
+      "storage-green": 17,
+      "storage-focus": 573,
+      "move-core": 7828
+    },
+    "original": {
+      "revision": "b9e9297b0436fd30d40798d794e469397ea55869",
+      "pickup_tick": [
+        72105,
+        72109
+      ],
+      "wood": [
+        86,
+        87,
+        88
+      ],
+      "pickup_verified": true,
+      "entry_verified": true,
+      "last_accepted_step": 188,
+      "craft_step": 189,
+      "craft_wood": [
+        88,
+        38
+      ],
+      "craft_chest": [
+        0,
+        1
+      ],
+      "rejected_parameter": "native_storage_branch",
+      "original_rejection_preserved": true,
+      "demo_events": 24170,
+      "tail_snapshots_checked": 26
+    },
+    "prior_fixture": {
+      "total": 17,
+      "failed": 2,
+      "passed": 15,
+      "executed": 17
+    },
+    "prior_replay": {
+      "total": 1,
+      "failed": 1,
+      "passed": 0,
+      "executed": 1
+    },
+    "replay": {
+      "original_queue_recompiled": true,
+      "wire_comparison_passed": true,
+      "capacity": 36,
+      "storage_role": "ordinary_material",
+      "native_storage_branch": "native_object_placement_normal_chest",
+      "special_chest_type": "None",
+      "new_native_run_verified": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "079ff0c4bc161f317737f8f325ae7cb74388ac458506d5ecde039356fba570ba"
+}
