@@ -3239,3 +3239,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 
 **2026-12-29T15:26:26+08:00 证据范围更正。** 上文“此前只有远端地图摘要”判断有误。普通地图摘要未附碰撞网格，但第 8 轮出发前 `locations.social_route_date_evidence` 已包含后山 519 个可行走格，逐格核对第 9 轮原生网格，差异为零。落点 (49,30) 和山区出口旁 (49,11) 分属两片区域。应修正选路读取，保留到图后的现场检查。核对记录 SHA-256 为 `cc3e71c3218a8a2dd6313031762e6e51cf8f0520e62b460da1c94543a26e63ae`。
 <!-- audit_invalidation: scope=only-summary-before-backwoods; invalidated_at=2026-12-29T15:26:26+08:00; superseded_by=quoted-connector-trip-ranking-20261229; reason=separate-static-walkability-already-present-in-source-frame; historical_only=true -->
+
+<a id="static-connector-transfer-regions-20261229"></a>
+### 4.161 2026-12-29T15:39:23+08:00 跨图中转先核对落点能否通向下一处出口（合入后生效）
+
+**原因。** 第 4.160 节的 `4ee36927` 在春 4 日第 8 轮从公交站绕向后山，第 11 轮又退回公交站。出发前投影与到图后的原生碰撞、执行网格均为同一组 519 个可走格。公交站落点 (49,30) 和实际停步 (48,30) 在 142 格区域。农场入口 (14,39) 在另一片 377 格区域。通往山区的 8 个出口中，(50,10) 对应的图内站位被挡，其余 7 个都在农场那侧。仅按地图名搜索会误接两段。
+
+**调整。** [选路](../src/StardewAI.Core/Infrastructure/RouteTransferIndex.cs) 复用出发时已有的可走格、边界站位和寻路。按落点所在区域保留同一地图的其他可选入口。暂把门和动作格都算作可通行，只有仍然走不通才排除这条中转。证据过期、资料不全、落点不明或特殊传送时保留原检查。地图连通性跟随快照，不固定后山的开关状态。仍只执行首段，到图后检查碰撞和当前目标。此项适用于共用这条候选选路流程的动作。
+<!-- audit_invalidation: scope=map-only-intermediate-route-when-static-transfer-disproved; invalidated_at=2026-12-29T15:39:23+08:00; superseded_by=static-connector-transfer-regions-20261229; reason=one-location-has-multiple-disconnected-entrances; historical_only=true -->
+
+**对照。** 两个方向的断路测试原先都失败，初修 12 项通过。第 8 轮原件重放仍误走后山，因为边界站位全堵被当作未知。增加站位和可开门反例，修前 14 项中 1 项失败。保留特殊传送后，`dfcc4df5` 的[定向回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RouteTransfer.cs) 15 项和核心 7,651 项通过。第 8 轮重放现在选伊芙琳，直接进镇。单看德米特里厄斯，从公交站改走镇上，从农场仍走后山。两轮都只下发一次过图。原实跑第 14 轮才进镇，新路线尚未实跑。上一版后端 5,665 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/static-connector-transfer-regions.json) 的 Git 原文（LF）SHA-256 为 `ca93e3e5d1f9f5e3b746e7d32451ed6d4ed72b495c91c1fcb37bccbcd070d6cc`。未批准正式训练。
