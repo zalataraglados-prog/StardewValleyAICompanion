@@ -3111,3 +3111,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=only-five-kinds-of-local-alternative-when-collection-has-slack; invalidated_at=2026-12-29T12:40:14+08:00; superseded_by=local-quest-before-protected-shipping-20261229; reason=verified-local-event-mail-was-ignored-before-spending-last-stock; historical_only=true -->
 
 **验证。** 在第 87 轮的同一原件上复现原来 94 个候选和 5 步初始队列。只排除首次出货作对照时，留下 91 个候选，首项走向信箱。修订版从完整日程重算和从交友超时后重算均得到相同单步。尚未证明读信后会持续留料。[新增回归](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.Collection.cs)修前接近、开信两例失败。修后 `90f0d7f0` 定向 693、核心 7,609、后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/local-quest-before-protected-shipping.json) 的 Git 原文（LF）SHA-256 为 `f41a82be6a1889e458d5e48573e6de393af2c5b6d706878f57a6122ca9484f5a`。
+
+<a id="managed-last-local-drop-20261229"></a>
+### 4.151 2026-12-29T13:01:46+08:00 托管返家前核对最后一笔掉落，复核首日种子账（合入后生效）
+
+**原件。** 第一年春 1 日 `da130955`，第 169 至 183 轮砍了八棵树，体力从约 242 降到 4。第 184 轮实际过图，背包木材多了 22，树液多了 5。过图同时改变物资，无法按纯移动入账，先前拒绝正确。账本修订 205 只接纳到第 177 笔，第 178 笔待核，没有过夜。增量不能全部归给某一堆掉落。
+
+**纠正范围。** 原先必须先有一笔能延期的工作才比较掉落。现允许在确认本地工作已排空、返家路径和收工余量均有效时，复用最后一次已接纳的作业及其落物证据。仅重算同图可执行的拾取，不给缺来源、超时、背包放不下或需优先恢复的情况让路。既有过图验收和拾取次数限制不变。
+<!-- audit_invalidation: scope=managed-last-drop-requires-a-displaceable-next-job; invalidated_at=2026-12-29T13:01:46+08:00; superseded_by=managed-last-local-drop-20261229; reason=last-verified-drop-was-unreachable-after-productive-work-ended; historical_only=true -->
+
+**复核。** 原始托管链和同一状态重编译两个对照都从失败转为通过。新队列只含 `executor.pickup_debris`，候选 `pickup-debris:Farm:43:51,8:(O)92`，估时 270 tick，预算 7 分钟、0 体力。它是待派发动作。未把旧过图回填为拾取或过夜。代码 `7a5554ff` 定向 546、后端 5,566 项通过。[收工逻辑](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)与[队列编译](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)均按实际余量核算。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-last-local-drop.json) 的 Git 原文（LF）SHA-256 为 `0208d8c29cb09f82e8a2f408285b8823c480640ef1089afc0dce8549d160654d`。
+
+**独立的种子对照。** 同一次开局 500 金、礼包防风草 15 包。单种方案中，花椰菜 6 格花 480 金，按该轮最低售价估算净额 570 金。用现有防风草种 8 格免购种，估算净额 280 金。九组对照中预留 260 金仍选 3 格花椰菜，预留 261 金改用 8 包现货。预留 480 金并锁定 8 包防风草时只补购 1 包。这排除了本例漏读礼包的猜测。混种的额外耕作、浇水和周转尚未整体验证，不能据此声称单种最优或收益已经到账。

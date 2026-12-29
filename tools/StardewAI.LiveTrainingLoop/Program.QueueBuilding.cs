@@ -314,7 +314,13 @@ static partial class Program
                     return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
                         DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap);
                 }).Select(row => row.DeepClone()).ToArray());
-            if (selectedCandidates.Count == 0) return (new(), new(), new(), ranking);
+            if (selectedCandidates.Count == 0)
+            {
+                // Distinguish a completed, empty comparison from an ineligible
+                // review (including exclusive recovery) above.
+                if (managedCloseReview) ranking["empty_homebound_work_review"] = true;
+                return (new(), new(), new(), ranking);
+            }
             primaryCandidateIds = null;
             effectiveGoalId = requestedGoalId;
             maxCandidates = 1;

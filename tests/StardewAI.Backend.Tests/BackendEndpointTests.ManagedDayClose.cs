@@ -26,7 +26,7 @@ public sealed partial class BackendEndpointTests
             var frame = CounterRoute(time);
             app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
             var result = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
-                method.Invoke(null, [http, options, frame, CloseStep(stage), excluded, false])!;
+                method.Invoke(null, [http, options, frame, CloseStep(stage), excluded, false, null])!;
             return result?.Lease.CandidateAt(0);
         }
 
