@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）。** [第 4.158 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 把已验收的单次拾取与剩余物品分开。只有连续作业、守恒、地面余量下降且能向家推进时才允许重新报价。
+- **2026-12-29T15:17:33+08:00 同组多格补正（合入后生效）。** [第 4.158 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-homeward-remaining-drops-20261229) 补记同堆多格筛选顺序、双向排列反例与回归。
 - **2026-12-29T14:29:38+08:00 拾取后遇到执行器暂停，返家前仍需复查附近工作（合入后生效）。** [第 4.157 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#verified-idle-pause-return-20261229) 补充第 4.156 节的返家复查范围，区分执行器自己的短暂停顿和实际经过时间、开启菜单或库存变化。
 - **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 把返家前的作业复查与掉落归属放在同一个观察条件下，保留时刻变化、背包变化和身份不符时的拒绝。
 - **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 增补实跑、过夜、拾取与走路时库存变化的证据边界。
