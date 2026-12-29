@@ -63,6 +63,31 @@ namespace StardewAI.Core.Infrastructure
             return distance >= 0 ? distance : null;
         }
 
+        // Deliberately optimistic. Include unsupported action tiles as passable
+        // when marked walkable, and ignore actors. A negative finding must depend
+        // on the single closed door, not on an obstacle elsewhere in the room.
+        internal bool OnlyAcrossDoor((int X, int Y) from, (int X, int Y) door,
+            (int X, int Y) current, (int X, int Y) next)
+        {
+            // An NPC may occupy a seat or stand at a desk. The player needs
+            // a reachable adjacent tile, not permission to stand on the NPC.
+            bool InBounds((int X, int Y) cell) =>
+                cell.X >= 0 && cell.X < Width && cell.Y >= 0 && cell.Y < Height;
+            if (!walkable.Contains(from) || from == door || !InBounds(door) ||
+                !InBounds(current) || !InBounds(next) || current == door || next == door) return false;
+            int[] Distances(bool open) => RouteGridPathfinder.BuildDistanceField(from.X, from.Y, Width, Height,
+                static (_, _) => true, (x, y) => (x, y) == door ? open : walkable.Contains((x, y)));
+            bool CanStand(int[] field, (int X, int Y) spot) =>
+                spot.X > 0 && field[spot.Y * Width + spot.X - 1] >= 0 ||
+                spot.X + 1 < Width && field[spot.Y * Width + spot.X + 1] >= 0 ||
+                spot.Y > 0 && field[(spot.Y - 1) * Width + spot.X] >= 0 ||
+                spot.Y + 1 < Height && field[(spot.Y + 1) * Width + spot.X] >= 0;
+            var closed = Distances(false);
+            if (CanStand(closed, current) || CanStand(closed, next)) return false;
+            var opened = Distances(true);
+            return CanStand(opened, current) && CanStand(opened, next);
+        }
+
         private int[] GetDistanceField(
             (int X, int Y) start,
             ISet<(int X, int Y)>? additionalBlocked)
@@ -190,7 +215,7 @@ namespace StardewAI.Core.Infrastructure
             return true;
         }
 
-        private static bool TryReadMap(
+        internal static bool TryReadMap(
             JsonElement row,
             out SocialRouteDateMapEvidence map,
             out string reason)

@@ -522,6 +522,7 @@ namespace StardewAI.Core.OptionRegistry
                     string.Equals(socialGift.LocationId, currentLocation, StringComparison.OrdinalIgnoreCase)
                         ? socialGift
                         : SocialRouteCandidate(
+                            snapshot,
                             "quest.advance",
                             socialGift,
                             currentLocation,

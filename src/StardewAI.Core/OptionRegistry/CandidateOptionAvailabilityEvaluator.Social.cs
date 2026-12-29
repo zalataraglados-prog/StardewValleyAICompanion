@@ -116,7 +116,7 @@ namespace StardewAI.Core.OptionRegistry
                     string.IsNullOrWhiteSpace(candidate.LocationId) ||
                     string.Equals(candidate.LocationId, currentLocation, StringComparison.OrdinalIgnoreCase)
                         ? candidate
-                        : SocialRouteCandidate(optionId, candidate, currentLocation, routeTo(candidate.LocationId)))
+                        : SocialRouteCandidate(snapshot, optionId, candidate, currentLocation, routeTo(candidate.LocationId)))
                 // Keep the locked NPC's real route and gate reasons in the bounded refresh.
                 .OrderByDescending(IsContinuationNpc)
                 .ThenByDescending(candidate => candidate.Available)
@@ -441,6 +441,7 @@ namespace StardewAI.Core.OptionRegistry
         }
 
         private static EventCandidate SocialRouteCandidate(
+            SnapshotEnvelope snapshot,
             string optionId,
             EventCandidate socialCandidate,
             string currentLocation,
@@ -480,6 +481,13 @@ namespace StardewAI.Core.OptionRegistry
             else
             {
                 remainingReasons.AddRange(routeCandidate.BlockReasons);
+                if (remainingReasons.Count == 0 && routePlan.Path.Length == 1 &&
+                    ReadParameter(routeCandidate.Parameters, "expected_target_location") == socialCandidate.LocationId &&
+                    int.TryParse(ReadParameter(routeCandidate.Parameters, "expected_arrival_tile_x"), out var x) &&
+                    int.TryParse(ReadParameter(routeCandidate.Parameters, "expected_arrival_tile_y"), out var y) &&
+                    ClosedDoorBeforeContact(snapshot, socialCandidate.LocationId,
+                        ReadParameter(socialCandidate.Parameters, "npc_name"), x, y))
+                    remainingReasons.Add(SocialCandidateBuilder.FriendshipGateBlock);
             }
 
             return CopySocialRouteCandidate(
