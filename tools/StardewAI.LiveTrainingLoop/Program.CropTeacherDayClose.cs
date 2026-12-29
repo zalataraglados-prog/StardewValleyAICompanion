@@ -85,8 +85,12 @@ static partial class Program
 
         // Compare with the global calendar without binding a mixed queue or opening
         // a second crop owner. Only the locked shared-source path may compile work.
+        var lastSlot = homeboundMap == "Farm" && DailyPlanResourceBudget.KnownEmptySlots(snapshot) == 1;
+        var drop = lastSlot ? reviewDrop?.Invoke(false) : null;
+        var allowCraft = lastSlot && drop is null;
         var built = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, snapshot.StateHash,
-            suppressed, managedCloseReview: true, homeboundMap: homeboundMap).ConfigureAwait(false);
+            suppressed, managedCloseReview: true, homeboundMap: homeboundMap,
+            allowHomeboundStorageCraft: allowCraft).ConfigureAwait(false);
         var resolution = built.Ranking["goal_resolution"]?.AsObject();
         if (ReadString(resolution, "source_state_hash") != snapshot.StateHash || built.Response["action_queue"] is not null)
             throw new InvalidDataException("Managed close review changed the source or compiled a mixed queue.");
@@ -104,20 +108,44 @@ static partial class Program
         {
             if (homeboundMap is null ||
                 !noQuotes && (built.Plan["steps"] is not JsonArray { Count: 0 } || !ExhaustedDay(built.Plan)) ||
-                reviewDrop?.Invoke(true) is not { } last || last.LocationId != homeboundMap) return null;
+                (drop ?? reviewDrop?.Invoke(true)) is not { } last || last.LocationId != homeboundMap) return null;
             return await ReviewLocalDropAsync(http, options, snapshot, last, null, null).ConfigureAwait(false);
         }
 
         var plan = built.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
         var lease = SelectedQueueDecisionLease.CreateFromPlan(plan, built.Ranking);
         if (lease.Candidates.Any(row => row.OptionId == "recovery.stabilize_day")) return null;
-        if (homeboundMap is not null &&
-            (lease.Candidates is not [var selected] || !DailyPlanCompiler.IsHomeboundWork(snapshot,
-                plan, selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!))) return null;
-        if (next.Stage == CropTeacherRunStageKinds.RouteHome && reviewDrop?.Invoke(false) is { } drop &&
+        if (!lastSlot && next.Stage == CropTeacherRunStageKinds.RouteHome) drop = reviewDrop?.Invoke(false);
+        if (homeboundMap is not null)
+        {
+            if (lease.Candidates is not [var selected]) return null;
+            var row = selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
+            var eligible = row.Kind switch
+            {
+                "craft_storage_item" => allowCraft && DailyPlanCompiler.IsHomeboundStorageCraft(snapshot, plan, row),
+                "place_storage_item" => drop is null && DailyPlanCompiler.CarriedStorageCandidate(row, homeboundMap) &&
+                    await CanPlaceOnManagedReturnAsync(http, options, snapshot, next.HomeLocationId, plan, row).ConfigureAwait(false),
+                _ => DailyPlanCompiler.IsHomeboundWork(snapshot, plan, row)
+            };
+            if (!eligible) return null;
+        }
+        if (drop is not null &&
             await ReviewLocalDropAsync(http, options, snapshot, drop, built.Plan, lease).ConfigureAwait(false) is { } pickup)
             return pickup;
         return (built.Plan, built.Ranking, lease);
+    }
+
+    private static async Task<bool> CanPlaceOnManagedReturnAsync(HttpClient http, LiveTrainingOptions options,
+        SnapshotEnvelope snapshot, string home, SmallModelPlanEnvelope plan, PolicyEventCandidatePrediction row)
+    {
+        // Quote the actual entrance on this frame, without executing or adopting
+        // the recovery queue. The owner must still compile its own trip after placement.
+        var route = await BuildNativeSaveBoundaryQueueAsync(http, options, snapshot.StateHash).ConfigureAwait(false);
+        return SingleArrivalAction(route.Queue, snapshot.StateHash, "executor.traverse_connector", out var connector) &&
+            ReadQueueParameterString(connector, "expected_target_location") == home &&
+            route.Ranking["ranked_event_candidates"] is JsonArray { Count: 1 } rows &&
+            rows[0]?.Deserialize<PolicyEventCandidatePrediction>(JsonOptions) is { } leg &&
+            DailyPlanCompiler.IsHomeboundPlacement(snapshot, plan, row, leg);
     }
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
