@@ -162,6 +162,21 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             .ToArray();
     }
 
+    // InteriorDoor.ResetLocalState supplies a missing Back.TouchAction on
+    // entry. A map action alone does not establish a closed interior door.
+    private static bool ClosedFriendshipEntry(GameLocation location, int x, int y, string action, string source)
+    {
+        if (source != "Buildings.Action" || Game1.eventUp ||
+            ReadFriendshipDoorGate(location, action) is not { AllowedNow: false, GreenRainOverride: false } door ||
+            door.NpcNames.Any(name => Game1.player.mailReceived.Contains("doorUnlock" + name)) ||
+            !InteriorDoorDictionary.GetDoorTilesFromMapProperty(location).Contains(new Point(x, y))) return false;
+        var layer = location.map.GetLayer("Back");
+        if (layer is null || x >= layer.LayerWidth || y >= layer.LayerHeight) return false;
+        var back = layer.Tiles[x, y];
+        return back is not null && (!back.Properties.TryGetValue("TouchAction", out var touch) ||
+            string.Equals(touch?.ToString(), action, StringComparison.Ordinal));
+    }
+
     private static object? ReadActionGate(GameLocation location, int x, int y, string action, string sourceProperty)
     {
         var parts = action.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -352,6 +367,7 @@ public sealed partial class ShopAccessReadAdapter : ReadAdapterBase
             return new
             {
                 kind = "door_action",
+                closed_friendship_entry = ClosedFriendshipEntry(location, x, y, action, sourceProperty),
                 tile_x = x,
                 tile_y = y,
                 source_property = sourceProperty,

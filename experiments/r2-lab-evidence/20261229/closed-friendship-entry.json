@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-12-29T14:05:19+08:00",
+  "proof": {
+    "pre_correction_test_revision": "34a9d7ef7320903f286bfb5b61e383d960d8d5f0",
+    "inherited_door_fix": "8fe6b4cffe2135a1e708ad6bfe26d795e45aa985",
+    "revision": "29c3a5272b3e0c628f6f81a435b838d27798b286",
+    "base": "e344e6601b27b92b0558e15fee10fc652cd29351",
+    "tests": {
+      "entry-final": {
+        "total": 415,
+        "failed": 0,
+        "passed": 415,
+        "executed": 415
+      },
+      "entry-core": {
+        "total": 7627,
+        "failed": 0,
+        "passed": 7627,
+        "executed": 7627
+      },
+      "entry-backend": {
+        "total": 5596,
+        "failed": 0,
+        "passed": 5596,
+        "executed": 5596
+      },
+      "entry-rebased": {
+        "total": 415,
+        "failed": 0,
+        "passed": 415,
+        "executed": 415
+      }
+    },
+    "original": {
+      "revision": "f6fe848796ece7152a5966e7fb20cf0dede0251e",
+      "day": 2,
+      "turn": 41,
+      "room": "SebastianRoom",
+      "time": 1020,
+      "gate": [
+        1,
+        3
+      ],
+      "position": [
+        10,
+        9
+      ],
+      "next_position": [
+        9,
+        4
+      ],
+      "next_time": 1030,
+      "blocked": [
+        "social_friendship_door_blocks_approach"
+      ]
+    },
+    "comparison": {
+      "Original": {
+        "selected": "social:talk:Sebastian:route:ScienceHouse:12,23",
+        "hash": "7670e200991fa7d777ad582b21fedb0f5a2d985196fd0c158ab81c0b258c3e5c"
+      },
+      "Guarded": {
+        "selected": "social:talk:George:route:ScienceHouse:6,25",
+        "hash": "ecf240f9d055dd637bc028cc862184d90337b4d10eeb6654b82e1ebf538fe2a7"
+      }
+    },
+    "observed_bridge_flag": {
+      "revision": "df75e3f1e8ba959c4c0f396a6438741a90d3891a",
+      "turn": 9,
+      "closed": true,
+      "real_turn": 42,
+      "chose": "social:talk:George:route:ScienceHouse:6,25",
+      "talk_time": 1050,
+      "george_points": [
+        20,
+        40
+      ]
+    },
+    "controlled_projection": true,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f2f1ee87c3e108abd7f6ebaceea1e2327cc35fd9343078ef495bd48c6b83b84b"
+}
