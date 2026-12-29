@@ -604,6 +604,9 @@ namespace StardewAI.Core.Execution
                 return ValidateSpecialOrderBoardOpen(action, snapshot, targetX.Value, targetY.Value, expectedActionType);
             }
 
+            if (expectedActionType == "Billboard")
+                return ValidateDailyQuestBoardOpen(action, snapshot, targetX.Value, targetY.Value);
+
             if (expectedActionType == "MineElevator")
                 return ValidateMineElevatorBinding(action, snapshot);
 

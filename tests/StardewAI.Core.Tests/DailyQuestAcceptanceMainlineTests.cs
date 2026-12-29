@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -47,6 +48,51 @@ public sealed class DailyQuestAcceptanceMainlineTests
         Assert.Equal("accept_daily_quest", Assert.Single(nativeAccept.NormalizedCommand.Steps).StepType);
         Assert.Contains(nativeAccept.NormalizedCommand.Parameters, parameter =>
             parameter.Name == "quest_offer_fingerprint" && parameter.Value == "fixture-fingerprint");
+    }
+
+    [Theory]
+    [InlineData("calendar")]
+    [InlineData("offerChanged")]
+    [InlineData("duplicate")]
+    [InlineData("map")]
+    [InlineData("source")]
+    [InlineData("stand")]
+    [InlineData("accepted")]
+    [InlineData("missing")]
+    [InlineData("fingerprint")]
+    [InlineData("generic")]
+    [InlineData("secondIdentity")]
+    [InlineData("questType")]
+    public void DailyBoardRejectsUnboundOrStaleOpen(string scenario)
+    {
+        var state = JsonNode.Parse(StateJson(42, true))!;
+        var original = Snapshot(state.ToJsonString());
+        var plan = new DailyPlanCompiler().Compile(
+            new EventCandidateRanker().Rank(new BaselineTrainingReport(), Evaluate(original)), original.StateHash);
+        var open = plan.Steps[0];
+        var coverage = state["locations"]!["route_action_branch_coverage"]!["value"]!;
+        var rows = coverage["rows"]!.AsArray();
+        var offer = state["quests"]!["daily_quest_offer"]!["value"]!;
+        switch (scenario)
+        {
+            case "calendar": rows[0]!["raw_action"] = "Billboard 2"; break;
+            case "offerChanged": offer["board_action_raw"] = "Billboard 2"; break;
+            case "duplicate": rows.Add(rows[0]!.DeepClone()); break;
+            case "map": coverage["location_id"] = "Forest"; break;
+            case "source": rows[0]!["source_property"] = "Back.TouchAction"; break;
+            case "stand": offer["stand_tile_x"] = 43; break;
+            case "accepted": offer["accepted_daily_quest"] = true; break;
+            case "missing": rows.Clear(); break;
+            case "fingerprint": offer["offer_fingerprint"] = "changed"; break;
+            case "generic": open.Parameters = open.Parameters.Where(p => !p.Name.StartsWith("quest_", StringComparison.Ordinal)).ToArray(); break;
+            case "secondIdentity": open.Parameters = open.Parameters.Append(open.Parameters.Single(p => p.Name == "quest_offer_fingerprint")).ToArray(); break;
+            case "questType": offer["quest"]!["runtime_type"] = "Other"; break;
+        }
+        var frame = Snapshot(state.ToJsonString());
+        plan.StateHash = frame.StateHash;
+        var result = new ActionQueueCompiler().Compile(plan, frame);
+        Assert.Equal("blocked", result.Items[0].Status);
+        Assert.NotEmpty(result.Items[0].BlockingReasons);
     }
 
     [Fact]
@@ -104,7 +150,7 @@ public sealed class DailyQuestAcceptanceMainlineTests
         "route_graph":{"value":{"edges":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
         "route_connectors":{"value":{"location_id":"Town","connectors":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
         "collision_grid":{"value":{"location_id":"Town","width":100,"height":100,"notable_tiles":[]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1},
-        "route_action_branch_coverage":{"value":{"rows":[{"tile_x":42,"tile_y":56,"branch":"Billboard","route_training_blocked":false}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
+        "route_action_branch_coverage":{"value":{"location_id":"Town","rows":[{"tile_x":42,"tile_y":56,"source_property":"Buildings.Action","raw_action":"Billboard 3","branch":"Billboard","route_training_blocked":true}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
       },
       "quests": {
         "daily_quest_offer":{"value":{"available":true,"can_accept":{{canAccept.ToString().ToLowerInvariant()}},"accepted_daily_quest":{{(!canAccept).ToString().ToLowerInvariant()}},"offer_fingerprint":"fixture-fingerprint","quest":{"id":"fixture-daily","title":"Help Wanted","description":"Bring wood.","current_objective":"Bring wood.","runtime_type":"ItemDeliveryQuest"},"board_location_id":"Town","board_action_tile_x":42,"board_action_tile_y":56,"board_action_raw":"Billboard 3","stand_tile_x":42,"stand_tile_y":57,"menu_clear":true,"status":"{{(canAccept ? "ready" : "blocked")}}","blocked_diagnostics":[{{(canAccept ? string.Empty : "\"daily_quest_already_accepted_today\"")}}]},"status":"available","source":{"kind":"game_object","path":"test"},"adapter":"test","read_at_tick":1,"confidence":1}
