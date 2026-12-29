@@ -1,0 +1,153 @@
+{
+  "recorded_at": "2026-12-29T13:01:46+08:00",
+  "proof": {
+    "revision": "7a5554fff4cca06c7d26b3035989c195cefe1520",
+    "base": "e0a1e98cc09170c820a8cf5680d11485bccd39f9",
+    "tests": {
+      "last-focused": {
+        "total": 546,
+        "failed": 0,
+        "passed": 546,
+        "executed": 546
+      },
+      "last-backend": {
+        "total": 5566,
+        "failed": 0,
+        "passed": 5566,
+        "executed": 5566
+      },
+      "Baseline": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "Integrated": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "regress": {
+        "total": 546,
+        "failed": 0,
+        "passed": 546,
+        "executed": 546
+      },
+      "chainRed2": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "chainGreen2": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      }
+    },
+    "original": {
+      "revision": "da1309559ada53e2bdbe88c8043db98ed802daaa",
+      "day": 1,
+      "turn": 184,
+      "previous": 177,
+      "unaccepted": 178,
+      "net_change": {
+        "(O)388": 22,
+        "(O)92": 5
+      },
+      "saved": false,
+      "rejected": true
+    },
+    "replay": {
+      "state_hash": "df3ad847e0e7f7045788b94ebff3676fa7383f50ec2f4e214fa2c77c8fecaa52",
+      "ledger_revision": 205,
+      "old_queue_empty": true,
+      "proposed": [
+        "executor.pickup_debris"
+      ],
+      "candidate": "pickup-debris:Farm:43:51,8:(O)92",
+      "estimated_ticks": 270,
+      "minutes": 7,
+      "energy": 0,
+      "executed": false
+    },
+    "seeds": {
+      "state_hash": "9375d7f11012ac6b88113c575064c1c4538e3e9abe16cb578eb075e1879ae18a",
+      "reproduced": true,
+      "nominal_net_single_crop": {
+        "cauliflower": 570,
+        "parsnip": 280
+      },
+      "cases": [
+        {
+          "reserved_gold": 0,
+          "reserved_parsnip": 0,
+          "chosen": "474",
+          "tiles": 6,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 260,
+          "reserved_parsnip": 0,
+          "chosen": "474",
+          "tiles": 3,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 261,
+          "reserved_parsnip": 0,
+          "chosen": "472",
+          "tiles": 8,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 480,
+          "reserved_parsnip": 0,
+          "chosen": "472",
+          "tiles": 8,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 480,
+          "reserved_parsnip": 7,
+          "chosen": "472",
+          "tiles": 8,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 480,
+          "reserved_parsnip": 8,
+          "chosen": "472",
+          "tiles": 8,
+          "parsnip_buy_gold": 20
+        },
+        {
+          "reserved_gold": 480,
+          "reserved_parsnip": 14,
+          "chosen": "472",
+          "tiles": 2,
+          "parsnip_buy_gold": 20
+        },
+        {
+          "reserved_gold": 500,
+          "reserved_parsnip": 14,
+          "chosen": "472",
+          "tiles": 1,
+          "parsnip_buy_gold": 0
+        },
+        {
+          "reserved_gold": 0,
+          "reserved_parsnip": 15,
+          "chosen": "474",
+          "tiles": 6,
+          "parsnip_buy_gold": 160
+        }
+      ]
+    },
+    "revised_execution_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "52750f4308230fb15734d9233d45f93d83ea5e80f41e2e6b0606f7bc97663299"
+}
