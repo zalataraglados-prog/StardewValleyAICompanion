@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 只在直接进入目标房间前检查此刻和下一站的交谈位置。目标移动、即将外出、存在可绕路线或信息不足时仍保留原流程。
 > **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 共用执行端原有的工作用途判断。先排除没有当前目标的过图，再看可用时间内有没有本地工作可做。
 > **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 保留同日已确认放好的箱子位置。没找到可行工作的返程确实回到该图时，满包且箱子能用才重新排一次，不重复过图。
 > **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 等门时先核对首选出行，再编译。无关方案不占材料。
