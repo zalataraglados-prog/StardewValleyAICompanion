@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-12-29T23:52:20+08:00",
+  "proof": {
+    "revision": "c3570adcb6589332ee8ee67fe410883a2467bf19",
+    "base": "e9e54713d18dea1046b4e95f3cdec5afb70545f5",
+    "tests": {
+      "gate-local": 97,
+      "gate-focus": 911,
+      "gate-core": 7923,
+      "gate-portable": 5478,
+      "gate-target": 684,
+      "gate-backend": 5834
+    },
+    "code_tree_same_as_tested": true,
+    "initial_regressions": {
+      "core": 882,
+      "backend": 2108
+    },
+    "prior_evidence": {
+      "rounds": [
+        175,
+        179
+      ],
+      "original_files_verified": 12,
+      "identical_original_failed_commands": true
+    },
+    "replays": [
+      {
+        "round": 175,
+        "source": "d24acca08bfc269a704664976a5dfc73a150a70a345f522af3133049d4f040c9",
+        "clock": 1320,
+        "prior_stop": "crop_teacher_route_compile_invalid",
+        "reserve": 46,
+        "commands": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "match_except_step_id": true,
+        "dispatch": false
+      },
+      {
+        "round": 179,
+        "source": "5e90725cf77d2d257ba57643803ca8a7a33af57b2ce268f541a0c510b010c5ec",
+        "clock": 1320,
+        "prior_stop": "crop_teacher_route_compile_invalid",
+        "reserve": 46,
+        "commands": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "match_except_step_id": true,
+        "dispatch": false
+      }
+    ],
+    "validated_steps": "quote_and_rebind_without_dispatch",
+    "actual_home_and_sleep_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "e90a5966850cbcb94f8b2599258794e5cd6780d5918b7db627a6c29c7b1fa2ff"
+}

@@ -3578,3 +3578,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** [收获中断](../tools/StardewAI.LiveTrainingLoop/Program.HarvestDeposit.cs)保留全局候选记录，只对同图、可用且能完整释放一格的唯一存入方案单独核价。附近有居民可交谈也不占用这个位置。沿用回家时间预留和库存复核，已站在箱旁可直接存。需要考虑出货时先查生产账，专留首次收集的库存不能当作普通腾格材料。指定任务及常规日程排序保持原有规则。
 
 **验收。** `fc44ad7d` 在两份有箱记录中生成前往农场 (53,12) 的存箱指令，并用同一物品、槽位和数量复核。两份无箱记录未找到安全释放办法，两份有空格对照不触发。12 项模拟含原地、近箱被锁、数量变化、菜单、时限等。核心 7,923 项、无游戏 5,478 项、后端 5,819 项通过，套件有重叠。上述回放没有下发动作，未证明无箱满包可恢复、实机已收获或长期目标已达成。未准入训练。[验收摘要](../experiments/r2-lab-evidence/20261229/harvest-bag-deposit.json) 的 Git 原文（LF）SHA-256 为 `415ff1ed6fd1b530a27c52c812b6b1574494f63360a885c63b788c85d967096f`。
+
+<a id="home-route-clearance-20261229"></a>
+### 4.189 2026-12-29T23:52:20+08:00 托管返家前先复核单处可清障碍（合入后生效）
+
+**现场。** 两次首日在 13:20 从偏远森林进入农场北口，分别卡在第 175、179 轮。家门存在，但人物所在区域只有 18 格连通。原返家编译均拒绝，旧队列没有可执行的进门动作。按两次碰撞记录分别计算，清掉 (42,9) 的石头后才有望走通，不能据此在当前帧直接通过。
+
+<!-- audit_invalidation: scope=managed-final-home-leg-requires-an-immediately-walkable-connector-even-for-clearance-review; invalidated_at=2026-12-29T23:52:20+08:00; superseded_by=home-route-clearance-20261229; reason=blocked-start-segment-can-have-a-separately-verified-one-obstacle-repair; historical_only=true -->
+
+**修正。** [返家复核](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)沿用原恢复规划器，先确认当前地图存在匹配的家门，且正常寻路因起点至连接点不可达而失败。只对一处能处理、站位可达的障碍估算清除后的回程。工具、体力、时间和回程余量都要通过。可绕行、地图过期、需要再清一处、无法确认终点或清理后赶不及均不适用。保留真实碰撞图和原动作身份，清完须读新状态，禁止用旧决定直接换成过门或睡觉。
+
+**验收。** `c3570adc` 核对两局共 12 份原件与原失败命令。两次重新绑定均只走至 (41,9) 再清理 (42,9)，计划消耗 2 点体力并为回程保留 46 分钟。独立重放的规范化命令除生成的步骤编号外一致。核心 7,923 项、无游戏 5,478 项、后端 5,834 项均通过，套件有重叠。此处未派发游戏动作，未把准入记为实际清障、返家、过夜或训练许可。[验收摘要](../experiments/r2-lab-evidence/20261229/home-route-clearance.json) 的 Git 原文（LF）SHA-256 为 `32657f499f93df56318df0ed56747306b26b6c92fccaee6fdfa49973f420884e`。
