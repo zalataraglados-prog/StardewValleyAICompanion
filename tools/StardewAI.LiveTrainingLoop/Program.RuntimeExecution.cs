@@ -1075,6 +1075,28 @@ static partial class Program
                 : CompletesDailyCandidate();
             execution["selected_queue_candidate_completed"] = selectedCandidateCompleted;
 
+            // A move is not a completed greeting. Retire the unopened wait and its lease,
+            // leaving both people eligible on the next independently observed frame.
+            if (useDailyPlan && seedPrefix is null && !wholeQueueBoundary && !selectedCandidateCompleted &&
+                !completedContinuationThisStep && activeObjectiveContinuation is not null &&
+                selectedQueueDecision!.Candidates.Count == 1 && executionStatus == "applied" &&
+                executionRequest.OptionId == "executor.move_to_tile" && afterSnapshot.Fresh &&
+                QueueReplanFilter.IsTrainingVerifiedExecution(execution) && item["runtime_priority_interrupt"] is null &&
+                execution["queue_replan_applied"]?.GetValue<bool>() == true &&
+                ReadString(execution, "queue_replan_kind") == "selected_queue_mechanical_continuation" &&
+                itemIndex + 2 == queueItems.Length && ReadString(queueItems[itemIndex + 1], "option_id") == "executor.wait_ticks" &&
+                await ReviewDoorWaitAsync(http, options, currentBeforeSnapshot, activeObjectiveContinuation,
+                    queueItems[itemIndex + 1], suppressedObjectiveContinuations) is { } alternative)
+            {
+                activeObjectiveContinuation = null;
+                queueItems = queueItems.Take(itemIndex + 1).ToArray();
+                execution["queue_replan_applied"] = false;
+                execution["queue_replan_item_count"] = 0;
+                execution["selected_queue_redecision_required"] = true;
+                execution["queue_replan_stop_reason"] = "review_introduction_and_event_before_door_wait";
+                execution["door_wait_alternative_npc"] = alternative;
+            }
+
             // The contact succeeded. Rebinding the next trip inside its open dialogue
             // would manufacture a rejected movement. Leave the close to normal recovery.
             if (useDailyPlan && selectedCandidateCompleted && completedContinuationThisStep &&
