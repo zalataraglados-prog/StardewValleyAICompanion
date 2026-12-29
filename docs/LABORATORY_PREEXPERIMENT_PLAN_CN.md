@@ -3083,3 +3083,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **重放边界。** 两份实机原件分别验证原帧、减速帧和入户帧。前两者各自独立通过一次，入户帧和重复使用均拒绝。对春 3 日第 146 轮新帧单独用空账本编排，候选为前往问候亚历克斯的第一段，只有过图计划。原背包有一格空位，无自动存料候选。仅把 15 粒种子拆成 14 和 1 占满背包时，新增将 1 个黏土存入箱子的候选，排在已选工作之后。此对照未执行存取，也未确认见到亚历克斯。
 
 **回归。** [减速与反例](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)修前仅合法地形变速例失败。修后 `10437aef` 定向 195 项及后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/same-tick-after-placement.json) 的 Git 原文（LF）SHA-256 为 `f90d146c29b138b8ee96cee57d6f21bb5ce19ad53092b2ebf58087f7f6c7f177`。
+
+<a id="quest-mail-before-visit-20261229"></a>
+### 4.149 2026-12-29T12:04:14+08:00 交友出门前检查本地事件任务信（合入后生效）
+
+**信为什么一直没读。** 春 2 日第 5 轮在农场，信箱首封为 `spring_2_1`，显示可立即接任务 13，无附件。到春 3 日第 146 轮仍在队首。筛除专用出货后的排序让这封信回到第一，但[日程编排](../src/StardewAI.Core/Training/DailyPlanCompiler.cs)先安排已经绑定的交友主任务。排完出村动作时，起点地图已变，信箱工作只好跳过。[原版事件条目](../src/StardewAI.Core/OptionRegistry/VanillaBasicQuestEventRouteCatalog.cs)把任务 13、此信和海滩事件 739330 关联在一起。
+
+**调整。** [信件判定](../src/StardewAI.Core/Training/DailyPlanCompiler.Mail.cs)要求当前地图、当前信箱、信件身份、内容摘要、唯一首位、无附件、唯一的立即接取指令以及已有的地点事件条目。站位或信件变动后重新查询。只在自动交友计划原本要过图、没有指定必办事项时，[日程比较](../src/StardewAI.Core/Training/DailyPlanCompiler.JointCalendar.cs)才试算先处理信件会不会错过原定行程。无法保留原定首段就沿用原计划。跨图取信、需要玩家选择的信件、其他普通信件均未因此提权。
+
+<!-- audit_invalidation: scope=skip-local-event-quest-letter-on-every-social-departure; invalidated_at=2026-12-29T12:04:14+08:00; superseded_by=quest-mail-before-visit-20261229; reason=unchanged-farm-mailbox-was-lost-after-map-change; historical_only=true -->
+
+**对照。** 原件第 5 轮直接出村预计 38 分钟。走到信箱站位用 8 分钟，从该处出村用 42 分钟，另为开信预留 1 分钟。实发队列一次只准一步。原帧重放只走到 (68,17)，仅将玩家位置改到该站位的对照只与 (68,16) 交互。两者均为待执行队列。此处没有登记接任务、触发事件或取得鱼竿。
+
+**另查见人时间。** 对春 2、3 日选取的 13 帧保留原编排时，选中动作均能重现。只保留去找威利的路线时，第 66 轮 14:30 从镇上出发的第一段预计 55 分钟，可以通过时间检查。先去问候其他人后，第 68 和 70 轮仍显示 14:30，但从新位置出发分别要 172 和 179 分钟，均过不了后续门禁时间检查。此项只比较计划，未证明换顺序一定能见到人。
+
+**回归。** [信件与时限](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.QuestMail.cs)修前两项正例失败。修正及补充反例后 `d6f4ac3a` 定向 438 项、核心 7,595 项、后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/quest-mail-before-visit.json) 的 Git 原文（LF）SHA-256 为 `3634cc41409ba724fc84efc2cb320ea1abbdaef2d4f488f2c8c2da3c0601a7f0`。

@@ -1,0 +1,90 @@
+{
+  "recorded_at": "2026-12-29T12:04:14+08:00",
+  "proof": {
+    "revision": "d6f4ac3a99dd89b23155002208e0a5938bece043",
+    "base": "3755aa523949f8b41154d4f28046254316846e64",
+    "tests": {
+      "mail-red": {
+        "total": 9,
+        "failed": 2,
+        "passed": 7,
+        "executed": 9
+      },
+      "mail-focused": {
+        "total": 438,
+        "failed": 0,
+        "passed": 438,
+        "executed": 438
+      },
+      "mail-core": {
+        "total": 7595,
+        "failed": 0,
+        "passed": 7595,
+        "executed": 7595
+      },
+      "mail-backend": {
+        "total": 5554,
+        "failed": 0,
+        "passed": 5554,
+        "executed": 5554
+      }
+    },
+    "recording_revision": "e5f8fbec",
+    "mail_head": "spring_2_1",
+    "immediate_quest": "13",
+    "unchanged_replay_match": 13,
+    "willy_route_only": {
+      "66": [
+        1430,
+        55,
+        "fits_aggregate_budget"
+      ],
+      "68": [
+        1430,
+        172,
+        "aggregate_route_gate_window_missed"
+      ],
+      "70": [
+        1430,
+        179,
+        "aggregate_route_gate_window_missed"
+      ]
+    },
+    "actual_5_original_minutes": 38,
+    "approach_and_original_departure_estimates": [
+      8,
+      42
+    ],
+    "projected_open_cost": 1,
+    "replay": {
+      "FinalMailTrial": {
+        "action": "executor.move_to_tile",
+        "target": [
+          68,
+          17
+        ],
+        "minutes": 8,
+        "kind": "mailbox_approach",
+        "real_input": true
+      },
+      "FinalMailStand": {
+        "action": "executor.interact",
+        "target": [
+          68,
+          16
+        ],
+        "minutes": 1,
+        "kind": "open_mailbox_letter",
+        "real_input": false
+      }
+    },
+    "not_verified": [
+      "native_letter_open",
+      "quest_added",
+      "beach_event",
+      "fishing_rod_received"
+    ],
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "350ea84ab2f2868686e3996bc88b0509bc4b6a4ce6121509a95cdaa5d005fb49"
+}
