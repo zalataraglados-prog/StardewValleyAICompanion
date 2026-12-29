@@ -33,38 +33,58 @@ static partial class Program
             !ActionQueueCompiler.HasDirectHomeRoute(snapshot, target)) return null;
 
         var work = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, hash, suppressed, homeboundMap: map);
-        if (ReadString(work.Queue, "status") != "pending" || ReadString(work.Queue, "state_hash") != hash ||
-            work.Queue["items"] is not JsonArray { Count: > 0 } items ||
-            items.Any(node => node is not JsonObject row || ReadString(row, "status") != "pending") ||
-            !PlannedDispatchFits(items[0]!.AsObject(), clock, recovery: false) ||
-            SelectedQueueDecisionLease.Create(work.Queue, work.Ranking).Candidates is not [var selected]) return null;
-        var plan = work.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
-        var row = selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
-        var placement = row.Kind == "place_storage_item";
-        if (placement)
+        (string Map, int X, int Y)? placement = null;
+        string? candidateId = null;
+        var noQuotes = work.Response.Count == 0 && (bool?)work.Ranking["empty_homebound_work_review"] == true;
+        // A missing or disallowed review must not masquerade as an empty schedule.
+        if (noQuotes || IsPinnedEmptyDailyCompile(hash, work.Plan, work.Queue) && ExhaustedDay(work.Plan))
         {
-            if (route["ranked_event_candidates"] is not JsonArray { Count: 1 } candidates ||
-                candidates[0]?.Deserialize<PolicyEventCandidatePrediction>(JsonOptions) is not { } leg ||
-                !DailyPlanCompiler.IsHomeboundPlacement(snapshot, plan, row, leg)) return null;
-        }
-        else if (!DailyPlanCompiler.IsHomeboundWork(snapshot, plan, row)) return null;
-
-        // Retain the existing one-frame, verified, affordable pickup before further work.
-        if (!placement && previousDrop is not null && await ReviewFieldWorkDropAsync(http, options, previousDrop, current,
-            work.Plan, work.Queue, work.Ranking) is { } pickup)
-        {
+            if (ReadString(work.Ranking["goal_resolution"] as JsonObject, "source_state_hash") != hash ||
+                work.Ranking["objective_continuation_filter"]?["exclusive_recovery_override"]?.GetValue<bool>() == true ||
+                previousDrop?.Match(snapshot, target) is not { } last || last.LocationId != map ||
+                await CompileLocalDropAsync(http, options, snapshot, last, null, null) is not { } pickup) return null;
             work = pickup;
-            if (SelectedQueueDecisionLease.Create(work.Queue, work.Ranking).Candidates is not [var drop]) return null;
-            selected = drop;
+        }
+        else
+        {
+            if (ReadString(work.Queue, "status") != "pending" || ReadString(work.Queue, "state_hash") != hash ||
+                work.Queue["items"] is not JsonArray { Count: > 0 } items ||
+                items.Any(node => node is not JsonObject row || ReadString(row, "status") != "pending") ||
+                !PlannedDispatchFits(items[0]!.AsObject(), clock, recovery: false) ||
+                SelectedQueueDecisionLease.Create(work.Queue, work.Ranking).Candidates is not [var selected]) return null;
+            var plan = work.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
+            var row = selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
+            if (row.Kind == "place_storage_item")
+            {
+                if (route["ranked_event_candidates"] is not JsonArray { Count: 1 } candidates ||
+                    candidates[0]?.Deserialize<PolicyEventCandidatePrediction>(JsonOptions) is not { } leg ||
+                    !DailyPlanCompiler.IsHomeboundPlacement(snapshot, plan, row, leg)) return null;
+                placement = (map, row.TileX!.Value, row.TileY!.Value);
+            }
+            else if (!DailyPlanCompiler.IsHomeboundWork(snapshot, plan, row)) return null;
+
+            // Retain the existing one-frame, verified, affordable pickup before further work.
+            if (placement is null && previousDrop is not null && await ReviewFieldWorkDropAsync(http, options, previousDrop, current,
+                work.Plan, work.Queue, work.Ranking) is { } pickup)
+            {
+                work = pickup;
+            }
+            else candidateId = selected.CandidateId;
+        }
+        if (candidateId is null)
+        {
+            if (SelectedQueueDecisionLease.Create(work.Queue, work.Ranking).Candidates is not [var drop] ||
+                drop.OptionId != "executor.pickup_debris") return null;
+            candidateId = drop.CandidateId;
         }
         if (work.Queue["items"] is not JsonArray { Count: > 0 } actions ||
             (string?)actions[^1]?["option_id"] is not { Length: > 0 } terminal ||
-            placement && terminal != "executor.place_storage" ||
-            !ingress.BindWork(hash, selected.CandidateId, terminal, placement ? (map, row.TileX!.Value, row.TileY!.Value) : null)) return null;
+            placement is not null && terminal != "executor.place_storage" ||
+            !ingress.BindWork(hash, candidateId, terminal, placement)) return null;
         work.Ranking["homebound_work_review"] = new JsonObject
         {
             ["resume_native_save"] = true, ["source_state_hash"] = hash,
-            ["selected_candidate_id"] = selected.CandidateId, ["home"] = target
+            ["selected_candidate_id"] = candidateId, ["home"] = target
         };
         return work;
     }

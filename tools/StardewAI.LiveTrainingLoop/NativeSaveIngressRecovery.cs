@@ -15,7 +15,7 @@ public sealed class NativeSaveIngressRecovery
     private bool legReviewed;
     private ((string Map, int X, int Y) Tile, string Save, string Player)? placedChest;
     private string? storageReturnMap;
-    private readonly HashSet<string> offered = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Id, string? PickupState)> offered = new();
     private (string Hash, string Id, string Terminal)? outstanding;
     private string? nextFrame;
     private string? workEvidence;
@@ -115,7 +115,11 @@ public sealed class NativeSaveIngressRecovery
 
     internal bool BindWork(string hash, string id, string terminal, (string Map, int X, int Y)? chest = null)
     {
-        if (string.IsNullOrWhiteSpace(id) || !offered.Add(id)) return false;
+        // A partial pickup may shrink a group without changing its index or tile.
+        // Only a new verified snapshot can price that pickup again. Other jobs
+        // remain single-use throughout this return.
+        if (string.IsNullOrWhiteSpace(id) ||
+            !offered.Add((id, terminal == "executor.pickup_debris" ? hash : null))) return false;
         placement = chest;
         workEvidence = null;
         outstanding = (hash, id, terminal);

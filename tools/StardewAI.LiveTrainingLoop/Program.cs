@@ -1942,7 +1942,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 cropTeacherManagedOwner.Current is null && !inventoryCapacityRecoveryControlActive &&
                 deferredObjectiveContinuationForDailyMaintenance is null && QueueReplanFilter.IsGlobalBaselineTeacher(options))
                 pendingWorkDrop = FieldWorkDrop.Capture(beforeSnapshot, execution,
-                    Path.Combine(options.SnapshotDir, $"after-snapshot-{iteration:D4}.json"));
+                    Path.Combine(options.SnapshotDir, $"after-snapshot-{iteration:D4}.json"),
+                    dailyPlanRanking?["homebound_work_review"] is JsonObject ? previousWorkDrop : null);
             var returningToStorage = !string.IsNullOrWhiteSpace(globalNativeSaveRecoveryDayKey) &&
                 QueueReplanFilter.IsGlobalBaselineTeacher(options) && cropManagedOperationForExecution is null &&
                 activeObjectiveContinuation is null && !closingNativeSaveBoundary;

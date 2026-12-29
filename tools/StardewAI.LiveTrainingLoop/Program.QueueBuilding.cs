@@ -323,7 +323,7 @@ static partial class Program
             {
                 // Distinguish a completed, empty comparison from an ineligible
                 // review (including exclusive recovery) above.
-                if (managedCloseReview) ranking["empty_homebound_work_review"] = true;
+                ranking["empty_homebound_work_review"] = true;
                 return (new(), new(), new(), ranking);
             }
             primaryCandidateIds = null;
