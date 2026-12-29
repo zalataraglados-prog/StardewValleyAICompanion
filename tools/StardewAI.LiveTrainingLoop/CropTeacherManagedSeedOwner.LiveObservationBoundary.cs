@@ -7,7 +7,7 @@ namespace StardewAI.LiveTrainingLoop;
 
 public sealed partial class CropTeacherManagedSeedOwner
 {
-    private static bool SameLiveObservationBoundary(SnapshotEnvelope accepted, SnapshotEnvelope live, out string matchKind)
+    internal static bool SameLiveObservationBoundary(SnapshotEnvelope accepted, SnapshotEnvelope live, out string matchKind)
     {
         matchKind = string.Empty;
         if (!accepted.State.TryGetValue("player", out var beforePlayer) || !live.State.TryGetValue("player", out var livePlayer))

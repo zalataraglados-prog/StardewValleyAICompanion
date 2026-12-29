@@ -3068,3 +3068,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **第 84 至 86 轮对照。** 每组从同一返家入口开始，使用独立空账本。第 85 轮均正常过图。第 86 轮原状、只校正地图、只更新编号都计划去 (70,23) 砍树。同时修正两处后，计划要求在 (78,17) 向 (78,16) 放箱。人物已经站在所需位置，待执行队列只含 `executor.place_storage`。重放校正了放置行的当前地图标志，未改原件。此结果只证明计划能下发。
 
 **回归。** [目标绑定与普通任务对照](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.Recurring.cs)及[缓存键检查](../tests/StardewAI.Core.Tests/MachineCraftingMainlineTests.cs)修正前 3 项失败。修正后 `da502356` 定向 538 项、核心 7,583 项、后端 5,546 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/current-placement-map.json) 的 Git 原文（LF）SHA-256 为 `7c7c52a8fb4f4772b76af0c204ead6ac72a17e1af64b98aa0f9e6bfebff99fc5`。
+
+<a id="same-tick-after-placement-20261229"></a>
+### 4.148 2026-12-29T11:44:02+08:00 放箱后按同一时刻的实况恢复日程（合入后生效）
+
+**普通日程实跑。** 春 2 日 `47a037d5` 与第 4.147 节修订同树。第 85、86 轮分别把巴士站和农场标为当前位置。16:10 站在 (78,17) 向 (78,16) 放箱，随身箱子减少一个，空格从零变成一个，新箱可访问且有 36 格。85 份执行回执共 157 步通过，问候 26 人，过夜后六株均生长。原局下一步进屋，箱内仍空。
+
+**第二份证据。** 另一个版本 `e5f8fbec` 在春 3 日第 145 轮 14:40 于 (42,10) 放箱，体力仍有 268。当天 49 份回执共 108 步，107 步通过。第 138 轮移动遇临时阻挡，下一轮从实际位置续走并完成与玛鲁的交谈。第 147 轮原生过夜，次晨六株进入下一阶段，保留录制和四份存档。
+
+**失效条件与修正。** 两局放箱后，下一帧与动作后帧分别处于同一个游戏更新序号 49531、90787。状态内只有临时地形修正从 0 变为 -1、步速从 5 变为 4，原来据此放弃复查。[返家检查](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)现在只在收到完整放置回执后，核实原件及当前帧各自的状态摘要，复用[移动上下文检查](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LiveObservationBoundary.cs)。仅同一时刻可验证的地形变速允许例外。仍要求同日、同一角色、同图、指定箱子可用、背包有空位和时间充足。用当前帧重排，旧动作不续发。
+
+<!-- audit_invalidation: scope=reject-same-tick-verified-terrain-speed-after-placement; invalidated_at=2026-12-29T11:44:02+08:00; superseded_by=same-tick-after-placement-20261229; reason=terrain-refresh-did-not-change-placement-or-inventory; historical_only=true -->
+
+**重放边界。** 两份实机原件分别验证原帧、减速帧和入户帧。前两者各自独立通过一次，入户帧和重复使用均拒绝。对春 3 日第 146 轮新帧单独用空账本编排，候选为前往问候亚历克斯的第一段，只有过图计划。原背包有一格空位，无自动存料候选。仅把 15 粒种子拆成 14 和 1 占满背包时，新增将 1 个黏土存入箱子的候选，排在已选工作之后。此对照未执行存取，也未确认见到亚历克斯。
+
+**回归。** [减速与反例](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)修前仅合法地形变速例失败。修后 `10437aef` 定向 195 项及后端 5,554 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/same-tick-after-placement.json) 的 Git 原文（LF）SHA-256 为 `f90d146c29b138b8ee96cee57d6f21bb5ce19ad53092b2ebf58087f7f6c7f177`。

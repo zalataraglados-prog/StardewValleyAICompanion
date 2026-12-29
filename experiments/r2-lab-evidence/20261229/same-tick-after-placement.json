@@ -1,0 +1,142 @@
+{
+  "recorded_at": "2026-12-29T11:44:02+08:00",
+  "proof": {
+    "revision": "10437aefdf68499e7240b1a4fd7e108ab76f92d8",
+    "base": "f7914662fe885c61e6ef2d93fbf278990231ae9f",
+    "tests": {
+      "early": {
+        "total": 17,
+        "failed": 1,
+        "passed": 16,
+        "executed": 17
+      },
+      "speed-final": {
+        "total": 195,
+        "failed": 0,
+        "passed": 195,
+        "executed": 195
+      },
+      "speed-full": {
+        "total": 5554,
+        "failed": 0,
+        "passed": 5554,
+        "executed": 5554
+      }
+    },
+    "recording_revision": "e5f8fbec",
+    "day": 3,
+    "chest": [
+      42,
+      10
+    ],
+    "clock": 1440,
+    "energy": 268,
+    "native_tick": 90787,
+    "observed_delta": [
+      [
+        ".movement_timing_context.value.current_native_on_foot_speed_scalar",
+        "5",
+        "4"
+      ],
+      [
+        ".movement_timing_context.value.temporary_speed_buff_now",
+        "0",
+        "-1"
+      ]
+    ],
+    "game_day": {
+      "receipts": 49,
+      "verified_steps": 107,
+      "blocked": 1,
+      "distinct_greetings": 15,
+      "transfer_verified": false,
+      "overnight": true
+    },
+    "same_frame_check": {
+      "Before": [
+        {
+          "frame": "exact",
+          "resume": true,
+          "second": false
+        },
+        {
+          "frame": "live",
+          "resume": false,
+          "second": false
+        },
+        {
+          "frame": "later",
+          "resume": false,
+          "second": false
+        }
+      ],
+      "After": [
+        {
+          "frame": "exact",
+          "resume": true,
+          "second": false
+        },
+        {
+          "frame": "live",
+          "resume": true,
+          "second": false
+        },
+        {
+          "frame": "later",
+          "resume": false,
+          "second": false
+        }
+      ]
+    },
+    "isolated_empty_ledger": {
+      "Fresh": {
+        "transfer_options": 0,
+        "selected": "social:talk:Alex:route:Farm:80,15",
+        "commands": [
+          "executor.traverse_connector"
+        ]
+      },
+      "SplitSeeds": {
+        "transfer_options": 1,
+        "selected": "social:talk:Alex:route:Farm:80,15",
+        "commands": [
+          "executor.traverse_connector"
+        ]
+      }
+    },
+    "split_control": "15 seeds arranged as 14+1 to occupy the last slot, no inventory gain",
+    "formal_product_training_authorized": false,
+    "second_source": {
+      "revision": "47a037d5",
+      "day": 2,
+      "receipts": 85,
+      "verified_steps": 157,
+      "distinct_contacts": 26,
+      "chest": [
+        78,
+        16
+      ],
+      "native_tick": 49531,
+      "clock": 1610,
+      "same_speed_refresh": true,
+      "replay": [
+        {
+          "frame": "exact",
+          "resume": true,
+          "second": false
+        },
+        {
+          "frame": "live",
+          "resume": true,
+          "second": false
+        },
+        {
+          "frame": "later",
+          "resume": false,
+          "second": false
+        }
+      ]
+    }
+  },
+  "index_digest": "a63dfd888da66d47541ac43fdf391f0a8fa6659279aa654c49cbb9442b6697cd"
+}
