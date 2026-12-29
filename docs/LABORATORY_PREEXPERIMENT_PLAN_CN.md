@@ -3008,3 +3008,12 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **新局的主任务对照。** `83fdfa36` 从同一春 2 日晨档实跑，第 62 轮已在森林问候莉亚，第 64 轮 13:20 同为 43 木、13 树液和一空格。两项可选工作都在，因已有罗宾行程都推迟，当次确实找到罗宾并交谈。此段核对 33 份原件，能验证主任务优先，尚未验证补料、制箱和实际存入。16:00 走到求助板，第 84 至 87 轮打开任务板被拒，原计划未派发。76 份执行回执共 144 步，已问候 25 人。录制 28,530 条事件、80 份快照，未过夜，四份晨档未变。
 
 **回归。** `e5886f83` 的[配料与容量对照](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.SharedDemand.cs)先出现两项失败，初修后在含收集包的新增对照中仍有一项失败。修正后定向 169 项、完整核心 7,546 项和后端 5,528 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-output-slot.json) 的 Git 原文（LF）SHA-256 为 `e66b20383f3da45db9cc1d07987a7a7c45c9e383d639ab8f952b36c6805eefdd`。
+
+<a id="storage-output-slot-return-20261229"></a>
+#### 2026-12-29T09:51:37+08:00 第 4.144 节返家复核补记（合入后生效）
+
+<!-- audit_invalidation: scope=storage-order-replaces-local-quote; invalidated_at=2026-12-29T09:51:37+08:00; superseded_by=storage-output-slot-return-20261229; reason=ranking-cannot-authorize-or-erase-priced-work; historical_only=true -->
+
+原实现把“补生产缺口”改写成“保留成品空格”，返程检查因缺少作业理由拒绝了原本合格的计划。自 `8426f99c` 起，保留空格仅用于排序，另存原本的工作理由。只有排序理由的对照仍须拒绝。前文的库存计算与主任务优先级继续有效。
+
+春 2 日原帧第 53、54、56、58 轮重编译选项未变。第 53 轮砍树计划通过返家复查，未实跑返家。修前 20 项中 3 项失败，修后定向 257 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-output-slot-return.json) 的 Git 原文（LF）SHA-256 为 `eda95ec9ea4338cad89df31531d0bdb3602ecdaa03e96011b30063cd9e29ffe2`。

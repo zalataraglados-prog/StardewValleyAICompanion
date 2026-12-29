@@ -1,0 +1,43 @@
+{
+  "recorded_at": "2026-12-29T09:51:37+08:00",
+  "proof": {
+    "revision": "8426f99cfde52554b4f1db8664adb33fc8783378",
+    "base": "d8b024f5377b62784265b3b6a7197b3ae91e4c2b",
+    "tests": {
+      "hold-red": {
+        "total": 20,
+        "failed": 3,
+        "passed": 17,
+        "executed": 20
+      },
+      "hold-fixed": {
+        "total": 257,
+        "failed": 0,
+        "passed": 257,
+        "executed": 257
+      }
+    },
+    "review": {
+      "rejected": true,
+      "ready": true,
+      "bare": false,
+      "prior_reasons": [
+        "fits_aggregate_budget",
+        "optional_local_production_gap",
+        "optional_local_keep_storage_output_slot"
+      ],
+      "chosen": "chop-wild-tree:Forest:66,43"
+    },
+    "replayed_iterations": [
+      53,
+      54,
+      56,
+      58
+    ],
+    "selections_unchanged": true,
+    "source": "1b258846",
+    "scope": "recompiled plans and homebound eligibility check only",
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "85dfe8d92539814595528324b1167723e1b364d973b3a0ecbf57499c712b3d56"
+}
