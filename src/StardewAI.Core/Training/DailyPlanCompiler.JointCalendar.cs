@@ -143,10 +143,7 @@ namespace StardewAI.Core.Training
         {
             if (candidate.Kind != "route_connector_tile" || candidate.OptionId == "recovery.stabilize_day")
                 return first;
-            // Frozen social inputs use their original name. Both fields describe
-            // the same unpaid legs, never two separate reservations.
-            var suffix = Math.Max(0, CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.FollowupMinutes)
-                ?? CandidateInt(candidate, ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes) ?? 0);
+            var suffix = ConnectorRouteExecutionBudgetPolicy.UnpaidMinutes(candidate.Parameters);
             var projected = (int)Math.Min(int.MaxValue, (long)first + suffix);
             // The fishing window already prices the whole route plus its terminal reserve.
             return Math.Max(projected, CandidateInt(candidate, "master_angler_time_budget_required_minutes") ?? 0);

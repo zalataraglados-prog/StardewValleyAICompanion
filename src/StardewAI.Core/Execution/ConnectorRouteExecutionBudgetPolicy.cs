@@ -1,4 +1,6 @@
 using System;
+using StardewAI.Contracts.Execution;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.Core.Execution;
 
@@ -13,6 +15,12 @@ public static class ConnectorRouteExecutionBudgetPolicy
     internal const string ServiceClosesAt = "shop_route.service_closes_at";
     internal const string EarliestGateFinish = "route.earliest_first_finish_minute";
     internal const string LatestGateFinish = "route.latest_first_finish_minute";
+
+    // The older social field describes the same unpaid legs as the general
+    // field. Only the first connector is executable on the current snapshot.
+    internal static int UnpaidMinutes(SmallModelActionParameter[] parameters) =>
+        Math.Max(0, SnapshotValueReader.ReadOrdinalParameterInt(parameters, FollowupMinutes)
+            ?? SnapshotValueReader.ReadOrdinalParameterInt(parameters, SocialFollowupMinutes) ?? 0);
 
     // Planning runs while the world keeps moving, so a fresh native path can
     // need a short bounded detour around characters or transient occupancy.

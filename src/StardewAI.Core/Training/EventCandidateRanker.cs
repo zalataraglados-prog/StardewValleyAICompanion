@@ -4,6 +4,7 @@ using System.Linq;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
+using StardewAI.Core.Execution;
 
 namespace StardewAI.Core.Training
 {
@@ -328,8 +329,13 @@ namespace StardewAI.Core.Training
                     {
                         urgencySignal = 0.025 + ShippingValueSignal(candidate);
                     }
-                    var costSignal = Math.Max(0, candidate.EnergyCost) * -0.001 +
-                        Math.Max(0, candidate.EstimatedTicks) * -0.0001;
+                    // Compare the trip, but leave EstimatedTicks as the price of
+                    // the first walk. Calendar admission reserves later legs once.
+                    long costTicks = Math.Max(0, candidate.EstimatedTicks);
+                    if (candidate.Kind == "route_connector_tile" && option.OptionId != "recovery.stabilize_day")
+                        costTicks += (long)ConnectorRouteExecutionBudgetPolicy.UnpaidMinutes(candidate.Parameters) *
+                            GameClockBudgetPolicy.RuntimeUpdatesPerSecond * GameClockBudgetPolicy.RealMillisecondsPerGameMinute / 1000;
+                    var costSignal = Math.Max(0, candidate.EnergyCost) * -0.001 + costTicks * -0.0001;
                     ranked.Add(new PolicyEventCandidatePrediction
                     {
                         CandidateId = candidate.CandidateId,
