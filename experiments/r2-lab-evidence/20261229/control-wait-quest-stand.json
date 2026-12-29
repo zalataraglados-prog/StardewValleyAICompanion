@@ -1,0 +1,78 @@
+{
+  "recorded_at": "2026-12-29T18:16:39+08:00",
+  "proof": {
+    "revision": "60efeca95475c959a5e108d10cf400c7ba66ce1c",
+    "base": "79ac6d10304bc9452d8291ae813ad1b47ba50cd2",
+    "tests": {
+      "stand-green": 25,
+      "visit-backend": 5743,
+      "stand-focus": 1978
+    },
+    "original": {
+      "turn": 135,
+      "actual_ticks": 30,
+      "source": "1c309887ba41ba826bd15eca92b35055e3e1e25466982d553292b1eb4a2717d0",
+      "after": "9ba78222db83960b64467072f5cc081d0dc9116682e7cb51ffa6b0bbe40782b0",
+      "npc": "Marnie",
+      "locations": [
+        [
+          "Town",
+          42,
+          57
+        ],
+        [
+          "Town",
+          41,
+          57
+        ]
+      ],
+      "offer": null,
+      "stand": [
+        null,
+        [
+          42,
+          57
+        ]
+      ],
+      "removed": "daily_quest_board_stand_tile_unavailable",
+      "persistent_delta": [
+        "quests.daily_quest_offer"
+      ]
+    },
+    "replay": {
+      "bound_hashes": 5,
+      "prior": [
+        "refused",
+        "refused"
+      ],
+      "stand_only_patch": [
+        "verified",
+        1
+      ],
+      "at_destination": false
+    },
+    "prior_fixture": {
+      "total": 20,
+      "failed": 6,
+      "passed": 14,
+      "executed": 20
+    },
+    "intermediate_diagnostic_check": {
+      "total": 25,
+      "failed": 4,
+      "passed": 21,
+      "executed": 25
+    },
+    "separate_day8": {
+      "revision": "cb5b8052aa508129616d91a74de605111b163912",
+      "verified": 151,
+      "receipts": 86,
+      "distinct_npcs": 22,
+      "events": 24156,
+      "snapshots": 95
+    },
+    "live_retry_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "fd5ea7af8eab2ea5f6086d3fab0a84cacba85b4cb676359b59ecd86143ade525"
+}
