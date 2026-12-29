@@ -1,0 +1,98 @@
+{
+  "recorded_at": "2026-12-29T19:40:48+08:00",
+  "proof": {
+    "revision": "8de8350ebe1b7fb456d61949f324d8b974210560",
+    "base": "3aa2d1ef896353cb56bf8c920636cd82de75ec36",
+    "tests": {
+      "window-green": 928,
+      "door-core": 7828,
+      "door-focus": 514,
+      "probe-green": 3,
+      "id-backend": 5768
+    },
+    "original": {
+      "revision": "dbf9d282a0c6f42de99c0b073431e39f168d052a",
+      "day": 2,
+      "executions": 86,
+      "steps": 163,
+      "verified": 161,
+      "talks": 23,
+      "exceptions": [
+        [
+          37,
+          "executor.move_to_tile",
+          "blocked"
+        ],
+        [
+          91,
+          "executor.transfer_material",
+          "dispatch_rejected"
+        ]
+      ],
+      "events": 27198,
+      "snapshots": 107
+    },
+    "prior_fixture": {
+      "total": 17,
+      "failed": 5,
+      "passed": 12,
+      "executed": 17
+    },
+    "prior_replay": {
+      "total": 3,
+      "failed": 1,
+      "passed": 2,
+      "executed": 3
+    },
+    "replay": [
+      {
+        "turn": 59,
+        "clock": 1020,
+        "state_hash": "8bf9bec22aa9eaf73bdf5504961cae6d3ea29f5a0da10747b5347664483aac72",
+        "prior": {
+          "choice": "social:talk:Demetrius:route:Mountain:12,25",
+          "op": "executor.traverse_connector",
+          "budget": 88
+        },
+        "green": {
+          "choice": "social:talk:Demetrius:route:Mountain:12,25",
+          "op": "executor.traverse_connector",
+          "budget": 88
+        }
+      },
+      {
+        "turn": 61,
+        "clock": 1040,
+        "state_hash": "9999e8edc27a2fc317b089d1fb43357502ea169c651a5d9d1baf9897a938f3a5",
+        "prior": {
+          "choice": "social:talk:Jodi:route:ScienceHouse:6,25",
+          "op": "executor.traverse_connector",
+          "budget": 76
+        },
+        "green": {
+          "choice": "social:talk:Jodi:route:ScienceHouse:6,25",
+          "op": "executor.traverse_connector",
+          "budget": 76
+        }
+      },
+      {
+        "turn": 72,
+        "clock": 1130,
+        "state_hash": "ca2ba5a84ed35a445f13c3abd7e2e50e634277b51d7b542b61dfad08881086dd",
+        "prior": {
+          "choice": "social:talk:Sebastian:route:Town:79,-1",
+          "op": "executor.traverse_connector",
+          "budget": 180
+        },
+        "green": {
+          "choice": "quest.accept_daily",
+          "op": "executor.move_to_tile",
+          "budget": 35
+        }
+      }
+    ],
+    "board_replay_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "a2313585ae9ecb44e4b6ceb10533005168a0e2f251e686fca2632ad0c3d51fb7"
+}

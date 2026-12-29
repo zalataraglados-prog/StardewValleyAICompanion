@@ -3425,3 +3425,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** [执行查找](../src/StardewAI.Contracts/State/QuestLogIdentity.cs)优先用原生编号。已接且有效的无编号日常委托按接单日、具体类型、委托人、物品或怪物、目标量匹配。只支持原版送货、讨伐、钓鱼、收集。剩余天数、进度、界面文本不参与身份识别。动作编译复查最新进度。[执行与回读](../tools/StardewAI.RuntimeTestHarness/ModEntry.QuestLogIdentity.cs)核对原生对象，拒绝重复匹配，跟踪收集进度时丢失匿名目标不能算完成。存档原值、接单、取消、领奖与特别订单规则保留。
 
 **核验。** `e4cc165b` 的[12 项用例](../tests/StardewAI.Core.Tests/DailyQuestLogTests.cs)原先全部失败，修后通过。两份原始快照均识别到同一目标，当前可见来源不足，仍拒绝派发。四种原生类做了内存对照，收集对象按原生存档字段构造。尚未验证实际交矿、领取奖励。核心定向 1,506 项、全量 7,811 项，后端定向 1,363 项，第 4.175 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/daily-quest-log-identity.json) 的 Git 原文（LF）SHA-256 为 `0a38b24819df1790bbe7399cf467e81e953fc5d346a0990329f66f1f1d9b6d20`。正式训练未授权。
+
+<a id="return-window-room-access-20261229"></a>
+### 4.177 2026-12-29T19:40:48+08:00 跨过外出和返回时重新核对拜访目的地（合入后生效）
+
+**原件。** 第 4.175 节版本 `dbf9d282` 在 10:40 从木匠家离开去找乔迪，已避开卧室门。11:30 又从镇上专程去找塞巴斯蒂安。首段预算 180 分钟，后续 80 分钟，日历估计抵达 15:50。他在 15:00 离开卧室、15:30 启程回房。旧判断在第一次出发后停止查门，日历又在回房时结束外出限制，结果把仍然上锁的房间当作可拜访地点。实际第一段在 12:00 到山区，接下来两轮编译受阻，随后改去酒吧。
+
+<!-- audit_invalidation: scope=stop-checking-current-contact-door-after-first-departure; invalidated_at=2026-12-29T19:40:48+08:00; superseded_by=return-window-room-access-20261229; reason=a-return-to-the-same-room-does-not-open-its-friendship-gate; historical_only=true -->
+
+**修正。** [出发前](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.SocialEntry.cs)取预计抵达前最后一段已知日程。只有实测位置与对应目标均被同一扇关门隔开，才据此排除这趟拜访。保留绕行、公共区域、开门及证据不足的分支。日程仅用于排除，交互仍须观察现场。
+
+**核验。** `8de8350e` 用第 59、61、72 轮原帧重新生成并绑定队列，保留德米特里厄斯与乔迪，第三帧改为在镇上走向告示板，预算 35 分钟。未据此认定已接单。[17 项边界](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.ReturnWindow.cs)修前失败 5 项，修后全过。核心定向 928 项、全量 7,828 项，后端定向 514 项，第 4.176 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-window-room-access.json) 的 Git 原文（LF）SHA-256 为 `d6c24975862a755ab056b217269caaa2fe32bdb119d2055bd29584c15a234752`。
+
+**跨夜。** 同一轮实际游戏共 86 份执行回执，163 步中 161 步通过，交谈 23 人，六株作物跨夜生长，录制 27,198 个事件、107 份快照。第 37 轮移动超时，下一轮才完成交谈。第 91 轮已走到箱旁，转移命令仍绑定出发时的状态，派发被拒，未存入。两次失败单列。正式训练未授权。
