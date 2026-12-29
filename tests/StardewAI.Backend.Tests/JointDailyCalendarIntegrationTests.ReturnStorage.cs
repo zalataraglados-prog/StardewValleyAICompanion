@@ -151,7 +151,16 @@ public sealed partial class JointDailyCalendarIntegrationTests
     [InlineData("terrain_invalid_record")]
     [InlineData("terrain_inventory")]
     [InlineData("terrain_wrong_player")]
-    public void LastWorkMayRepriceOnceAcrossOnlyATerrainRefresh(string scenario) =>
+    [InlineData("terrain_pause")]
+    [InlineData("terrain_pause_only")]
+    [InlineData("terrain_pause_wrong_actor")]
+    [InlineData("terrain_pause_wrong_session")]
+    [InlineData("terrain_pause_unowned")]
+    [InlineData("terrain_pause_epoch")]
+    [InlineData("terrain_pause_real_menu")]
+    [InlineData("terrain_pause_inventory")]
+    [InlineData("terrain_pause_next_tick")]
+    public void LastWorkMayRepriceOnceAcrossVerifiedMovementRefresh(string scenario) =>
         PrepareLastLeg(scenario, fieldWork: true);
 
     private static (NativeSaveIngressRecovery, SnapshotEnvelope) PrepareLastLeg(string scenario, bool fieldWork = false)
@@ -214,7 +223,38 @@ public sealed partial class JointDailyCalendarIntegrationTests
             next.State["player"] = JsonSerializer.SerializeToElement(player);
             next.StateHash = SnapshotHash.ComputeStateHash(next.State);
         }
-        if (terrain) Speed(0, 5);
+        void Pause(bool active)
+        {
+            var m = player["movement_timing_context"]!["value"]!.AsObject();
+            m["player_id"] = "123";
+            m["game_unique_id"] = "456789";
+            m["game_paused"] = active;
+            m["native_control_gate_open"] = !active;
+            m["route_timing_ready_now"] = !active;
+            m["player_can_move_now"] = true;
+            m["player_using_tool_now"] = false;
+            m["player_freeze_pause"] = 0;
+            foreach (var field in new[] { "dialogue_up", "global_fade", "freeze_controls", "is_warping",
+                         "current_event_active", "event_up", "immobilizing_buff_19_active" })
+                m[field] = field == "dialogue_up" && scenario == "terrain_pause_real_menu";
+            m["executor_owned_idle_pause"] = active ? JsonSerializer.SerializeToNode(new
+            {
+                schema_version = "executor_owned_idle_pause.v1", applied = true,
+                owner_mod_id = scenario == "terrain_pause_unowned" ? "Other" : "StardewAI.RuntimeTestHarness",
+                release_policy = "release_before_pending_execution_update",
+                player_id = scenario == "terrain_pause_wrong_actor" ? "999" : "123",
+                game_unique_id = scenario == "terrain_pause_wrong_session" ? "888" : "456789",
+                pause_epoch = scenario == "terrain_pause_epoch" ? 0 : 158
+            }) : null;
+            next.State["player"] = JsonSerializer.SerializeToElement(player);
+            next.StateHash = SnapshotHash.ComputeStateHash(next.State);
+        }
+        var pause = scenario.StartsWith("terrain_pause", StringComparison.Ordinal);
+        if (terrain)
+        {
+            Speed(0, 5);
+            if (pause) Pause(false);
+        }
         else next.StateHash = SnapshotHash.ComputeStateHash(next.State);
         var recorded = JsonSerializer.Serialize(next, Json);
         var path = Path.Combine(Path.GetTempPath(), $"placement-{Guid.NewGuid():N}.json");
@@ -236,7 +276,11 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 if (scenario == "terrain_other_change") player["tile_x"] = 77;
                 if (scenario == "terrain_inventory") player["inventory"] = new JsonArray(1);
                 if (scenario == "terrain_wrong_player") next.PlayerId!.Value = "456";
-                Speed(-1, scenario == "terrain_bad_speed" ? 2 : 4);
+                if (scenario == "terrain_pause_inventory") player["inventory"] = new JsonArray(1);
+                if (scenario == "terrain_pause_only") Speed(0, 5);
+                else Speed(-1, scenario == "terrain_bad_speed" ? 2 : 4);
+                if (pause) Pause(true);
+                if (scenario == "terrain_pause_next_tick") next.GameTick++;
                 if (scenario == "terrain_stale_hash") next.StateHash = after;
                 if (scenario == "terrain_later_tick") next.GameTick++;
                 if (scenario == "terrain_invalid_record") recorded = "{";
@@ -248,7 +292,7 @@ public sealed partial class JointDailyCalendarIntegrationTests
             {
                 Assert.False(ingress.CanResumeAfterStorage(frame));
                 bool Review() => Invoke("TakeLastLegReview", next.StateHash, "FarmHouse", frame);
-                Assert.Equal(scenario == "terrain", Review());
+                Assert.Equal(scenario is "terrain" or "terrain_pause" or "terrain_pause_only", Review());
                 Assert.False(Review());
                 return (ingress, next);
             }
