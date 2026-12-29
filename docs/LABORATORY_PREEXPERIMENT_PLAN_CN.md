@@ -3135,3 +3135,8 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **同档复核。** 代码 `ad6c2065` 与实跑 `f6fe8487` 的相关源文件一致。第 9 轮只执行过图和接近，未给克林特加分。第 10 轮新状态重新选中威利，6:40 抵达海滩。进入时任务 13 仍在，背包没有竹钓竿。剧情 739330 推进后，背包出现 `(T)BambooPole` 一把，任务 13 消失，介绍名单同时划去威利。接着走到身边单独问候，好感 0→20。只算一次初识。第 37 轮 9:40 回访克林特，好感 20→40。其间第 21 轮阿比盖尔移动使一次交谈受阻，未加分，下一轮重定位后才通过。验证范围截止回访，不据此认定全天最优或钓鱼完成。
 
 **测试。** [定向边界](../tests/StardewAI.Backend.Tests/DoorWaitReviewTests.cs)包含原目标未见、入口或落点不同、过期及多任务队列等对照。定向 114 项、后端 5,582 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/door-wait-shared-event.json) 的 Git 原文（LF）SHA-256 为 `e47fb01180d3fce22d998799b651bef2bb89445a4e0b61c8a555cf7cd4189aed`。
+
+**2026-12-29T13:39:09+08:00 补正（合入后生效）。** 前述实跑和全套测试对应初版。初版到编译后才排除无关工作，编译造机器、摆机器或制作雨图腾时可能已写入意图或材料预留。未发现该晨档已经发生误占。修订 `8fe6b4cf` 在[编译前](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)只取首个绑定且当下可走的问候行程。无关或受阻即放弃复查，空队列也不再扩大搜索。完整排名仍供核对事件和回访机会。
+<!-- audit_invalidation: scope=unrestricted-door-wait-compile; invalidated_at=2026-12-29T13:39:09+08:00; superseded_by=door-wait-shared-event-20261229; reason=compiling-discarded-work-can-reserve-resources; historical_only=true -->
+
+**复核。** 旧版新增 5 例均失败，修订后定向 119 项全部通过。三种资源操作及原地问候的编译调用均为 0，行程对照只有 1 次且请求仅含首行。原 6:30 状态接真实后端重放仍得到威利，未记克林特已完成。补正复核索引 SHA-256 为 `8eddcd6bfedd1d0be4e608584d5f5229cb58413ae9d6556d530821da97a239cc`。
