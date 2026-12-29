@@ -665,6 +665,10 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 : null),
         snapshotJson);
     lastStateHash = ReadString(ingest, "state_hash");
+    var reopened = QueueReplanFilter.RecheckDoorGreetings(suppressedObjectiveContinuations, beforeSnapshot, lastStateHash);
+    if (reopened > 0)
+        AppendProgress(options, "door_greeting_recheck", iteration, lastStateHash, string.Empty,
+            "reason=moved_to_public_stand count=" + reopened);
 
     var ready = await http.GetFromJsonAsync<JsonObject>(options.ReadyProbeUrl);
     if (ready is null || ready["ready"]?.GetValue<bool>() != true)

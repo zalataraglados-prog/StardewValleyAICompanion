@@ -3261,3 +3261,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证范围。** 依据原账本与第 174、176 份接受记录，取上一轮结束的共享决策帧。两轮各自标为执行前的另一次采样与决策哈希不符，未用作原帧。用相同输入重放普通返家比较，策略账本为空、未提供前序掉落。改前与实录选择相同的两棵树。改后各排入一次制作，报价 1 分钟，重新绑定仍仅有一个待发动作，取槽 9 的 50 木材。第 182 轮是独立对照，不能算作第 180 轮修正后的续跑。`9284e444` 核心 7,664 项、[返家集成](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.LastLeg.cs) 18 项通过。尚未据此证明托管已改或箱子已做出、放好、存入物品。
 
 **实跑补记。** 第 4.160 节的春 4 日完成 90 份回执、169 步全部核验，交谈 24 人，浇水 6 格，次日 6 株都推进一天，砍树与主动拾取各 9 次。第 103 轮拾取后，附近复查的 6 格均未缩短同一回家路线。第 104 轮进屋时另增 4 木材、2 树液，只记自动吸入，不单列新拾取。第 4.161 节的 `dfcc4df5` 后端 5,667 项通过，春 5 日第 8 轮由公交站直接进镇，第 10 轮进屋交谈。两天的场景不同，同帧因果对照仍见上一节。[验收摘要](../experiments/r2-lab-evidence/20261229/homebound-first-chest-slot.json) 的 Git 原文（LF）SHA-256 为 `2f151bd2982877ddc3db88c30616386a7a4f973b1028c60eb2367264e6c140c3`。未批准正式训练。
+
+<a id="contact-room-departure-20261229"></a>
+### 4.163 2026-12-29T16:23:02+08:00 按预计抵达时刻检查居民房门，实见走出后恢复比较（合入后生效）
+
+**经过。** 在 `dfcc4df5` 春 5 日第 31 轮，9:20 从医院去找艾米丽。出发时已知卧室门 (16,12) 受限，她在 (16,5)，12:00 才计划动身去客厅。首段 50 分钟、后续 90 分钟，连原有的保守估计也是 11:40 到，实到 9:30。第 33 轮因门禁释放，之后同日同人同一栋房子的跨图行程持续被过滤。12:20 实见人已在客厅 (3,16)，第 44 轮原候选仍在，计划却没有再比较她。
+
+**调整。** 第 4.155 节能识别当前和下一站都在门内的直接访问。这次在[联合日程](../src/StardewAI.Core/Training/PlannedDayClose.Social.cs)按全程预计抵达和末段入口比较。已知抵达早于下一次移动且只有穿过已锁房门才能靠近时，跳过该次行程。到达时间相等、缺少门或时刻依据、人在移动等情况仍按已有流程检查。失败后只记该人和该屋的门禁，保留当时的站位。由[新观察](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.DoorGreeting.cs)确认人已移动、停止走动、从原站位避开所有门禁和未知动作格仍可走到相邻格，才撤回这项限制。仍须重新排程和派发。独立的任务、送礼和失败记录不随之清除。
+<!-- audit_invalidation: scope=room-next-public-stop-implies-available-now-and-room-deferral-until-day-end; invalidated_at=2026-12-29T16:23:02+08:00; superseded_by=contact-room-departure-20261229; reason=arrival-precedes-departure-and-live-public-approach-can-change; historical_only=true -->
+
+**对照。** 原帧重放从选艾米丽改成选谢恩，仅发出第一段过图。另取第 33 轮门禁记录单独对照，第 38 轮人还在房间，保留限制。第 44 轮修改后能比较艾米丽，两版仍都先选择海莉。替代路线未实跑。原实跑后来在镇上遇见艾米丽与莉亚，分别第 72、79 轮因人已移动而拒绝，次轮均完成交谈。不能把她们算作在屋内已交谈，也不据此认定追赶已优化。
+
+**测试。** [抵达时间回归](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.RemoteDoor.cs)修改前 13 例失败 3 例。`cded1810` 核心 7,677 项、[门禁和社交定向](../tests/StardewAI.Backend.Tests/BackendEndpointTests.DoorGreeting.cs) 23 项通过。第 4.162 节版本后端 5,670 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/contact-room-departure.json) 的 Git 原文（LF）SHA-256 为 `b6bf93fd7dff573ff122ea48f7fe6686c89c8cc941e3d0e9a074112728ed4c60`。未批准正式训练。

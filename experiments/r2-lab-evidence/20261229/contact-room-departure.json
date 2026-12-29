@@ -1,0 +1,123 @@
+{
+  "recorded_at": "2026-12-29T16:23:02+08:00",
+  "proof": {
+    "revision": "cded18107f7314d82f634f1c5f17d59521eed4b5",
+    "base": "869d008977defa8aad517caf7808edc6603049a1",
+    "tests": {
+      "core": {
+        "total": 7677,
+        "failed": 0,
+        "passed": 7677,
+        "executed": 7677
+      },
+      "backend_contact": {
+        "total": 23,
+        "failed": 0,
+        "passed": 23,
+        "executed": 23
+      },
+      "previous_backend": {
+        "total": 5670,
+        "failed": 0,
+        "passed": 5670,
+        "executed": 5670
+      }
+    },
+    "red": {
+      "total": 13,
+      "failed": 3,
+      "passed": 10,
+      "executed": 13
+    },
+    "original_revision": "dfcc4df5",
+    "observations": [
+      {
+        "turn": 31,
+        "clock": 920,
+        "position": [
+          16,
+          5
+        ],
+        "hash": "4a6c845e7b6c1de407c3cd12078274b191d1b0b4990a9b5f0d4db60af44504dd"
+      },
+      {
+        "turn": 33,
+        "clock": 930,
+        "position": [
+          16,
+          5
+        ],
+        "hash": "05455fb4eacd45352f78a853b0aad33ae10551f8b290a7140e33f569a47bcacc"
+      },
+      {
+        "turn": 38,
+        "clock": 940,
+        "position": [
+          16,
+          5
+        ],
+        "hash": "02265c964b3626870f20a93665eef442029e02d89eeab866fbae14d342189915"
+      },
+      {
+        "turn": 44,
+        "clock": 1220,
+        "position": [
+          3,
+          16
+        ],
+        "hash": "5b903a0eec22ad0e52e70c1470195a40fe6443de5f847006335a2967428a8274"
+      }
+    ],
+    "door": [
+      16,
+      12
+    ],
+    "predicted_map_arrival": 1140,
+    "arrival": 930,
+    "departure_from_room": 1200,
+    "comparisons": {
+      "Original": {
+        "turn": 31,
+        "selected": "social:talk:Emily:route:Hospital:10,20",
+        "emily_reasons": [
+          "fits_aggregate_budget"
+        ]
+      },
+      "First": {
+        "turn": 31,
+        "selected": "social:talk:Shane:route:Hospital:10,20",
+        "emily_reasons": [
+          "projected_social_schedule_conflict"
+        ]
+      },
+      "Before": {
+        "turn": 44,
+        "selected": "social:talk:Haley:route:Saloon:14,25",
+        "emily_reasons": null,
+        "door_deferrals_after_move": 1
+      },
+      "After": {
+        "turn": 44,
+        "selected": "social:talk:Haley:route:Saloon:14,25",
+        "emily_reasons": [
+          "shared_departure_recheck_after_arrival"
+        ],
+        "door_deferrals_after_move": 0
+      }
+    },
+    "controlled_replay": "ordinary entry, only the original room deferral for turn 44",
+    "original_contact_retries": [
+      [
+        72,
+        73
+      ],
+      [
+        79,
+        80
+      ]
+    ],
+    "replacement_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "9ec53e74b9293dc3b1f1a9bbc27b8dc6df1f7fa3ade8bca6b38c977ef70e78fc"
+}

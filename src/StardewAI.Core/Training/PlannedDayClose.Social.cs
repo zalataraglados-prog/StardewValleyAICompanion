@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Training;
@@ -38,6 +39,13 @@ public sealed partial class PlannedDayClose
         if (matches is not [var active] || string.IsNullOrWhiteSpace(ReadString(active, "schedule_key")) ||
             !NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(active, out var entries))
             return true;
+
+        // Compare the final entrance and the whole journey, even when only
+        // the first connector will be dispatched from this snapshot.
+        var end = hops > 1 ? "route.projected_end_" : "expected_arrival_tile_";
+        if (int.TryParse(Value(end + "x"), out var x) && int.TryParse(Value(end + "y"), out var y) &&
+            CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(snapshot, map, name, x, y, arrival))
+            return false;
 
         // NPC.checkSchedule queues a departure, not an arrival. Seeing an NPC
         // in transit does not cancel that order. A later return ends the veto;
