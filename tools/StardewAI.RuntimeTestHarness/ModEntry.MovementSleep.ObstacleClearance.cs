@@ -34,7 +34,8 @@ public sealed partial class ModEntry : Mod
     private bool ReplanTileMove(ActiveTileMove move, bool avoidSoftObstacles)
     {
         var currentTile = Game1.player.TilePoint;
-        var remainingTiles = Math.Max(1, 512 - move.PathIndex);
+        var remainingTiles = move.TileBudget.Remaining;
+        if (remainingTiles == 0) return false;
         var path = TryBuildTilePath(
             Game1.currentLocation,
             currentTile,

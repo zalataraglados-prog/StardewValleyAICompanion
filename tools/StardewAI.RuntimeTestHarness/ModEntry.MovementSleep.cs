@@ -260,6 +260,17 @@ public sealed partial class ModEntry : Mod
             return;
         }
 
+        // The map transition above and the connector's terminal action have
+        // their own evidence. Never reset the walk allowance on a new path.
+        var observedTile = Game1.player.TilePoint;
+        move.TileBudget.Observe(observedTile.X, observedTile.Y);
+        if (move.Pending.Request.OptionId == "executor.move_to_tile" &&
+            (move.TileBudget.Exceeded || (move.TileBudget.Remaining == 0 && observedTile != move.TargetTile)))
+        {
+            CompleteBlockedMove(move, "movement_tile_budget_exhausted");
+            return;
+        }
+
         if (TickNativeBusTransport(move))
         {
             return;

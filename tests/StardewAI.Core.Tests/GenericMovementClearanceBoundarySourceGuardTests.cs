@@ -4,6 +4,62 @@ namespace StardewAI.Core.Tests;
 
 public sealed class GenericMovementClearanceBoundarySourceGuardTests
 {
+    [Theory]
+    [InlineData(3, 5)]
+    [InlineData(54, 58)]
+    [InlineData(67, 127)]
+    [InlineData(85, 157)]
+    [InlineData(512, 513)]
+    public void ReplanningCannotRefundPreviousSteps(int allowed, int observed)
+    {
+        var budget = new NativeMovementTileBudget(allowed, 0, 0);
+        // Alternate two tiles. An identical centering update must cost nothing,
+        // while walking back onto the previous tile costs another step.
+        for (var i = 1; i <= observed; i++)
+        {
+            budget.Observe(i % 2, 0);
+            budget.Observe(i % 2, 0);
+            Assert.Equal(Math.Max(0, allowed - i), budget.Remaining);
+            Assert.Equal(i > allowed, budget.Exceeded);
+        }
+    }
+
+    [Theory]
+    [InlineData(null, 512)]
+    [InlineData(0, 1)]
+    [InlineData(-1, 1)]
+    [InlineData(47, 47)]
+    [InlineData(1024, 512)]
+    public void AConnectorKeepsOnlyItsQuotedDetourAllowance(int? requested, int expected)
+    {
+        var budget = new NativeMovementTileBudget(requested, 13, 15);
+        Assert.Equal(expected, budget.Remaining);
+        budget.Observe(13, 16);
+        Assert.Equal(expected - 1, budget.Remaining);
+        Assert.False(budget.Exceeded);
+        budget.Observe(int.MaxValue, int.MinValue);
+        Assert.True(budget.Exceeded);
+        Assert.Equal(0, budget.Remaining);
+    }
+
+    [Fact]
+    public void MovementAndBothOccupiedStartAttemptsShareTheObservedAllowance()
+    {
+        string Read(string file) => File.ReadAllText(FindRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", file));
+        var movement = Read("ModEntry.MovementSleep.cs");
+        var sample = movement.IndexOf("move.TileBudget.Observe(", StringComparison.Ordinal);
+        Assert.InRange(sample, 0, movement.IndexOf("TryReleaseOccupiedPathStart(", StringComparison.Ordinal) - 1);
+        Assert.Contains("observedTile != move.TargetTile", movement, StringComparison.Ordinal);
+        Assert.Contains("movement_tile_budget_exhausted", movement, StringComparison.Ordinal);
+        foreach (var source in new[] { Read("ModEntry.MovementSleep.ObstacleClearance.cs"),
+                     Read("ModEntry.MovementSleep.SoftObstacles.cs") })
+        {
+            Assert.Contains("var remainingTiles = move.TileBudget.Remaining;", source, StringComparison.Ordinal);
+            Assert.DoesNotContain("512 - move.PathIndex", source, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void GenericMovementDoesNotReuseCropBatchLimitAsRouteLimit()
     {

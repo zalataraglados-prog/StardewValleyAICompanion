@@ -1,0 +1,41 @@
+{
+  "recorded_at": "2026-12-29T21:26:12+08:00",
+  "proof": {
+    "revision": "63f3f415cf4bc8e630af7dc5f9fdd81bc625a099",
+    "base": "23ade30b836646395122bc1ccbadcb685361a6be",
+    "tests": {
+      "budget-focus": 31,
+      "limit-core": 7868,
+      "limit-portable": 5427
+    },
+    "previous_runs": 8,
+    "ordinary_walks": 391,
+    "ordinary_walks_over_limit": 18,
+    "observed_connector_approaches": 245,
+    "connectors_missing_input": 20,
+    "largest_overruns": [
+      {
+        "day": 6,
+        "iteration": 28,
+        "requested": 85,
+        "measured": 157
+      },
+      {
+        "day": 5,
+        "iteration": 75,
+        "requested": 67,
+        "measured": 127
+      }
+    ],
+    "isolated_replan_checks": {
+      "real_replan_branches": true,
+      "simulated_pathfinder": true,
+      "total": 324,
+      "before_failed": 222,
+      "after_failed": 0
+    },
+    "new_game_run": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "9f9777223fe9c7689be9564f5242872683062882235a3df9b4a4ee1ea8e8d146"
+}

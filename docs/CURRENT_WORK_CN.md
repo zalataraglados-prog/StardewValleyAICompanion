@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-29T21:26:12+08:00 途中重算不能重新领一笔移动距离（合入后生效）。** [第 4.183 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#shared-walk-limit-20261229) 对齐普通绕行和起点与人物重叠时的两种脱身路径，同一请求只扣一笔距离。
 > **2026-12-29T21:08:12+08:00 长距离问候走到半程再看居民位置（合入后生效）。** [第 4.182 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-review-20261229) 普通问候遇到已动身去别处的居民，先检查原路线是否能分段，走完第一段再看现场。
 > **2026-12-29T20:39:58+08:00 领工具前在箱边比较作业需用的空格（合入后生效）。** [第 4.181 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-work-slot-20261229) 把进图领奖和领完后能否作业分开核算。仅在有同路任务和相邻可用箱时比较提前存入。
 > **2026-12-29T20:12:06+08:00 走位偏离后先检查下一格能否直接走到（合入后生效）。** [第 4.180 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#displaced-walk-replan-20261229) 对照两局第 37 轮的实际输入，修复角色退回上一格后空等让路的问题。

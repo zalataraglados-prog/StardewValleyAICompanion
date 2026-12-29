@@ -16,19 +16,19 @@ public sealed partial class ModEntry
             return false;
         }
 
+        var remainingTiles = move.TileBudget.Remaining;
+        if (remainingTiles == 0) return false;
         var warpTiles = OrdinaryMoveWarpTiles(move.Pending.Request, location);
         var needsEgressCentering = false;
         if (!TryBuildOccupiedStartEgressPath(
                 location,
                 pathStartTile,
                 move.TargetTile,
-                Math.Max(1, 512 - move.PathIndex),
+                remainingTiles,
                 warpTiles,
                 avoidSoftObstacles: true,
                 out var path))
         {
-            var remainingTiles = Math.Clamp(
-                move.Pending.Request.MaxMovementTiles ?? 512, 1, 512) - move.PathIndex;
             if (!TryBuildOccupiedStartEgressPath(
                     location,
                     pathStartTile,
