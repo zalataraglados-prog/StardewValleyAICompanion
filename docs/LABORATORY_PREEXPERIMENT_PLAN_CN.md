@@ -3486,3 +3486,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **对照。** `c077f679` 重放第 12 轮，仅生成从槽位 7 存入一份黏土的命令，同帧重新绑定一致，保留返家 40 分钟。分别撤去任务、撤去地上掉落、把角色移出箱旁时，仍出门。另在第 18、79 轮的副本中模拟把黏土移入箱中，保留原物资总量。海滩多出 1 个钓鱼候选，仍走原路线。森林恢复 2 个钓鱼和 10 个大葱候选，队列改成移动、尝试钓鱼。两次修改输入的对照不代表实机已经存入、钓获或采收。
 
 **回归。** 8 组回放修前一组失败，修后全过。容量和行程相关 279 项、核心全量 7,857 项、无游戏核心 5,416 项、后端定向 294 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/entry-work-slot.json) 的 Git 原文（LF）SHA-256 为 `95a942b17a4376b24936ca9fef56ffce25c96901c74179afb3bf7a801c78a04b`。正式训练未授权。
+
+<a id="outbound-talk-review-20261229"></a>
+### 4.182 2026-12-29T21:08:12+08:00 长距离问候走到半程再看居民位置（合入后生效）
+
+**实际发生的事。** 春 2 日 `dbf9d282` 第 27 至 29 轮，开始追玛鲁时她在镇上 (57,33)，走到她身旁原定的位置时她已在 (49,43)。合计走了 5 段、73 格，其中 15 次重新踏入本趟走过的格子。第 53 至 55 轮，罗宾从 (77,22) 走到 (58,32)，共追了 6 段、118 格，其中 5 次踏回旧格。两人最后都已问候。记录器的移动格逐一相邻，重复次数不等于可以省掉的步数。
+
+<!-- audit_invalidation: scope=ordinary-first-long-greeting-walk-to-stale-stand-during-active-intermap-departure; invalidated_at=2026-12-29T21:08:12+08:00; superseded_by=outbound-talk-review-20261229; reason=the-resident-moved-before-the-first-walk-ended-in-both-recordings; historical_only=true -->
+
+**处理范围。** [普通问候](../tools/StardewAI.LiveTrainingLoop/Program.DailyContactStand.cs)已有分段行走、到达后重选的入口。原先只比较同图的日程终点。居民正按已加载的日程走向另一张地图时，无法在当前地图使用那个终点。[站位判断](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)此时仅为第一次普通问候比较中途复查。按原有正常行走估算超过一个游戏时钟刻度（10 分钟）才比较。按当前碰撞和人物占格检查，前后两段合计必须等于原距离，返家预算不可增加。距离相同时取最靠近几何中点的格子。沿用原有时间余量检查，走完后重新观察，不能据此等待、过图或记为已交谈。没有用回放里的未来位置决定路线。
+
+**复核。** `010a360a` 用原始计划、队列、排序与起点快照重编。玛鲁一段从 48 格改为先走 24 格到 (49,50)，罗宾一段从 76 格改为先走 38 格到 (56,40)。两个点都在当时实际走过的路径上，返家预留分别仍是 112、122 分钟。第 24、28、54、65 轮短途保持原移动。离线重放 6 组改前缺两次复查，改后全过。[派发等定向测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.OrdinaryContactStand.cs) 87 项、核心全量 7,857 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/outbound-talk-review.json) 的 Git 原文（LF）SHA-256 为 `c6b04cb4b8f051d78af40118d229294cc53210e7fbef3c0b625be2d6f3f9ceff`。新路线的实际耗时和最终交谈待游戏复验，未开放正式训练。

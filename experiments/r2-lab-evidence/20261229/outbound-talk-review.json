@@ -1,0 +1,90 @@
+{
+  "recorded_at": "2026-12-29T21:08:12+08:00",
+  "proof": {
+    "revision": "010a360ad684855692e10209b85efb4eb0c730d7",
+    "base": "3754c07c75a70ee71a487ebf0e6b1beea6e242bd",
+    "tests": {
+      "probe-central": 6,
+      "review-dispatch": 87,
+      "review-core": 7857
+    },
+    "prior_replay": {
+      "total": 6,
+      "failed": 2,
+      "passed": 4,
+      "executed": 6
+    },
+    "original": {
+      "revision": "dbf9d282a0c6f42de99c0b073431e39f168d052a",
+      "day": 2,
+      "events_verified": true,
+      "approaches": [
+        {
+          "resident": "Maru",
+          "iterations": [
+            27,
+            29
+          ],
+          "original_walks": 5,
+          "observed_tiles_travelled": 73,
+          "repeated_tiles": 15,
+          "position_at_departure": [
+            57,
+            33
+          ],
+          "position_at_first_arrival": [
+            49,
+            43
+          ],
+          "first_walk_tiles": 48,
+          "review_tile": [
+            49,
+            50
+          ],
+          "review_distance": 24,
+          "review_on_recorded_walk": true,
+          "retained_return_minutes": 112,
+          "original_talk_verified": true
+        },
+        {
+          "resident": "Robin",
+          "iterations": [
+            53,
+            55
+          ],
+          "original_walks": 6,
+          "observed_tiles_travelled": 118,
+          "repeated_tiles": 5,
+          "position_at_departure": [
+            77,
+            22
+          ],
+          "position_at_first_arrival": [
+            58,
+            32
+          ],
+          "first_walk_tiles": 76,
+          "review_tile": [
+            56,
+            40
+          ],
+          "review_distance": 38,
+          "review_on_recorded_walk": true,
+          "retained_return_minutes": 122,
+          "original_talk_verified": true
+        }
+      ]
+    },
+    "retained_short_approach_iterations": [
+      24,
+      28,
+      54,
+      65
+    ],
+    "rule": "Ordinary first talk only; active departure for another location, more than one ten-minute clock interval by travel estimate, shortest prefix, current grid, non-increasing return reserve. Reobserve without contact credit.",
+    "native_after_change": false,
+    "actual_savings_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "41b7b41ad99761463c9ea46d2331adfcb16af43fa15c3a3838cd29eed2d0dbcf"
+}
