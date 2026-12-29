@@ -1,0 +1,122 @@
+{
+  "recorded_at": "2026-12-29T09:21:06+08:00",
+  "proof": {
+    "revision": "e5886f83bb7b2305bb75c665cafa26f161134089",
+    "base": "d8b024f5377b62784265b3b6a7197b3ae91e4c2b",
+    "tests": {
+      "stock-red": {
+        "total": 10,
+        "failed": 2,
+        "passed": 8,
+        "executed": 10
+      },
+      "stock-bundle-red": {
+        "total": 12,
+        "failed": 1,
+        "passed": 11,
+        "executed": 12
+      },
+      "stock-first": {
+        "total": 10,
+        "failed": 0,
+        "passed": 10,
+        "executed": 10
+      },
+      "stock-green": {
+        "total": 169,
+        "failed": 0,
+        "passed": 169,
+        "executed": 169
+      },
+      "stock-core": {
+        "total": 7546,
+        "failed": 0,
+        "passed": 7546,
+        "executed": 7546
+      },
+      "stock-full": {
+        "total": 5528,
+        "failed": 0,
+        "passed": 5528,
+        "executed": 5528
+      }
+    },
+    "prior_day": {
+      "revision": "1b258846184bafce23ba8125ead55f5e72098210",
+      "turn": 53,
+      "wood": 43,
+      "sap": 13,
+      "empty_slots": 1,
+      "storage_recipe_need": 50,
+      "bundle_wood_requested": [
+        99,
+        99
+      ],
+      "after_control": {
+        "turn": 58,
+        "wood": 52,
+        "recipe": "blocked_output_cannot_fit_after_material_consumption"
+      },
+      "ranked_forage_preserved": true
+    },
+    "independent_replay": {
+      "original": [
+        "collect-spawned-object:Forest:66,25:(O)16"
+      ],
+      "initial_trial": [
+        "collect-spawned-object:Forest:66,25:(O)16"
+      ],
+      "corrected": [
+        "chop-wild-tree:Forest:66,43"
+      ],
+      "minimum_drops": [
+        {
+          "qualifiedItemId": "(O)388",
+          "quality": 0,
+          "quantityMin": 17
+        },
+        {
+          "qualifiedItemId": "(O)92",
+          "quality": 0,
+          "quantityMin": 6
+        }
+      ],
+      "counterexamples_unchanged": [
+        54,
+        56,
+        58
+      ],
+      "fresh_ledger": true,
+      "certifies_pickup": false
+    },
+    "formal_product_training_authorized": false,
+    "natural_run": {
+      "revision": "83fdfa36d36602331c525be9afe7247d215c86b6",
+      "at_forest": {
+        "turn": 64,
+        "time": 1320,
+        "wood": 43,
+        "sap": 13,
+        "empty": 1,
+        "primary": "social:talk:Robin:route:Forest:120,24",
+        "deferred": [
+          "collect-spawned-object:Forest:66,25:(O)16",
+          "chop-wild-tree:Forest:66,43"
+        ],
+        "last_contact": "Leah",
+        "completed": "Robin",
+        "storage_tested_here": false
+      },
+      "observed_sources": 33,
+      "verified_steps": 144,
+      "receipts": 76,
+      "unique_contacts": 25,
+      "stop": "daily_board_open_blocked",
+      "stopped_before_overnight": true,
+      "events": 28530,
+      "snapshot_count": 80,
+      "craft_proven": false
+    }
+  },
+  "index_digest": "4ba739ece03287bc4518d816a550d6a10a4eb021397204c15df6e7381a0ddf6d"
+}

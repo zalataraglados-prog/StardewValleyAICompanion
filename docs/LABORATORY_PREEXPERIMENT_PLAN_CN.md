@@ -2992,3 +2992,28 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **进入目标格。** 春 1 日 `ed799ddc` 第 106 轮 12:10，接近艾米丽时从 (9,18) 走到 (10,19)。已经在目标格，但人物相向移动后的碰撞范围挡住居中方向。原生输入记录和受阻快照可支持边界复验，没有逐帧的人物位置轨迹。原先下一格的避让逻辑未覆盖同格居中。现由[同格处理](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)沿用普通人物碰撞条件，保留方向和原移动时限。普通停滞上限 45 次更新，确认碰到人物才沿用 180 次上限，接触刚消失给一次原生更新机会。不会传送、穿墙或重置计数。第 46 次原件从提前拒绝变为继续等待，仍未证明交谈成功。18 组离线对照含主动让开、离开后仍撞墙、永久堵住、非目标人物与换图。静态堵塞第 46 次仍拒绝，持续碰人第 181 次仍拒绝。
 
 **回归。** [访客行程](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.TimedDoor.cs)增加无返程对照后曾发现 1 项失败，补齐两侧路线检查后日历 187 项通过。[居中检查](../tests/StardewAI.Core.Tests/GenericMovementClearanceBoundarySourceGuardTests.cs)定向 40 项通过。单测居中分支的首次全后端测试有两项缺少命令行构建物，补齐后相关 6 项通过。组合版本 `32f611fb` 完整核心 7,534 项、后端 5,528 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/approach-and-center.json) 的 Git 原文（LF）SHA-256 为 `901a61fd4570c10fd8cd66ccc648b82fb29028d29460d29562bc39db474866ae`。
+
+<a id="storage-output-slot-20261229"></a>
+### 4.144 2026-12-29T09:21:06+08:00 只剩一格时为制箱保留成品空间（合入后生效）
+
+**证据。** 春 2 日 `1b258846` 第 53 轮，背包仅余一格，有 43 木材、13 树液，还差 7 木材能做箱子。先捡野山葵后用掉最后一格。第 58 轮木材达到 52，做箱需 50，余下 2 仍占原格。原生配方明确报告成品装不下。野山葵有收集包用途，问题出在先后顺序。
+
+**为什么第一版没生效。** [配料预算](../src/StardewAI.Core/Training/TeacherProductionTradeBudget.cs)为两个各需 99 木材的收集包条目保护原料，导致这 43 个都不能卖。第一版用保护后的余量预估制箱，还差 50 个。定向测试 10 项通过，同一真实帧却依然先采野山葵。补入收集包和有效预留对照后重现一项失败。现在用背包实存扣除有效承诺计算缺口，仍保留防售，箱中材料不算背包实存。
+
+**范围。** [排序](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)限只余一格、需要普通储物、配方为单项精确原料，且首选和替代都能补已知缺口。只有首选会耗最后一格，替代的最低产出能全部叠放到已有同品质堆叠上且可补足配料时才提前。主任务、路线、体力和返程约束继续生效。掉落和制作仍需原生确认。
+<!-- audit_invalidation: scope=sale-protected-quantity-used-for-storage-acquisition; invalidated_at=2026-12-29T09:21:06+08:00; superseded_by=storage-output-slot-20261229; reason=physical-supply-before-soft-sale-protection; historical_only=true -->
+
+**对照。** 原帧重放每次用独立账本。第 53 轮改选森林 (66,43) 的树，最低产出含木材 17、树液 6，原采集候选仍在。第 54、56、58 轮选择不变。最低产出不保证都进包。新局复核另列。
+
+**新局的主任务对照。** `83fdfa36` 从同一春 2 日晨档实跑，第 62 轮已在森林问候莉亚，第 64 轮 13:20 同为 43 木、13 树液和一空格。两项可选工作都在，因已有罗宾行程都推迟，当次确实找到罗宾并交谈。此段核对 33 份原件，能验证主任务优先，尚未验证补料、制箱和实际存入。16:00 走到求助板，第 84 至 87 轮打开任务板被拒，原计划未派发。76 份执行回执共 144 步，已问候 25 人。录制 28,530 条事件、80 份快照，未过夜，四份晨档未变。
+
+**回归。** `e5886f83` 的[配料与容量对照](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.SharedDemand.cs)先出现两项失败，初修后在含收集包的新增对照中仍有一项失败。修正后定向 169 项、完整核心 7,546 项和后端 5,528 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-output-slot.json) 的 Git 原文（LF）SHA-256 为 `e66b20383f3da45db9cc1d07987a7a7c45c9e383d639ab8f952b36c6805eefdd`。
+
+<a id="storage-output-slot-return-20261229"></a>
+#### 2026-12-29T09:51:37+08:00 第 4.144 节返家复核补记（合入后生效）
+
+<!-- audit_invalidation: scope=storage-order-replaces-local-quote; invalidated_at=2026-12-29T09:51:37+08:00; superseded_by=storage-output-slot-return-20261229; reason=ranking-cannot-authorize-or-erase-priced-work; historical_only=true -->
+
+原实现把“补生产缺口”改写成“保留成品空格”，返程检查因缺少作业理由拒绝了原本合格的计划。自 `8426f99c` 起，保留空格仅用于排序，另存原本的工作理由。只有排序理由的对照仍须拒绝。前文的库存计算与主任务优先级继续有效。
+
+春 2 日原帧第 53、54、56、58 轮重编译选项未变。第 53 轮砍树计划通过返家复查，未实跑返家。修前 20 项中 3 项失败，修后定向 257 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-output-slot-return.json) 的 Git 原文（LF）SHA-256 为 `eda95ec9ea4338cad89df31531d0bdb3602ecdaa03e96011b30063cd9e29ffe2`。

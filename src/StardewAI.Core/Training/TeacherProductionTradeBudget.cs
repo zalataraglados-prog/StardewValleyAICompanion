@@ -25,6 +25,10 @@ internal sealed class TeacherMaterialGaps
         if (quantity > 0) missing[(item, minimum)] = missing.GetValueOrDefault((item, minimum)) + quantity;
     }
 
+    // Only actual player stock can fund a backpack craft. Keep this separate
+    // from the combined building, bundle and machine totals.
+    internal (string Item, long Missing)? StorageIngredient { get; set; }
+
     internal bool Needs(string item, int quality) => missing.Keys.Any(k => k.Item == item && k.Minimum <= quality);
 
     internal void WriteTotals(IDictionary<string, long> totals)
@@ -163,6 +167,16 @@ internal sealed class TeacherProductionTradeBudget
             .Where(group => group.ToArray() is [{ AccessKind: "placed_chest", SpecialChestType: "None",
                 ActorUseAuthorized: true, LockedByOtherPlayer: false }])
             .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+        // The supply projection already excludes active ledger commitments.
+        // Bundle sale protection below consumes a working copy of free quantities.
+        // It must not erase inventory from the native backpack recipe estimate.
+        if (gaps is not null && storage?.AcquisitionRequired == true &&
+            needs.Where(n => n.Source == "ordinary_storage").ToArray() is [var recipe])
+        {
+            var available = supply.Slots.Where(s => s.NodeId == player.NodeId && s.QualifiedItemId == recipe.Item)
+                .Sum(s => (long)s.AvailableQuantity);
+            if (available < recipe.Quantity) gaps.StorageIngredient = (recipe.Item, recipe.Quantity - available);
+        }
         if (bundles.Length > 0 || budget.Choices.Any)
         {
             budget.bundleFree = TeacherBundleDemand.Reserve(snapshot, bundles, graph, supply.Slots, player.NodeId,

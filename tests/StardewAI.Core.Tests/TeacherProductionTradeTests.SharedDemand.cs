@@ -151,4 +151,70 @@ public sealed partial class TeacherProductionTradeTests
             Pickup("(O)20", 21, 0, 2), Pickup("(O)20", 12, 0, 3));
         Assert.Equal(first, Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted")).CandidateId);
     }
+
+    [Theory]
+    [InlineData("one_slot", true)]
+    [InlineData("sale_hold", true)]
+    [InlineData("active_reservation", false)]
+    [InlineData("two_slots", false)]
+    [InlineData("enough", false)]
+    [InlineData("short", false)]
+    [InlineData("missing_recipe", false)]
+    [InlineData("unknown_bag", false)]
+    [InlineData("different_quality", false)]
+    [InlineData("stack_limit", false)]
+    [InlineData("already_carried", false)]
+    [InlineData("other_material", true)]
+    public void FirstStorageAndForageCompeteForTheLastSlot(string scenario, bool materialFirst)
+    {
+        var held = scenario switch { "enough" => 50, "short" => 47, _ => 49 };
+        var stock = Stock(held, true, days: 2, development: true);
+        var bundle = Bundle();
+        bundle["ingredients"]![0]!["item_id_or_category"] = "16";
+        WithBundles(stock, scenario == "sale_hold" ? [bundle, Bundle(99, id: 2), Bundle(99, id: 3)] : [bundle]);
+        if (scenario == "active_reservation")
+            stock.Ledger.MaterialReservations = [new()
+            {
+                ReservationId = "confirmed-use", Status = StrategyCommitmentStatuses.Active,
+                NodeId = "player:1", SlotIndex = 2, QualifiedItemId = Wood, Quantity = 4
+            }];
+        var source = stock.Snapshot;
+        var farm = JsonSerializer.SerializeToNode(source.State["farm"])!;
+        var graph = farm["material_inventory_graph"]!["value"]!;
+        graph["inventory_nodes"]!.AsArray().RemoveAt(1);
+        graph["access_points"] = new JsonArray();
+        var material = scenario == "other_material" ? "390" : "388";
+        var item = "(O)" + material;
+        graph["inventory_nodes"]![0]!["slots"]![0]!["qualified_item_id"] = item;
+        static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
+        farm["chests"] = Field(new { schema_version = "storage_infrastructure.v1", status = "available",
+            source_graph_schema_version = "material_inventory_graph.v1", source_graph_player_id = 1,
+            inventory_node_reference = "farm.material_inventory_graph.inventory_nodes[node_id]",
+            content_duplication_policy = "reference_canonical_material_graph_nodes", access_points = Array.Empty<object>() });
+        source.State["farm"] = JsonSerializer.SerializeToElement(farm);
+        var player = JsonSerializer.SerializeToNode(source.State["player"])!;
+        player["inventory"] = Field(new[] { new { slot_index = 2, qualified_item_id = item, stack = held,
+            maximum_stack_size = scenario == "stack_limit" ? 50 : 999, quality = 0 } });
+        if (scenario != "unknown_bag")
+            player["inventory_capacity"] = Field(new { empty_slots = scenario == "two_slots" ? 2 : 1, has_empty_slot = true });
+        player["storage_placement"] = Field(new { rows = scenario == "already_carried"
+            ? [new { ordinary_material_storage = true }] : Array.Empty<object>() });
+        if (scenario != "missing_recipe")
+            player["storage_crafting"] = Field(new { rows = new[] { new { ordinary_material_storage = true,
+                recipe_name = "Chest", output_qualified_item_id = "(BC)130",
+                ingredient_rows = new[] { new { requirement_id_or_category = material, required_count = 50 } } } } });
+        source.State["player"] = JsonSerializer.SerializeToElement(player);
+        var resource = Pickup(item, 3, scenario == "different_quality" ? 1 : 0, 2);
+        resource.Quantity = 2;
+        var plan = LocalPlan(source, stock.Ledger, Pickup("(O)16", 2, 0), resource);
+        var first = Assert.Single(plan.CandidateAudit.Where(a => a.Decision == "accepted"));
+        Assert.Equal(materialFirst ? "collect:3" : "collect:2", first.CandidateId);
+        Assert.Equal(materialFirst, first.Reasons.Contains("optional_local_keep_storage_output_slot"));
+        if (!materialFirst) return;
+
+        Assert.True(DailyPlanCompiler.IsHomeboundWork(source, plan, resource), string.Join(",", first.Reasons));
+        // A ranking tie-break alone is not a quote or permission to interrupt the return.
+        first.Reasons = ["fits_aggregate_budget", "optional_local_keep_storage_output_slot"];
+        Assert.False(DailyPlanCompiler.IsHomeboundWork(source, plan, resource));
+    }
 }

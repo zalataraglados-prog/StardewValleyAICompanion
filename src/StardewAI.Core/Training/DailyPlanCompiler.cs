@@ -394,8 +394,8 @@ namespace StardewAI.Core.Training
                 audit.Add(CandidateAudit(
                     candidate,
                     "accepted",
-                    comparison?.Reasons.TryGetValue(candidate, out var localReason) == true
-                        ? new[] { "fits_aggregate_budget", localReason }
+                    comparison?.AcceptedReasons(candidate) is { } localReasons
+                        ? localReasons
                     : candidate == storagePreparation
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
