@@ -79,6 +79,78 @@ public sealed class DoorWaitReviewTests
         Assert.Equal(expected, (string?)check.Invoke(null, [snapshot, wait, ranking, queue]));
     }
 
+    [Theory]
+    [InlineData("executor.craft_machine", "machine_craft", false)]
+    [InlineData("executor.place_machine", "machine_placement", false)]
+    [InlineData("executor.craft_rain_totem", "rain_totem_craft", false)]
+    [InlineData("social.talk_npc", "social_talk_current", false)]
+    [InlineData("social.talk_npc", "route_connector_tile", true)]
+    public async Task DoorReviewCompilesOnlyTheFirstBoundGreetingTrip(string option, string kind, bool eligible)
+    {
+        var snapshot = JsonNode.Parse("""{"state_hash":"now","in_game_time":{"value":630}}""")!.AsObject();
+        var wait = Command("executor.wait_ticks", "now", Args(("continuation.option_id", "social.talk_npc"),
+            ("continuation.npc_name", "Clint"), ("continuation.target_location", "Blacksmith"),
+            ("route_wait_until_time", "900"), ("budget.planned_close_latest_start", "500")));
+        var objective = QueueReplanFilter.ReadSocialContinuation(wait)!;
+        var options = new LiveTrainingOptions
+        {
+            Goal = "goal.grandpa_max_score_year3", RunId = "door", BackendUrl = "http://localhost",
+            SkipTraining = true, UseDailyPlan = true, UseJointDailyCalendar = true,
+            ContinueGlobalDailyPlanAfterCropTeacherRun = true, UseProductExecutor = true
+        };
+        var handler = new DoorProposalHandler(option, kind);
+        using var http = new HttpClient(handler);
+        var review = typeof(LiveTrainingOptions).Assembly.GetType("Program")!.GetMethod(
+            "ReviewDoorWaitAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var result = await (Task<string?>)review.Invoke(null,
+            [http, options, snapshot, objective, wait, Array.Empty<JsonObject>()])!;
+        Assert.Null(result); // Even an empty queue must not trigger a second, unrestricted plan.
+        Assert.Equal(1, handler.Ranks);
+        if (!eligible) { Assert.Empty(handler.Requests); return; }
+        var request = Assert.Single(handler.Requests);
+        Assert.Equal(1, (int?)request["max_candidates"]);
+        Assert.Equal("first", (string?)Assert.Single(request["primary_candidate_ids"]!.AsArray()));
+        Assert.Equal("first", (string?)Assert.Single(request["ranked_event_candidates"]!.AsArray())!["candidate_id"]);
+    }
+
+    private sealed class DoorProposalHandler(string option, string kind) : HttpMessageHandler
+    {
+        public int Ranks { get; private set; }
+        public List<JsonObject> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        {
+            if (request.RequestUri!.AbsolutePath == "/api/v1/planner/baseline/rank-options")
+            {
+                Ranks++;
+                var ranking = JsonNode.Parse("""
+                    {"goal_resolution":{"status":"resolved","direction_id":"raise_friendships",
+                     "effective_goal_id":"goal.social.raise_friendships","source_state_hash":"now",
+                     "bound_candidate_ids":["first","later"]},"ranked_event_candidates":[
+                     {"candidate_id":"first","timeline_status":"ready_now","available":true,"allowed_today":true,
+                      "allowed_now":true,"block_reasons":[],"gate_reasons":[]}]}
+                    """)!;
+                var rows = ranking["ranked_event_candidates"]!.AsArray();
+                rows[0]!["option_id"] = option;
+                rows[0]!["kind"] = kind;
+                var later = rows[0]!.DeepClone();
+                later["candidate_id"] = "later";
+                later["option_id"] = "social.talk_npc";
+                later["kind"] = "route_connector_tile";
+                rows.Add(later);
+                return new HttpResponseMessage { Content = new StringContent(ranking.ToJsonString()) };
+            }
+            Assert.Equal("/api/v1/planner/daily-plan/compile", request.RequestUri.AbsolutePath);
+            Requests.Add(JsonNode.Parse(await request.Content!.ReadAsStringAsync(token))!.AsObject());
+            var response = new JsonObject
+            {
+                ["plan"] = new JsonObject { ["primary_candidate_ids"] = Requests[^1]["primary_candidate_ids"]?.DeepClone() },
+                ["action_queue"] = new JsonObject()
+            };
+            return new HttpResponseMessage { Content = new StringContent(response.ToJsonString()) };
+        }
+    }
+
     private static JsonObject Command(string id, string hash, JsonArray args) => new()
     {
         ["option_id"] = id, ["status"] = "pending",

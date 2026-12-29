@@ -83,7 +83,7 @@ static partial class Program
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
         string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
-        bool managedCloseReview = false, string? homeboundMap = null)
+        bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -284,15 +284,20 @@ static partial class Program
             var present = selectedCandidates.Select(node => ReadString(node?.AsObject(), "candidate_id")).ToHashSet(StringComparer.Ordinal);
             primaryCandidateIds = primaryCandidateIds.Where(present.Contains).ToArray();
         }
-        // A wait review may quote only an independently ranked, bound local greeting.
+        // Wait reviews may quote only the first independently bound greeting, local or en route.
         // Never compile unrelated work (which can itself bind a spending or machine intent).
-        if (introductionReview)
+        if (introductionReview || doorWaitReview)
         {
             var first = selectedCandidates.OfType<JsonObject>().FirstOrDefault(row =>
                 primaryCandidateIds?.Contains(ReadString(row, "candidate_id"), StringComparer.Ordinal) == true);
             if (!globalTeacher || exclusiveRecovery || first is null ||
                 ReadString(goalResolution, "source_state_hash") != stateHash ||
-                ReadString(first, "option_id") != "social.talk_npc" || ReadString(first, "kind") != "social_talk_current" ||
+                ReadString(first, "option_id") != "social.talk_npc" ||
+                ReadString(first, "kind") != (doorWaitReview ? "route_connector_tile" : "social_talk_current") ||
+                doorWaitReview && (ReadString(goalResolution, "direction_id") != "raise_friendships" ||
+                    effectiveGoalId != "goal.social.raise_friendships" ||
+                    first["block_reasons"] is not JsonArray { Count: 0 } ||
+                    first["gate_reasons"] is not JsonArray { Count: 0 }) ||
                 ReadString(first, "timeline_status") != "ready_now" || (bool?)first["available"] != true ||
                 (bool?)first["allowed_now"] != true || (bool?)first["allowed_today"] != true)
                 return (new(), new(), new(), ranking);
@@ -460,7 +465,7 @@ static partial class Program
         var queue = compileActionQueue
             ? response["action_queue"]?.AsObject() ?? throw new InvalidOperationException("daily plan response did not include action_queue")
             : new JsonObject();
-        if (introductionReview || homeboundMap is not null) return (response, plan, queue, ranking);
+        if (introductionReview || doorWaitReview || homeboundMap is not null) return (response, plan, queue, ranking);
         var nextExcluded = resumedContact is not null ? null : NextGlobalDailyExcludedDirections(
             options, stateHash, goalResolution, primaryCandidateIds, plan, managedCloseReview ? null : queue,
             allBoundPrimarySuppressed, excludedDirectionIds ?? Array.Empty<string>());

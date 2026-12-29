@@ -18,7 +18,8 @@ static partial class Program
             ReadQueueParameterInt(wait, "route_wait_until_time") is not int opens || opens <= ReadInGameTime(snapshot) ||
             !PlannedDispatchFits(wait, ReadInGameTime(snapshot), recovery: false)) return null;
 
-        var fresh = await BuildQueueFromDailyPlanAsync(http, options, ReadString(snapshot, "state_hash"), suppressed);
+        var fresh = await BuildQueueFromDailyPlanExcludingDirectionsAsync(
+            http, options, ReadString(snapshot, "state_hash"), suppressed, doorWaitReview: true);
         return DoorWaitAlternative(snapshot, wait, fresh.Ranking, fresh.Queue);
     }
 
