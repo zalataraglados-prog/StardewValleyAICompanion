@@ -14,6 +14,45 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // The teacher offers one specific stack, not permission to withdraw,
+    // transfer a partial stack or choose a different inventory.
+    private static bool HomeboundSlotRelease(PolicyEventCandidatePrediction row) =>
+        row is { Rank: 1, OptionId: "inventory.transfer_item", Kind: "transfer_inventory_item",
+            Quantity: > 0, EnergyCost: 0, SlotIndex: >= 0, TileX: not null, TileY: not null } &&
+        Untimed(row) && CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
+        CandidateInt(row, "quantity") == row.Quantity && CandidateInt(row, "expected_source_stack") == row.Quantity &&
+        CandidateInt(row, "source_slot_index") == row.SlotIndex &&
+        CandidateParameter(row, "qualified_item_id") == row.QualifiedItemId &&
+        CandidateParameter(row, "source_node_id")?.StartsWith("player:", System.StringComparison.Ordinal) == true &&
+        CandidateParameter(row, "destination_node_id")?.StartsWith("chest:", System.StringComparison.Ordinal) == true;
+
+    private static bool IsHomeboundDeposit(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row)
+    {
+        if (DailyPlanResourceBudget.KnownEmptySlots(snapshot) != 0 ||
+            !TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
+            inventory.ValueKind != System.Text.Json.JsonValueKind.Array ||
+            ReadStateFieldIntOptional(snapshot, "player", "tile_x") is not int x ||
+            ReadStateFieldIntOptional(snapshot, "player", "tile_y") is not int y ||
+            plan.Steps is not [{ Kind: "move_to_tile", TargetTileX: int sx, TargetTileY: int sy },
+                { Kind: "transfer_material", TargetTileX: int cx, TargetTileY: int cy } put] ||
+            sx != CandidateInt(row, "stand_tile_x") || sy != CandidateInt(row, "stand_tile_y") ||
+            cx != row.TileX || cy != row.TileY ||
+            System.Math.Abs((long)cx - sx) + System.Math.Abs((long)cy - sy) != 1 ||
+            !MaterialTransferIntentBinder.TryBuildIntent(put.Parameters, out _) ||
+            MaterialTransferIntentBinder.RequiredParameterNames.Concat(new[] { "stand_tile_x", "stand_tile_y" })
+                .Any(key => put.Parameters.Where(p => p.Name == key).Take(2).ToArray() is not [var param] ||
+                    param.Value != CandidateParameter(row, key)))
+            return false;
+
+        // The same quoted interaction as an in-place deposit, plus this walk.
+        // The action compiler and dispatch still recheck access and reservations.
+        var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
+        return distance <= int.MaxValue && ProjectFullDeposit(snapshot, row, (int)distance) is { } player &&
+            player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
+                CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory));
+    }
+
     // A first chest is already the top-ranked native recipe. Keep it in the
     // last-leg comparison only while its output still has the last free slot.
     // A workbench or an expansion would require a different inventory proof.
@@ -188,9 +227,18 @@ public sealed partial class DailyPlanCompiler
     private static bool DepositFreesAdditionalSlot(SnapshotEnvelope snapshot, PolicyEventCandidatePrediction prep,
         IEnumerable<PolicyEventCandidatePrediction> shipments)
     {
+        return ProjectFullDeposit(snapshot, prep, 0) is { } player &&
+            shipments.All(s => s.Quantity > 0 && player.Slots.Any(slot =>
+                slot.SlotIndex != prep.SlotIndex && slot.SlotIndex == s.SlotIndex &&
+                slot.QualifiedItemId == s.QualifiedItemId && slot.Stack > s.Quantity));
+    }
+
+    private static MaterialInventoryNode? ProjectFullDeposit(SnapshotEnvelope snapshot,
+        PolicyEventCandidatePrediction prep, int distance)
+    {
         if (!MaterialTransferIntentBinder.TryBuildIntent(prep.Parameters, out var intent) || intent == null ||
             !intent.SourceNodeId.StartsWith("player:", System.StringComparison.Ordinal) ||
-            intent.Quantity <= 0 || prep.EstimatedTicks != MaterialTransferBudgetPolicy.InteractionTicks(intent.Quantity) ||
+            intent.Quantity <= 0 || prep.EstimatedTicks != MaterialTransferBudgetPolicy.EstimatedTicks(distance, intent.Quantity) ||
             intent.SourceSlotIndex != prep.SlotIndex || intent.Quantity != prep.Quantity ||
             intent.QualifiedItemId != prep.QualifiedItemId ||
             !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph) || graph == null ||
@@ -200,10 +248,8 @@ public sealed partial class DailyPlanCompiler
             !graph.InventoryNodes.Any(n => n.NodeId == intent.DestinationNodeId &&
                 n.TileX == prep.TileX && n.TileY == prep.TileY) ||
             new MaterialTransferProjector().Project(graph, intent) is not { Status: "projected", SourceStackAfter: 0 })
-            return false;
+            return null;
 
-        return shipments.All(s => s.Quantity > 0 && player.Slots.Any(slot =>
-            slot.SlotIndex != intent.SourceSlotIndex && slot.SlotIndex == s.SlotIndex &&
-            slot.QualifiedItemId == s.QualifiedItemId && slot.Stack > s.Quantity));
+        return player;
     }
 }
