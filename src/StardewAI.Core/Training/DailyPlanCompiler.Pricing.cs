@@ -24,7 +24,7 @@ public sealed partial class DailyPlanCompiler
 
     // The work array is newly lowered for this candidate. Reprice those steps
     // only; the accepted prefix, wallet and calendar stay unchanged on refusal.
-    private sealed class CandidatePricing(SnapshotEnvelope? routeSnapshot,
+    private sealed partial class CandidatePricing(SnapshotEnvelope? routeSnapshot,
         List<SmallModelPlanStep> steps, JointCalendarBudget? calendar, PlannedDayClose? close,
         IReadOnlyDictionary<int, long> shopSpending)
     {

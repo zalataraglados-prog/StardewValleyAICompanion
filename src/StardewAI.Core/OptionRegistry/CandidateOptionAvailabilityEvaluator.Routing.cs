@@ -6,6 +6,7 @@ using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Verifier;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -190,6 +191,44 @@ namespace StardewAI.Core.OptionRegistry
                 BlockReasons = blockReasons,
                 Parameters = candidateParameters
             };
+        }
+
+        // A wait can come from a different gate farther down a route. Only the
+        // current, resolved door's own clock permits a pre-opening approach.
+        internal static (int X, int Y, int Tiles)? TimedDoorStand(
+            SnapshotEnvelope snapshot, string map, int x, int y, string target, int ax, int ay, int opens, int closes)
+        {
+            const string kind = "locked_door_warp";
+            if (string.IsNullOrWhiteSpace(target) || string.IsNullOrWhiteSpace(map) ||
+                ReadStateFieldString(snapshot, "player", "location_id") != map ||
+                ReadStateFieldValue(snapshot, "locations", "route_connectors") is not { ValueKind: JsonValueKind.Object } table ||
+                ReadString(table, "location_id") != map ||
+                !table.TryGetProperty("connectors", out var rows) || rows.ValueKind != JsonValueKind.Array ||
+                !rows.EnumerateArray().Any(row => row.ValueKind == JsonValueKind.Object &&
+                    ReadString(row, "kind") == kind && ReadBool(row, "resolved") == true &&
+                    ReadNullableInt(row, "tile_x") == x && ReadNullableInt(row, "tile_y") == y &&
+                    ReadString(row, "target_location") == target &&
+                    ReadNullableInt(row, "target_x") == ax && ReadNullableInt(row, "target_y") == ay) ||
+                ReadStateFieldValue(snapshot, "locations", "route_gate_context") is not { ValueKind: JsonValueKind.Object } gates ||
+                ReadString(gates, "location_id") != map ||
+                ReadNullableInt(gates, "current_time") != ReadStateFieldInt(snapshot, "time", "time") ||
+                ReadRouteGateTimeline(snapshot, x, y, kind, target) is not
+                    { AllowedNow: false, AllowedToday: true, GateReasons: ["route_gate_not_open_yet"] } gate ||
+                gate.NextOpenTime != opens || gate.ClosesAt != closes ||
+                PlanTileProjection.RouteGrid(snapshot) is not { } grid ||
+                ReadString(grid, "location_id") != map ||
+                ReadNullableInt(grid, "width") is not int w || ReadNullableInt(grid, "height") is not int h ||
+                x < 0 || y < 0 || x >= w || y >= h) return null;
+
+            (int X, int Y, int Tiles)? best = null;
+            foreach (var stand in RouteConnectorStandTileResolver.ResolveCandidates(kind, x, y, w, h, null, null))
+            {
+                if (CurrentRouteDistance(snapshot, stand.X, stand.Y) is not int path) continue;
+                if (path == 0) return null;
+                if (path > 0 && path <= ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles &&
+                    (best is null || path < best.Value.Tiles)) best = (stand.X, stand.Y, path);
+            }
+            return best;
         }
 
         private static RouteGateTimeline? ReadRouteGateTimeline(
