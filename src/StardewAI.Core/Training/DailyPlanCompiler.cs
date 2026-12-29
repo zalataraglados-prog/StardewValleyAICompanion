@@ -218,6 +218,16 @@ namespace StardewAI.Core.Training
                         candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
                     continue;
                 }
+                // Forecast room only when the calendar has priced the same
+                // departure. This is not general permission to unload a bag.
+                if (candidate != localWork && candidate.Kind == "transfer_inventory_item" &&
+                    CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.TeacherStorage) ==
+                        CandidateOptionAvailabilityEvaluator.EntryWorkSlot)
+                {
+                    audit.Add(CandidateAudit(candidate, "skipped", ["entry_work_slot_needs_matching_trip"],
+                        candidateMinutes, remainingMinutes, remainingMinutes, remainingEnergy, remainingEnergy));
+                    continue;
+                }
                 var storageSupport = candidate.Kind is "craft_storage_item" or "place_storage_item" or "transfer_inventory_item" &&
                     !string.IsNullOrEmpty(CandidateParameter(candidate, CandidateOptionAvailabilityEvaluator.TeacherStorage));
                 if (storageSupport && steps.Count > 0)
@@ -408,7 +418,8 @@ namespace StardewAI.Core.Training
                     : candidate == localWork && candidate.OptionId == "mail.process_letter"
                         ? new[] { "fits_aggregate_budget", "event_quest_mail_before_visit_replan" }
                     : candidate == localWork && goalId == "goal.social.raise_friendships"
-                        ? new[] { "fits_aggregate_budget", "first_storage_before_visit_replan" }
+                        ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
+                            ? "entry_work_slot_before_visit_replan" : "first_storage_before_visit_replan" }
                     : candidate == localWork
                         ? new[] { "fits_aggregate_budget", "shorter_local_work_before_same_shipment" }
                     : candidate == sharedDeparture

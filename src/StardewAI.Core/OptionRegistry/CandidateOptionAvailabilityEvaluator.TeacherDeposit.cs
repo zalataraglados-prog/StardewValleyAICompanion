@@ -6,6 +6,7 @@ using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Training;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
@@ -13,11 +14,16 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
+    internal const string EntryWorkSlot = "reserve_entry_work_slot";
+
     private bool TryOfferStorageDeposit(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
         OptionAvailabilityEnvelope availability)
     {
-        if (ledger.PreparedMaterialTransfer is not null || DailyPlanResourceBudget.KnownEmptySlots(snapshot) != 0)
+        if (ledger.PreparedMaterialTransfer is not null || DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not int empty)
             return false;
+        var prepare = empty > 0;
+        if (prepare && (ReadStateFieldString(snapshot, "player", "location_id") != "Farm" ||
+            EntryGiftCapacity.Preparation(snapshot) is null)) return false;
         // Only fill an unbound transfer. A mine supply withdrawal already has its own purpose.
         var index = Array.FindIndex(availability.Options, o =>
             o.OptionId == "inventory.transfer_item" && o.Parameters.Length == 0);
@@ -25,7 +31,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory ||
             !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph) ||
             graph!.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
-            player.Capacity <= 0 || player.Slots.Length != player.Capacity ||
+            player.Capacity <= 0 || player.Capacity - player.Slots.Length != empty ||
             player.LocationId != ReadStateFieldString(snapshot, "player", "location_id"))
             return false;
 
@@ -44,6 +50,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .ThenBy(n => n.NodeId, StringComparer.Ordinal);
         foreach (var chest in chests)
         {
+            if (prepare && (ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
+                ReadStateFieldIntOptional(snapshot, "player", "tile_y") is null ||
+                Math.Abs((long)chest.TileX!.Value - x) + Math.Abs((long)chest.TileY!.Value - y) != 1)) continue;
             foreach (var slot in materials)
             {
                 var intent = new MaterialTransferIntent
@@ -58,7 +67,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     OptionId = "inventory.transfer_item", Parameters = MaterialTransferIntentBinder.ToParameters(intent)
                 }, ledger);
                 if (!transfer.Available || transfer.EventCandidates is not [{ Available: true } row]) break;
-                row.Parameters = row.Parameters.Append(Parameter(TeacherStorage, "release_inventory_slot")).ToArray();
+                if (prepare && (!row.Parameters.Any(p => p.Name == "stand_tile_x" && p.Value == x.ToString()) ||
+                    !row.Parameters.Any(p => p.Name == "stand_tile_y" && p.Value == y.ToString()))) continue;
+                row.Parameters = row.Parameters.Append(
+                    Parameter(TeacherStorage, prepare ? EntryWorkSlot : "release_inventory_slot")).ToArray();
                 availability.Options[index] = transfer;
                 return true;
             }

@@ -2,6 +2,8 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
+using StardewAI.Core.Infrastructure;
+using System.Text.Json.Nodes;
 
 namespace StardewAI.Core.Tests;
 
@@ -48,6 +50,55 @@ public sealed class StoryGiftCapacityTests
         if (scenario == "other-action") row.OptionId = row.NormalizedCommand.OptionId = "executor.move_to_tile";
         var clock = scenario switch { "before" => 550, "after" => 1720, _ => 640 };
         Assert.True(Check(row, Frame(clock, scenario)).Ready);
+    }
+
+    [Theory]
+    [InlineData("gift", 1, true)]
+    [InlineData("gift", 2, false)]
+    [InlineData("drop", 2, true)]
+    [InlineData("drop", 3, false)]
+    [InlineData("same_stack", 2, false)]
+    [InlineData("different_quality", 2, true)]
+    [InlineData("full_stack", 2, true)]
+    [InlineData("far", 2, false)]
+    [InlineData("sinking", 2, false)]
+    [InlineData("stale", 2, false)]
+    [InlineData("no-mail", 1, false)]
+    [InlineData("done", 1, false)]
+    [InlineData("wrong-version", 1, false)]
+    [InlineData("unknown-bag", 1, false)]
+    [InlineData("in-event", 1, false)]
+    public void EntryWorkRoomIsOnlyAPreferenceAndSharesRealStackSpace(string condition, int free, bool expected)
+    {
+        var snapshot = Frame(640, condition, free);
+        var player = JsonNode.Parse(snapshot.State["player"].GetRawText())!;
+        player["tile_x"] = JsonSerializer.SerializeToNode(new { status = "available", value = 5 });
+        player["tile_y"] = JsonSerializer.SerializeToNode(new { status = "available", value = 6 });
+        var inventory = Enumerable.Range(0, 12 - free).Select(i => new
+        {
+            slot_index = i, is_empty = false,
+            qualified_item_id = i == 0 && (condition is "same_stack" or "different_quality" or "full_stack")
+                ? "(O)388" : "(T)Axe",
+            quality = condition == "different_quality" ? 1 : 0,
+            stack = condition == "full_stack" ? 999 : 1, maximum_stack_size = 999
+        }).ToArray();
+        player["inventory"] = JsonSerializer.SerializeToNode(new { status = "available", value = inventory });
+        snapshot.State["player"] = JsonSerializer.SerializeToElement(player);
+        if (condition != "gift")
+            snapshot.State["current_location"] = JsonSerializer.SerializeToElement(new
+            {
+                debris = new { status = condition == "stale" ? "unavailable" : "available", value = new[]
+                {
+                    new { debris_type = "RESOURCE", is_sinking = condition == "sinking",
+                        pickup_executor_status = "covered_by_current_location_debris_pickup",
+                        item_projection_status = "exact_item_registry_projection", qualified_item_id = "(O)388",
+                        item_quality = 0, chunk_count = 1,
+                        chunks = new[] { new { tile_x = condition == "far" ? 7 : 6, tile_y = 6 } } }
+                } }
+            });
+
+        Assert.Equal(expected, EntryGiftCapacity.Preparation(snapshot) is not null);
+        Assert.True(Check(Route("Beach"), snapshot).Ready);
     }
 
     private static ActionQueueDispatchReadiness Check(ActionQueueItem item, SnapshotEnvelope snapshot) =>
