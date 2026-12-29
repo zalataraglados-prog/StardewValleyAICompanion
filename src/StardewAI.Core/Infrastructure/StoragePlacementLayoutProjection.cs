@@ -9,6 +9,33 @@ namespace StardewAI.Core.Infrastructure;
 
 internal sealed partial class StoragePlacementLayoutProjection
 {
+    internal static RouteTileCoordinate? BoundaryApproach(string kind, int x, int y, int width, int height)
+    {
+        if (kind != "warp" || width <= 0 || height <= 0 ||
+            !((x == -1 || x == width) && y >= 0 && y < height ||
+              (y == -1 || y == height) && x >= 0 && x < width)) return null;
+        return RouteConnectorStandTileResolver.ResolveCandidates(kind, x, y, width, height)
+            is [var stand] ? stand : null;
+    }
+
+    private static IEnumerable<Tile> BoundaryApproaches(SnapshotEnvelope snapshot,
+        string location, int width, int height)
+    {
+        if (!ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_connectors")) ||
+            ReadStateFieldValue(snapshot, "locations", "route_connectors") is not
+                { ValueKind: JsonValueKind.Object } data || ReadString(data, "location_id") != location ||
+            !data.TryGetProperty("connectors", out var rows) || rows.ValueKind != JsonValueKind.Array)
+            yield break;
+        foreach (var row in rows.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object || !ReadBool(row, "resolved") ||
+                ReadIntOptional(row, "tile_x") is not int x || ReadIntOptional(row, "tile_y") is not int y ||
+                ReadString(row, "kind") is not { Length: > 0 } kind ||
+                BoundaryApproach(kind, x, y, width, height) is not { } stand) continue;
+            yield return new Tile(stand.X, stand.Y);
+        }
+    }
+
     public StoragePlacementLayoutResult SelectCurrentMapTile(
         SnapshotEnvelope snapshot,
         JsonElement placementLocation)
@@ -144,8 +171,15 @@ internal sealed partial class StoragePlacementLayoutProjection
             return StoragePlacementLayoutResult.Blocked(reasons);
         }
 
+        var exits = BoundaryApproaches(snapshot, currentLocationId, width, height)
+            .Where(baseline.Distances.ContainsKey).Distinct().ToArray();
+        StoragePlacementLayoutResult? fallback = null;
         foreach (var target in legalTiles)
         {
+            // The stand is one tile before the target. Compare at most one
+            // additional step, keeping the nearest safe layout as a fallback.
+            if (fallback is not null && baseline.Distances[target] - 1 > fallback.RouteDistanceTiles + 1)
+                break;
             var after = Search(
                 start,
                 width,
@@ -177,7 +211,7 @@ internal sealed partial class StoragePlacementLayoutProjection
             }
             var stand = stands[0];
 
-            return new StoragePlacementLayoutResult
+            var layout = new StoragePlacementLayoutResult
             {
                 Status = "available",
                 TargetTileX = target.X,
@@ -195,7 +229,13 @@ internal sealed partial class StoragePlacementLayoutProjection
                     "native_legal_range+collision_grid_virtual_occupancy_bfs+protected_endpoint_and_storage_access",
                 BlockingReasons = Array.Empty<string>()
             };
+            // Connectivity alone can hide a long detour through a narrow passage.
+            if (exits.All(exit => after.Distances.TryGetValue(exit, out var length) &&
+                    length == baseline.Distances[exit]))
+                return layout;
+            fallback ??= layout;
         }
+        if (fallback is not null) return fallback;
 
         reasons.Add(
             "storage_placement_all_native_tiles_disconnect_routes_or_access");

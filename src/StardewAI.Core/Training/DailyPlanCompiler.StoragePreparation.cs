@@ -99,13 +99,11 @@ public sealed partial class DailyPlanCompiler
             rows.Where(r => r.Rank == 1).Take(2).ToArray() is not [{ LocationId: "Farm" } first] ||
             rows.Count(r => r.CandidateId == first.CandidateId) != 1) return null;
 
-        if (empty == 0)
-            return CarriedStorageCandidate(first, "Farm") &&
-                StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
-                departure.TileX is int exitX && departure.TileY is int exitY &&
+        if (CarriedStorageCandidate(first, "Farm"))
+            return StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
                 CandidateInt(first, "stand_tile_x") is int x && CandidateInt(first, "stand_tile_y") is int y &&
-                StoragePlacementLayoutProjection.PreservesWalk(snapshot, "Farm", first.TileX!.Value, first.TileY!.Value,
-                    exitX, exitY, (x, y)) ? first : null;
+                PlacementPreservesDeparture(snapshot, first, departure, (x, y)) ? first : null;
+        if (empty == 0) return null;
 
         if (StorageExpansionDemandProjection.Evaluate(snapshot) is not
             { Status: "available", AcquisitionRequired: true, DemandClass: "bootstrap_ordinary_storage" }) return null;
@@ -116,6 +114,27 @@ public sealed partial class DailyPlanCompiler
         var capacity = new MinimumYieldCapacity(snapshot, empty);
         return drops.Any(p => p.Key.Item == need.Item && p.Value >= need.Missing) &&
             capacity.Fits(drops) && capacity.UsesLastSlot(drops) == false ? first : null;
+    }
+
+    // At the map edge the warp coordinate is outside the walkable grid.
+    // Use the same approach tile as the connector compiler, never an arrival tile.
+    private static bool PlacementPreservesDeparture(SnapshotEnvelope snapshot,
+        PolicyEventCandidatePrediction chest, PolicyEventCandidatePrediction departure, (int X, int Y) stand)
+    {
+        if (ResolvedDeparture(departure) is not { } hop ||
+            PlanTileProjection.RouteGrid(snapshot) is not { } grid) return false;
+        var width = ReadInt(grid, "width");
+        var height = ReadInt(grid, "height");
+        var (x, y) = (hop.X, hop.Y);
+        if (x < 0 || y < 0 || x >= width || y >= height)
+        {
+            if (StoragePlacementLayoutProjection.BoundaryApproach(hop.Kind, x, y, width, height)
+                is not { } approach)
+                return false;
+            (x, y) = (approach.X, approach.Y);
+        }
+        return StoragePlacementLayoutProjection.PreservesWalk(snapshot, hop.Source,
+            chest.TileX!.Value, chest.TileY!.Value, x, y, stand);
     }
 
     private static PolicyEventCandidatePrediction? StorageBeforeShipping(SnapshotEnvelope snapshot,
