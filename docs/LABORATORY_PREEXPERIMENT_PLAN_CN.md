@@ -3189,3 +3189,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **2026-12-29T14:15:38+08:00 实跑补记（合入后生效）。** `df75e3f1` 同一晨档第 95 轮 16:10 砍树。游戏刻 58914 上步速 5→4，临时修正 0→−1。第 96 轮在新指纹上实际拾取，木材 58→59。第 97 轮继续砍树，随后第 98 轮再次拾取，木材 63→65。第 99 轮进屋途中又增加 4 根木材，不将其计入前两笔拾取。16:20 尚余约 140 体力，是否仍有可收取物资继续单独核实。该局没有新放箱，不作为第 4.153 节的放箱返程验收。
 
 春 3 晨档及备份已核。95 份回执、187 步，185 步验证成功。第 21 和 33 轮居民移位受阻，下一轮均基于新位置完成。28 名不同居民受到问候，净增好感 3,360 点，含完成介绍任务的额外奖励。34,624 个录制事件、120 张快照，未获正式训练准入。上述现场早于第 4.153 节多段补正。接入该补正后 `d9bfebd7` 组合定向 342 项通过。实跑核验索引 SHA-256 为 `c1d58987a628cbffdc2480f31aba7af5440552b6bc140f6154db1b2e81d078f8`。
+
+<a id="verified-idle-pause-return-20261229"></a>
+### 4.157 2026-12-29T14:29:38+08:00 拾取后遇到执行器暂停，返家前仍需复查附近工作（合入后生效）
+
+**原件。** 春 2 日 `df75e3f1` 第 98 轮捡到木材，16:20 尚余约 140 体力。回执后帧与第 99 轮决策都在游戏刻 59888，地形移速从 5 降到 4，执行器同时暂停游戏。公共校验认出两项变化都来自同一个执行边界，[返家检查](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)却只接受单独的移速刷新，直接进屋，第 100 轮睡觉。
+
+**范围。** 第 4.156 节关于本次作业后帧、身份、时刻和指纹的要求继续有效。返家检查复用现有的[同一观察校验](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.RuntimeContinuationSource.cs)，包括可验证的执行器暂停，以及它与地形移速刷新同时发生的情况。只允许按现场状态重新排程，禁止沿用旧命令。库存变化、跨刻、实际菜单和不属于当前执行器的暂停都不能借此放行。掉落归属和计数规则保持原样。
+<!-- audit_invalidation: scope=return-work-recheck-terrain-only-filter; invalidated_at=2026-12-29T14:29:38+08:00; superseded_by=verified-idle-pause-return-20261229; reason=verified-idle-pause-can-coincide-with-terrain-refresh-in-one-game-tick; historical_only=true -->
+
+**复核。** 第 93 至 100 轮按原件逐项核对。相同程序在上版和 `461f667b` 重建第 99 轮，原来只发进屋，新版用现场指纹编译出移动和砍农场 (45,17) 的树。未实际砍这棵树。[边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)里单独暂停和叠加刷新两例原先失败，修订后连同反例在内的定向 351 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/verified-idle-pause-return.json) 的 Git 原文（LF）SHA-256 为 `3132d686f9eb68e69bf0de9a5318d1d0b17bd164ce8b8f7128d5c0fd08a04ced`。

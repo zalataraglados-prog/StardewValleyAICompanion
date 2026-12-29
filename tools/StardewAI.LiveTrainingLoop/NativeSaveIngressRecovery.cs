@@ -149,8 +149,9 @@ public sealed class NativeSaveIngressRecovery
         workEvidence = recordedAfterPath;
     }
 
-    // Only compare a trusted aggregate after-frame to its own receipt. A terrain
-    // refresh permits fresh planning, never execution against the previous hash.
+    // Only compare a verified after-frame to its own receipt. The existing
+    // movement boundary validates terrain and executor-owned pause changes
+    // separately or together. Never dispatch against the previous hash.
     internal static bool SameWorkFrame(string hash, string? path, SnapshotEnvelope live)
     {
         if (live.StateHash == hash) return true;
@@ -165,8 +166,7 @@ public sealed class NativeSaveIngressRecovery
                 after.InGameTime?.Value == live.InGameTime?.Value &&
                 live.State is not null && SnapshotHash.MatchesStateHash(live.State, live.StateHash) &&
                 SnapshotHash.MatchesStateHash(after.State, hash) &&
-                CropTeacherManagedSeedOwner.SameLiveObservationBoundary(after, live, out var kind) &&
-                kind == "native_terrain_speed_refresh";
+                CropTeacherManagedSeedOwner.SameLiveObservationBoundary(after, live, out _);
         }
         catch (Exception error) when (error is JsonException or IOException or InvalidDataException or
             UnauthorizedAccessException or InvalidOperationException or ArgumentException)
