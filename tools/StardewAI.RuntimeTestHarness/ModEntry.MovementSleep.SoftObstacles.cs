@@ -217,13 +217,6 @@ public sealed partial class ModEntry
             return;
         }
 
-        if (!AreAdjacent(currentTile, nextTile))
-        {
-            StopAllMovement("soft_obstacle_path_desynchronized");
-            move.CurrentDirection = null;
-            return;
-        }
-
         // Native movement lets pets and NPCs yield when no alternate route exists.
         var direction = DirectionTo(currentTile, nextTile);
         StartMovingIfNeeded(move, direction);

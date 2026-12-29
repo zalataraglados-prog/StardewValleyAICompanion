@@ -42,6 +42,14 @@ public sealed partial class ModEntry
         var occupiedByCharacter = IsTileOccupiedByCharacter(location, next);
         if (occupiedByCharacter && waitForSoftObstacle)
         {
+            // This cursor cannot replan. Return control to the owner instead
+            // of choosing one axis of a stale diagonal as a push direction.
+            if (!AreAdjacent(Game1.player.TilePoint, next))
+            {
+                reason = "path_desynchronized";
+                return false;
+            }
+
             cursor.LastPosition = Game1.player.Position;
             var obstacleDirection = DirectionTo(Game1.player.TilePoint, next);
             StartMoving(obstacleDirection);

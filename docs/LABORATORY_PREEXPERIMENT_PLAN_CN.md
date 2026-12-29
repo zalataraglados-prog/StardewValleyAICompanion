@@ -3460,3 +3460,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=map-storage-wire-fields-on-placement-only; invalidated_at=2026-12-29T20:00:18+08:00; superseded_by=storage-craft-request-20261229; reason=the-managed-craft-command-also-carries-the-selected-storage-output-contract; historical_only=true -->
 
 **修正与核验。** [制作和放置](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.StoragePlacement.cs)共用原有字段映射。[托管测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedHomeboundStorage.cs)从队列继续走到请求构造和原有验收器。修订前两项制作场景和第 189 轮原件重放失败。`5f2947c6` 的 17 项场景和后端定向 573 项通过，原件重编通过，旧请求仍被拒绝。本次没有重新制作或验证过夜。第 4.178 节核心全量 7,828 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-craft-request.json) 的 Git 原文（LF）SHA-256 为 `b1df73357ee64a1c6a1a80ff2ed961e95cf85f28785b09716854ddbc27d95e74`。正式训练未授权。
+
+<a id="displaced-walk-replan-20261229"></a>
+### 4.180 2026-12-29T20:12:06+08:00 走位偏离后先检查下一格能否直接走到（合入后生效）
+
+**原件。** 春 2 日 `cc621c77` 与 `dbf9d282` 第 37 轮，玩家在拖车里走向 (6,8)，实际经过 (9,7) → (9,8) → (9,7)。两份输入记录各有连续 168 个更新，角色可移动、像素不变、无方向输入，原因均为 `soft_obstacle_path_desynchronized`，最终以 `movement_soft_obstacle_timeout` 结束。第 38 轮玩家仍在 (9,7)，潘妮位于 (9,8)，新请求才取得交谈回执。只知道结束时的相对位置，无法据此推断对方哪一刻走到身旁。
+
+<!-- audit_invalidation: scope=push-wait-before-step-adjacency-on-displaced-path; invalidated_at=2026-12-29T20:12:06+08:00; superseded_by=displaced-walk-replan-20261229; reason=a-non-neighbor-cannot-be-reached-with-the-current-native-push; historical_only=true -->
+
+**处理。** [移动](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)先完成门的核验，再检查下一格。如果它已不相邻，使用现有避让寻路，找不到路径就返回失步原因。[共用动作行走](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.PathFollower.cs)在等待被占格时同样不得向远处推挤，不能重算时交回动作处理。保持相邻时正常绕行、原生让路和超时上限，不放宽到达或问候条件。
+
+**核验。** `19443330` 的 12 项移动检查和核心全量 7,830 项通过，执行器编译通过。另取修改前后的移动分支，固定重算与占格返回值，覆盖 160 组路径、占格及等待计数对照，失败 96 → 0。该对照不包含真实碰撞或寻路，实机复验待补。[验收摘要](../experiments/r2-lab-evidence/20261229/displaced-walk-replan.json) 的 Git 原文（LF）SHA-256 为 `393a3195a74d3db6b6b9adaa6281a5925927e1010ed075f0b99e70681bac938d`。正式训练未授权。

@@ -44,6 +44,34 @@ public sealed class GenericMovementClearanceBoundarySourceGuardTests
     }
 
     [Fact]
+    public void DisplacedWalkRepairsTheStepBeforeStartingAnObstacleWait()
+    {
+        var movement = File.ReadAllText(FindRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.cs"));
+        var door = movement.IndexOf("if (TickInteriorDoor(move, currentTile, nextTile))", StringComparison.Ordinal);
+        var occupied = movement.IndexOf("if (IsTileOccupiedByCharacter(Game1.currentLocation, nextTile))", StringComparison.Ordinal);
+        Assert.True(door >= 0 && door < occupied);
+        var beforeContact = movement[door..occupied];
+        Assert.Contains("if (!AreAdjacent(currentTile, nextTile))", beforeContact, StringComparison.Ordinal);
+        Assert.Contains("ReplanTileMove(move, avoidSoftObstacles: true)", beforeContact, StringComparison.Ordinal);
+        Assert.Contains("CompleteBlockedMove(move, \"movement_path_desynchronized\")", beforeContact, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FollowerDoesNotPushTowardANonNeighborOnAnOccupiedPath()
+    {
+        var follower = File.ReadAllText(FindRepositoryFile(
+            "tools", "StardewAI.RuntimeTestHarness", "ModEntry.MovementSleep.PathFollower.cs"));
+        var step = follower.IndexOf("var next = path[cursor.PathIndex];", StringComparison.Ordinal);
+        var push = follower.IndexOf("var obstacleDirection = DirectionTo(", StringComparison.Ordinal);
+        Assert.True(step >= 0 && step < push);
+        var beforePush = follower[step..push];
+        Assert.Contains("!AreAdjacent(Game1.player.TilePoint, next)", beforePush, StringComparison.Ordinal);
+        Assert.Contains("reason = \"path_desynchronized\"", beforePush, StringComparison.Ordinal);
+        Assert.Contains("return false;", beforePush, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GenericMovementRoutesAroundSoftObstaclesThenUsesNativePushThrough()
     {
         var movement = File.ReadAllText(FindRepositoryFile(

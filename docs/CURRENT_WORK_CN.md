@@ -1,5 +1,6 @@
 # StardewAI 当前工作
 
+> **2026-12-29T20:12:06+08:00 走位偏离后先检查下一格能否直接走到（合入后生效）。** [第 4.180 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#displaced-walk-replan-20261229) 对照两局第 37 轮的实际输入，修复角色退回上一格后空等让路的问题。
 > **2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）。** [第 4.179 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-craft-request-20261229) 核对原生制作动作、请求字段与托管回执，避免已扣料的动作被重复派发。
 > **2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）。** [第 4.178 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#transfer-arrival-recompile-20261229) 核对出发、抵达和派发三个时点。只允许原先选中的物品、槽位、数量、品质、目标和站位，库存变化仍需完整重算。
 > **2026-12-29T19:40:48+08:00 跨过外出和返回时重新核对拜访目的地（合入后生效）。** [第 4.177 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-window-room-access-20261229) 在长途拜访出发前复查当前站位和预计抵达时的日程目标，保留可通行的公共站位。

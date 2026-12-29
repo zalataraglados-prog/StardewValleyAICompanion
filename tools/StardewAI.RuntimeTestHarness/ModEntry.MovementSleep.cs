@@ -459,6 +459,20 @@ public sealed partial class ModEntry : Mod
         if (TickInteriorDoor(move, currentTile, nextTile))
             return;
 
+        // Native displacement can undo the last tile crossing. Resolve a pending
+        // door first, then repair the route before spending any push budget.
+        if (!AreAdjacent(currentTile, nextTile))
+        {
+            if (ReplanTileMove(move, avoidSoftObstacles: true))
+            {
+                StopAllMovement();
+                move.CurrentDirection = null;
+                return;
+            }
+            CompleteBlockedMove(move, "movement_path_desynchronized");
+            return;
+        }
+
         if (IsTileOccupiedByCharacter(Game1.currentLocation, nextTile))
         {
             TickTileMoveSoftObstacle(move, currentTile, nextTile);
@@ -483,18 +497,6 @@ public sealed partial class ModEntry : Mod
             }
 
             CompleteBlockedMove(move, "movement_hard_obstacle_not_clearable");
-            return;
-        }
-
-        if (!AreAdjacent(currentTile, nextTile))
-        {
-            if (ReplanTileMove(move, avoidSoftObstacles: true))
-            {
-                StopAllMovement();
-                move.CurrentDirection = null;
-                return;
-            }
-            CompleteBlockedMove(move, "movement_path_desynchronized");
             return;
         }
 

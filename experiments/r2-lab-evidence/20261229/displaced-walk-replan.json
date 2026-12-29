@@ -1,0 +1,92 @@
+{
+  "recorded_at": "2026-12-29T20:12:06+08:00",
+  "proof": {
+    "revision": "194433303ad4f4aaa59118a748704a06160c22f1",
+    "base": "7599433c46caebecebfdebcb3aafe8e70c17e77a",
+    "tests": {
+      "walk-green": 12,
+      "walk-core": 7830
+    },
+    "original": [
+      {
+        "revision": "dbf9d282a0c6f42de99c0b073431e39f168d052a",
+        "day": 2,
+        "operation": 37,
+        "target": [
+          6,
+          8
+        ],
+        "last_tiles": [
+          [
+            9,
+            7
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            9,
+            7
+          ]
+        ],
+        "stationary_ticks": [
+          33765,
+          33932
+        ],
+        "stationary_count": 168,
+        "terminal_reason": "movement_soft_obstacle_timeout",
+        "next_operation": 38,
+        "verified_talk": true,
+        "midwalk_npc_tile_observed": false
+      },
+      {
+        "revision": "cc621c7706a42b62e9d72d90e29b2efa88f4d039",
+        "day": 2,
+        "operation": 37,
+        "target": [
+          6,
+          8
+        ],
+        "last_tiles": [
+          [
+            9,
+            7
+          ],
+          [
+            9,
+            8
+          ],
+          [
+            9,
+            7
+          ]
+        ],
+        "stationary_ticks": [
+          32646,
+          32813
+        ],
+        "stationary_count": 168,
+        "terminal_reason": "movement_soft_obstacle_timeout",
+        "next_operation": 38,
+        "verified_talk": true,
+        "midwalk_npc_tile_observed": false
+      }
+    ],
+    "prior_guards": {
+      "total": 12,
+      "failed": 2,
+      "passed": 10,
+      "executed": 12
+    },
+    "probe": {
+      "mode": "isolated_control_flow_with_stubbed_collision_and_pathfinding",
+      "cases": 160,
+      "prior_failures": 96,
+      "remaining_failures": 0
+    },
+    "new_native_walk_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "6b1a2c846d2d75ae7a24d74444a4ad39744ad3a9e798d74ced690c412b8b0ac0"
+}
