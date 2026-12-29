@@ -1,0 +1,119 @@
+{
+  "recorded_at": "2026-12-29T17:04:17+08:00",
+  "proof": {
+    "revision": "bfda495eb75f3ee80fa6efb6744b20b7dea869fa",
+    "base": "66d4eaf3b1161a2c74f6a924bcc544a6ec67f095",
+    "tests": {
+      "walk-core": 7681,
+      "walk-focus": 175,
+      "walk": 8,
+      "replay": 1,
+      "managed-rebuilt": 5698
+    },
+    "red": {
+      "total": 8,
+      "failed": 2,
+      "passed": 6,
+      "executed": 8
+    },
+    "original_revision": "cded18107f7314d82f634f1c5f17d59521eed4b5",
+    "spring_day": 6,
+    "comparisons": [
+      {
+        "turn": 24,
+        "name": "Harvey",
+        "original_tiles": 60,
+        "prefix": false,
+        "endpoint_tiles": null,
+        "original_home": null,
+        "other_home": null
+      },
+      {
+        "turn": 28,
+        "name": "Sebastian",
+        "original_tiles": 85,
+        "prefix": true,
+        "endpoint_tiles": 64,
+        "original_home": 123,
+        "other_home": 122
+      },
+      {
+        "turn": 29,
+        "name": "Penny",
+        "original_tiles": 14,
+        "prefix": false,
+        "endpoint_tiles": 55,
+        "original_home": 141,
+        "other_home": 127
+      },
+      {
+        "turn": 33,
+        "name": "Sebastian",
+        "original_tiles": 7,
+        "prefix": false,
+        "endpoint_tiles": 51,
+        "original_home": 135,
+        "other_home": 122
+      },
+      {
+        "turn": 38,
+        "name": "Jas",
+        "original_tiles": 26,
+        "prefix": false,
+        "endpoint_tiles": 1,
+        "original_home": 117,
+        "other_home": 126
+      }
+    ],
+    "original": {
+      "turn": 28,
+      "player_start": [
+        73,
+        91
+      ],
+      "npc_start": [
+        78,
+        22
+      ],
+      "first_stand": [
+        78,
+        23
+      ],
+      "npc_then": [
+        65,
+        67
+      ],
+      "correction": [
+        65,
+        66
+      ],
+      "npc_later": [
+        51,
+        74
+      ],
+      "walk_ticks": [
+        1739,
+        624
+      ],
+      "actual_contact_turn": 34
+    },
+    "revised": {
+      "turn": 28,
+      "source": "3173e9431e60aef1948f266163c349107a7235b561463190bd315be4e3a7010c",
+      "destination": [
+        18,
+        95
+      ],
+      "stand": [
+        18,
+        94
+      ],
+      "move_only": true,
+      "replan_after_move": true,
+      "retained_home_minutes": 123
+    },
+    "live_retest_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f39e448be807430f092a99e70ea645bca4a4c504cb85c43b5bb3a16b9ffb6d51"
+}

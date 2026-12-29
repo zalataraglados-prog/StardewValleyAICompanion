@@ -3295,3 +3295,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=first-collected-chunk-always-ends-ordinary-farm-pickup; invalidated_at=2026-12-29T16:48:43+08:00; superseded_by=finish-native-pickup-20261229; reason=same-group-chunk-still-in-native-attraction; historical_only=true -->
 
 **验证。** `af4cf6e0` 运行时发布构建通过。[等待上限及提前退出](../tests/StardewAI.Core.Tests/NativePickupSettlementTests.cs)等定向 128 项、核心全量 7,681 项通过。原件不包含原版吸附目标引用，修后能否实际提前收完仍需原生实测，不能据此判定已完成过夜。[验收摘要](../experiments/r2-lab-evidence/20261229/finish-native-pickup.json) 的 Git 原文（LF）SHA-256 为 `85f240d17fe2013296b8b894410fc9b578655de30889e7f21254d445bd8a228e`。未授权正式训练。
+
+<a id="ordinary-scheduled-walk-20261229"></a>
+### 4.166 2026-12-29T17:04:17+08:00 给移动中的居民打招呼，先比较两种走法（合入后生效）
+
+**实跑。** `cded1810` 春 6 日第 28 轮，9:30 在镇上 (73,91)，塞巴斯蒂安正在从 (78,22) 向当天 9:00 出发的第一段终点 (18,95) 行进。角色走到 (78,23) 时，他已到 (65,67)。再追到 (65,66)，他又到了 (51,74)。两次移动共用 1,739 + 624 个更新，未交谈。原实跑后来在第 34 轮才与他交谈。
+
+**修订。** 第 4.121 节只在托管接近时比较替代站位，还要求上一段停在本图。普通自主日程的[首次接近](../tools/StardewAI.LiveTrainingLoop/Program.DailyContactStand.cs)复用[同图站位选择](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)。仅普通打招呼、同一份新观察、同一已选人物，确认正在按已加载行程移动。第一条已出发的非初始位置行程也可用于选站。目标和人都在本图，站位可达、避开终点、剩余时间够、路更短且不增加回家预算才替换。只独立编译移动，保留原决策和回家预算。到达后从新观察重排。走到站位不等于完成问候，也不允许凭日程直接交谈或原地等人。任务、赠礼、跨图、已持有的接续和原托管等待条件不变。
+<!-- audit_invalidation: scope=ordinary-talk-must-always-walk-to-the-live-tile-first; invalidated_at=2026-12-29T17:04:17+08:00; superseded_by=ordinary-scheduled-walk-20261229; reason=loaded-moving-resident-can-have-a-closer-verified-stand; historical_only=true -->
+
+**重放。** 第 28 轮改走 (18,94)，首段报价 85 → 64 格，回家仍预留 123 分钟。第 24 轮哈维目标跨图。第 29 轮潘妮、33 轮塞巴斯蒂安按原路线只需 14、7 格，去终点旁各需 55、51 格。第 38 轮贾斯的站位虽近，回家预算由 117 增到 126 分钟。以上四例不改。少走 21 格是第一段的报价差，未判定实际节省时间或最终问候数。
+
+**验证。** [派发回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.OrdinaryContactStand.cs)旧版 8 项中失败 2 项，`bfda495e` 全通过。后端定向 175 项、核心 7,681 项通过。第 4.164 节版本补齐命令行构建后，后端 5,698 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/ordinary-scheduled-walk.json) 的 Git 原文（LF）SHA-256 为 `b3171d801018ff918dc00fb8d7f16d0752b0015af9d79f9cf1731ce514752160`。正式训练未授权。
