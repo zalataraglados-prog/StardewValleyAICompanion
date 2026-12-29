@@ -1,0 +1,54 @@
+{
+  "recorded_at": "2026-12-29T19:52:05+08:00",
+  "proof": {
+    "revision": "1b95557fb2f5d57a19c23cff068d58c34c7487ed",
+    "base": "26e3415157304ed631a31409b5f65d56428141dc",
+    "tests": {
+      "arrival-first": 8,
+      "move-core": 7828,
+      "move-focus": 632,
+      "probe-green": 1,
+      "door-backend": 5768
+    },
+    "original": {
+      "revision": "dbf9d282",
+      "turn": 91,
+      "wood": [
+        76,
+        89
+      ],
+      "sap": [
+        39,
+        45
+      ],
+      "clay": [
+        1,
+        1
+      ],
+      "before": "483fc3874ef96726b35cd6f138c1880ead47fd3f3275545297638ecfbe55e747",
+      "after": "408d2307723a1e9521bc20f6082a2fac9f8a6c9a68439ee1f51dbd68ce87a124",
+      "reason": "dispatch_material_transfer_state_hash_drifted"
+    },
+    "prior_replay": {
+      "total": 1,
+      "failed": 1,
+      "passed": 0,
+      "executed": 1
+    },
+    "replay": {
+      "stale_rejected": true,
+      "fresh_ordinary_and_managed_dispatch_ready": true,
+      "observed_outbound_request": true,
+      "source_slot": 7,
+      "qualified_item_id": "(O)330",
+      "quantity": 1,
+      "chest": [
+        53,
+        12
+      ],
+      "native_transfer_verified": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "6d87f7b220e0e4c9daa20d49f6e48e83c9661b316a894bdccf6ee8418596555d"
+}

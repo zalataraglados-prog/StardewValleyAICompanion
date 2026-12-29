@@ -3438,3 +3438,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **核验。** `8de8350e` 用第 59、61、72 轮原帧重新生成并绑定队列，保留德米特里厄斯与乔迪，第三帧改为在镇上走向告示板，预算 35 分钟。未据此认定已接单。[17 项边界](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.ReturnWindow.cs)修前失败 5 项，修后全过。核心定向 928 项、全量 7,828 项，后端定向 514 项，第 4.176 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-window-room-access.json) 的 Git 原文（LF）SHA-256 为 `d6c24975862a755ab056b217269caaa2fe32bdb119d2055bd29584c15a234752`。
 
 **跨夜。** 同一轮实际游戏共 86 份执行回执，163 步中 161 步通过，交谈 23 人，六株作物跨夜生长，录制 27,198 个事件、107 份快照。第 37 轮移动超时，下一轮才完成交谈。第 91 轮已走到箱旁，转移命令仍绑定出发时的状态，派发被拒，未存入。两次失败单列。正式训练未授权。
+
+<a id="transfer-arrival-recompile-20261229"></a>
+### 4.178 2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）
+
+**原件。** 第 4.177 节记录的第 91 轮，原计划为走到农场 (52,12)，把背包槽位 7 的一份黏土存到 (53,12) 的箱子。到达途中木材 76 → 89，树液 39 → 45，黏土仍为 1。原计划在同一候选内直接沿用走之前的转移命令，派发时正确拒绝了旧状态。此次原生存入没有发生。
+
+<!-- audit_invalidation: scope=walking-prefix-reuse-of-unprepared-daily-material-transfer; invalidated_at=2026-12-29T19:52:05+08:00; superseded_by=transfer-arrival-recompile-20261229; reason=the-walk-can-collect-unrelated-items-and-invalidates-the-transfer-projection; historical_only=true -->
+
+**修正。** [执行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)在普通日计划的移动已验证、有新快照且转移归属同一候选时，复用该候选重新编译。[到达核对](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)要求只剩同一笔转移，目标箱、站位、来源、槽位、物品、品质、数量和原堆大小一致。核对不通过就释放旧命令重新决策。走到箱旁不算完成，未直接替换状态摘要。保留专项准备、保管、资源预留与派发检查。
+
+**核验。** `1b95557f` 在第 91 轮原始队列和移动回执上重放。旧命令仍被拒绝。普通与托管选线均能从到达帧重编并通过派发检查。完整执行循环改前未能发出转移，修订后在发出原定一份黏土的请求时停止，不模拟游戏成功。[8 项用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.TransferArrival.cs)覆盖无变化、另一堆变化、目标堆变化、箱子失去权限和站位失效。核心全量 7,828 项、后端定向 632 项，第 4.177 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/transfer-arrival-recompile.json) 的 Git 原文（LF）SHA-256 为 `fd5a88dc0c4d8bb94ce128f46365c25015916a31e0731f8ecba02c57b187b18d`。正式训练未授权。
