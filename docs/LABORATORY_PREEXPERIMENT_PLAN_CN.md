@@ -3209,3 +3209,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=managed-empty-return-stop-after-first-attracted-drop; invalidated_at=2026-12-29T14:46:01+08:00; superseded_by=managed-homeward-remaining-drops-20261229; reason=one-verified-pickup-can-end-on-the-first-attracted-chunk-while-the-return-would-absorb-more; historical_only=true -->
 
 **复核。** 同一状态重放，原先没有下一笔，修订后第 178 笔只派拾取木材，现场索引 40，农场 (50,12)，330 刻，计 8 分钟。原跨图回执在两版上都被拒。核对第 162 至 177 笔作业记录后，`d2f695bc` 独立重放得到相同候选并通过编译及预算检查。[回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedHomewardDrops.cs)包含旧堆、索引压缩、混入别的物品、满包、返程方向及另有工作等情形，定向 568 项、组合 812 项、独立重放 1 项通过。尚未证明已实际拾取或过夜。[验收摘要](../experiments/r2-lab-evidence/20261229/managed-homeward-remaining-drops.json) 的 Git 原文（LF）SHA-256 为 `0b7c28329b888c4533e0f47ed7e888d3889c952806d0312a74b6e6e945181b5d`。
+
+<a id="last-leg-pickup-on-empty-plan-20261229"></a>
+### 4.159 2026-12-29T14:58:37+08:00 普通返家前的最后一次拾取不依赖下一项工作（合入后生效）
+
+**第 4.157 节实跑补记。** `461f667b` 春 3 日从上一天的四文件副本启动。下雨，6 株整天已湿，没发浇水动作，次晨全部生长。问候 16 人。第 39 轮普通对话翻到提问时停止关菜单，随后按问答处理。第 55 轮移动受阻，第 56 轮重新接近玛鲁并成功对话。69 份回执，136 步中 134 步核实，保留两次受阻。回场体力 270，清路后砍树 9 棵、拾取 8 次。第 65 轮拾取后，在游戏刻 41862 同时出现暂停和移速刷新，第 66 轮确实砍了 (43,15) 的树。第 80 轮睡觉，春 4 日晨档与备份、22,714 条事件及 93 份快照已核实。该版本后端 5,628 项通过。
+
+**新问题。** 春 3 日第 78 轮在农场 (51,26) 砍完最后一棵树，16:10 剩 11.5 体力。第 79 轮直接进屋，木材 162→178，树液 54→58。原流程要先有下一项工作，才会在它前面检查拾取。没有下一项工作时，刚完成的作业反而失去了这次检查。保留这段移动中的自动入包记录，不作独立拾取凭据。
+
+**修订。** [普通返家](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)须在同一状态下确认本地已无报价，或确有因时间、体力等限制而排空的计划，才为新掉落单独核算时间和返程。缺失、被打断或不允许的比较不能借此放行。另有工作时仍只允许在它前面插入一次。[拾取证据](../tools/StardewAI.LiveTrainingLoop/FieldWorkDrop.cs)只保留生产动作和最近一次连续核实的拾取。部分吸入后沿用第 4.158 节的守恒、地面余量和回家方向检查。剩余堆可能仍在原格、原编号，同一状态不得重复派发。其他工作仍按原候选去重。
+<!-- audit_invalidation: scope=ordinary-local-drop-requires-another-discretionary-job; invalidated_at=2026-12-29T14:58:37+08:00; superseded_by=last-leg-pickup-on-empty-plan-20261229; reason=a-verified-last-job-can-produce-collectible-drops-without-a-following-job; historical_only=true -->
+
+**复核。** 对第 58 至 80 轮逐项核查，在返家入口用相同回执和第 79 轮原始状态重放。上版选进屋，`c41e21f7` 只编译一笔农场 (49,27) 的木材拾取，当前索引 46，计 7 分钟。未将新选择算作实际执行。[回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.FieldWorkDrop.cs)中最后一次工作、部分吸入、同一格余量三例先后复现，修后组合 827 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/last-leg-pickup-on-empty-plan.json) 的 Git 原文（LF）SHA-256 为 `a8bb596a4c3b734ddf28c64354ee7a9db93a159bb1e94b521b7e54155e0f2396`。

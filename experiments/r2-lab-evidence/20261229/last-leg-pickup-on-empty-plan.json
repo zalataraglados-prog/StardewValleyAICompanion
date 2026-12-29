@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-12-29T14:58:37+08:00",
+  "proof": {
+    "revision": "c41e21f76230970c4857ae2ef9a5c35033e4b37e",
+    "base": "06cf1acae8c69e188251a2669d98369222a8fc83",
+    "tests": {
+      "after_change": {
+        "total": 827,
+        "failed": 0,
+        "passed": 827,
+        "executed": 827
+      },
+      "previous_return_backend": {
+        "total": 5628,
+        "failed": 0,
+        "passed": 5628,
+        "executed": 5628
+      }
+    },
+    "original": {
+      "revision": "461f667b55792428fc548dabb6973ae3e077e37b",
+      "day": 3,
+      "turn": 79,
+      "location_stamina_wood_sap": [
+        [
+          "Farm",
+          270,
+          69,
+          24
+        ],
+        [
+          "Farm",
+          11.5,
+          162,
+          54
+        ],
+        [
+          "FarmHouse",
+          11.5,
+          178,
+          58
+        ]
+      ],
+      "receipts": 69,
+      "verified_steps": 134,
+      "blocked_steps": [
+        39,
+        55
+      ],
+      "unique_contacts": 16,
+      "watered_by_rain": 6,
+      "water_actions": 0,
+      "trees": 9,
+      "pickups": 8,
+      "owned_pause_tick": 41862,
+      "continued_work_turn": 66,
+      "sleep_turn": 80,
+      "next_day": 4,
+      "events": 22714,
+      "snapshots": 93
+    },
+    "comparison": {
+      "Before79": {
+        "state_hash": "37c9d9b2d43471fb091ed97a1a96126f9450a893cbb85c1f1a3d2123aa7e8ced",
+        "after_work": "4b8a4f9a1107d5fb891402262d24e6e098ad5c0aff6c564968f1a366c44259ef",
+        "steps": [
+          "executor.traverse_connector"
+        ]
+      },
+      "After79": {
+        "state_hash": "37c9d9b2d43471fb091ed97a1a96126f9450a893cbb85c1f1a3d2123aa7e8ced",
+        "after_work": "4b8a4f9a1107d5fb891402262d24e6e098ad5c0aff6c564968f1a366c44259ef",
+        "steps": [
+          "executor.pickup_debris"
+        ]
+      }
+    },
+    "selected": "pickup-debris:Farm:46:49,27:(O)388",
+    "quoted_minutes": 7,
+    "alternative_executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "802ec069ea3feb25496cbf8cf1d4aac13998e51c1169dccfa4d72a75cee50b8c"
+}
