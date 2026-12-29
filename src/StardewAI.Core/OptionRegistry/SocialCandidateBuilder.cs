@@ -622,6 +622,9 @@ namespace StardewAI.Core.OptionRegistry
             Infrastructure.InteriorDoorTransit.AllowPassage(snapshot, grid.Value, blocked);
             var bestDistance = int.MaxValue;
             CandidateTile? bestTile = null;
+            // A villager can step onto the old preferred stand during the walk.
+            // This only breaks distance ties. Never change the observed contact tile.
+            TileComparer? order = null;
             foreach (var tile in legalAdjacent)
             {
                 var distance = BfsDistance(playerX, playerY, tile.X, tile.Y, width, height, blocked, unsupported);
@@ -629,11 +632,14 @@ namespace StardewAI.Core.OptionRegistry
                 {
                     continue;
                 }
-                if (distance < bestDistance || (distance == bestDistance && bestTile is not null && new TileComparer().Compare(tile, bestTile) < 0))
+                if (distance > bestDistance) continue;
+                if (distance == bestDistance && bestTile is not null)
                 {
-                    bestDistance = distance;
-                    bestTile = tile;
+                    order ??= new TileComparer(staging ? null : IncomingStand(snapshot, occupants, targetX, targetY));
+                    if (order.Compare(tile, bestTile) >= 0) continue;
                 }
+                bestDistance = distance;
+                bestTile = tile;
             }
 
             if (bestTile is not null)
@@ -933,11 +939,19 @@ namespace StardewAI.Core.OptionRegistry
 
         private sealed class TileComparer : IComparer<CandidateTile>
         {
+            private readonly CandidateTile? incoming;
+
+            public TileComparer(CandidateTile? incoming) => this.incoming = incoming;
+
+            private bool Incoming(CandidateTile tile) => incoming?.X == tile.X && incoming.Y == tile.Y;
+
             public int Compare(CandidateTile? a, CandidateTile? b)
             {
                 if (a is null && b is null) return 0;
                 if (a is null) return -1;
                 if (b is null) return 1;
+                var priority = Incoming(a).CompareTo(Incoming(b));
+                if (priority != 0) return priority;
                 var yCompare = a.Y.CompareTo(b.Y);
                 if (yCompare != 0) return yCompare;
                 return a.X.CompareTo(b.X);

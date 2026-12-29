@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T17:17:26+08:00 同样近的两格，给迎面走来的居民让一步（合入后生效）。** [第 4.167 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#incoming-social-stand-20261229) 记录两次相反实跑和相同队列重编对照。仅以当前一格行程打破平局。
 - **2026-12-29T17:04:17+08:00 给移动中的居民打招呼，先比较两种走法（合入后生效）。** [第 4.166 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ordinary-scheduled-walk-20261229) 普通首段与托管站位共用筛选与编译，分开验证原实跑、重放路程和实测收益。
 - **2026-12-29T16:48:43+08:00 普通拾取原地收尾，避免把同一堆的余料算进过门（合入后生效）。** [第 4.165 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#finish-native-pickup-20261229) 区分已经在飞的同组余料、需再次选路的地面掉落与过门时的库存核验。
 - **2026-12-29T16:45:45+08:00 托管返家时为首箱留一格，放置前重新核对家门（合入后生效）。** [第 4.164 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-return-first-chest-20261229) 区分普通返家、托管派发、实物入包与成功放置。

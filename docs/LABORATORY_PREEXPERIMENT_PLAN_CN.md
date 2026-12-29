@@ -3307,3 +3307,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **重放。** 第 28 轮改走 (18,94)，首段报价 85 → 64 格，回家仍预留 123 分钟。第 24 轮哈维目标跨图。第 29 轮潘妮、33 轮塞巴斯蒂安按原路线只需 14、7 格，去终点旁各需 55、51 格。第 38 轮贾斯的站位虽近，回家预算由 117 增到 126 分钟。以上四例不改。少走 21 格是第一段的报价差，未判定实际节省时间或最终问候数。
 
 **验证。** [派发回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.OrdinaryContactStand.cs)旧版 8 项中失败 2 项，`bfda495e` 全通过。后端定向 175 项、核心 7,681 项通过。第 4.164 节版本补齐命令行构建后，后端 5,698 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/ordinary-scheduled-walk.json) 的 Git 原文（LF）SHA-256 为 `b3171d801018ff918dc00fb8d7f16d0752b0015af9d79f9cf1731ce514752160`。正式训练未授权。
+
+<a id="incoming-social-stand-20261229"></a>
+### 4.167 2026-12-29T17:17:26+08:00 同样近的两格，给迎面走来的居民让一步（合入后生效）
+
+**实跑。** `cded1810` 春 6 日第 10 轮，8:00 进屋后玩家在 (9,24)，艾芙琳在 (2,17)，正朝右走，当前这段日程只剩走到 (3,17)。原选站按坐标排同路程的格子，选了 (3,17)。她先抵达，玩家停在 (4,18)，记录 `movement_soft_obstacle_timeout`。第 11 轮改到 (4,17)，交谈通过。当天 103 轮，183 个动作中 182 个验收，24 位居民已交谈，6 株花椰菜浇水后过夜生长。春 7 日 `bfda495e` 第 10 轮同样起点、同样时刻，她仍在 (2,17)，玩家站到 (3,17) 也能成功。两次都在本修订前。
+
+**修订。** [选择交互站位](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.cs)遇到同样近的可达格时，才用[同图行程](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)打破平局。只认当前唯一匹配的居民，正在按已加载日程移动，且这一段的终点就是面朝的下一格。另有等距格才让开。没有这些条件，或让开会多走，保留原选法。日程不能证明居民一定到那一格。保留到达后复查、碰撞和实际交谈验收。
+<!-- audit_invalidation: scope=equal-social-stands-always-sort-by-coordinates; invalidated_at=2026-12-29T17:17:26+08:00; superseded_by=incoming-social-stand-20261229; reason=same-distance-approaches-can-contend-for-a-residents-next-tile; historical_only=true -->
+
+**验证。** 原帧用原先选定的人和线路重编，旧版与原件均选 (3,17)，`294a4cba` 选 (2,18)，都走 13 格、留 130 分钟回家，交互目标仍是现场观察的 (2,17)。[站位回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.IncomingStand.cs)旧版 14 项中两个方向失败，修后全过，后端定向 275 项、核心 7,681 项通过。第 4.166 节后端全量 5,706 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/incoming-social-stand.json) 的 Git 原文（LF）SHA-256 为 `dc5bcc93c7cb62dee82b84882815545caa03a256fc8dfa099fdf2c83ada28815`。新站位的实机效果待观察，正式训练未授权。

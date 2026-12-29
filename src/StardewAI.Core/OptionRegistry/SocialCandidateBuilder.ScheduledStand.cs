@@ -11,6 +11,30 @@ namespace StardewAI.Core.OptionRegistry;
 
 public static partial class SocialCandidateBuilder
 {
+    private static CandidateTile? IncomingStand(SnapshotEnvelope snapshot, JsonElement[] residents, int x, int y)
+    {
+        if (residents.Where(r => ReadNullableInt(r, "tile_x") == x && ReadNullableInt(r, "tile_y") == y)
+                .Take(2).ToArray() is not [var npc] ||
+            !ReadBool(npc, "has_controller") || !ReadBool(npc, "is_busy") || !ReadBool(npc, "follow_schedule") ||
+            !ReadBool(npc, "schedule_loaded") || !TryReadBool(npc, "ignore_schedule_today", out var ignore) || ignore ||
+            ReadString(npc, "name") is not { Length: > 0 } name ||
+            ReadNullableInt(npc, "facing_direction") is not int direction || direction is < 0 or > 3 ||
+            SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
+            new NpcCurrentLoadedSchedulePresenceResolver().Resolve(snapshot, name).Presence is not { } schedule ||
+            schedule.SelectedScheduleKey != ReadString(npc, "schedule_key") ||
+            !NpcCurrentScheduleSnapshotAuditor.TryReadFieldValue(snapshot, "npcs", "schedules", out var rows))
+            return null;
+
+        var row = rows.EnumerateArray().Single(r => ReadString(r, "name") == name);
+        if (!NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(row, out var entries)) return null;
+        var leg = entries.EnumerateArray().LastOrDefault(entry => ReadInt(entry, "time") <= now);
+        if (leg.ValueKind != JsonValueKind.Object || ReadInt(leg, "time") <= 0 || ReadInt(leg, "route_count") < 1 ||
+            ReadString(leg, "target_location_name") != ReadString(npc, "location_id")) return null;
+        var (dx, dy) = direction switch { 0 => (0, -1), 1 => (1, 0), 2 => (0, 1), _ => (-1, 0) };
+        return ReadNullableInt(leg, "target_tile_x") == x + dx && ReadNullableInt(leg, "target_tile_y") == y + dy
+            ? new CandidateTile(x + dx, y + dy) : null;
+    }
+
     public const string HoldLegParameter = "social_route.hold_loaded_leg";
     public sealed record ScheduledStand(string Leg, int X, int Y, int Distance, int WindowMinutes)
     {
