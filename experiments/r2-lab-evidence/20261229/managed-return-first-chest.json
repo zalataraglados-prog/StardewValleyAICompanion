@@ -1,0 +1,75 @@
+{
+  "recorded_at": "2026-12-29T16:45:45+08:00",
+  "proof": {
+    "revision": "bb5c514d7029d1c0a4e16e6fae6f5bd2b42b775e",
+    "base": "a2081925859bfe08d7572eccf29c4624ff55d9b0",
+    "tests": {
+      "managed_close_and_storage": 90,
+      "replay_before": 1,
+      "replay_after": 1,
+      "managed_baseline_plus_change": 119,
+      "managed_chain_after": 1,
+      "preceding_backend": 5681
+    },
+    "original": "209b0a71",
+    "cases": [
+      {
+        "turn": 180,
+        "source": "d01322fe9d4c4f06023df7d9debba20fa4f5051d3baa1c7a403e75eff5cd2d27",
+        "revision": 201,
+        "wood": 52,
+        "empty_slots": 1,
+        "before": "chop-wild-tree:Farm:45,10",
+        "after": "storage-craft:Chest:(BC)130",
+        "pending": [
+          "executor.craft_storage_item"
+        ],
+        "admission": 174
+      },
+      {
+        "turn": 182,
+        "source": "5a3b0efa23da6a8ff05d072fa9d3e33d6c7bd62ed3043094b5854e846c568356",
+        "revision": 203,
+        "wood": 59,
+        "empty_slots": 1,
+        "before": "chop-wild-tree:Farm:48,8",
+        "after": "storage-craft:Chest:(BC)130",
+        "pending": [
+          "executor.craft_storage_item"
+        ],
+        "admission": 176
+      }
+    ],
+    "independent_decisions": true,
+    "live_crafting_or_placement_verified": false,
+    "spring5": {
+      "revision": "dfcc4df51150b20e231d7d17ada8cac9490948da",
+      "events": 30971,
+      "snapshots": 110,
+      "verified_steps": 184,
+      "blocked": [
+        [
+          17,
+          "executor.move_to_tile",
+          "blocked"
+        ],
+        [
+          72,
+          "executor.social_interact",
+          "blocked"
+        ],
+        [
+          79,
+          "executor.social_interact",
+          "blocked"
+        ]
+      ],
+      "contacts": 26,
+      "receipts": 101,
+      "crops_advanced": 6,
+      "night": "independent_sleep_recorded"
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f0d04167eb971f3f1c8f377e292216c9256bb56ad66c9f6bd5268b401369ea73"
+}
