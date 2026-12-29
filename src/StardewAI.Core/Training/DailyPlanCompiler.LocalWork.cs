@@ -32,6 +32,8 @@ public sealed partial class DailyPlanCompiler
         internal readonly Dictionary<PolicyEventCandidatePrediction, string> Reasons = new();
         internal readonly Dictionary<PolicyEventCandidatePrediction, PolicyEventCandidatePrediction> Preferred = new();
         internal readonly HashSet<PolicyEventCandidatePrediction> Useful = new();
+        internal readonly HashSet<PolicyEventCandidatePrediction> UsesLastSlot = new();
+        internal readonly HashSet<PolicyEventCandidatePrediction> SuppliesStorage = new();
 
         // First compare equivalent sources. Within the feasible discretionary
         // slots only, prefer a demonstrated use to an incidental detour.
@@ -39,6 +41,16 @@ public sealed partial class DailyPlanCompiler
         {
             var choices = rows.Where(Reasons.ContainsKey).Select(row => Preferred.GetValueOrDefault(row, row))
                 .OrderByDescending(Useful.Contains).ToArray();
+            // Only break a tie between two useful jobs. The other item stays
+            // eligible if the preferred action fails a subsequent admission check.
+            if (choices.Length > 1 && Useful.Contains(choices[0]) && UsesLastSlot.Contains(choices[0]) &&
+                Array.FindIndex(choices, SuppliesStorage.Contains) is > 0 and var position)
+            {
+                var preferred = choices[position];
+                Array.Copy(choices, 0, choices, 1, position);
+                choices[0] = preferred;
+                Reasons[preferred] = "optional_local_keep_storage_output_slot";
+            }
             var index = 0;
             return rows.Select(row => Reasons.ContainsKey(row) ? choices[index++] : row).ToArray();
         }
@@ -131,7 +143,16 @@ public sealed partial class DailyPlanCompiler
                 else
                 {
                     options.Add((first, cost, count));
-                    if (first.Needed) result.Useful.Add(first.Row);
+                    if (first.Needed)
+                    {
+                        result.Useful.Add(first.Row);
+                        if (gaps.StorageIngredient is { } need && yields.UsesLastSlot(first.Drops) is bool uses)
+                        {
+                            if (uses) result.UsesLastSlot.Add(first.Row);
+                            else if (first.Drops.Any(p => p.Key.Item == need.Item && p.Value >= need.Missing))
+                                result.SuppliesStorage.Add(first.Row);
+                        }
+                    }
                     result.Reasons[first.Row] = count == 2 ? LocalPair :
                         first.Needed ? LocalGap : first.ReturnPickup ? LocalPickup : LocalDetour;
                 }

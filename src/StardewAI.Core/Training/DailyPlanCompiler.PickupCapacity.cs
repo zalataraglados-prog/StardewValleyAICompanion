@@ -19,6 +19,20 @@ public sealed partial class DailyPlanCompiler
     {
         private readonly Dictionary<Product, (long Room, int? Limit)?> rooms = new();
 
+        // After Fits, rooms contains the same quality-aware stack evidence.
+        // Unknown space authorizes neither a new reservation nor a preference.
+        internal bool? UsesLastSlot(Dictionary<Product, int> drops)
+        {
+            if (empty != 1 || drops.Count == 0) return null;
+            var uses = false;
+            foreach (var pair in drops)
+            {
+                if (rooms.GetValueOrDefault(pair.Key) is not { } space) return null;
+                uses |= pair.Value > space.Room;
+            }
+            return uses;
+        }
+
         public bool Fits(Dictionary<Product, int> drops, Dictionary<Product, int>? next = null)
         {
             if (empty is not int free) return true;
