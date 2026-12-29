@@ -97,6 +97,49 @@ public sealed class DailyQuestAcceptanceMainlineTests
         Assert.NotEmpty(result.Items[0].BlockingReasons);
     }
 
+    [Theory]
+    [InlineData("accepted", true)]
+    [InlineData("calendar", false)]
+    [InlineData("unaccepted", false)]
+    [InlineData("unknown_mode", false)]
+    [InlineData("unknown_acceptance", false)]
+    [InlineData("missing_details", false)]
+    [InlineData("wrong_menu", false)]
+    public void MandatoryRecoveryClosesOnlyAnAcceptedDailyBoard(string scenario, bool close)
+    {
+        var state = JsonNode.Parse(StateJson(42, canAccept: scenario == "unaccepted"))!;
+        var menu = state["menus"]!;
+        menu["active_menu"]!["value"] = JsonNode.Parse("""{"is_open":true,"type":"Billboard"}""");
+        menu["sleep_prompt_context"] = JsonNode.Parse("""{"value":{},"status":"available"}""");
+        state["player"]!["energy"] = JsonNode.Parse("""{"value":150,"status":"available"}""");
+        state["current_location"]!["home_context"] = JsonNode.Parse("""{"value":{},"status":"available"}""");
+        state["time"] = JsonNode.Parse("""{"time":{"value":1600,"status":"available"}}""");
+        if (scenario != "missing_details")
+        {
+            var details = new JsonObject { ["kind"] = scenario == "wrong_menu" ? "game_menu" : "billboard" };
+            if (scenario != "unknown_mode")
+                details["daily_quest_board"] = scenario != "calendar";
+            if (scenario != "unknown_acceptance")
+                details["accepted_daily_quest"] = scenario != "unaccepted";
+            menu["menu_specific_state"] = new JsonObject { ["value"] = details, ["status"] = "available" };
+        }
+        var snapshot = Snapshot(state.ToJsonString());
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(snapshot,
+            ["recovery.stabilize_day"], includeExecutorCalibrationOptions: true);
+        var ranking = StageOneMandatoryMenuRecovery.BuildRanking(availability, "goal.grandpa_max_score_year3");
+        var selected = StageOneMandatoryMenuRecovery.TrySelect(ranking);
+        if (!close)
+        {
+            Assert.Null(selected);
+            return;
+        }
+        Assert.NotNull(selected);
+        var plan = new DailyPlanCompiler().Compile([selected], snapshot.StateHash);
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        Assert.Equal("pending", queue.Status);
+        Assert.Equal("executor.close_menu", Assert.Single(queue.Items).OptionId);
+    }
+
     [Fact]
     public void AlreadyAcceptedDailyQuestIsExcludedUpstream()
     {

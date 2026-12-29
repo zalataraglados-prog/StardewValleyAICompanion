@@ -876,6 +876,13 @@ public sealed partial class ModEntry : Mod
         return "player.current_tool_index=" + Game1.player.CurrentToolIndex + ";player.active_object_qualified_id=" + (Game1.player.ActiveObject?.QualifiedItemId ?? "null");
     }
 
+    private bool IsSafeNativeMenuClose(IClickableMenu menu) =>
+        menu is Billboard board
+            ? StardewAI.Contracts.Execution.NativeMenuClosePolicy.IsAcceptedDailyBoard(
+                Helper.Reflection.GetField<bool>(board, "dailyQuestBoard", required: false)?.GetValue(),
+                Game1.player?.acceptedDailyQuest.Value)
+            : StardewAI.Contracts.Execution.NativeMenuClosePolicy.IsSafeCloseMenuType(menu.GetType().Name);
+
     private TrainingExecutionResult ExecuteCloseMenu(TrainingExecutionRequest request)
     {
         var reasons = ValidateExecutionRequest(request);
@@ -959,7 +966,7 @@ public sealed partial class ModEntry : Mod
             };
         }
 
-        if (!StardewAI.Contracts.Execution.NativeMenuClosePolicy.IsSafeCloseMenuType(beforeType))
+        if (!IsSafeNativeMenuClose(menu))
         {
             return BlockedWithPrimitive(request, "close_menu", "menus.active_menu.is_open=false", CloseMenuObservedEffect(), "close_menu_type_not_whitelisted");
         }
