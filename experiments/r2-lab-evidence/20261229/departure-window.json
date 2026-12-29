@@ -1,0 +1,636 @@
+{
+  "recorded_at": "2026-12-29T10:17:55+08:00",
+  "proof": {
+    "revision": "a60e71fc3f8f96d8d6ab28484803a6721d073837",
+    "base": "b202459a0269c500164eae74bc65fb83adeaad70",
+    "tests": {
+      "leave-red": {
+        "total": 17,
+        "failed": 1,
+        "passed": 16,
+        "executed": 17
+      },
+      "leave-target": {
+        "total": 40,
+        "failed": 0,
+        "passed": 40,
+        "executed": 40
+      },
+      "leave-core": {
+        "total": 7546,
+        "failed": 0,
+        "passed": 7546,
+        "executed": 7546
+      },
+      "leave-full": {
+        "total": 5535,
+        "failed": 0,
+        "passed": 5535,
+        "executed": 5535
+      },
+      "bill-red": {
+        "total": 15,
+        "failed": 1,
+        "passed": 14,
+        "executed": 15
+      },
+      "bill-target": {
+        "total": 48,
+        "failed": 0,
+        "passed": 48,
+        "executed": 48
+      },
+      "bill-core": {
+        "total": 7558,
+        "failed": 0,
+        "passed": 7558,
+        "executed": 7558
+      },
+      "arc-red": {
+        "total": 32,
+        "failed": 1,
+        "passed": 31,
+        "executed": 32
+      },
+      "arc-target": {
+        "total": 175,
+        "failed": 1,
+        "passed": 174,
+        "executed": 175
+      },
+      "arc-fixed": {
+        "total": 177,
+        "failed": 0,
+        "passed": 177,
+        "executed": 177
+      },
+      "bill-full": {
+        "total": 5535,
+        "failed": 0,
+        "passed": 5535,
+        "executed": 5535
+      },
+      "arc-core": {
+        "total": 7574,
+        "failed": 0,
+        "passed": 7574,
+        "executed": 7574
+      },
+      "arc-full": {
+        "total": 5535,
+        "failed": 0,
+        "passed": 5535,
+        "executed": 5535
+      },
+      "arc-joint-core": {
+        "total": 7574,
+        "failed": 0,
+        "passed": 7574,
+        "executed": 7574
+      },
+      "arc-joint-full": {
+        "total": 5535,
+        "failed": 0,
+        "passed": 5535,
+        "executed": 5535
+      },
+      "board-exit-red": {
+        "total": 23,
+        "failed": 1,
+        "passed": 22,
+        "executed": 23
+      },
+      "board-exit-focus": {
+        "total": 334,
+        "failed": 0,
+        "passed": 334,
+        "executed": 334
+      },
+      "exit-full-core": {
+        "total": 7581,
+        "failed": 0,
+        "passed": 7581,
+        "executed": 7581
+      },
+      "exit-full-backend": {
+        "total": 5535,
+        "failed": 2,
+        "passed": 5533,
+        "executed": 5535
+      },
+      "exit-rebuilt": {
+        "total": 5535,
+        "failed": 0,
+        "passed": 5535,
+        "executed": 5535
+      }
+    },
+    "source_revision": "83fdfa36d36602331c525be9afe7247d215c86b6",
+    "departure": {
+      "events": [
+        {
+          "turn": 49,
+          "clock": 1050,
+          "actor": "JoshHouse",
+          "position": [
+            16,
+            4
+          ],
+          "busy": false,
+          "has_controller": true
+        },
+        {
+          "turn": 50,
+          "clock": 1130,
+          "actor": "Town",
+          "position": [
+            16,
+            4
+          ],
+          "busy": false,
+          "has_controller": true
+        },
+        {
+          "turn": 51,
+          "clock": 1200,
+          "actor": "Saloon",
+          "position": [
+            16,
+            4
+          ],
+          "busy": false,
+          "has_controller": true
+        },
+        {
+          "turn": 52,
+          "clock": 1200,
+          "actor": "Saloon",
+          "position": [
+            16,
+            4
+          ],
+          "busy": false,
+          "has_controller": true
+        },
+        {
+          "turn": 53,
+          "clock": 1200,
+          "actor": "Saloon",
+          "position": [
+            16,
+            4
+          ],
+          "busy": false,
+          "has_controller": true
+        },
+        {
+          "turn": 54,
+          "clock": 1210,
+          "actor": "Town",
+          "position": [
+            5,
+            11
+          ],
+          "busy": true,
+          "has_controller": true
+        }
+      ],
+      "files_verified": 55,
+      "live_contact_proven_by_replay": false,
+      "input_turn": 51,
+      "replay_before": {
+        "fresh": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        },
+        "managed": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        },
+        "repeat_control": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        }
+      },
+      "replay_after": {
+        "fresh": {
+          "status": "pending",
+          "count": 1,
+          "option": "executor.wait_ticks",
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": {
+            "kind": "social",
+            "option_id": "social.talk_npc",
+            "npc_name": "Gus",
+            "target_location": "Saloon",
+            "slot_index": "",
+            "qualified_item_id": "",
+            "partnership_action_kind": "",
+            "retry_count": "1",
+            "retry_game_time": "1200"
+          },
+          "complete": false,
+          "ticks": 600
+        },
+        "managed": {
+          "status": "pending",
+          "count": 1,
+          "option": "executor.wait_ticks",
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": {
+            "kind": "social",
+            "option_id": "social.talk_npc",
+            "npc_name": "Gus",
+            "target_location": "Saloon",
+            "slot_index": "",
+            "qualified_item_id": "",
+            "partnership_action_kind": "",
+            "retry_count": "1",
+            "retry_game_time": "1200"
+          },
+          "complete": false,
+          "ticks": 600
+        },
+        "repeat_control": {
+          "status": "blocked",
+          "count": 0,
+          "option": null,
+          "candidate": "social:talk:Gus:route:JoshHouse:9,25",
+          "policy": false,
+          "objective": null,
+          "complete": null,
+          "ticks": null
+        }
+      }
+    },
+    "board": {
+      "before": [
+        {
+          "i": 83,
+          "status": "pending",
+          "actions": [
+            "executor.move_to_tile"
+          ],
+          "blocked": []
+        },
+        {
+          "i": 84,
+          "status": "blocked",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": [
+            "interact_unsupported_action_branch_at_target"
+          ]
+        },
+        {
+          "i": 85,
+          "status": "blocked",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": [
+            "interact_unsupported_action_branch_at_target"
+          ]
+        },
+        {
+          "i": 86,
+          "status": "blocked",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": [
+            "interact_unsupported_action_branch_at_target"
+          ]
+        },
+        {
+          "i": 87,
+          "status": "blocked",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": [
+            "interact_unsupported_action_branch_at_target"
+          ]
+        }
+      ],
+      "after": [
+        {
+          "i": 83,
+          "status": "pending",
+          "actions": [
+            "executor.move_to_tile"
+          ],
+          "blocked": []
+        },
+        {
+          "i": 84,
+          "status": "pending",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": []
+        },
+        {
+          "i": 85,
+          "status": "pending",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": []
+        },
+        {
+          "i": 86,
+          "status": "pending",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": []
+        },
+        {
+          "i": 87,
+          "status": "pending",
+          "actions": [
+            "executor.interact",
+            "executor.accept_daily_quest"
+          ],
+          "blocked": []
+        }
+      ],
+      "same_state_count": 1,
+      "live_acceptance_proven": false
+    },
+    "arcade": {
+      "saloon_map_turn": 51,
+      "controlled_key_and_order": true,
+      "baseline": [
+        [
+          "executor.move_to_tile",
+          "pending",
+          []
+        ],
+        [
+          "executor.interact",
+          "blocked",
+          [
+            "interact_unsupported_action_branch_at_target"
+          ]
+        ],
+        [
+          "executor.choose_dialogue_response",
+          "blocked",
+          [
+            "dialogue_response_not_whitelisted"
+          ]
+        ],
+        [
+          "executor.play_junimo_kart",
+          "pending",
+          []
+        ]
+      ],
+      "intermediate": [
+        [
+          "executor.move_to_tile",
+          "pending",
+          []
+        ],
+        [
+          "executor.interact",
+          "blocked",
+          [
+            "junimo_kart_entry_mismatch"
+          ]
+        ],
+        [
+          "executor.choose_dialogue_response",
+          "blocked",
+          [
+            "dialogue_response_not_whitelisted"
+          ]
+        ],
+        [
+          "executor.play_junimo_kart",
+          "pending",
+          []
+        ]
+      ],
+      "repaired": [
+        [
+          "executor.move_to_tile",
+          "pending",
+          []
+        ],
+        [
+          "executor.interact",
+          "pending",
+          []
+        ],
+        [
+          "executor.choose_dialogue_response",
+          "pending",
+          []
+        ],
+        [
+          "executor.play_junimo_kart",
+          "pending",
+          []
+        ]
+      ],
+      "live_play_proven": false
+    },
+    "native_followup": {
+      "revision": "66c4f6b98815cfcc531931fa7b2fe5c5b4996130",
+      "proof_gus": "0382107d1d9819eb97ee3f7417b0e9feb82ffba8de97c13a75f36ea70b795717",
+      "proof_quest": "249c6255b69d2c269bfc94ada66874da0d4b17107c918e4a0bd5fd5fbf462958",
+      "contact_npc": "Gus",
+      "entry_turn": 50,
+      "entry_time": 1200,
+      "wait_ticks": 600,
+      "contact_turn": 52,
+      "contact_time": 1220,
+      "friendship_before": 20,
+      "friendship_after": 40,
+      "craft": {
+        "player.inventory.qualified_count[(O)388]": [
+          "54",
+          "4"
+        ],
+        "player.inventory.qualified_count[(BC)130]": [
+          "0",
+          "1"
+        ],
+        "player.crafting_recipes[Chest]": [
+          "0",
+          "1"
+        ]
+      },
+      "daily_quest": {
+        "player.accepted_daily_quest": [
+          "false",
+          "true"
+        ],
+        "quests.daily_quest_offer.quest.accepted": [
+          "false",
+          "true"
+        ],
+        "quests.daily_quest_offer.quest.days_left": [
+          "0",
+          "2"
+        ]
+      },
+      "blocked_turn": 83,
+      "board_close_verified": false,
+      "placed": false,
+      "deposited": false,
+      "native_receipts": 79,
+      "native_steps": 151,
+      "distinct_contacts": 26,
+      "recorded_events": 27974,
+      "recorded_snapshots": 84,
+      "sleep": false
+    },
+    "projected_close": {
+      "before": [
+        {
+          "scenario": "raw",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [
+            "menus.menu_specific_state"
+          ],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "accepted",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "unaccepted",
+          "source": "6d27b3ebd9a88e088c74163e74bd249b72e0c09c57f156ca383560e1315d952c",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "calendar",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "missing_mode",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "status_denied",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [
+            "menus.menu_specific_state"
+          ],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        }
+      ],
+      "after": [
+        {
+          "scenario": "raw",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [
+            "menus.menu_specific_state"
+          ],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "accepted",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": "recovery:close_blocking_menu",
+          "queue": "pending",
+          "ops": [
+            "executor.close_menu"
+          ]
+        },
+        {
+          "scenario": "unaccepted",
+          "source": "6d27b3ebd9a88e088c74163e74bd249b72e0c09c57f156ca383560e1315d952c",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "calendar",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "missing_mode",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        },
+        {
+          "scenario": "status_denied",
+          "source": "2ed95c5afe76931132a29b08a309f47ed22fb6cfb0ad3ba56c328bc70064129d",
+          "missing": [
+            "menus.menu_specific_state"
+          ],
+          "selected": null,
+          "queue": null,
+          "ops": null
+        }
+      ],
+      "native_close_proven_by_projection": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "4ed55c03b4410fa32a3c1903d74c7cff124041a343607bdb3d4b753fef5de826"
+}

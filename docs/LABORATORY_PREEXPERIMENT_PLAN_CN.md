@@ -3017,3 +3017,26 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 原实现把“补生产缺口”改写成“保留成品空格”，返程检查因缺少作业理由拒绝了原本合格的计划。自 `8426f99c` 起，保留空格仅用于排序，另存原本的工作理由。只有排序理由的对照仍须拒绝。前文的库存计算与主任务优先级继续有效。
 
 春 2 日原帧第 53、54、56、58 轮重编译选项未变。第 53 轮砍树计划通过返家复查，未实跑返家。修前 20 项中 3 项失败，修后定向 257 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/storage-output-slot-return.json) 的 Git 原文（LF）SHA-256 为 `eda95ec9ea4338cad89df31531d0bdb3602ecdaa03e96011b30063cd9e29ffe2`。
+
+<a id="departure-window-20261229"></a>
+### 4.145 2026-12-29T10:17:55+08:00 在日程交替时复查人物，核对求助板的开关和赛车入口（合入后生效）
+
+**复现。** 春 2 日 `83fdfa36` 第 49 轮以格斯为目标走到酒馆外。第 50 轮开门后进店，第 51 轮已是 12:00，格斯当天行程从房内 (16,4) 到公共区域 (14,18)。控制器已存在，忙碌标记仍为否，人物还在起点。此时唯一阻挡是好感门。第 53 轮离开，下一帧 12:10 格斯已走到 (5,11)，仍未交谈。核对 55 份原件与分块。这能说明放弃过早，不能保证等待后就能说上话。
+
+**修正和失效范围。** [第 4.140 节](#active-room-exit-20261229)覆盖已经迈步的情况。对刚到出发时刻的情形，[日程判断](../src/StardewAI.Core/OptionRegistry/SocialCandidateBuilder.ScheduledStand.cs)仅在[已锁定问候的门禁处理](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Social.cs)中允许等待。必须仍有控制器、明确尚未忙碌、位于前段静止起点、当前同图日程正好开始、门外可达且时间充足。保留已迈步的原判断和一次复查上限。其他站位选择、送礼和开门权限保持原样。
+<!-- audit_invalidation: scope=room-exit-required-busy-at-exact-departure-origin; invalidated_at=2026-12-29T10:17:55+08:00; superseded_by=departure-window-20261229; reason=schedule-clock-can-precede-first-step; historical_only=true -->
+
+**对照。** 原队列、格斯目标和第 51 轮快照重放。修前普通、托管两入口均无动作。修后各生成一次 600 次更新的等待，计数 1，保留目标，未记完成。重复等待仍拒绝。[定向用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ActiveRoomExit.cs)修前 17 项中 1 项失败，修后含关联用例 40 项通过。此阶段核心 7,546 项、后端 5,535 项通过。
+
+**求助板。** 同局 16:00 已经走到镇上 (42,57)。第 84 至 87 轮同一个状态反复拒绝打开 (42,56) 的求助板，未派发。透明桥把 `Billboard 3` 标记为不能当普通路线动作，旧测试却填了允许。改成实测值后 15 项中失败 1 项。[开板检查](../src/StardewAI.Core/Execution/ActionQueueCompiler.DailyQuestAcceptance.cs)复用当前委托候选，核对玩家站位、委托指纹、类型、尚可接取及地图上唯一的对应动作。四轮原始输入重编均得到开板和接取两步，第 83 轮的接近不变。四次同状态重复不算四个任务。[定向对照](../tests/StardewAI.Core.Tests/DailyQuestAcceptanceMainlineTests.cs)含日历、站错位置、失效委托、重复位置和混合身份。此阶段定向 48 项、核心 7,558 项、后端 5,535 项通过。开板、实际接取和交付分别验收。
+<!-- audit_invalidation: scope=daily-billboard-fixture-assumed-route-approved; invalidated_at=2026-12-29T10:17:55+08:00; superseded_by=departure-window-20261229; reason=live-map-requires-offer-bound-action; historical_only=true -->
+
+**同类复查。** [赛车测试](../tests/StardewAI.Core.Tests/JunimoKartMainlineTests.cs)原来只断言游玩项，未覆盖前置动作是否被拒。用第 51 轮酒馆地图和受控的骷髅钥匙、特别订单组合，保留原机台坐标及路线限制。修前走位和游玩项能排队，中间的开机、选无尽模式均被拒，整队不可用。第一个修订又拒绝了计划和动作重复携带的相同坐标。现[复用地图动作核对](../src/StardewAI.Core/Execution/ActionQueueCompiler.Validation.Interaction.cs)，要求两个来源一致，数值冲突仍拒绝。[入口核对](../src/StardewAI.Core/Execution/ActionQueueCompiler.JunimoKart.cs)仅承认单人训练的完整机台、对话和原任务序列，不扩大普通路线或商店对话权限。错地图、缺钥匙、模式错误、任务目标变化等仍阻止排队。此受控验证没有实机玩游戏、提交分数或写入任务。
+<!-- audit_invalidation: scope=terminal-kart-step-alone-proves-playable-queue; invalidated_at=2026-12-29T10:17:55+08:00; superseded_by=departure-window-20261229; reason=intermediate-machine-and-dialogue-were-blocked; historical_only=true -->
+
+**实跑核对。** 另从同一晨档以 `66c4f6b9` 启动。第 50 轮正午进入酒馆，格斯仍在 (16,4)，有控制器且尚未忙碌。进店后仅等 600 次更新再跟进，第 52 轮 12:20 完成交谈，友好度 20 → 40。第 80 轮背包木材 54 → 4，箱子 0 → 1，尚未放置和存入。第 81 轮接近求助板，第 82 轮实机开板并接取委托，日志出现两天期限的采集任务。第 83 轮停在接单后的面板。79 份回执共 151 步，已问候 26 人，录制 27,974 条事件和 84 份快照。未完成过夜，未交付委托。
+
+**接完委托后关板。** 第 83 轮与接单后的状态哈希相同。旧[菜单投影](../src/StardewAI.TransparentBridge/Adapters/MenuReadAdapter.cs)缺少面板详情，候选为空。即使补齐详情，旧关闭策略仍拒绝。日历和求助板共用同一个原生菜单类型。[快照检查](../src/StardewAI.Core/Infrastructure/SnapshotValueReader.cs)和[原生执行](../tools/StardewAI.RuntimeTestHarness/ModEntry.Farming.cs)共同核对[每日委托模式和已接标志](../src/StardewAI.Contracts/Execution/NativeMenuClosePolicy.cs)，执行时仍检查可关闭、窗口消失和控制权恢复。接单前、日历、未知模式、不可读状态以及原始缺字段的快照均未获得动作。只有补齐投影的已接单场景生成一次关闭。此处补充的是受控重编证据，未把它记成实机关板。
+<!-- audit_invalidation: scope=accepted-daily-billboard-has-no-recovery-projection; invalidated_at=2026-12-29T10:17:55+08:00; superseded_by=departure-window-20261229; reason=calendar-and-daily-board-share-a-menu-type; historical_only=true -->
+
+**组合验证。** 赛车定向 177 项，叠加储物返家修正后核心 7,574 项、后端 5,535 项通过。关板修前 23 项失败 1 项，修后定向 334 项。修订 `a60e71fc` 完整核心 7,581 项通过。首次后端缺少两项命令行程序构建产物，5,533 项通过、2 项失败。补建后原样重跑 5,535 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/departure-window.json) 的 Git 原文（LF）SHA-256 为 `461bc87999e94a7a17f3c8fb85067bc17743cd323a98b7274deffd6d56155a21`。
