@@ -63,7 +63,7 @@ public static partial class QueueReplanFilter
     {
         if (orders.Count < 2 || ReadString(sold, "option_id") != "executor.sell_shop_item" ||
             ReadString(close, "option_id") != "executor.close_menu" || ReadString(close, "status") != "pending" ||
-            !SameSelectedShopCandidate(sold, close) || time < 600 || time % 100 >= 60 ||
+            !SameSelectedCandidate(sold, close) || time < 600 || time % 100 >= 60 ||
             snapshot["state"]?["menus"]?["sell_context"] is not JsonObject field ||
             ReadString(field, "status") != "available" || field["value"] is not JsonObject context ||
             ReadString(context, "shop_id") != ReadParameter(sold, "expected_shop_id") ||
@@ -87,6 +87,6 @@ public static partial class QueueReplanFilter
     public static bool IsExactCounterSale(JsonObject[] refreshed, JsonObject order) =>
         refreshed is [var sale, var close] && ReadString(sale, "status") == "pending" &&
         ReadString(close, "option_id") == "executor.close_menu" && ReadString(close, "status") == "pending" &&
-        SameSelectedShopCandidate(sale, close) &&
+        SameSelectedCandidate(sale, close) &&
         CompletesObjectiveContinuation(sale, order["objective"]!.AsObject(), "applied");
 }

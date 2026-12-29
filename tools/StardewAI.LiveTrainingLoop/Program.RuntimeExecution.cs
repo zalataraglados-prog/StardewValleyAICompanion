@@ -108,6 +108,7 @@ static partial class Program
         var originalQueueId = queueId;
         var attemptedCount = 0;
         var deferredShopTransaction = false;
+        var deferredBoardOffer = false;
         var dispatchGateReplanCount = 0;
         var attemptedSemanticKeys = new HashSet<string>(StringComparer.Ordinal);
         var lastCorrectedNpcIndex = -1;
@@ -349,22 +350,28 @@ static partial class Program
             {
                 itemQueueId = queueId;
             }
-            // The daily lease resumes at a candidate, not a primitive. Do not pay now
-            // and then reconstruct the purchase just to reach its pending menu close.
-            if (useDailyPlan && QueueReplanFilter.WouldSplitShopTransaction(
-                    item, itemIndex + 1 < queueItems.Length ? queueItems[itemIndex + 1] : null,
-                    options.MaxQueueItemAttempts - attemptedCount))
+            // Resume before opening the board or paying at the counter. Neither a
+            // pending click nor a receipt can be reconstructed by reopening the menu.
+            var following = itemIndex + 1 < queueItems.Length ? queueItems[itemIndex + 1] : null;
+            var remainingAttempts = options.MaxQueueItemAttempts - attemptedCount;
+            var splitBoard = useDailyPlan && QueueReplanFilter.WouldSplitBoardAcceptance(item, following, remainingAttempts);
+            if (splitBoard || useDailyPlan && QueueReplanFilter.WouldSplitShopTransaction(item, following, remainingAttempts))
             {
                 if (attemptedCount > 0)
-                    deferredShopTransaction = true;
+                {
+                    deferredBoardOffer = splitBoard;
+                    deferredShopTransaction = !splitBoard;
+                }
                 else
                 {
                     finalExecution = DispatchRejectedExecution(
                         item, new JsonObject { ["ready"] = false }, itemQueueId, currentStateHash,
+                        splitBoard ? "daily_board_acceptance_requires_two_attempts" :
                         QueueReplanFilter.IsFirstUseSupply(queueItems[itemIndex + 1])
                             ? "selected_shop_transaction_requires_three_attempts"
                             : "selected_shop_transaction_requires_two_attempts");
-                    finalExecution["selected_shop_transaction_budget_insufficient"] = true;
+                    finalExecution[splitBoard ? "daily_board_budget_insufficient" :
+                        "selected_shop_transaction_budget_insufficient"] = true;
                     effectiveDecisionArtifacts.Stamp(finalExecution);
                     stepResults.Add(finalExecution.DeepClone());
                 }
@@ -665,6 +672,12 @@ static partial class Program
             {
                 continuationForCompletion =
                     QueueReplanFilter.ReadContinuationToStartAfterAppliedStep(item);
+                if (continuationForCompletion is null && useDailyPlan && seedPrefix is null &&
+                    !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue && !options.UseOwnedSupportingQueueBoundary &&
+                    string.IsNullOrWhiteSpace(options.ExecutorOptionId) && QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
+                    afterSnapshot.Fresh && QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
+                    item["runtime_priority_interrupt"] is null && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot))
+                    continuationForCompletion = QueueReplanFilter.DailyBoardTrip(item, currentBeforeSnapshot);
             }
 
             if (QueueReplanFilter.CompletesObjectiveContinuation(
@@ -745,13 +758,15 @@ static partial class Program
             if (refreshContact)
                 execution["social_approach_rebind_reason"] = contactReview.Reason;
 
-            var continueShopResponse = useDailyPlan && afterSnapshot.Fresh &&
+            var hasVerifiedMenuStep = useDailyPlan && afterSnapshot.Fresh &&
                 attemptedCount < options.MaxQueueItemAttempts &&
                 QueueReplanFilter.IsTrainingVerifiedExecution(execution) &&
-                activeObjectiveContinuation is not null && itemIndex + 1 < queueItems.Length &&
+                activeObjectiveContinuation is not null && itemIndex + 1 < queueItems.Length;
+            var continueShopResponse = hasVerifiedMenuStep &&
                 QueueReplanFilter.CanContinuePlannedShopResponse(item, queueItems[itemIndex + 1], currentBeforeSnapshot);
-            if (continueShopResponse)
-                execution["queue_replan_skip_reason"] = "continue_exact_planned_shop_dialogue_response";
+            var continueOffer = hasVerifiedMenuStep && !HasPriorityStoryEventInterrupt(currentBeforeSnapshot) &&
+                QueueReplanFilter.CanContinueBoardAcceptance(activeObjectiveContinuation, item,
+                    queueItems[itemIndex + 1], currentBeforeSnapshot);
 
             // An additional sale is optional. Keep the original close until
             // the same counter can produce an exact, executable replacement.
@@ -770,7 +785,7 @@ static partial class Program
                 !string.IsNullOrWhiteSpace(options.ExecutorOptionId),
                 afterSnapshot.Fresh,
                 attemptedCount < options.MaxQueueItemAttempts,
-                !continueShopResponse && (refreshContact || activeObjectiveContinuation is not null ||
+                !continueShopResponse && !continueOffer && (refreshContact || activeObjectiveContinuation is not null ||
                     QueueReplanFilter.RequiresFreshSnapshotReplan(item)),
                 objectiveContinuationCompleted: completedContinuationThisStep,
                 hasPendingCounterSale: counterSale is not null);
@@ -1081,7 +1096,8 @@ static partial class Program
             else
             {
                 execution["queue_replan_applied"] = false;
-                execution["queue_replan_skip_reason"] = replanDecision.Reason;
+                execution["queue_replan_skip_reason"] = continueOffer ? "continue_same_daily_offer" :
+                    continueShopResponse ? "continue_exact_planned_shop_dialogue_response" : replanDecision.Reason;
             }
 
             var selectedCandidateCompleted =
@@ -1159,6 +1175,8 @@ static partial class Program
         aggregate["executed_item_count"] = attemptedCount;
         aggregate["dispatch_gate_replan_count"] = dispatchGateReplanCount;
         aggregate["max_queue_item_attempts"] = options.MaxQueueItemAttempts;
+        if (deferredBoardOffer)
+            aggregate["daily_board_deferred_for_acceptance_budget"] = true;
         if (deferredShopTransaction)
             aggregate["selected_shop_transaction_deferred_for_cleanup_budget"] = true;
         aggregate["step_results"] = stepResults;

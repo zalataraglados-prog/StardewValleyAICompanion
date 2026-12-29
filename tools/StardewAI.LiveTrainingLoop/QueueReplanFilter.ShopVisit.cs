@@ -87,8 +87,8 @@ public static partial class QueueReplanFilter
             ReadString(close, "option_id") == "executor.close_menu" &&
             ReadString(cleanup, "option_id") == "executor.close_menu" &&
             ReadString(next, "status") == "pending" && ReadString(cleanup, "status") == "pending" &&
-            ReadString(close, "status") == "pending" && SameSelectedShopCandidate(paid, close) &&
-            SameSelectedShopCandidate(next, cleanup) && ReadAcceptedCandidateIndex(next) == ReadAcceptedCandidateIndex(paid) + 1 &&
+            ReadString(close, "status") == "pending" && SameSelectedCandidate(paid, close) &&
+            SameSelectedCandidate(next, cleanup) && ReadAcceptedCandidateIndex(next) == ReadAcceptedCandidateIndex(paid) + 1 &&
             ReadParameter(next, "visit.explicit_order") == "true" &&
             ReadParameter(next, "continuation.option_id") == "economy.buy_supplies" &&
             ReadParameter(next, "expected_shop_id") == ReadParameter(paid, "expected_shop_id") &&
@@ -101,7 +101,7 @@ public static partial class QueueReplanFilter
     // that the first purchase succeeded and its marginal need still exists.
     public static bool CanContinueFirstUse(JsonObject root, JsonObject supply, JsonObject receipt, JsonObject snapshot)
     {
-        if (!IsFirstUseSupply(supply) || !SameSelectedShopCandidate(root, supply) ||
+        if (!IsFirstUseSupply(supply) || !SameSelectedCandidate(root, supply) ||
             !MatchesSupply(root, "crab_pot") || !MatchesSupply(supply, "bait") ||
             !int.TryParse(ReadParameter(root, "expected_unit_price"), out var cost) || cost <= 0 ||
             VerifiedPurchaseDelta(ReadParameter(root, "qualified_item_id"), receipt) != (cost, 1) ||

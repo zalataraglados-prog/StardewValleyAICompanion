@@ -3317,3 +3317,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=equal-social-stands-always-sort-by-coordinates; invalidated_at=2026-12-29T17:17:26+08:00; superseded_by=incoming-social-stand-20261229; reason=same-distance-approaches-can-contend-for-a-residents-next-tile; historical_only=true -->
 
 **验证。** 原帧用原先选定的人和线路重编，旧版与原件均选 (3,17)，`294a4cba` 选 (2,18)，都走 13 格、留 130 分钟回家，交互目标仍是现场观察的 (2,17)。[站位回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.IncomingStand.cs)旧版 14 项中两个方向失败，修后全过，后端定向 275 项、核心 7,681 项通过。第 4.166 节后端全量 5,706 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/incoming-social-stand.json) 的 Git 原文（LF）SHA-256 为 `dc5bcc93c7cb62dee82b84882815545caa03a256fc8dfa099fdf2c83ada28815`。新站位的实机效果待观察，正式训练未授权。
+
+<a id="daily-board-trip-20261229"></a>
+### 4.168 2026-12-29T17:31:32+08:00 选定求助板委托后，走到板前还要接单（合入后生效）
+
+**实跑。** 春 6 日第 79 轮，日程选了镇上求助板的钓鱼委托。13:20 从 (81,0) 出发，用 1,068 个更新走到 (42,57)，13:40 只完成移动，选择已记完成。第 80 轮同一份委托仍可接，日程改去找卡洛琳。第 110 轮复查仍未接单。移动、开板、接单是三个动作，接单后还要满足任务条件才能领奖。
+
+**原因。** 路口、板前和接单的候选编号不同。旧的普通日程缺少[按委托内容接续的规则](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.BoardTrip.cs)。到达后用原候选编号重编，有 1 个可接的选项，匹配数为 0。下一次全局重排可以直接换人。
+<!-- audit_invalidation: scope=daily-offer-travel-completes-on-arrival; invalidated_at=2026-12-29T17:31:32+08:00; superseded_by=daily-board-trip-20261229; reason=arrival-and-acceptance-have-different-candidates-for-the-same-offer; historical_only=true -->
+
+**修订。** [普通自主执行](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)核实走路或过图后，复查当天委托内容指纹、委托标识、求助板和可接状态，沿用既有任务匹配和新状态编译。开板和接单须有两次执行余量。菜单确实是求助板、同一选择、同一委托且尚未接单，才保留原队列的接单动作。日历、换单、已接、菜单状态未知均不能据此点击。只在接单执行成功且新观察确认本条已接时结束该行程。不改变选哪张委托、接单权限、任务交付或奖励判据。
+
+**验证。** `cb5b8052` 重放原始到达观察，1 个候选匹配 1 个，生成开板、接单两步，保留 102 分钟回家。复核 `fe5dcdf4` 春 2 日另一份委托的第 83、84 轮实机记录，到达、开板、点击之后的已接标志依次为否、否、是。[回归](../tests/StardewAI.Backend.Tests/DailyBoardTripTests.cs)含 23 例，后端定向共 433 项，原件对照 2 项通过。第 4.167 节后端全量 5,720 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/daily-board-trip.json) 的 Git 原文（LF）SHA-256 为 `8c9b84f399049e6ff99cbcaa01a40099b51d0addce855fae02a13c9b2b658233`。未把重编记为实机接单，未验证钓鱼交付，正式训练未授权。

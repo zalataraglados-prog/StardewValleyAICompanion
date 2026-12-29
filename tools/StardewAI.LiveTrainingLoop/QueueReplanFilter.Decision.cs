@@ -525,6 +525,11 @@ public static partial class QueueReplanFilter
         }
         if (string.Equals(ReadString(continuation, "kind"), "quest", StringComparison.Ordinal))
         {
+            if (IsBoardTrip(continuation))
+                return ReadString(candidate, "kind") is "route_connector_tile" or "daily_quest_board_approach" or "accept_daily_quest" &&
+                    ReadCandidateParameter(candidate, "quest_interaction_kind") == "accept_daily" &&
+                    ReadCandidateParameter(candidate, "quest_candidate_id") == ReadString(continuation, "quest_candidate_id") &&
+                    ReadCandidateParameter(candidate, "quest_offer_fingerprint") == ReadString(continuation, "quest_offer_fingerprint");
             return string.Equals(
                 ReadCandidateParameter(candidate, "quest_candidate_id"),
                 ReadString(continuation, "quest_candidate_id"),

@@ -29,7 +29,7 @@ public static partial class QueueReplanFilter
         return true;
     }
 
-    private static bool SameSelectedShopCandidate(JsonObject first, JsonObject next)
+    private static bool SameSelectedCandidate(JsonObject first, JsonObject next)
     {
         var index = ReadAcceptedCandidateIndex(first);
         var id = EffectiveDecisionArtifactTracker.ReadQueueItemCandidateId(first);
@@ -42,7 +42,7 @@ public static partial class QueueReplanFilter
         ReadString(transaction, "option_id") is "executor.buy_shop_item" or "executor.sell_shop_item" &&
         (remainingAttempts == 1 && ReadString(next, "option_id") == "executor.close_menu" ||
          remainingAttempts < 3 && IsFirstUseSupply(next)) &&
-        ReadString(next, "status") == "pending" && SameSelectedShopCandidate(transaction, next);
+        ReadString(next, "status") == "pending" && SameSelectedCandidate(transaction, next);
 
     public static bool CanContinuePlannedShopResponse(
         JsonObject interaction, JsonObject response, JsonObject freshSnapshot)
@@ -53,7 +53,7 @@ public static partial class QueueReplanFilter
         var location = ReadParameter(response, "continuation.target_location");
         if (ReadString(interaction, "option_id") != "executor.interact" ||
             ReadString(response, "option_id") != "executor.choose_dialogue_response" ||
-            ReadString(response, "status") != "pending" || !SameSelectedShopCandidate(interaction, response) ||
+            ReadString(response, "status") != "pending" || !SameSelectedCandidate(interaction, response) ||
             string.IsNullOrWhiteSpace(shop) || string.IsNullOrWhiteSpace(question) ||
             string.IsNullOrWhiteSpace(answer) || string.IsNullOrWhiteSpace(location) ||
             ReadParameter(response, "continuation.option_id") is not ("economy.buy_supplies" or "economy.sell_items") ||
