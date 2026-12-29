@@ -131,14 +131,14 @@ internal static class MoneyRevenueResourceNeutralTerminalRouteVerifier
             var optionIds = (queue.Items ?? Array.Empty<ActionQueueItem>())
                 .Select(row => row.OptionId)
                 .ToArray();
+            var control = requireMovement && optionIds is ["executor.wait_ticks"] &&
+                ReadPlayerLocation(before) == targetLocation &&
+                QueueExecutionReceiptValidator.IsExactNativeControlObservation(queue, before, receipt, after);
             Require(optionIds.Length > 0 &&
                     optionIds.All(allowedOptions.Contains) &&
                     (!requireMovement || optionIds.Any(row => row is
                         "executor.move_to_tile" or
-                        "executor.traverse_connector") ||
-                     ReadPlayerLocation(before) == targetLocation &&
-                     QueueExecutionReceiptValidator.IsExactNativeControlObservation(
-                         queue, before, receipt, after)) &&
+                        "executor.traverse_connector") || control) &&
                     (identity is null ||
                         QueueBindsTerminalIdentity(queue, identity)),
                 "Money Revenue terminal route is not a resource-neutral continuation of its request.");
@@ -149,6 +149,8 @@ internal static class MoneyRevenueResourceNeutralTerminalRouteVerifier
                         after,
                         out var afterBoundary) &&
                     (beforeBoundary == afterBoundary ||
+                     control && FullShipmentRecoverySettlementBoundaryProjector.MatchesControlQuestStand(
+                         before, after, receipt.StepResults, beforeBoundary!, afterBoundary!) ||
                      FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(before, after, receipt.StepResults)),
                 "Money Revenue terminal route changed persistent resources.");
             evidence.Add(new MoneyRevenueTerminalQueueTransitionEvidence(
