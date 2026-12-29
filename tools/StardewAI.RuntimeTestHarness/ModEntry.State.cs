@@ -54,6 +54,7 @@ public sealed partial class ModEntry : Mod
             Pending = pending;
             StartTile = startTile;
             TargetTile = targetTile;
+            TileBudget = new NativeMovementTileBudget(pending.Request.MaxMovementTiles, startTile.X, startTile.Y);
             Path = path;
             ConnectorActionTile = connectorActionTile;
             ConnectorExitDirection = connectorExitDirection;
@@ -88,6 +89,7 @@ public sealed partial class ModEntry : Mod
         public int Tick { get; set; }
         public int PathIndex { get; set; }
         public int? CurrentDirection { get; set; }
+        public NativeMovementTileBudget TileBudget { get; }
         public Point? OccupiedStartEgressTileToCenter { get; set; }
         public bool NeedsPathStartCentering { get; set; }
         public int StuckTicks { get; set; }

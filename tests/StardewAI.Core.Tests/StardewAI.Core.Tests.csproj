@@ -65,6 +65,7 @@
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMuseumDonation.cs" Link="NativeMuseumDonation.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeRewardClaim.cs" Link="NativeRewardClaim.cs" />
     <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMovementStall.cs" Link="NativeMovementStall.cs" />
+    <Compile Include="..\..\tools\StardewAI.RuntimeTestHarness\NativeMovementTileBudget.cs" Link="NativeMovementTileBudget.cs" />
   </ItemGroup>
 
   <ItemGroup>
