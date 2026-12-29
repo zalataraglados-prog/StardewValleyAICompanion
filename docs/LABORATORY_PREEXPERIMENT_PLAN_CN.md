@@ -3504,3 +3504,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=prior-stop-on-current-map-for-walk-only-midpoint; invalidated_at=2026-12-29T21:21:03+08:00; superseded_by=outbound-talk-transit-20261229; reason=an-ordinary-refresh-on-the-current-shortest-path-does-not-require-the-actor-to-have-started-on-the-map; historical_only=true -->
 
 `c87b0202` 只放宽途中重新观察的起点地图要求，保留上一站已知且没有先行路程的检查。同图日程终点和原地等待仍按原条件。14 次中仅春 5 日第 75 轮改动，赛巴斯从家中经镇上前往酒吧，原计划走 67 格，新计划先走 33 格再观察，返家预留为 119 分钟。艾米丽、莉亚和哈维的中间点分别会使返家预留增加 9、10、20 分钟，均未更改。其余记录也没有更换方案。定向 90 项通过。初版 `010a360a` 后端全量 5,791 项通过，不能代替补充版本的实测。[补充记录](../experiments/r2-lab-evidence/20261229/outbound-talk-transit.json) 的 Git 原文（LF）SHA-256 为 `1454acb1d54bad50ea811b8583deefaf49962e2927b5b24685cf219058226474`。未验证实际节省。
+
+<a id="shared-walk-limit-20261229"></a>
+### 4.183 2026-12-29T21:26:12+08:00 途中重算不能重新领一笔移动距离（合入后生效）
+
+**原始记录。** 复查[第 4.182 节](#outbound-talk-review-20261229)的追赶，发现实际距离还会超过请求上限。8 份春 2 至春 8 日录制中，两份春 2 来自同一晨档。391 次已通过终点验收的普通移动均有相邻格记录，其中 18 次超过请求格数。春 5 日第 75 轮给 67 格走了 127 格，春 6 日第 28 轮给 85 格走了 157 格。两个起终点和原请求均已核对。旧回执确实到过目标格，不能用来证明路线一直在预算内。另 265 次过图中 245 次可核对换图前的步行，20 次未见相应输入，不计入判断。
+
+<!-- audit_invalidation: scope=reset-move-distance-to-512-on-replan-or-egress; invalidated_at=2026-12-29T21:26:12+08:00; superseded_by=shared-walk-limit-20261229; reason=the-current-path-index-cannot-account-for-previous-paths-of-the-same-request; historical_only=true -->
+
+**原因与修正。** [首次寻路](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)已有请求上限。旧[重算](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.ObstacleClearance.cs)从 512 格扣掉当前路径的索引，新路径又把索引归零。[重叠脱身](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.SoftObstacles.cs)先绕开人物和再尝试原生让路还使用不同的余量。`63f3f415` 按[同一请求的实际跨格](../tools/StardewAI.RuntimeTestHarness/NativeMovementTileBudget.cs)保留余量，站在原格对齐不扣，走回上一格再扣一格。绕不开时仍可在原有条件下等待让路。普通移动用尽余量而未到目标即交回。换图和连接器的终点动作仍有各自判据，原本计入请求的动态余量继续生效。
+
+**对照。** 从两处原生实现抽出实际换路分支，在可控寻路返回值下组合 324 种余量、重复换路与脱身。原实现 222 种不符，修后 324 种通过。寻路返回值由测试提供，实机新路线的耗时和到达率待验。核心定向 31、全量 7,868、无游戏核心 5,427 项通过，执行器构建通过。[验收摘要](../experiments/r2-lab-evidence/20261229/shared-walk-limit.json) 的 Git 原文（LF）SHA-256 为 `2abaec97d29be955f46f02073a6ffcdbed9a17d5b6f1fda4a00735d0bc5e5e73`。正式训练未开放。
