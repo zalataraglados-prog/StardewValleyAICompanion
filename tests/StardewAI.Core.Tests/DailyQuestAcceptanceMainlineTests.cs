@@ -52,6 +52,7 @@ public sealed class DailyQuestAcceptanceMainlineTests
 
     [Theory]
     [InlineData("calendar")]
+    [InlineData("disagree")]
     [InlineData("offerChanged")]
     [InlineData("duplicate")]
     [InlineData("map")]
@@ -75,6 +76,7 @@ public sealed class DailyQuestAcceptanceMainlineTests
         var offer = state["quests"]!["daily_quest_offer"]!["value"]!;
         switch (scenario)
         {
+            case "disagree": open.Parameters.Single(p => p.Name == "target_tile_y").Value = "53"; break;
             case "calendar": rows[0]!["raw_action"] = "Billboard 2"; break;
             case "offerChanged": offer["board_action_raw"] = "Billboard 2"; break;
             case "duplicate": rows.Add(rows[0]!.DeepClone()); break;

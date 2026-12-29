@@ -19,18 +19,11 @@ public sealed partial class ActionQueueCompiler
         // request to the live offer and its distinct Help Wanted board.
         var map = ReadParameter(action, "target_location");
         var state = ReadStateFieldValue(snapshot, "quests", "daily_quest_offer");
-        var coverage = ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage");
         if (map == "Town" && ReadStateFieldString(snapshot, "player", "location_id") == map &&
             state is { ValueKind: JsonValueKind.Object } offer &&
             ReadBool(offer, "available") == true && ReadBool(offer, "accepted_daily_quest") == false &&
             ReadString(offer, "board_action_raw") == "Billboard 3" &&
-            coverage is { ValueKind: JsonValueKind.Object } grid && ReadString(grid, "location_id") == map &&
-            grid.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array &&
-            rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object &&
-                ReadInt(r, "tile_x", int.MinValue) == x && ReadInt(r, "tile_y", int.MinValue) == y)
-                .Take(2).ToArray() is [var row] &&
-            ReadString(row, "source_property") == "Buildings.Action" &&
-            ReadString(row, "branch") == "Billboard" && ReadString(row, "raw_action") == "Billboard 3" &&
+            MatchesTypedMapAction(action, snapshot, map, x, y, "Billboard", "Billboard 3") &&
             new CandidateOptionAvailabilityEvaluator().DailyQuestAcceptanceCandidates(snapshot) is
                 [{ Available: true, Kind: "accept_daily_quest" } candidate] &&
             candidate.TileX == x && candidate.TileY == y && candidate.LocationId == map &&

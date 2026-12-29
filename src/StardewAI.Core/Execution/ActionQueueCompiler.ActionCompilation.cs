@@ -99,7 +99,8 @@ namespace StardewAI.Core.Execution
             PurchaseBudget payments,
             FarmInputSupply? farmInputs,
             MachineLoadBudget machineLoads,
-            (int X, int Y)? connectorOrigin)
+            (int X, int Y)? connectorOrigin,
+            bool kartEntry)
         {
             var blocking = new List<string>();
             SafetyResult safety;
@@ -286,7 +287,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateConnectorPlan(action, snapshot, connectorOrigin, out var connectorTiles, out var busFare));
             blocking.AddRange(ValidateToolUpgradePlan(action, snapshot, commitmentLedger, connectorTiles));
             blocking.AddRange(ValidateFaceDirectionPlan(action));
-            blocking.AddRange(ValidateInteractPlan(action, snapshot));
+            blocking.AddRange(ValidateInteractPlan(action, snapshot, kartEntry));
             blocking.AddRange(ValidateAcceptDailyQuestPlan(action, snapshot));
             blocking.AddRange(ValidateAcceptSpecialOrderPlan(action, snapshot));
             blocking.AddRange(ValidateClaimQuestRewardPlan(action, snapshot));
@@ -313,7 +314,7 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateCloseMenuPlan(action, snapshot));
             blocking.AddRange(ValidatePayment(action, snapshot, payments));
             blocking.AddRange(ValidateSellShopItemPlan(action, snapshot));
-            blocking.AddRange(ValidateChooseDialogueResponsePlan(action, snapshot));
+            blocking.AddRange(ValidateChooseDialogueResponsePlan(action, snapshot, kartEntry));
             blocking.AddRange(ValidateAnimalPurchasePlan(action, snapshot));
             blocking.AddRange(ValidateAnimalManagementPlan(action, snapshot));
             blocking.AddRange(ValidateCookRecipeWithSaleStock(action, snapshot, commitmentLedger));

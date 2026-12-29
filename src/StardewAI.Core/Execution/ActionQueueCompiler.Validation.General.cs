@@ -492,7 +492,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateChooseDialogueResponsePlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static string[] ValidateChooseDialogueResponsePlan(SmallModelAction action, SnapshotEnvelope snapshot, bool kartEntry)
         {
             if (action.OptionId != "executor.choose_dialogue_response")
             {
@@ -512,6 +512,8 @@ namespace StardewAI.Core.Execution
             {
                 return Array.Empty<string>();
             }
+            if (kartEntry && string.IsNullOrWhiteSpace(expectedShopId))
+                return Array.Empty<string>();
             if (!DialogueShopRules.OpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId))
             {
                 return new[] { "dialogue_response_not_whitelisted" };

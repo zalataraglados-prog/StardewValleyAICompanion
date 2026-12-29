@@ -443,7 +443,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateInteractPlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static string[] ValidateInteractPlan(SmallModelAction action, SnapshotEnvelope snapshot, bool kartEntry)
         {
             if (action.OptionId != "executor.interact")
             {
@@ -603,6 +603,9 @@ namespace StardewAI.Core.Execution
             {
                 return ValidateSpecialOrderBoardOpen(action, snapshot, targetX.Value, targetY.Value, expectedActionType);
             }
+
+            if (expectedActionType == "Arcade_Minecart")
+                return kartEntry ? Array.Empty<string>() : new[] { "junimo_kart_entry_mismatch" };
 
             if (expectedActionType == "Billboard")
                 return ValidateDailyQuestBoardOpen(action, snapshot, targetX.Value, targetY.Value);
@@ -976,6 +979,24 @@ namespace StardewAI.Core.Execution
             }
 
             return toY > fromY ? 2 : 0;
+        }
+
+        private static bool MatchesTypedMapAction(SmallModelAction open, SnapshotEnvelope snapshot,
+            string map, int x, int y, string branch, string raw)
+        {
+            // The plan and the primitive each supply the target. Both must agree.
+            bool Bound(string key, int expected) => open.Parameters.Where(p => p.Name == key)
+                .Select(p => p.Value).Distinct(StringComparer.Ordinal).SequenceEqual(
+                    new[] { expected.ToString(CultureInfo.InvariantCulture) });
+            if (!Bound("target_tile_x", x) || !Bound("target_tile_y", y)) return false;
+            var coverage = ReadStateFieldValue(snapshot, "locations", "route_action_branch_coverage");
+            return coverage is { ValueKind: JsonValueKind.Object } grid && ReadString(grid, "location_id") == map &&
+                grid.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array &&
+                rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object &&
+                    ReadInt(r, "tile_x", int.MinValue) == x && ReadInt(r, "tile_y", int.MinValue) == y)
+                    .Take(2).ToArray() is [var row] &&
+                ReadString(row, "source_property") == "Buildings.Action" &&
+                ReadString(row, "branch") == branch && ReadString(row, "raw_action") == raw;
         }
 
         private static bool RouteActionBranchBlockedAtTile(SnapshotEnvelope snapshot, int targetX, int targetY)

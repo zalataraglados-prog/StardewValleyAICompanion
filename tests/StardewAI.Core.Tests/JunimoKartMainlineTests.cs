@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
@@ -9,6 +10,75 @@ namespace StardewAI.Core.Tests;
 
 public sealed class JunimoKartMainlineTests
 {
+    [Theory]
+    [InlineData("native", true)]
+    [InlineData("locked", false)]
+    [InlineData("secondMachine", false)]
+    [InlineData("disagree", false)]
+    [InlineData("changedMap", false)]
+    [InlineData("changedAction", false)]
+    [InlineData("duplicate", false)]
+    [InlineData("missing", false)]
+    [InlineData("staleObjective", false)]
+    [InlineData("wrongChoice", false)]
+    [InlineData("wrongMode", false)]
+    [InlineData("wrongKey", false)]
+    [InlineData("changedGoal", false)]
+    [InlineData("orphan", false)]
+    [InlineData("unboundPlay", false)]
+    public void KartEntryRequiresOneLiveMachineAndItsBoundDialogue(string scenario, bool accepted)
+    {
+        var state = JsonNode.Parse(StateJson(true))!;
+        JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { value, status = "available" })!;
+        state["player"]!["facing_direction"] = Field(1);
+        state["current_location"]!["map"] = Field(new { location_id = "Saloon", width = 50, height = 30 });
+        state["current_location"]!["route_context"] = Field(new { location_id = "Saloon" });
+        state["menus"]!["menu_specific_state"] = Field(new { is_applicable = false });
+        var grid = Field(new { location_id = "Saloon", rows = new[]
+        {
+            new { tile_x = 14, tile_y = 4, source_property = "Buildings.Action", branch = "Arcade_Minecart",
+                raw_action = "Arcade_Minecart", route_training_blocked = true }
+        } });
+        state["locations"]!["route_action_branch_coverage"] = grid;
+        var rows = grid["value"]!["rows"]!.AsArray();
+        var original = Snapshot(state.ToJsonString());
+        var availability = new CandidateOptionAvailabilityEvaluator().Evaluate(
+            original, new[] { "quest.advance" }, includeExecutorCalibrationOptions: true);
+        var plan = new DailyPlanCompiler().Compile(
+            new EventCandidateRanker().Rank(new BaselineTrainingReport(), availability), original.StateHash);
+        var choice = plan.Steps[2];
+        switch (scenario)
+        {
+            case "locked": state["player"]!["has_skull_key"] = Field(false); break;
+            case "disagree": plan.Steps[1].Parameters.Single(p => p.Name == "target_tile_x").Value = "11"; break;
+            case "secondMachine": rows[0]!["tile_x"] = 11; break;
+            case "changedMap": grid["value"]!["location_id"] = "Town"; break;
+            case "changedAction": rows[0]!["raw_action"] = "Arcade_Prairie"; break;
+            case "duplicate": rows.Add(rows[0]!.DeepClone()); break;
+            case "missing": rows.Clear(); break;
+            case "staleObjective": state["quests"]!["special_orders"]!["value"] = new JsonArray(); break;
+            case "wrongChoice": choice.Parameters.Single(p => p.Name == "dialogue_response_key").Value = "Progress"; break;
+            case "wrongMode": choice.Parameters.Single(p => p.Name == "minigame_mode").Value = "1"; break;
+            case "wrongKey": choice.Parameters.Single(p => p.Name == "expected_dialogue_key").Value = "Other"; break;
+            case "changedGoal": choice.Parameters.Single(p => p.Name == "quest_objective_index").Value = "7"; break;
+            case "orphan": plan.Steps = plan.Steps.Skip(2).ToArray(); break;
+            case "unboundPlay": plan.Steps = plan.Steps.Take(3).ToArray(); break;
+        }
+        var snapshot = Snapshot(state.ToJsonString());
+        plan.StateHash = snapshot.StateHash;
+        var queue = new ActionQueueCompiler().Compile(plan, snapshot);
+        if (!accepted)
+        {
+            Assert.Equal("blocked", queue.Status);
+            Assert.Equal("blocked", queue.Items.Single(x => x.OptionId == "executor.choose_dialogue_response").Status);
+            return;
+        }
+        Assert.Equal(4, queue.Items.Length);
+        Assert.True(queue.Status == "pending", string.Join(";", queue.Items.SelectMany(i =>
+            i.BlockingReasons.Concat(i.MissingStateFactors))));
+        Assert.All(queue.Items, item => Assert.Equal("pending", item.Status));
+    }
+
     [Fact]
     public void JkScoreObjectiveCompilesThroughNativeEndlessModeChain()
     {
