@@ -27,6 +27,9 @@ namespace StardewAI.Core.Infrastructure
 
         public string Kind { get; }
 
+        internal bool UsesProjectedWalk =>
+            Kind is "warp" or "locked_door_warp" or "action_warp" or "building_door";
+
         public string FromLocation { get; }
 
         public string TargetLocation { get; }
@@ -112,7 +115,10 @@ namespace StardewAI.Core.Infrastructure
 
         public TransparentRouteEdge[][] FindShortestPathsByFirstEdge(
             string startLocation,
-            string targetLocation)
+            string targetLocation) => FindShortestPathsByFirstEdge(startLocation, targetLocation, null);
+
+        internal TransparentRouteEdge[][] FindShortestPathsByFirstEdge(
+            string startLocation, string targetLocation, RouteTransferIndex? transfers)
         {
             if (string.IsNullOrWhiteSpace(startLocation) || string.IsNullOrWhiteSpace(targetLocation))
                 return Array.Empty<TransparentRouteEdge[]>();
@@ -124,7 +130,7 @@ namespace StardewAI.Core.Infrastructure
             var paths = new List<TransparentRouteEdge[]>();
             foreach (var firstEdge in firstEdges)
             {
-                var tail = FindShortestTail(firstEdge.TargetLocation, targetLocation, startLocation);
+                var tail = FindShortestTail(firstEdge, targetLocation, startLocation, transfers);
                 if (tail is not null)
                     paths.Add(new[] { firstEdge }.Concat(tail).ToArray());
             }
@@ -188,32 +194,36 @@ namespace StardewAI.Core.Infrastructure
         }
 
         private TransparentRouteEdge[]? FindShortestTail(
-            string startLocation,
-            string targetLocation,
-            string routeOrigin)
+            TransparentRouteEdge first, string targetLocation, string routeOrigin, RouteTransferIndex? transfers)
         {
-            if (string.Equals(startLocation, targetLocation, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(first.TargetLocation, targetLocation, StringComparison.OrdinalIgnoreCase))
                 return Array.Empty<TransparentRouteEdge>();
 
-            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            // A previous visit to a different part of a map must not hide a
+            // usable arrival. With no projection this reduces to map-only BFS.
+            var visited = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+            var queue = new Queue<(string Location, int Region, TransparentRouteEdge[] Path)>();
+            void Visit(TransparentRouteEdge entry, TransparentRouteEdge[] path)
             {
-                startLocation,
-                routeOrigin
-            };
-            var queue = new Queue<(string Location, TransparentRouteEdge[] Path)>();
-            queue.Enqueue((startLocation, Array.Empty<TransparentRouteEdge>()));
+                var region = transfers?.Arrival(entry) ?? 0;
+                if (!visited.TryGetValue(entry.TargetLocation, out var seen))
+                    visited[entry.TargetLocation] = seen = new HashSet<int>();
+                if (seen.Add(region)) queue.Enqueue((entry.TargetLocation, region, path));
+            }
+
+            Visit(first, Array.Empty<TransparentRouteEdge>());
             while (queue.Count > 0)
             {
                 var current = queue.Dequeue();
-                if (!adjacency.TryGetValue(current.Location, out var outgoing))
-                    continue;
+                if (!adjacency.TryGetValue(current.Location, out var outgoing)) continue;
                 foreach (var edge in outgoing)
                 {
+                    if (string.Equals(edge.TargetLocation, routeOrigin, StringComparison.OrdinalIgnoreCase) ||
+                        transfers?.Allows(current.Region, edge) == false) continue;
                     var path = current.Path.Concat(new[] { edge }).ToArray();
                     if (string.Equals(edge.TargetLocation, targetLocation, StringComparison.OrdinalIgnoreCase))
                         return path;
-                    if (visited.Add(edge.TargetLocation))
-                        queue.Enqueue((edge.TargetLocation, path));
+                    Visit(edge, path);
                 }
             }
             return null;

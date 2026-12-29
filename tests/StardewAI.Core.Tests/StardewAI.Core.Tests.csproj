@@ -252,6 +252,7 @@
     <Compile Include="SocialTransparentPlanningTests.RemoteContinuation.cs" />
     <Compile Include="SocialTransparentPlanningTests.RemoteDoor.cs" />
     <Compile Include="SocialTransparentPlanningTests.RouteCost.cs" />
+    <Compile Include="SocialTransparentPlanningTests.RouteTransfer.cs" />
     <Compile Include="SocialTransparentPlanningTests.SaleStock.cs" />
     <Compile Include="SocialTransparentPlanningTests.CompileChain.cs" />
     <Compile Include="SocialTransparentPlanningTests.Greeting.cs" />
