@@ -14,7 +14,7 @@ public sealed class NativeSaveIngressRecovery
     private bool arrivalOffered;
     private bool legReviewed;
     private ((string Map, int X, int Y) Tile, string Save, string Player)? placedChest;
-    private bool returnedToChestMap;
+    private string? storageReturnMap;
     private readonly HashSet<string> offered = new(StringComparer.Ordinal);
     private (string Hash, string Id, string Terminal)? outstanding;
     private string? nextFrame;
@@ -38,8 +38,9 @@ public sealed class NativeSaveIngressRecovery
             placement = null;
             placementEvidence = null;
             placedChest = null;
-            returnedToChestMap = false;
+            storageReturnMap = null;
         }
+        if (storageReturnMap != location) storageReturnMap = null;
         if (currentDay != day || string.Equals(location, Detour?.Waypoint, StringComparison.OrdinalIgnoreCase))
         {
             day = currentDay;
@@ -195,10 +196,18 @@ public sealed class NativeSaveIngressRecovery
 
     // Returning to storage is a new decision on a fresh snapshot. Never reuse
     // the connector hash for dispatch, renew the arrival pass, or assume a deposit.
-    public void ObserveStorageReturn(JsonObject source, JsonObject ranking, JsonObject receipt)
+    public void ObserveStorageReturn(JsonObject source, JsonObject? ranking, JsonObject receipt)
     {
-        if (placedChest is not { } chest || returnedToChestMap ||
-            (string?)ranking["global_primary_budget_recovery"]?["reason"] != NoWorkReason ||
+        // Only the first fallback carries the reason. Each verified crossing may
+        // pass it to exactly the map reached by that step. An interruption drops it.
+        var previousMap = storageReturnMap;
+        storageReturnMap = null;
+        if (placedChest is not { } chest || ranking is null ||
+            (string?)Field(source["state"]?["player"], "location_id") is not { Length: > 0 } from ||
+            from == chest.Tile.Map ||
+            (ranking["global_primary_budget_recovery"] is { } recovery
+                ? (string?)recovery["reason"] != NoWorkReason
+                : previousMap != from) ||
             (string?)source["state_hash"] is not { Length: > 0 } hash ||
             (string?)receipt["source_state_hash"] != hash || (string?)receipt["selected_candidate_id"] != "recovery:native_save_boundary" ||
             (string?)receipt["option_id"] != "executor.traverse_connector" ||
@@ -210,18 +219,19 @@ public sealed class NativeSaveIngressRecovery
             (string?)step["after_state_hash"] is not { Length: > 0 } after || after == hash ||
             after != (string?)receipt["after_state_hash"] || day != QueueReplanFilter.SnapshotDayKey(source) ||
             Owner(source) != (chest.Save, chest.Player) ||
-            (string?)Field(source["state"]?["player"], "location_id") is not { Length: > 0 } from || from == chest.Tile.Map ||
             receipt["changed_facts"] is not JsonArray changes ||
-            !changes.OfType<JsonObject>().Any(f => (string?)f["path"] == "player.location_id" &&
-                (string?)f["before"] == from && (string?)f["after"] == chest.Tile.Map)) return;
-        returnedToChestMap = true;
+            changes.OfType<JsonObject>().Where(f => (string?)f["path"] == "player.location_id")
+                .Take(2).ToArray() is not [var crossing] ||
+            (string?)crossing["before"] != from || (string?)crossing["after"] is not { Length: > 0 } to ||
+            to == from) return;
+        storageReturnMap = to;
     }
 
     public bool CanResumeOnStorageReturn(JsonObject source)
     {
-        if (!returnedToChestMap || placedChest is not { } chest) return false;
+        if (placedChest is not { } chest || storageReturnMap != chest.Tile.Map) return false;
         placedChest = null;
-        returnedToChestMap = false;
+        storageReturnMap = null;
         return day == QueueReplanFilter.SnapshotDayKey(source) && Owner(source) == (chest.Save, chest.Player) &&
             (string?)Field(source["state"]?["player"], "location_id") == chest.Tile.Map &&
             (bool?)Field(source["state"]?["menus"], "active_menu")?["is_open"] == false &&

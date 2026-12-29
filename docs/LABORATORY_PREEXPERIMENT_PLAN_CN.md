@@ -3149,6 +3149,9 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订。** [返场判断](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)保留当天该玩家放好且已经验明能用的箱子位置。[入口](../tools/StardewAI.LiveTrainingLoop/Program.cs)只接受自主日程没有可行工作后的真实返程。单步过图成功、回执和地图变化一致，再从到达后的新状态确认同档同人、仍满包、箱子可用且有空格、没有菜单和紧急返家要求，才重新交给日程判断一次。没有指定必须存哪件物品，也不会把任意外出、普通路过或睡前紧急返回当作补办理由。
 <!-- audit_invalidation: scope=first-placement-review-exhausts-later-return; invalidated_at=2026-12-29T14:02:20+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=verified-new-excursion-can-refill-the-bag-after-placement; historical_only=true -->
 
+**2026-12-29T14:09:49+08:00 补正（合入后生效）。** `c6c2bbb1` 将复查范围从单次过图扩展至连续返程。另一局 `f6fe8487` 的第 94、95 轮从镇上经巴士站回农场，只有首段排名携带无可行工作原因。该局没有已放箱子，只证明返程原因在何处出现。每段都核对实际地图变化、同档同人、成功回执和下一段起点，到达箱子所在地图才复查。中途失败、跳图或改做其他事会终止传递。旧版两段、三段对照均失败，修订后定向 324 项通过。复核索引 SHA-256 为 `64247ec1bf7ea08858c6a738e6c43799a3fe8a970d95ad3dd4f613fb79c5a4f6`。
+<!-- audit_invalidation: scope=single-hop-storage-return-only; invalidated_at=2026-12-29T14:09:49+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=only-the-initial-recovery-hop-carries-the-no-work-marker; historical_only=true -->
+
 **核对。** [同一批证据与边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)覆盖首次放箱与后来返场的区别。原回执在修订前后重放，返场重排从拒绝变为允许，重复申请仍拒绝。相同的真实帧独立编译只选中把背包里最后 1 份纤维放入这个箱子。未将提议计为已执行。原修订 `2223757e` 定向 215、后端 5,596 项通过。接入第 4.152 节等门补正后，`081d155c` 定向 315 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-to-confirmed-storage.json) 的 Git 原文（LF）SHA-256 为 `d1e6e94f1cf98a9bdb248373881921208daefe4f7d2c134ed01b4924c7e12d7b`。
 
 <a id="unbound-local-work-before-shipping-20261229"></a>
