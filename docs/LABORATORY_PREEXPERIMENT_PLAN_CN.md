@@ -3203,6 +3203,9 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <a id="managed-homeward-remaining-drops-20261229"></a>
 ### 4.158 2026-12-29T14:46:01+08:00 托管返家前复查沿途尚未收完的掉落（合入后生效）
 
+**2026-12-29T15:17:33+08:00 同组多格补正。** 玩家在 (6,6)，家在东面。同一堆掉落的 (6,7) 更近，却不缩短返程，(8,6) 才顺路。原先每堆只留最近格，再核对方向，结果两种枚举顺序都交不出目标。`9c1fd4bc` 先按同一扇门的可达路径逐格筛选，再在同堆可用格中挑最近的一格。仍按实际入包和地面变化验收。两条回归修前均失败，修后连同相关测试 284 项通过。该结果只证明选格。对照记录 SHA-256 为 `ab911194467e7bfe87df45ce5fc5a8f536824ab93878dedd3fdd3257506deb24`。
+<!-- audit_invalidation: scope=nearest-chunk-before-homeward-test; invalidated_at=2026-12-29T15:17:33+08:00; superseded_by=managed-homeward-remaining-drops-20261229; reason=nearest-side-chunk-can-hide-valid-homeward-chunk; historical_only=true -->
+
 **原件。** `209b0a71` 春 1 日第 182→183 轮木材 64→72、树液 20→24。拾取回执有效。第 184 轮从农场进屋时，木材继续增至 84、树液至 26。移动会自动吸入散落物，这一笔没有独立拾取凭据，托管的跨图验收按原规则拒绝。账本停在版本 205，已接收至第 177 笔。
 
 **修订。** [托管历史](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LocalDrops.cs)保留连续作业开始前和最近一次产出的依据，恢复时用相同记录重建。只有[返程比较](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)已经确定没有下一项工作时，才考虑[沿途余量](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardDrops.cs)。核对同一人物、存档、日期、地图和原产物，排除作业前已有的堆，按物品和品质检查背包与地面合计守恒、已拾品地面数量严格下降。旧索引只在旧帧核实，新指令只能绑定现场可达且缩短回家距离的堆，重新检查容量和时间。只重选一笔，不能凭库存增加直接记一笔拾取。

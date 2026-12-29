@@ -112,27 +112,48 @@ public sealed partial class BackendEndpointTests
         Assert.Null(Review());
     }
 
+    private static SnapshotEnvelope HomewardGroup(int collected, params (int X, int Y)[] tiles)
+    {
+        var frame = ReturnPile(collected);
+        var here = frame.State["current_location"].Deserialize<JsonObject>()!;
+        var rows = here["debris"]!["value"]!.AsArray();
+        var group = rows[0]!.DeepClone();
+        group["debris_type"] = "RESOURCE";
+        group["chunks"] = JsonSerializer.SerializeToNode(tiles.Select(t => new { tile_x = t.X, tile_y = t.Y }));
+        group["chunk_count"] = tiles.Length;
+        here["debris"]!["value"] = new JsonArray(group);
+        frame.State["current_location"] = JsonSerializer.SerializeToElement(here);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        return frame;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManagedHomewardDropsEvaluateEveryChunkBeforeChoosingTheNearest(bool reverse)
+    {
+        var origin = ReturnPile(0, "origin");
+        var work = ProducingWork();
+        (int, int)[] remaining = reverse ? [(8, 6), (6, 7)] : [(6, 7), (8, 6)];
+        var produced = HomewardGroup(0, [(6, 6), .. remaining]);
+        var first = CandidateOptionAvailabilityEvaluator.LocalDropAfterWork(origin, produced, work)!;
+        Assert.Equal((6, 6), (first.TileX!.Value, first.TileY!.Value));
+        var after = HomewardGroup(1, remaining);
+        var next = Assert.IsType<EventCandidate>(CandidateOptionAvailabilityEvaluator.HomewardDropRemainder(
+            origin, produced, work, produced, ReviewedPickup(first), after, "FarmHouse"));
+        Assert.Equal((8, 6), (next.TileX!.Value, next.TileY!.Value));
+        Assert.Equal(2, next.Quantity);
+        Assert.Equal(after.StateHash, next.Parameters.Single(p => p.Name == "drop_review_state").Value);
+    }
+
     [Theory]
     [InlineData("executor.clear_obstacle")]
     [InlineData("executor.harvest_tree_product")]
     [InlineData("executor.harvest_fruit_tree")]
     public void ManagedHomewardDropsRebindSurvivingChunksWithoutRepeatingTheOldQuote(string option)
     {
-        static SnapshotEnvelope Group(int collected)
-        {
-            var frame = ReturnPile(collected);
-            var here = frame.State["current_location"].Deserialize<JsonObject>()!;
-            var rows = here["debris"]!["value"]!.AsArray();
-            var group = rows[0]!.DeepClone();
-            group["debris_type"] = "RESOURCE";
-            group["chunks"] = JsonSerializer.SerializeToNode(Enumerable.Range(7 + collected, 3 - collected)
-                .Select(tile_x => new { tile_x, tile_y = 6 }));
-            group["chunk_count"] = 3 - collected;
-            here["debris"]!["value"] = new JsonArray(group);
-            frame.State["current_location"] = JsonSerializer.SerializeToElement(here);
-            frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
-            return frame;
-        }
+        static SnapshotEnvelope Group(int collected) =>
+            HomewardGroup(collected, Enumerable.Range(7 + collected, 3 - collected).Select(x => (x, 6)).ToArray());
         var origin = ReturnPile(0, "origin");
         var work = ProducingWork(option: option);
         var produced = Group(0);
