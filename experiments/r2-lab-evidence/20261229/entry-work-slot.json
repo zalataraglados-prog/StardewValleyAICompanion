@@ -1,0 +1,93 @@
+{
+  "recorded_at": "2026-12-29T20:39:58+08:00",
+  "proof": {
+    "revision": "c077f679f9c5016a8a4884ca82af7d0d54217c35",
+    "base": "f839b38a7123ae82c0b9c5a4e26e62aaf8250ca1",
+    "tests": {
+      "probe-green": 8,
+      "gift-guard": 279,
+      "trip-core": 7857,
+      "trip-portable": 5416,
+      "trip-focus": 294
+    },
+    "prior_probe": {
+      "total": 8,
+      "failed": 1,
+      "passed": 7,
+      "executed": 8
+    },
+    "original": {
+      "revision": "dbf9d282a0c6f42de99c0b073431e39f168d052a",
+      "day": 2,
+      "chest": [
+        53,
+        12
+      ],
+      "departure": 12,
+      "arrival": 16,
+      "free_before": 2,
+      "wood_gained": 4,
+      "free_before_award": 1,
+      "free_after_rod": 0,
+      "forest_choice": "chop"
+    },
+    "replay": {
+      "only_action": "transfer_material",
+      "slot": 7,
+      "item": "(O)330",
+      "quantity": 1,
+      "return_minutes": 40,
+      "rebound": true,
+      "unchanged_departure_controls": [
+        "no-quest",
+        "no-drop",
+        "not-near"
+      ],
+      "budget": {
+        "original_exit": 69,
+        "direct_reserve": 267,
+        "deposit": 8,
+        "alternative_reserve": 275,
+        "additional": 16,
+        "original_schedule_conflict": true
+      }
+    },
+    "inventory_only_comparison": {
+      "18-False": {
+        "queue": [
+          "traverse_connector"
+        ],
+        "fish": 0,
+        "onions": 0
+      },
+      "18-True": {
+        "queue": [
+          "traverse_connector"
+        ],
+        "fish": 1,
+        "onions": 0
+      },
+      "79-False": {
+        "queue": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "fish": 0,
+        "onions": 0
+      },
+      "79-True": {
+        "queue": [
+          "move_to_tile",
+          "catch_fish"
+        ],
+        "fish": 2,
+        "onions": 10
+      }
+    },
+    "simulated_cases_are_native_observations": false,
+    "actual_deposit_verified": false,
+    "actual_fishing_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "380d2e2bec16a5912b92cecd9e01ff7d1f39c3174625ba377a94ec81d48eda90"
+}
