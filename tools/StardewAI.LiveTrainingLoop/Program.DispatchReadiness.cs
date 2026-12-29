@@ -66,6 +66,9 @@ static partial class Program
                 name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresPaymentCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresObjectInteractionCheck(optionId) &&
+            !(optionId == "executor.traverse_connector" &&
+                ActionQueueDispatchReadinessService.RequiresEntryGiftCheck(optionId,
+                    ReadQueueParameterString(item, "expected_target_location"))) &&
             !ActionQueueDispatchReadinessService.RequiresHarvestCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresFishingCheck(optionId, name => ReadQueueParameterString(item, name)) &&
             !ActionQueueDispatchReadinessService.RequiresMineElevatorCheck(optionId, name => ReadQueueParameterString(item, name)) &&

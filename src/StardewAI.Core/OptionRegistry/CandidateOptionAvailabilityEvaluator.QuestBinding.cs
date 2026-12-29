@@ -577,8 +577,7 @@ namespace StardewAI.Core.OptionRegistry
             }
 
             var currentTime = ReadStateFieldInt(snapshot, "time", "time");
-            if (currentTime < route.StartTimeInclusive ||
-                currentTime > route.EndTimeInclusive)
+            if (!route.InWindow(currentTime))
             {
                 return BlockedQuestCandidate(
                     snapshot,

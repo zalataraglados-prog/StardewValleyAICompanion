@@ -252,6 +252,8 @@ namespace StardewAI.Core.Execution
             blocking.AddRange(ValidateFarmhouseUpgradePlan(action, snapshot, commitmentLedger));
             blocking.AddRange(ValidateHomeRenovationPlan(action, snapshot));
             blocking.AddRange(ValidatePanOreSpotPlan(action, snapshot));
+            if (EntryGiftCapacity.Block(snapshot, action.OptionId, action.Parameters) is { } entryBlock)
+                blocking.Add(entryBlock);
             if (ObjectInteractionTrap.Blocks(snapshot, action.OptionId, action.Parameters))
                 blocking.Add(ObjectInteractionTrap.Reason);
             blocking.AddRange(ValidateCollectMachineOutputPlan(action, snapshot));
