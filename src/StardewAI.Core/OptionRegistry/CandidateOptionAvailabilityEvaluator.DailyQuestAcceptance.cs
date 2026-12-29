@@ -11,7 +11,7 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private EventCandidate[] DailyQuestAcceptanceCandidates(SnapshotEnvelope snapshot)
+    internal EventCandidate[] DailyQuestAcceptanceCandidates(SnapshotEnvelope snapshot)
     {
         var state = ReadStateFieldValue(snapshot, "quests", "daily_quest_offer");
         if (!state.HasValue || state.Value.ValueKind != JsonValueKind.Object)

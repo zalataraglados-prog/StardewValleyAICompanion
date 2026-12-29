@@ -33,7 +33,10 @@ public static partial class SocialCandidateBuilder
     }
 
     // A staging point for a walk or a bounded wait, never a substitute for live contact geometry.
-    public static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map)
+    public static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map) =>
+        CurrentLegStand(snapshot, name, map, allowDepartureWait: false);
+
+    internal static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map, bool allowDepartureWait)
     {
         if (string.IsNullOrWhiteSpace(map) || map != ReadStateFieldString(snapshot, "player", "location_id") ||
             ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
@@ -49,7 +52,7 @@ public static partial class SocialCandidateBuilder
             rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object && ReadString(r, "name") == name)
                 .Take(2).ToArray() is not [var npc] ||
             ReadString(npc, "location_id") != map || !ReadBool(npc, "current_instance_loaded") ||
-            !ReadBool(npc, "has_controller") || !ReadBool(npc, "is_busy") || !ReadBool(npc, "follow_schedule") ||
+            !ReadBool(npc, "has_controller") || !TryReadBool(npc, "is_busy", out var busy) || (!busy && !allowDepartureWait) || !ReadBool(npc, "follow_schedule") ||
             !ReadBool(npc, "schedule_loaded") || !TryReadBool(npc, "ignore_schedule_today", out var ignore) || ignore ||
             ReadNullableInt(npc, "tile_x") is not int x || ReadNullableInt(npc, "tile_y") is not int y)
             return null;
@@ -59,7 +62,7 @@ public static partial class SocialCandidateBuilder
             !NpcCurrentScheduleSnapshotAuditor.TryReadFieldValue(snapshot, "npcs", "schedules", out var schedules))
             return null;
 
-        // Require the current same-map leg, not a later visit, a queued departure or an idle controller.
+        // Resolve only the current same-map leg. A future visit cannot authorize a wait.
         var active = schedules.EnumerateArray().Single(r => ReadString(r, "name") == name);
         if (!NpcCurrentLoadedSchedulePresenceResolver.TryActiveEntries(active, out var entries)) return null;
         var index = entries.GetArrayLength() - 1;
@@ -71,6 +74,12 @@ public static partial class SocialCandidateBuilder
             window.LocationName != map || now >= window.WindowEndTimeExclusive)
             return null;
         var leg = entries[index];
+        // The clock can tick before the NPC takes the first step. Only the
+        // single blocked-room retry may bridge that exact departure at its origin.
+        if (!busy && (now != ReadInt(leg, "time") ||
+            ReadNullableInt(entries[index - 1], "target_tile_x") != x ||
+            ReadNullableInt(entries[index - 1], "target_tile_y") != y))
+            return null;
         var count = ReadInt(leg, "route_count");
         var remaining = Math.Abs((long)x - window.TileX) + Math.Abs((long)y - window.TileY);
         if (remaining == 0 || remaining > count ||

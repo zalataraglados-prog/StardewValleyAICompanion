@@ -149,7 +149,7 @@ namespace StardewAI.Core.Execution
                 ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
                 return new[] { "game_menu_not_ready_to_close" };
 
-            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
+            if (SnapshotValueReader.IsSafeMenuClose(snapshot, type))
             {
                 return Array.Empty<string>();
             }
@@ -492,7 +492,7 @@ namespace StardewAI.Core.Execution
             return reasons.Distinct(StringComparer.Ordinal).ToArray();
         }
 
-        private static string[] ValidateChooseDialogueResponsePlan(SmallModelAction action, SnapshotEnvelope snapshot)
+        private static string[] ValidateChooseDialogueResponsePlan(SmallModelAction action, SnapshotEnvelope snapshot, bool kartEntry)
         {
             if (action.OptionId != "executor.choose_dialogue_response")
             {
@@ -512,6 +512,8 @@ namespace StardewAI.Core.Execution
             {
                 return Array.Empty<string>();
             }
+            if (kartEntry && string.IsNullOrWhiteSpace(expectedShopId))
+                return Array.Empty<string>();
             if (!DialogueShopRules.OpensExpectedShop(expectedDialogueKey, responseKey, expectedShopId))
             {
                 return new[] { "dialogue_response_not_whitelisted" };

@@ -305,6 +305,14 @@ public sealed partial class MenuReadAdapter : ReadAdapterBase
             InventoryMenu inventoryMenu =>
                 (Field(ReadInventoryMenuState(inventoryMenu), "InventoryMenu public fields", tick, AdapterId),
                     Array.Empty<string>()),
+            Billboard board =>
+                (Field(new
+                {
+                    kind = "billboard",
+                    daily_quest_board = ReadPrivateBool(board, "dailyQuestBoard"),
+                    accepted_daily_quest = Game1.player?.acceptedDailyQuest.Value
+                }, "Billboard.dailyQuestBoard and Game1.player.acceptedDailyQuest", tick, AdapterId),
+                    Array.Empty<string>()),
             SpecialOrdersBoard board =>
                 (Field(new
                 {

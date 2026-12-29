@@ -506,7 +506,7 @@ namespace StardewAI.Core.OptionRegistry
                 ReadString(gameMenu, "kind") == "game_menu" && ReadBool(gameMenu, "ready_to_close") != true)
                 return new[] { "game_menu_not_ready_to_close" };
 
-            if (NativeMenuClosePolicy.IsSafeCloseMenuType(type))
+            if (SnapshotValueReader.IsSafeMenuClose(snapshot, type))
             {
                 return Array.Empty<string>();
             }

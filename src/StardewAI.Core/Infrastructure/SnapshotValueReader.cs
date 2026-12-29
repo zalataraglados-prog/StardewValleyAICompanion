@@ -122,6 +122,15 @@ namespace StardewAI.Core.Infrastructure
             return activeMenu.Value.ValueKind == JsonValueKind.Object ? ReadString(activeMenu.Value, "type") : string.Empty;
         }
 
+        public static bool IsSafeMenuClose(SnapshotEnvelope snapshot, string type) =>
+            NativeMenuClosePolicy.IsSafeCloseMenuType(type) ||
+            (type == "Billboard" &&
+             TryReadStrictStateFieldValue(snapshot, "menus", "menu_specific_state", out var details) &&
+             ReadString(details, "kind") == "billboard" &&
+             NativeMenuClosePolicy.IsAcceptedDailyBoard(
+                 ReadBool(details, "daily_quest_board"),
+                 ReadBool(details, "accepted_daily_quest")));
+
         public static bool ReadableStatus(string? status)
         {
             return string.Equals(status, "available", StringComparison.OrdinalIgnoreCase) ||

@@ -5,12 +5,36 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.OptionRegistry;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 
 namespace StardewAI.Core.Execution;
 
 public sealed partial class ActionQueueCompiler
 {
+    private static string[] ValidateDailyQuestBoardOpen(
+        SmallModelAction action, SnapshotEnvelope snapshot, int x, int y)
+    {
+        // Route training cannot open arbitrary map actions. Rebind this specific
+        // request to the live offer and its distinct Help Wanted board.
+        var map = ReadParameter(action, "target_location");
+        var state = ReadStateFieldValue(snapshot, "quests", "daily_quest_offer");
+        if (map == "Town" && ReadStateFieldString(snapshot, "player", "location_id") == map &&
+            state is { ValueKind: JsonValueKind.Object } offer &&
+            ReadBool(offer, "available") == true && ReadBool(offer, "accepted_daily_quest") == false &&
+            ReadString(offer, "board_action_raw") == "Billboard 3" &&
+            MatchesTypedMapAction(action, snapshot, map, x, y, "Billboard", "Billboard 3") &&
+            new CandidateOptionAvailabilityEvaluator().DailyQuestAcceptanceCandidates(snapshot) is
+                [{ Available: true, Kind: "accept_daily_quest" } candidate] &&
+            candidate.TileX == x && candidate.TileY == y && candidate.LocationId == map &&
+            candidate.Parameters.Where(p => p.Name.StartsWith("quest_", StringComparison.Ordinal))
+                .All(expected => action.Parameters.Where(p => p.Name == expected.Name)
+                    .Select(p => p.Value).SequenceEqual(new[] { expected.Value })))
+            return Array.Empty<string>();
+
+        return new[] { "daily_quest_board_open_binding_mismatch" };
+    }
+
     private static CompiledActionStep[] CompileAcceptDailyQuestStep(SmallModelAction action)
     {
         var fingerprint = ReadParameter(action, "quest_offer_fingerprint");

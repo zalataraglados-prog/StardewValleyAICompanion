@@ -124,7 +124,9 @@ namespace StardewAI.Core.Execution
                     farmInputs,
                     machineLoads,
                     index > 0 && planSteps is not null && action.OptionId == "executor.traverse_connector"
-                        ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null))
+                        ? PlanTileProjection.EndTile(snapshot, planSteps, index) : null,
+                    planSteps is not null && modelOutput.ExecutionMode == "training_singleplayer" &&
+                        IsKartEntry(modelOutput.Actions, index, snapshot)))
                 .ToArray();
             if (planSteps is not null && diagnostics.Count == 0)
                 for (var i = 0; i < items.Length; i++)
