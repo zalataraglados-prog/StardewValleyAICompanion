@@ -206,6 +206,26 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
         }, true);
     }
 
+    private const string TutorialFishId = "145";
+
+    // GameLocation returns the tutorial fallback outside the normal location spawn rules.
+    private static object? TutorialFallbackExperience(IReadOnlyDictionary<string, string> fishData, Farmer player)
+    {
+        if (!fishData.TryGetValue(TutorialFishId, out var raw) ||
+            FishingDataFishRuleParser.Parse(raw) is not { ParseStatus: "parsed", Difficulty: >= 0 } fish)
+        {
+            return null;
+        }
+
+        var difficulty = EffectiveNextCatchDifficulty(fish.Difficulty, false, player);
+        return new
+        {
+            qualified_item_id = "(O)" + TutorialFishId,
+            effective_fish_difficulty = difficulty,
+            fishing_experience_inputs_complete = difficulty.HasValue
+        };
+    }
+
     private static int? EffectiveNextCatchDifficulty(int? baseDifficulty, bool isBossFish, Farmer player)
     {
         if (!baseDifficulty.HasValue)

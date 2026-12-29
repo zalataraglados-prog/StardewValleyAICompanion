@@ -100,7 +100,7 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
             },
             fallbacks = new
             {
-                tutorial_location_data_fallback_qualified_item_id = "(O)145",
+                tutorial_location_data_fallback_qualified_item_id = "(O)" + TutorialFishId,
                 no_location_data_match_qualified_item_id = "(O)168"
             }
         }, !hasLocationOverride || overrideRead.Complete);

@@ -694,6 +694,69 @@ public sealed class FishingMainlineTests
         Assert.Contains(outcomes, outcome => OutcomeItemId(outcome) == "(O)168");
     }
 
+    [Theory]
+    [InlineData("bamboo", 2)]
+    [InlineData("training", 0)]
+    [InlineData("quality", 4)]
+    [InlineData("legacy", null)]
+    [InlineData("incomplete", null)]
+    [InlineData("non_tutorial", null)]
+    [InlineData("different_fish", null)]
+    [InlineData("below_tutorial_floor", null)]
+    [InlineData("unknown_ordinary_fish", 2)]
+    public void TutorialFallbackBoundsExperienceOnlyForCompleteMatchingOutcomes(string scenario, int? maxQuality)
+    {
+        var state = JsonNode.Parse(BaseState())!;
+        var rod = state["fishing"]!["rod_contexts"]!["value"]![0]!;
+        rod["uses_training_rod"] = scenario == "training";
+        rod["quality_bobber_count"] = scenario == "quality" ? 1 : 0;
+        var spawn = rod["spawn_rules"]!;
+        if (scenario != "unknown_ordinary_fish")
+        {
+            spawn["rules"]![0]!["outputs"]![0]!["effective_fish_difficulty"] = 50;
+        }
+        var context = spawn["evaluation_context"]!;
+        context["is_tutorial_catch"] = scenario != "non_tutorial";
+        if (scenario != "legacy")
+        {
+            context["tutorial_fallback"] = new JsonObject
+            {
+                ["qualified_item_id"] = scenario == "different_fish" ? "(O)129" : "(O)145",
+                ["effective_fish_difficulty"] = scenario == "below_tutorial_floor" ? 49 : 50,
+                ["fishing_experience_inputs_complete"] = scenario != "incomplete"
+            };
+        }
+
+        var availability = new CandidateOptionAvailabilityEvaluator()
+            .Evaluate(Snapshot(state.ToJsonString()), new[] { "fishing.catch_fish" });
+        var candidate = Assert.Single(Assert.Single(availability.Options).EventCandidates);
+        var outcomes = Outcomes(candidate);
+        Assert.Equal(2, outcomes.Length);
+        var fallback = Assert.Single(outcomes, o => o.GetProperty("source_key").GetString() == "base_fallback");
+        Assert.Equal(scenario == "non_tutorial" ? "(O)168" : "(O)145", OutcomeItemId(fallback));
+        Assert.Equal("unresolved_composed_fallthrough", fallback.GetProperty("probability_status").GetString());
+        AssertParameter(candidate.Parameters, "outcome_probability_status", "partial_unknown_fallthrough");
+        if (maxQuality.HasValue)
+        {
+            Assert.Equal(50, fallback.GetProperty("effective_fish_difficulty").GetInt32());
+            Assert.Equal(maxQuality.Value, fallback.GetProperty("maximum_raw_fish_quality").GetInt32());
+        }
+        var bounded = maxQuality.HasValue && scenario != "unknown_ordinary_fish";
+        AssertParameter(candidate.Parameters, "skill_experience_projection_status", bounded
+            ? "exact_bounded_from_current_outcome_distribution"
+            : "incomplete_outcome_fish_difficulty");
+        if (bounded)
+        {
+            AssertParameter(candidate.Parameters, "skill_experience_on_success_min", "19");
+            AssertParameter(candidate.Parameters, "skill_experience_on_success_max",
+                maxQuality switch { 0 => "98", 4 => "163", _ => "132" });
+        }
+        else
+        {
+            Assert.DoesNotContain(candidate.Parameters, p => p.Name.StartsWith("skill_experience_on_success_", StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     public void BaseTrashFallbackIsExplicitAndCompilesThroughSpecialContextGate()
     {

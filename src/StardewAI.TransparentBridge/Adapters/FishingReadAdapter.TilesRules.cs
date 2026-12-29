@@ -297,6 +297,7 @@ public sealed partial class FishingReadAdapter : ReadAdapterBase
                 targeted_fish_qualified_item_id = targetedFishId,
                 uses_training_rod = usesTrainingRod,
                 is_tutorial_catch = isTutorialCatch,
+                tutorial_fallback = isTutorialCatch ? TutorialFallbackExperience(fishData, player) : null,
                 unique_game_id = Game1.uniqueIDForThisGame,
                 precise_fish_caught = preciseFishCaught,
                 context_mode = "selected_rod_for_next_cast"
