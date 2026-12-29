@@ -12,6 +12,18 @@ public sealed partial class BackendEndpointTests
     private static SnapshotEnvelope LeavingPrivateRoom(string scenario)
     {
         var snapshot = ScheduledContactFrame(4, 12, scenario);
+        if (scenario.StartsWith("boundary", StringComparison.Ordinal))
+        {
+            var npcs = snapshot.State["npcs"].Deserialize<JsonObject>()!;
+            var npc = npcs["social_interaction"]!["value"]![0]!;
+            var legs = npcs["schedules"]!["value"]![0]!["entries"]!;
+            npc["is_busy"] = false;
+            if (scenario == "boundaryUnknown") npc.AsObject().Remove("is_busy");
+            if (scenario == "boundaryIdle") npc["has_controller"] = false;
+            legs[0]!["target_tile_x"] = scenario == "boundaryMoved" ? 16 : 12;
+            legs[1]!["time"] = scenario == "boundaryLater" ? 930 : scenario == "boundaryFuture" ? 950 : 940;
+            snapshot.State["npcs"] = JsonSerializer.SerializeToElement(npcs);
+        }
         var locations = snapshot.State["locations"].Deserialize<JsonObject>()!;
         var grid = locations["collision_grid"]!["value"]!;
         // NPC is at x=12, walking toward x=7. A door at x=9 divides them.
@@ -31,6 +43,13 @@ public sealed partial class BackendEndpointTests
 
     [Theory]
     [InlineData("leaving", true)]
+    [InlineData("boundary", true)]
+    [InlineData("boundaryMoved", false)]
+    [InlineData("boundaryUnknown", false)]
+    [InlineData("boundaryIdle", false)]
+    [InlineData("boundaryLater", false)]
+    [InlineData("boundaryFuture", false)]
+    [InlineData("boundarySpent", false)]
     [InlineData("stillInside", false)]
     [InlineData("future", false)]
     [InlineData("stationary", false)]
@@ -54,8 +73,8 @@ public sealed partial class BackendEndpointTests
                 new() { Name = "continuation.option_id", Value = scenario == "noOption" ? "" : "social.talk_npc" },
                 new() { Name = "continuation.npc_name", Value = "Abigail" },
                 new() { Name = "continuation.target_location", Value = scenario == "otherMap" ? "Town" : "SeedShop" },
-                new() { Name = "continuation.retry_count", Value = scenario == "alreadyWaited" ? "1" : "" },
-                new() { Name = "continuation.retry_game_time", Value = scenario == "alreadyWaited" ? "930" : "" }
+                new() { Name = "continuation.retry_count", Value = scenario is "alreadyWaited" or "boundarySpent" ? "1" : "" },
+                new() { Name = "continuation.retry_game_time", Value = scenario is "alreadyWaited" or "boundarySpent" ? "930" : "" }
             ]
         };
         var row = Assert.Single(new CandidateOptionAvailabilityEvaluator().Evaluate(frame, new[] { binding }).Options)
