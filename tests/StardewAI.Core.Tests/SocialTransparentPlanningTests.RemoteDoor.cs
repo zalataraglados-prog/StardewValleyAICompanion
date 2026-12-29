@@ -1,4 +1,7 @@
 using System.Text.Json;
+using StardewAI.Contracts.State;
+using StardewAI.Contracts.Training;
+using StardewAI.Core.Training;
 using StardewAI.Core.OptionRegistry;
 
 namespace StardewAI.Core.Tests;
@@ -22,6 +25,50 @@ public sealed partial class SocialTransparentPlanningTests
     [InlineData("wall", false)]
     public void DirectContactRequiresTheClosedDoorToSeparateBothStands(string scenario, bool expected)
     {
+        var frame = RemoteRoom(scenario);
+        Assert.Equal(expected, CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(frame, "Room", "Visitor", 1, 1));
+        Assert.False(CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(frame, "Room", "Visitor", 4, 1));
+    }
+
+    [Theory]
+    [InlineData("public_next", 1, 629, false)]
+    [InlineData("public_next", 2, 629, false)]
+    [InlineData("public_next", 2, 630, true)]
+    [InlineData("public_next", 2, 631, true)]
+    [InlineData("closed", 2, 629, false)]
+    [InlineData("open", 2, 629, true)]
+    [InlineData("around", 2, 629, true)]
+    [InlineData("moving", 2, 629, true)]
+    [InlineData("invalid_map", 2, 629, true)]
+    [InlineData("stale_time", 2, 629, true)]
+    [InlineData("different_schedule", 2, 629, true)]
+    [InlineData("missing_tile", 2, 629, true)]
+    [InlineData("other_side", 2, 629, true)]
+    public void SocialTripChecksTheActualDestinationDoorUntilTheNextDeparture(string scenario, int hops,
+        int arrival, bool allowed)
+    {
+        var frame = RemoteRoom(scenario);
+        var destination = hops > 1 ? "route.projected_end_" : "expected_arrival_tile_";
+        var row = new PolicyEventCandidatePrediction
+        {
+            Kind = "route_connector_tile", OptionId = "social.talk_npc", Parameters = [
+                new() { Name = "continuation.option_id", Value = "social.talk_npc" },
+                new() { Name = "continuation.target_location", Value = "Room" },
+                new() { Name = "continuation.npc_name", Value = "Visitor" },
+                new() { Name = "social_route.position_source", Value = "npcs.social_interaction.current_loaded_instance" },
+                new() { Name = "social_route.remaining_connector_count", Value = hops.ToString() },
+                new() { Name = "expected_target_location", Value = hops > 1 ? "Plaza" : "Room" },
+                new() { Name = "route.projected_end_map", Value = "Room" },
+                new() { Name = destination + "x", Value = scenario == "other_side" ? "4" : "1" },
+                new() { Name = destination + "y", Value = scenario == "missing_tile" ? "" : "1" }
+            ]
+        };
+        (int? Earliest, int Latest) window = (null, 1260);
+        Assert.Equal(allowed, new PlannedDayClose(frame, 1020).AllowsSocialTrip(row, arrival, hops > 1 ? 4 : 0, ref window));
+    }
+
+    private static SnapshotEnvelope RemoteRoom(string scenario)
+    {
         static object Field(object value) => new { status = "available", value };
         var desk = scenario == "desk";
         var ranges = Enumerable.Range(0, 3).SelectMany(y => new[]
@@ -40,7 +87,7 @@ public sealed partial class SocialTransparentPlanningTests
                 tile_x = scenario == "wall" ? 2 : 3, tile_y = 1,
                 closed_friendship_entry = scenario == "unknown" ? (bool?)null : scenario != "open" } }
         };
-        var frame = Snapshot(JsonSerializer.Serialize(new
+        return Snapshot(JsonSerializer.Serialize(new
         {
             time = new { total_days = Field(1), time = Field(1020) },
             locations = new { social_route_date_evidence = Field(new
@@ -66,7 +113,5 @@ public sealed partial class SocialTransparentPlanningTests
                 } })
             }
         }));
-        Assert.Equal(expected, CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(frame, "Room", "Visitor", 1, 1));
-        Assert.False(CandidateOptionAvailabilityEvaluator.ClosedDoorBeforeContact(frame, "Room", "Visitor", 4, 1));
     }
 }
