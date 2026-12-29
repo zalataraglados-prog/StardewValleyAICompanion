@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Linq;
+using StardewAI.SharedNative;
 
 namespace StardewAI.RuntimePrimitives
 {
@@ -9,9 +9,7 @@ namespace StardewAI.RuntimePrimitives
             long ownerId, long actorId, string qualifiedItemId,
             bool isStandaloneMainPlayer, bool isOrdinaryFarmChest,
             IEnumerable<long> savePlayerIds) =>
-            ownerId == 0 && actorId != 0 &&
-            qualifiedItemId == "(BC)130" &&
-            isStandaloneMainPlayer && isOrdinaryFarmChest &&
-            savePlayerIds.SequenceEqual(new[] { actorId });
+            OrdinaryChestAccess.CanUseUnownedWoodenFarmChest(
+                ownerId, actorId, qualifiedItemId, isStandaloneMainPlayer, isOrdinaryFarmChest, savePlayerIds);
     }
 }

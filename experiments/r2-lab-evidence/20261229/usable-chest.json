@@ -1,0 +1,289 @@
+{
+  "recorded_at": "2026-12-29T07:46:02+08:00",
+  "proof": {
+    "revision": "6ed8ca23741cb6d697f094af8778818f52af547d",
+    "base": "12f07f96252ed9d3db789f09eac36ba7797d27e5",
+    "tests": {
+      "chest-red": {
+        "total": 77,
+        "failed": 11,
+        "passed": 66,
+        "executed": 77
+      },
+      "chest-green2": {
+        "total": 77,
+        "failed": 0,
+        "passed": 77,
+        "executed": 77
+      },
+      "chest-core": {
+        "total": 7532,
+        "failed": 0,
+        "passed": 7532,
+        "executed": 7532
+      },
+      "chest-full": {
+        "total": 5470,
+        "failed": 0,
+        "passed": 5470,
+        "executed": 5470
+      }
+    },
+    "historical": {
+      "revision": "6baca309027b3f9506a84904536ea05ca0382d23",
+      "craft_at": 56,
+      "wood_consumed": 50,
+      "placed_at": 57,
+      "capacity": 36,
+      "actor_use_authorized": false,
+      "material_graph_authorized": false,
+      "ownership_class": "shared_unowned"
+    },
+    "replay": {
+      "method": "independent_source_frames_fresh_ledger_without_reservations",
+      "before": [
+        {
+          "key": "56",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [
+            "storage-craft:Chest:(BC)130"
+          ],
+          "manual": []
+        },
+        {
+          "key": "57",
+          "demand_class": "placement_pending",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [
+            "storage-place:Forest:slot9:(BC)130:56,19"
+          ],
+          "manual": [
+            "storage-place:Forest:slot9:(BC)130:56,19"
+          ]
+        },
+        {
+          "key": "58",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        },
+        {
+          "key": "60",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        },
+        {
+          "key": "81",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        }
+      ],
+      "after": [
+        {
+          "key": "56",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [
+            "storage-craft:Chest:(BC)130"
+          ],
+          "manual": []
+        },
+        {
+          "key": "57",
+          "demand_class": "placement_pending",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": [
+            "storage-place:Forest:slot9:(BC)130:56,19"
+          ]
+        },
+        {
+          "key": "58",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        },
+        {
+          "key": "60",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        },
+        {
+          "key": "81",
+          "demand_class": "bootstrap_ordinary_storage",
+          "immediately_usable_ordinary_access_point_count": 0,
+          "immediately_usable_ordinary_free_stack_slot_count": 0,
+          "offered": [],
+          "manual": []
+        }
+      ]
+    },
+    "formal_product_training_authorized": false,
+    "previous_revision_native_followup": {
+      "revision": "e6524d9f11dcdc0f6d688ed4aba8f7d6156f8b7b",
+      "stages": [
+        [
+          41,
+          false,
+          [
+            [
+              "executor.traverse_connector",
+              174
+            ],
+            [
+              "executor.wait_ticks",
+              1800
+            ]
+          ]
+        ],
+        [
+          42,
+          false,
+          [
+            [
+              "executor.wait_ticks",
+              875
+            ],
+            [
+              "executor.traverse_connector",
+              266
+            ],
+            [
+              "executor.wait_ticks",
+              600
+            ],
+            [
+              "executor.move_to_tile",
+              295
+            ],
+            [
+              "executor.move_to_tile",
+              78
+            ]
+          ]
+        ],
+        [
+          43,
+          true,
+          [
+            [
+              "executor.move_to_tile",
+              41
+            ],
+            [
+              "executor.social_interact",
+              0
+            ]
+          ]
+        ],
+        [
+          44,
+          true,
+          [
+            [
+              "executor.close_menu",
+              null
+            ]
+          ]
+        ]
+      ],
+      "social": "Gus",
+      "points": [
+        20,
+        40
+      ],
+      "talked_today": [
+        false,
+        true
+      ],
+      "selected_retry": 1,
+      "rebound_on_new_state": true,
+      "scope": "independent_native_d2",
+      "formal_product_training_authorized": false
+    },
+    "native_followup": [
+      {
+        "turn": 54,
+        "terminal": "executor.clear_obstacle",
+        "wood": 43,
+        "sap": 13,
+        "box": 0,
+        "free": 0,
+        "wood_debris_entries": 8
+      },
+      {
+        "turn": 55,
+        "terminal": "executor.pickup_debris",
+        "wood": 50,
+        "sap": 14,
+        "box": 0,
+        "free": 0,
+        "wood_debris_entries": 5
+      },
+      {
+        "turn": 56,
+        "terminal": "executor.craft_storage_item",
+        "wood": 0,
+        "sap": 16,
+        "box": 1,
+        "free": 0,
+        "wood_debris_entries": 5
+      },
+      {
+        "turn": 57,
+        "terminal": "executor.clear_obstacle",
+        "wood": 0,
+        "sap": 17,
+        "box": 1,
+        "free": 0,
+        "wood_debris_entries": 13
+      },
+      {
+        "turn": 58,
+        "terminal": "executor.pickup_debris",
+        "wood": 0,
+        "sap": 20,
+        "box": 1,
+        "free": 0,
+        "wood_debris_entries": 13
+      },
+      {
+        "turn": 59,
+        "terminal": "executor.clear_obstacle",
+        "wood": 0,
+        "sap": 24,
+        "box": 1,
+        "free": 0,
+        "wood_debris_entries": 21
+      },
+      {
+        "turn": 60,
+        "terminal": "executor.pickup_debris",
+        "wood": 0,
+        "sap": 27,
+        "box": 1,
+        "free": 0,
+        "wood_debris_entries": 21
+      }
+    ]
+  },
+  "index_digest": "2c102a1cbcd692e1c1f2ad5dd9442711aae536560ac4615e2a1f7ea3ba581ad5"
+}

@@ -3,4 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\SharedNative\OrdinaryChestAccess.cs" Link="Native\OrdinaryChestAccess.cs" />
+  </ItemGroup>
 </Project>

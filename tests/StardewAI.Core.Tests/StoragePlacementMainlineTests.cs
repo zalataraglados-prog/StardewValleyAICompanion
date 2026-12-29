@@ -17,7 +17,7 @@ public sealed partial class StoragePlacementMainlineTests
     [InlineData(false, true)]
     public void TeacherPlacesOnlyLocalOrdinaryChestWithKnownCapacityNeed(bool menu, bool missingCapacity)
     {
-        var snapshot = Snapshot(includeRemoteLocation: true, menuOpen: menu);
+        var snapshot = TeacherPlacementSnapshot("Farm", menu: menu);
         if (!missingCapacity)
         {
             snapshot.State["farm"] = StorageCraftingMainlineTests.Snapshot().State["farm"];
@@ -310,7 +310,7 @@ public sealed partial class StoragePlacementMainlineTests
         int rangeStartX = 2,
         int rangeEndX = 3,
         bool includeRemoteLocation = false,
-        bool menuOpen = false)
+        bool menuOpen = false, string map = "FarmHouse")
     {
         var remoteStorageLocation = includeRemoteLocation
             ? """
@@ -394,6 +394,7 @@ public sealed partial class StoragePlacementMainlineTests
           }
         }
         """
+        .Replace("FarmHouse", map)
         .Replace("MENU_FIELDS", menuOpen
             ? """{ "is_open":true,"type":"GameMenu" }"""
             : """{ "is_open":false,"type":"none" }""")

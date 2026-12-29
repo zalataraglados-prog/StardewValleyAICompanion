@@ -25,7 +25,7 @@ public sealed partial class StoragePlacementMainlineTests
     [InlineData("different_goal")]
     public void OnlyPrepareInPlaceWhenTheWholeShipmentStillFits(string scenario)
     {
-        var snapshot = Snapshot();
+        var snapshot = TeacherPlacementSnapshot("Farm");
         snapshot.State["farm"] = StorageCraftingMainlineTests.Snapshot().State["farm"];
         var player = JsonSerializer.SerializeToNode(snapshot.State["player"])!;
         var space = scenario == "has_space";
@@ -54,7 +54,7 @@ public sealed partial class StoragePlacementMainlineTests
         PolicyEventCandidatePrediction Shipment(int slot, int rank) => new()
         {
             CandidateId = "ship:" + slot, OptionId = "economy.ship_items", Kind = "ship_inventory_item_to_bin",
-            TimelineStatus = "ready_now", LocationId = "FarmHouse", Rank = rank, Available = true,
+            TimelineStatus = "ready_now", LocationId = "Farm", Rank = rank, Available = true,
             EstimatedTicks = 1050, QualifiedItemId = "(O)16", ItemId = "16", Quantity = 1, SlotIndex = slot,
             ExpectedEffect = $"shipping_bin_tile=6,{y};route_stand_tile=5,{y}",
             Parameters = [new() { Name = "slot_index", Value = slot.ToString() },
