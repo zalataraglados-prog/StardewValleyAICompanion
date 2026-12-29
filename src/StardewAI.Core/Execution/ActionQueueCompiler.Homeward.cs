@@ -13,6 +13,27 @@ public sealed partial class ActionQueueCompiler
     public static bool HasDirectHomeRoute(SnapshotEnvelope snapshot, string home) =>
         DirectHomeLeg(snapshot, home) is not null;
 
+    public static bool HasBlockedHomeRoute(SnapshotEnvelope snapshot, string home) =>
+        ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) &&
+        ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_graph")) &&
+        ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_connectors")) &&
+        ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "collision_grid")) &&
+        ReadStateFieldValue(snapshot, "current_location", "home_context") is { ValueKind: JsonValueKind.Object } context &&
+        ReadString(context, "home_location_id") == home &&
+        ReadStateFieldValue(snapshot, "locations", "route_graph") is { ValueKind: JsonValueKind.Object } graph &&
+        ReadResolvedRouteGraphEdges(graph).Any(edge => edge.TargetLocation == home &&
+            edge.FromLocation == ReadStateFieldString(snapshot, "player", "location_id") &&
+            IsRecoveryConnectorKind(edge.Kind) && FindMatchingCurrentRouteConnector(snapshot, edge).HasValue) &&
+        BuildRecoveryRoutePlan(snapshot) is { Step: null } route &&
+        route.BlockReasons.Contains("recovery_current_connector_start_segment_unreachable");
+
+    // A cost estimate only: the current grid must still block the actual trip.
+    public static int? HomeRepairReserve(SnapshotEnvelope snapshot, string home, int standX, int standY, int x, int y) =>
+        HasBlockedHomeRoute(snapshot, home) && Distance(standX, standY, x, y) == 1
+            ? HomewardMinutes(snapshot, ReadStateFieldString(snapshot, "player", "location_id"),
+                standX, standY, out _, (x, y))
+            : null;
+
     private static RecoveryRouteStep? DirectHomeLeg(SnapshotEnvelope snapshot, string home) =>
         ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) &&
         ReadableStatus(ReadStateFieldStatus(snapshot, "locations", "route_graph")) &&
@@ -31,7 +52,7 @@ public sealed partial class ActionQueueCompiler
     // Estimate from the end of work, not the original player tile. Never use the
     // source map's collision grid as evidence for a different map.
     internal static int? HomewardMinutes(SnapshotEnvelope snapshot, string map, int x, int y,
-        out int comparisonAdjustment)
+        out int comparisonAdjustment, (int X, int Y)? clearForQuote = null)
     {
         comparisonAdjustment = 0;
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "home_context")) ||
@@ -58,7 +79,8 @@ public sealed partial class ActionQueueCompiler
             if (map == current)
             {
                 if (PlanTileProjection.RouteGrid(snapshot) is null ||
-                    BuildReachableRoutePlan(snapshot, map, target, (x, y)).Step is not { } first ||
+                    BuildReachableRoutePlan(snapshot, map, target, (x, y), clearForQuote).Step is not { } first ||
+                    clearForQuote.HasValue && first.RemainingConnectorCount != 1 ||
                     first.PathTiles > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
                     first.Edge.TargetX is not int ax || first.Edge.TargetY is not int ay)
                     return null;

@@ -814,7 +814,8 @@ namespace StardewAI.Core.Execution
             SnapshotEnvelope snapshot,
             string currentLocation,
             string targetLocation,
-            (int X, int Y)? origin = null)
+            (int X, int Y)? origin = null,
+            (int X, int Y)? clearForQuote = null)
         {
 
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
@@ -874,7 +875,7 @@ namespace StardewAI.Core.Execution
                     continue;
                 }
 
-                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin);
+                var pathTiles = RecoveryConnectorPathTiles(snapshot, edge, connector.Value, origin, clearForQuote);
                 if (!pathTiles.HasValue)
                 {
                     observedBlocks.Add("recovery_current_connector_start_segment_unreachable");
@@ -1077,7 +1078,7 @@ namespace StardewAI.Core.Execution
         }
 
         private static int? RecoveryConnectorPathTiles(SnapshotEnvelope snapshot, RouteGraphEdge edge, JsonElement connector,
-            (int X, int Y)? origin = null)
+            (int X, int Y)? origin = null, (int X, int Y)? clearForQuote = null)
         {
             var startX = origin?.X ?? ReadStateFieldIntOptional(snapshot, "player", "tile_x");
             var startY = origin?.Y ?? ReadStateFieldIntOptional(snapshot, "player", "tile_y");
@@ -1098,6 +1099,11 @@ namespace StardewAI.Core.Execution
             var unsupported = ReadUnsupportedRouteActionTiles(snapshot);
             var connectorTiles =
                 ReadCurrentRouteConnectorTileKeys(snapshot);
+            if (clearForQuote is { } tile)
+            {
+                var key = TileKey(tile.X, tile.Y);
+                if (unsupported.Contains(key) || connectorTiles.Contains(key) || !blocked.Remove(key)) return null;
+            }
             var standX = ReadNullableInt(connector, "stand_tile_x");
             var standY = ReadNullableInt(connector, "stand_tile_y");
             var standTiles = RouteConnectorStandTileResolver.ResolveCandidates(

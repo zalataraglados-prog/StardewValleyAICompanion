@@ -5,9 +5,20 @@ namespace StardewAI.LiveTrainingLoop;
 // Joint consumption keeps the original choice; fresh physical endpoints still come from the old planner.
 public static class CropTeacherSharedCandidateSelection
 {
+    internal static bool IsHomeRepair(SelectedQueueCandidateLock selected) =>
+        selected.OptionId == "recovery.stabilize_day" &&
+        Text(selected.RankedCandidate, "availability_class") == "recovery_route_repair_clearable_obstacle";
+
     public static JsonArray FilterMaterializedCandidates(JsonArray materialized, SelectedQueueCandidateLock selected)
     {
         var matches = SelectedQueueCandidateMatcher.FilterMaterializedCandidates(materialized, selected);
+        // Recovery reuses one candidate id for a clear, a connector and sleep.
+        // This lease owns just the quoted obstacle, approach and home entrance.
+        if (IsHomeRepair(selected))
+            return matches is [JsonObject row] &&
+                Text(row, "kind") == "clear_obstacle_tile" &&
+                Text(row, "location_id") == Text(selected.RankedCandidate, "location_id") &&
+                JsonNode.DeepEquals(row["parameters"], selected.RankedCandidate["parameters"]) ? matches : [];
         // A fresh budget may expose a protected unit for collection only. A
         // previously selected money sale cannot acquire that exception on refresh.
         if (selected.OptionId == "economy.ship_items" &&

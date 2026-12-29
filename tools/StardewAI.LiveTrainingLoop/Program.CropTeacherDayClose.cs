@@ -31,7 +31,9 @@ static partial class Program
         SnapshotEnvelope snapshot, bool returning) =>
         CropTeacherRunPlanner.CanReviewDayClose(next, options) &&
         (next.Stage == CropTeacherRunStageKinds.NativeSleep || !returning ||
-            next.TargetLocationId == next.HomeLocationId && ActionQueueCompiler.HasDirectHomeRoute(snapshot, next.HomeLocationId));
+            next.TargetLocationId == next.HomeLocationId &&
+            (ActionQueueCompiler.HasDirectHomeRoute(snapshot, next.HomeLocationId) ||
+             ActionQueueCompiler.HasBlockedHomeRoute(snapshot, next.HomeLocationId)));
 
     private static async Task<ComposedCropDispatch> ReviewCropTeacherDayCloseAsync(
         HttpClient http, LiveTrainingOptions options, int iteration, CropTeacherManagedSeedOwner owner,
@@ -87,6 +89,9 @@ static partial class Program
         {
             homeboundMap = CurrentWorkMap(snapshot);
             if (homeboundMap is null) return null;
+            if (!ActionQueueCompiler.HasDirectHomeRoute(snapshot, next.HomeLocationId))
+                return await ReviewHomeRepairAsync(http, options, snapshot, next.HomeLocationId, homeboundMap, now)
+                    .ConfigureAwait(false);
         }
 
         // Compare with the global calendar without binding a mixed queue or opening
@@ -139,6 +144,40 @@ static partial class Program
             await ReviewLocalDropAsync(http, options, snapshot, drop, built.Plan, lease).ConfigureAwait(false) is { } pickup)
             return pickup;
         return (built.Plan, built.Ranking, lease);
+    }
+
+    // A blocked last leg may yield only to the actual recovery planner's repair.
+    // Record it as separate native work; no connector or sleep is accepted here.
+    private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
+        ReviewHomeRepairAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
+            string home, string map, int now)
+    {
+        var route = await BuildNativeSaveBoundaryQueueAsync(http, options, snapshot.StateHash).ConfigureAwait(false);
+        if (route.Ranking["ranked_event_candidates"] is not JsonArray { Count: 1 } rows ||
+            rows[0]?.Deserialize<PolicyEventCandidatePrediction>(JsonOptions) is not
+                { OptionId: "recovery.stabilize_day", Kind: "clear_obstacle_tile", Available: true,
+                  AvailabilityClass: "recovery_route_repair_clearable_obstacle" } row ||
+            row.LocationId != map) return null;
+        string? Parameter(string name) => row.Parameters.SingleOrDefault(p => p.Name == name)?.Value;
+        if (Parameter("route_repair.expected_target_location") != home ||
+            Parameter("recovery.target_location_id") != home ||
+            Parameter("recovery.snapshot_policy") != "clear_one_obstacle_then_fresh_snapshot" ||
+            !int.TryParse(Parameter("stand_tile_x"), out var sx) ||
+            !int.TryParse(Parameter("stand_tile_y"), out var sy) ||
+            route.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions) is not { CandidateAudit: [{ Decision: "accepted" } audit] } plan ||
+            plan.StateHash != snapshot.StateHash || audit.CandidateId != row.CandidateId ||
+            plan.Steps.LastOrDefault() is not { Kind: "clear_obstacle", TargetTileX: int x, TargetTileY: int y } clear ||
+            clear.TargetLocation != map || x != row.TileX || y != row.TileY || audit.CandidateMinutes <= 0 ||
+            route.Queue.Deserialize<ActionQueueEnvelope>(JsonOptions) is not { Status: "pending" } queue ||
+            queue.StateHash != snapshot.StateHash || queue.Items is not ([{ OptionId: "executor.clear_obstacle" }] or
+                [{ OptionId: "executor.move_to_tile" }, { OptionId: "executor.clear_obstacle" }]) ||
+            !new TimeBudgetValidator().Validate(new WorldModelProjector().Project(snapshot, queue.GoalId, queue.ExecutionMode),
+                queue).FitsRequiredPlusOptional ||
+            ActionQueueCompiler.HomeRepairReserve(snapshot, home, sx, sy, x, y) is not int reserve ||
+            GameClockBudgetPolicy.RecoveryWindowStarted(GameClockBudgetPolicy.AddClockMinutes(now, audit.CandidateMinutes + reserve)))
+            return null;
+
+        return (route.Plan, route.Ranking, SelectedQueueDecisionLease.CreateFromPlan(plan, route.Ranking));
     }
 
     private static async Task<bool> CanPlaceOnManagedReturnAsync(HttpClient http, LiveTrainingOptions options,
