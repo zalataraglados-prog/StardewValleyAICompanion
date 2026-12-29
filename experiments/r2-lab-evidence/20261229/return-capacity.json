@@ -1,0 +1,458 @@
+{
+  "recorded_at": "2026-12-29T08:24:39+08:00",
+  "proof": {
+    "revision": "e7f9af826a95bca87976af997fb97a8020fa3319",
+    "base": "d4bb46c53cb6d72e57042cecf32d0a18c839d401",
+    "tests": {
+      "leg-green4": {
+        "total": 32,
+        "failed": 0,
+        "passed": 32,
+        "executed": 32
+      },
+      "leg-core": {
+        "total": 7532,
+        "failed": 0,
+        "passed": 7532,
+        "executed": 7532
+      },
+      "leg-full": {
+        "total": 5485,
+        "failed": 0,
+        "passed": 5485,
+        "executed": 5485
+      },
+      "space-green3": {
+        "total": 37,
+        "failed": 0,
+        "passed": 37,
+        "executed": 37
+      },
+      "space-core": {
+        "total": 7532,
+        "failed": 0,
+        "passed": 7532,
+        "executed": 7532
+      },
+      "space-full": {
+        "total": 5501,
+        "failed": 0,
+        "passed": 5501,
+        "executed": 5501
+      },
+      "carried-green": {
+        "total": 59,
+        "failed": 0,
+        "passed": 59,
+        "executed": 59
+      },
+      "carried-core": {
+        "total": 7532,
+        "failed": 0,
+        "passed": 7532,
+        "executed": 7532
+      },
+      "carried-full": {
+        "total": 5512,
+        "failed": 0,
+        "passed": 5512,
+        "executed": 5512
+      },
+      "leg-red": {
+        "total": 27,
+        "failed": 1,
+        "passed": 26,
+        "executed": 27
+      },
+      "space-red": {
+        "total": 36,
+        "failed": 7,
+        "passed": 29,
+        "executed": 36
+      }
+    },
+    "previous_native_day": {
+      "revision": "e6524d9f11dcdc0f6d688ed4aba8f7d6156f8b7b",
+      "day": 2,
+      "receipts": 84,
+      "verified_steps": 149,
+      "unique_contacts": 25,
+      "next_day": 3,
+      "advanced_crops": 6,
+      "events": 24841,
+      "snapshots": 96
+    },
+    "frame_comparison": {
+      "method": "independent replay, fresh ledgers, no prior reservations or suppressions, repeated frames are controls, no simulated outcomes",
+      "day2_first": {
+        "source": "6baca309027b3f9506a84904536ea05ca0382d23",
+        "original": [
+          {
+            "turn": 77,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 78,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 79,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 80,
+            "selected": null,
+            "commands": [
+              "executor.move_to_tile",
+              "executor.clear_obstacle"
+            ]
+          },
+          {
+            "turn": 81,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 81,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 82,
+            "selected": null,
+            "commands": [
+              "executor.sleep"
+            ]
+          }
+        ],
+        "with_return_review": [
+          {
+            "turn": 77,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 78,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 79,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 80,
+            "selected": null,
+            "commands": [
+              "executor.move_to_tile",
+              "executor.clear_obstacle"
+            ]
+          },
+          {
+            "turn": 81,
+            "selected": "chop-wild-tree:Farm:45,10",
+            "commands": [
+              "executor.move_to_tile",
+              "executor.clear_obstacle"
+            ]
+          },
+          {
+            "turn": 81,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 82,
+            "selected": null,
+            "commands": [
+              "executor.sleep"
+            ]
+          }
+        ]
+      },
+      "day2_second": {
+        "source": "e6524d9f11dcdc0f6d688ed4aba8f7d6156f8b7b",
+        "forest": [
+          {
+            "turn": 54,
+            "original": [
+              "chop-wild-tree:Forest:57,20"
+            ],
+            "replay": [
+              "chop-wild-tree:Forest:57,20"
+            ],
+            "insufficient_capacity": 0
+          },
+          {
+            "turn": 57,
+            "original": [
+              "chop-wild-tree:Forest:58,13"
+            ],
+            "replay": [
+              "recovery:native_save_boundary"
+            ],
+            "insufficient_capacity": 51
+          },
+          {
+            "turn": 59,
+            "original": [
+              "chop-wild-tree:Forest:53,21"
+            ],
+            "replay": [
+              "recovery:native_save_boundary"
+            ],
+            "insufficient_capacity": 50
+          },
+          {
+            "turn": 61,
+            "original": [
+              "chop-wild-tree:Forest:57,26"
+            ],
+            "replay": [
+              "recovery:native_save_boundary"
+            ],
+            "insufficient_capacity": 49
+          }
+        ],
+        "without_storage": [
+          {
+            "turn": 84,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 85,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 86,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 87,
+            "selected": null,
+            "commands": [
+              "executor.move_to_tile",
+              "executor.clear_obstacle"
+            ]
+          },
+          {
+            "turn": 88,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 88,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 89,
+            "selected": null,
+            "commands": [
+              "executor.sleep"
+            ]
+          }
+        ],
+        "with_storage": [
+          {
+            "turn": 84,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 85,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 86,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 87,
+            "selected": null,
+            "commands": [
+              "executor.move_to_tile",
+              "executor.clear_obstacle"
+            ]
+          },
+          {
+            "turn": 88,
+            "selected": "storage-place:Farm:slot9:(BC)130:42,10",
+            "commands": [
+              "executor.move_to_tile",
+              "executor.place_storage"
+            ]
+          },
+          {
+            "turn": 88,
+            "selected": null,
+            "commands": [
+              "executor.traverse_connector"
+            ]
+          },
+          {
+            "turn": 89,
+            "selected": null,
+            "commands": [
+              "executor.sleep"
+            ]
+          }
+        ]
+      }
+    },
+    "formal_product_training_authorized": false,
+    "new_native_prefix": {
+      "revision": "1b258846184bafce23ba8125ead55f5e72098210",
+      "turns": [
+        {
+          "turn": 53,
+          "actions": [
+            "collect_spawned_object"
+          ],
+          "wood_start": 43,
+          "wood_end": 43,
+          "slots_start": 1,
+          "slots_end": 0,
+          "recipe_before": "blocked_insufficient_player_inventory_materials"
+        },
+        {
+          "turn": 54,
+          "actions": [
+            "move_to_tile",
+            "clear_obstacle"
+          ],
+          "wood_start": 43,
+          "wood_end": 43,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_insufficient_player_inventory_materials"
+        },
+        {
+          "turn": 55,
+          "actions": [
+            "pickup_debris"
+          ],
+          "wood_start": 43,
+          "wood_end": 44,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_insufficient_player_inventory_materials"
+        },
+        {
+          "turn": 56,
+          "actions": [
+            "move_to_tile",
+            "clear_obstacle"
+          ],
+          "wood_start": 44,
+          "wood_end": 49,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_insufficient_player_inventory_materials"
+        },
+        {
+          "turn": 57,
+          "actions": [
+            "pickup_debris"
+          ],
+          "wood_start": 49,
+          "wood_end": 52,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_insufficient_player_inventory_materials"
+        },
+        {
+          "turn": 58,
+          "actions": [
+            "move_to_tile",
+            "clear_obstacle"
+          ],
+          "wood_start": 52,
+          "wood_end": 69,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_output_cannot_fit_after_material_consumption"
+        },
+        {
+          "turn": 59,
+          "actions": [
+            "pickup_debris"
+          ],
+          "wood_start": 69,
+          "wood_end": 76,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_output_cannot_fit_after_material_consumption"
+        },
+        {
+          "turn": 60,
+          "actions": [
+            "move_to_tile",
+            "clear_obstacle"
+          ],
+          "wood_start": 76,
+          "wood_end": 77,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_output_cannot_fit_after_material_consumption"
+        },
+        {
+          "turn": 61,
+          "actions": [
+            "pickup_debris"
+          ],
+          "wood_start": 77,
+          "wood_end": 79,
+          "slots_start": 0,
+          "slots_end": 0,
+          "recipe_before": "blocked_output_cannot_fit_after_material_consumption"
+        }
+      ],
+      "placement_tested": false
+    }
+  },
+  "index_digest": "396b879ffcd2eb74435bde54c97d1e1576e13e6574f7d35be4a76f87baef9ac6"
+}
