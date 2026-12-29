@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T14:29:38+08:00 拾取后遇到执行器暂停，返家前仍需复查附近工作（合入后生效）。** [第 4.157 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#verified-idle-pause-return-20261229) 春 2 日 16:20 的原件重放从进屋改为走向农场 (45,17) 再砍树。定向 351 项通过。这里只验证选取和编译。
 > **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 春 2 日第 96 轮后，游戏时刻不变但移速由 5 变成 4。原件重放由进屋改为拾取这棵树的木材。
 > **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 同局问候 28 人，净增 3,360 点。两次移动受阻均已恢复，次日晨档与备份已核。
 > **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 春 2 日 10:20 的原状态能走进地下室却不能交谈。单独补入门锁证据重编，改选乔治。同档实跑 10:50 确认问候乔治。

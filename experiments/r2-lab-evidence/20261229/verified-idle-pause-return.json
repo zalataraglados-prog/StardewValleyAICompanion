@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-12-29T14:29:38+08:00",
+  "proof": {
+    "revision": "461f667b55792428fc548dabb6973ae3e077e37b",
+    "base": "b3fb82ac18f14f81dbe624dfae406f662965d1ec",
+    "tests": {
+      "pause-green": {
+        "total": 351,
+        "failed": 0,
+        "passed": 351,
+        "executed": 351
+      },
+      "pause-final": {
+        "total": 351,
+        "failed": 0,
+        "passed": 351,
+        "executed": 351
+      }
+    },
+    "original": {
+      "revision": "df75e3f1e8ba959c4c0f396a6438741a90d3891a",
+      "day": 2,
+      "turn": 98,
+      "tick": 59888,
+      "time": 1620,
+      "next_step": "enter_home",
+      "sleep_turn": 100
+    },
+    "comparison": {
+      "ExactBase": {
+        "StateHash": "3c0b986b1097a498a91a3af34cd03343e0daccb9269a179e3da001859d75363e",
+        "after": "c50161da191fc94db5979ad4f65cf2a66cee05f28eb90e28fac5574371187150",
+        "change": "native_terrain_speed_and_owned_pause_refresh",
+        "steps": [
+          "executor.traverse_connector"
+        ]
+      },
+      "ExactFix": {
+        "StateHash": "3c0b986b1097a498a91a3af34cd03343e0daccb9269a179e3da001859d75363e",
+        "after": "c50161da191fc94db5979ad4f65cf2a66cee05f28eb90e28fac5574371187150",
+        "change": "native_terrain_speed_and_owned_pause_refresh",
+        "steps": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ]
+      }
+    },
+    "selected": "chop-wild-tree:Farm:45,17",
+    "changed_movement": {
+      "temporary_speed_buff_now": [
+        0,
+        -1
+      ],
+      "current_native_on_foot_speed_scalar": [
+        5,
+        4
+      ],
+      "game_paused": [
+        false,
+        true
+      ],
+      "native_control_gate_open": [
+        true,
+        false
+      ],
+      "route_timing_ready_now": [
+        true,
+        false
+      ]
+    },
+    "executor_owned_idle_pause": [
+      false,
+      true
+    ],
+    "old_failures": [
+      "terrain_pause",
+      "terrain_pause_only"
+    ],
+    "executed": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "fa59318946ae659264d28c7f0149f07fe34270fb0f2c55c5b6130e75ac3aba3e"
+}
