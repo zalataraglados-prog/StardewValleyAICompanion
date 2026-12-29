@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-29T23:46:31+08:00 满包收获先复核整叠存箱和生产留存（合入后生效）。** [第 4.188 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#harvest-bag-deposit-20261229) 附六个春日的库存对照及满包收获前后重放。
 - **2026-12-29T23:00:34+08:00 错过店内拜访后复核同路的见面剧情（合入后生效）。** [第 4.187 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-event-window-20261229) 补记原生剧情与普通问候的先后关系、春 2 结算和改线重放。
 - **2026-12-29T22:28:57+08:00 首钓经验与抵达钓位后的抛竿（合入后生效）。** [第 4.186 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tutorial-fish-experience-20261229) 补记春 2 原局结算、教程鱼兜底和抵达后复核。
 - **2026-12-29T21:55:33+08:00 春 2 先存箱再领竿的实跑结果（合入后生效）。** [第 4.185 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-native-20261229) 补录同一晨档的两次领竿前后状态、16 个执行回执和实跑范围。
