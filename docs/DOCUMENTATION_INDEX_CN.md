@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-30T07:33:21+08:00 北口清障、进门时自动拾取与雨天首钓（合入后生效）。** [第 4.190 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#native-home-and-cast-20261230) 更新第 4.189 节的现场结果。区分进门与存档，分列第 4.186、4.187 节功能的实跑结果。
 - **2026-12-29T23:52:20+08:00 托管返家前先复核单处可清障碍（合入后生效）。** [第 4.189 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#home-route-clearance-20261229) 增加两份农场入口原件、重绑定和禁用条件。
 - **2026-12-29T23:46:31+08:00 满包收获先复核整叠存箱和生产留存（合入后生效）。** [第 4.188 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#harvest-bag-deposit-20261229) 附六个春日的库存对照及满包收获前后重放。
 - **2026-12-29T23:00:34+08:00 错过店内拜访后复核同路的见面剧情（合入后生效）。** [第 4.187 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-event-window-20261229) 补记原生剧情与普通问候的先后关系、春 2 结算和改线重放。
