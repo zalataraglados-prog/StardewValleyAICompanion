@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using StardewAI.Contracts.State;
+using StardewAI.Contracts.Execution;
+using StardewAI.Core.OptionRegistry;
 using StardewAI.Contracts.Training;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
@@ -125,36 +127,9 @@ public sealed partial class TeacherProductionTradeTests
                  "inventory_stack_before")).ToArray();
         }
 
-        PolicyEventCandidatePrediction Visit(string npc, int rank, bool limited)
-        {
-            var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:{exitX},1", "social.talk_npc", rank);
-            visit.LocationId = "Farm";
-            visit.TileX = exitX;
-            visit.TileY = 1;
-            var target = rank == 3 && test == "different_house" ? "Shop" : "Town";
-            visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
-            if (rank == 3 && test == "different_exit")
-                visit.Parameters.Single(p => p.Name == "expected_arrival_tile_x").Value = "63";
-            visit.Parameters = [..visit.Parameters, new() { Name = "npc_name", Value = npc },
-                new() { Name = "continuation.npc_name", Value = npc }, new() { Name = "target_location", Value = target },
-                new() { Name = "continuation.target_location", Value = target },
-                new() { Name = "route.projected_end_map", Value = target }, new() { Name = "route.projected_end_x", Value = "64" },
-                new() { Name = "route.projected_end_y", Value = "15" },
-                new() { Name = "social_route.projected_followup_minutes", Value = "0" },
-                new() { Name = "friendship_row_exists_before", Value = "true" }, new() { Name = "friendship_points_before", Value = "20" },
-                new() { Name = "expected_friendship_delta", Value = rank == 3 && test == "different_value" ? "10" : "20" },
-                new() { Name = "grandpa_friendship_deficit_before", Value = "1955" },
-                new() { Name = "grandpa_friendship_deficit_after", Value = "1935" },
-                new() { Name = "grandpa_binding_rule_id", Value = "grandpa.direct.raise_friendships" }];
-            if (limited) visit.Parameters = [..visit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "395" }];
-            if (test == "timed") visit.ClosesAt = 1800;
-            if (test == "quest") visit.Parameters = [..visit.Parameters, new() { Name = "quest_candidate_id", Value = "intro" }];
-            return visit;
-        }
-
         var alternate = test is "same_visit" or "different_value" or "different_exit" or "different_house" or "different_goal";
-        var first = Visit("Alex", 2, alternate || test == "no_spare_time");
-        var second = Visit("Sam", 3, false);
+        var first = StorageVisit("Alex", 2, alternate || test == "no_spare_time", exitX, test);
+        var second = StorageVisit("Sam", 3, false, exitX, test);
         var result = new DailyPlanCompiler().CompileJointRequest(new()
         {
             UseJointCalendar = true, StateHash = world.StateHash, GoalId = "goal.social.raise_friendships",
@@ -167,5 +142,76 @@ public sealed partial class TeacherProductionTradeTests
         Assert.Equal(takeJob, choice.Reasons.Contains("first_storage_before_visit_replan"));
         Assert.Equal(takeJob ? place || craft ? gather.Kind : "clear_obstacle" : "traverse_connector", result.Steps.Last().Kind);
         Assert.Contains(first.CandidateId, result.PrimaryCandidateIds!);
+    }
+
+    [Theory]
+    [InlineData("different_house", true)]
+    [InlineData("same_exit_limit", false)]
+    [InlineData("within_exit", true)]
+    [InlineData("other_purpose", false)]
+    [InlineData("no_conflict", false)]
+    [InlineData("missing_reserve", false)]
+    [InlineData("missing_endpoint", false)]
+    [InlineData("walk_to_box", false)]
+    [InlineData("different_exit", false)]
+    [InlineData("different_value", false)]
+    [InlineData("timed", false)]
+    [InlineData("quest", false)]
+    public void OnlyBoundedEntryPreparationCanCompareAnotherHome(string test, bool allowed)
+    {
+        var first = StorageVisit("Alex", 2, false, 12, test);
+        var other = StorageVisit("Sam", 3, false, 12, "different_house");
+        if (test == "different_exit") other.TileX = 13;
+        if (test == "different_value") other.Parameters.Single(p => p.Name == "expected_friendship_delta").Value = "10";
+        if (test == "missing_endpoint") other.Parameters.Single(p => p.Name == "route.projected_end_x").Value = "";
+        if (test == "quest") first.Parameters = [.. first.Parameters, new() { Name = "quest_candidate_id", Value = "intro" }];
+        var deposit = new PolicyEventCandidatePrediction
+        {
+            Kind = "transfer_inventory_item", OptionId = "inventory.transfer_item",
+            Parameters = [new() { Name = CandidateOptionAvailabilityEvaluator.TeacherStorage,
+                Value = test == "other_purpose" ? "release_inventory_slot" : CandidateOptionAvailabilityEvaluator.EntryWorkSlot }]
+        };
+        static SmallModelPlanStep Exit(string reserve) => new()
+        {
+            Kind = "traverse_connector", EstimatedMinutes = 69,
+            Parameters = [new() { Name = PlannedDayClose.ReserveParameter, Value = reserve }]
+        };
+        var direct = new SmallModelPlanEnvelope { Steps = [Exit("267")] };
+        var alternative = new SmallModelPlanEnvelope
+        {
+            Steps = [new() { Kind = "move_to_tile", EstimatedMinutes = test == "walk_to_box" ? 1 : 0 },
+                new() { Kind = "transfer_material", EstimatedMinutes = 8 },
+                Exit(test switch { "missing_reserve" => "", "same_exit_limit" => "328", "within_exit" => "327", _ => "275" })],
+            CandidateAudit = [new() { CandidateId = first.CandidateId, Decision = "skipped",
+                Reasons = [test == "no_conflict" ? "other" : "projected_social_schedule_conflict"] }]
+        };
+        Assert.Equal(allowed, DailyPlanCompiler.FeasibleVisitQuote(first, other, deposit, direct, alternative));
+    }
+
+    private static PolicyEventCandidatePrediction StorageVisit(string npc, int rank, bool limited, int exitX, string test)
+    {
+        var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:{exitX},1", "social.talk_npc", rank);
+        visit.LocationId = "Farm";
+        visit.TileX = exitX;
+        visit.TileY = 1;
+        var target = rank == 3 && test == "different_house" ? "Shop" : "Town";
+        visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
+        if (rank == 3 && test == "different_exit")
+            visit.Parameters.Single(p => p.Name == "expected_arrival_tile_x").Value = "63";
+        visit.Parameters = [..visit.Parameters, new() { Name = "npc_name", Value = npc },
+            new() { Name = "continuation.npc_name", Value = npc }, new() { Name = "target_location", Value = target },
+            new() { Name = "continuation.target_location", Value = target },
+            new() { Name = "route.projected_end_map", Value = target }, new() { Name = "route.projected_end_x", Value = "64" },
+            new() { Name = "route.projected_end_y", Value = "15" },
+            new() { Name = "social_route.projected_followup_minutes", Value = "0" },
+            new() { Name = "friendship_row_exists_before", Value = "true" }, new() { Name = "friendship_points_before", Value = "20" },
+            new() { Name = "expected_friendship_delta", Value = rank == 3 && test == "different_value" ? "10" : "20" },
+            new() { Name = "grandpa_friendship_deficit_before", Value = "1955" },
+            new() { Name = "grandpa_friendship_deficit_after", Value = "1935" },
+            new() { Name = "grandpa_binding_rule_id", Value = "grandpa.direct.raise_friendships" }];
+        if (limited) visit.Parameters = [..visit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "395" }];
+        if (test == "timed") visit.ClosesAt = 1800;
+        if (test == "quest") visit.Parameters = [..visit.Parameters, new() { Name = "quest_candidate_id", Value = "intro" }];
+        return visit;
     }
 }

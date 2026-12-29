@@ -16,6 +16,9 @@ namespace StardewAI.Core.OptionRegistry
 
         public int RequiredEntrySlots { get; init; }
 
+        // Optional planning room for using the reward. Never an entry requirement.
+        public int WorkingSlotsAfterEntry { get; init; }
+
         public bool InWindow(int time) => time >= StartTimeInclusive && time <= EndTimeInclusive;
 
         public int StartTimeInclusive { get; init; }
@@ -46,6 +49,7 @@ namespace StardewAI.Core.OptionRegistry
                 RequiredMailId = "spring_2_1",
                 // The locked script runs "awardFestivalPrize rod" on entry.
                 RequiredEntrySlots = 1,
+                WorkingSlotsAfterEntry = 1, // one open slot for a fishing attempt
                 StartTimeInclusive = 600,
                 EndTimeInclusive = 1710,
                 SourceAsset = "Data/Events/Beach",

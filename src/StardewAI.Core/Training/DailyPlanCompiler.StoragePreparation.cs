@@ -17,9 +17,13 @@ public sealed partial class DailyPlanCompiler
     // The teacher offers one specific stack, not permission to withdraw,
     // transfer a partial stack or choose a different inventory.
     private static bool HomeboundSlotRelease(PolicyEventCandidatePrediction row) =>
+        CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
+        WholeStackDeposit(row);
+
+    private static bool WholeStackDeposit(PolicyEventCandidatePrediction row) =>
         row is { Rank: 1, OptionId: "inventory.transfer_item", Kind: "transfer_inventory_item",
             Quantity: > 0, EnergyCost: 0, SlotIndex: >= 0, TileX: not null, TileY: not null } &&
-        Untimed(row) && CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
+        Untimed(row) &&
         CandidateInt(row, "quantity") == row.Quantity && CandidateInt(row, "expected_source_stack") == row.Quantity &&
         CandidateInt(row, "source_slot_index") == row.SlotIndex &&
         CandidateParameter(row, "qualified_item_id") == row.QualifiedItemId &&
@@ -48,7 +52,7 @@ public sealed partial class DailyPlanCompiler
         // The same quoted interaction as an in-place deposit, plus this walk.
         // The action compiler and dispatch still recheck access and reservations.
         var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
-        return distance <= int.MaxValue && ProjectFullDeposit(snapshot, row, (int)distance) is { } player &&
+        return distance <= int.MaxValue && ProjectWholeStackDeposit(snapshot, row, (int)distance) is { } player &&
             player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
                 CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory));
     }
@@ -107,7 +111,8 @@ public sealed partial class DailyPlanCompiler
 
     // This is only a feasibility quote for an uncommitted friendship plan.
     // Never substitute a person on a lease, a required introduction or a gift.
-    private static bool EqualVisitQuote(PolicyEventCandidatePrediction visit, PolicyEventCandidatePrediction other)
+    internal static bool FeasibleVisitQuote(PolicyEventCandidatePrediction visit, PolicyEventCandidatePrediction other,
+        PolicyEventCandidatePrediction prep, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair)
     {
         if (ResolvedDeparture(visit) is not { } hop || ResolvedDeparture(other) != hop ||
             !Untimed(visit) || !Untimed(other) || visit.OptionId != "social.talk_npc" || other.OptionId != visit.OptionId ||
@@ -118,13 +123,43 @@ public sealed partial class DailyPlanCompiler
             if (DailyGreeting.Target(row.OptionId, row.Kind, row.CandidateId,
                     row.Parameters.Select(p => (p.Name, p.Value))) is null ||
                 CandidateParameter(row, "grandpa_binding_rule_id") != "grandpa.direct.raise_friendships") return false;
-        foreach (var field in new[] { "target_location", "social_route.projected_followup_minutes",
-                     "route.projected_end_map", "route.projected_end_x", "route.projected_end_y",
-                     "friendship_row_exists_before", "friendship_points_before", "expected_friendship_delta",
-                     "grandpa_friendship_deficit_before", "grandpa_friendship_deficit_after" })
-            if (CandidateParameter(visit, field) is not { Length: > 0 } value ||
-                value != CandidateParameter(other, field)) return false;
-        return true;
+        bool Matches(string field) => CandidateParameter(visit, field) is { Length: > 0 } value &&
+            value == CandidateParameter(other, field);
+        if (!Matches("friendship_row_exists_before") || !Matches("friendship_points_before") ||
+            !Matches("expected_friendship_delta") || !Matches("grandpa_friendship_deficit_before") ||
+            !Matches("grandpa_friendship_deficit_after")) return false;
+        if (Matches("target_location") && Matches("social_route.projected_followup_minutes") &&
+            Matches("route.projected_end_map") && Matches("route.projected_end_x") && Matches("route.projected_end_y"))
+            return true;
+        static bool PricedEndpoint(PolicyEventCandidatePrediction row) =>
+            CandidateParameter(row, "target_location") is { Length: > 0 } map &&
+            CandidateParameter(row, "route.projected_end_map") == map &&
+            CandidateInt(row, "route.projected_end_x") >= 0 && CandidateInt(row, "route.projected_end_y") >= 0 &&
+            CandidateInt(row, "social_route.projected_followup_minutes") >= 0;
+        return PricedEndpoint(visit) && PricedEndpoint(other) && EntryRoomAlternative(prep, visit, direct, pair);
+    }
+
+    // Only a matching tool trip can price a different, equally rewarding
+    // optional visit. Bound the premium including both return quotes by the
+    // cost of repeating the shared exit once. No return or catch is assumed.
+    private static bool EntryRoomAlternative(PolicyEventCandidatePrediction prep,
+        PolicyEventCandidatePrediction visit, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair)
+    {
+        if (prep.OptionId != "inventory.transfer_item" || prep.Kind != "transfer_inventory_item" || CandidateParameter(prep,
+                CandidateOptionAvailabilityEvaluator.TeacherStorage) != CandidateOptionAvailabilityEvaluator.EntryWorkSlot ||
+            !pair.CandidateAudit.Any(a => a.CandidateId == visit.CandidateId && a.Decision == "skipped" &&
+                a.Reasons.Contains("projected_social_schedule_conflict")) ||
+            direct.Steps is not [{ Kind: "traverse_connector", EstimatedMinutes: > 0 } exit] ||
+            pair.Steps is not [{ Kind: "move_to_tile", EstimatedMinutes: 0 },
+                { Kind: "transfer_material", EstimatedMinutes: > 0 } deposit,
+                { Kind: "traverse_connector", EstimatedMinutes: > 0 } next] ||
+            next.EstimatedMinutes != exit.EstimatedMinutes) return false;
+
+        static int? Reserve(SmallModelPlanStep step) =>
+            step.Parameters.Where(p => p.Name == PlannedDayClose.ReserveParameter).ToArray() is [var p] &&
+            int.TryParse(p.Value, out var minutes) && minutes > 0 ? minutes : null;
+        return Reserve(exit) is int original && Reserve(next) is int alternative &&
+            (long)alternative + deposit.EstimatedMinutes.Value - original < exit.EstimatedMinutes.Value;
     }
 
     // Compare only the first currently ranked job. A possible tree drop is not
@@ -133,11 +168,31 @@ public sealed partial class DailyPlanCompiler
         PolicyEventCandidatePrediction[] rows, PolicyEventCandidatePrediction departure, int? empty,
         StrategyCommitmentLedger? ledger, StrategyCommitmentRead? read)
     {
-        if (empty is not (0 or 1) || departure.LocationId != "Farm" || !Untimed(departure) ||
+        if (empty is null || departure.LocationId != "Farm" || !Untimed(departure) ||
             ReadStateFieldString(snapshot, "player", "location_id") != departure.LocationId ||
             rows.Where(r => r.Rank == 1).Take(2).ToArray() is not [{ LocationId: "Farm" } first] ||
             rows.Count(r => r.CandidateId == first.CandidateId) != 1) return null;
 
+        if (CandidateParameter(first, CandidateOptionAvailabilityEvaluator.TeacherStorage) ==
+            CandidateOptionAvailabilityEvaluator.EntryWorkSlot)
+        {
+            if (!WholeStackDeposit(first) || EntryGiftCapacity.Preparation(snapshot) is not { } gift ||
+                ResolvedDeparture(departure) is not { } hop ||
+                !rows.Any(r => r.OptionId == "quest.advance" && ReadyNow(r) &&
+                    ResolvedDeparture(r) == hop && CandidateParameter(r, "quest_event_id") == gift.EventId &&
+                    CandidateParameter(r, "quest_event_script_sha256") == gift.ScriptSha256) ||
+                CandidateInt(first, "stand_tile_x") is not int sx || CandidateInt(first, "stand_tile_y") is not int sy ||
+                sx != ReadStateFieldIntOptional(snapshot, "player", "tile_x") ||
+                sy != ReadStateFieldIntOptional(snapshot, "player", "tile_y") ||
+                System.Math.Abs((long)first.TileX!.Value - sx) + System.Math.Abs((long)first.TileY!.Value - sy) != 1 ||
+                ProjectWholeStackDeposit(snapshot, first, 0, empty.Value) is not { } player ||
+                !TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
+                inventory.ValueKind != System.Text.Json.JsonValueKind.Array ||
+                !player.Slots.Any(s => s.SlotIndex == first.SlotIndex && CandidateOptionAvailabilityEvaluator.CanDepositResource(s, inventory)))
+                return null;
+            return first;
+        }
+        if (empty is not (0 or 1)) return null;
         if (CarriedStorageCandidate(first, "Farm"))
             return StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
                 CandidateInt(first, "stand_tile_x") is int x && CandidateInt(first, "stand_tile_y") is int y &&
@@ -227,14 +282,14 @@ public sealed partial class DailyPlanCompiler
     private static bool DepositFreesAdditionalSlot(SnapshotEnvelope snapshot, PolicyEventCandidatePrediction prep,
         IEnumerable<PolicyEventCandidatePrediction> shipments)
     {
-        return ProjectFullDeposit(snapshot, prep, 0) is { } player &&
+        return ProjectWholeStackDeposit(snapshot, prep, 0) is { } player &&
             shipments.All(s => s.Quantity > 0 && player.Slots.Any(slot =>
                 slot.SlotIndex != prep.SlotIndex && slot.SlotIndex == s.SlotIndex &&
                 slot.QualifiedItemId == s.QualifiedItemId && slot.Stack > s.Quantity));
     }
 
-    private static MaterialInventoryNode? ProjectFullDeposit(SnapshotEnvelope snapshot,
-        PolicyEventCandidatePrediction prep, int distance)
+    private static MaterialInventoryNode? ProjectWholeStackDeposit(SnapshotEnvelope snapshot,
+        PolicyEventCandidatePrediction prep, int distance, int empty = 0)
     {
         if (!MaterialTransferIntentBinder.TryBuildIntent(prep.Parameters, out var intent) || intent == null ||
             !intent.SourceNodeId.StartsWith("player:", System.StringComparison.Ordinal) ||
@@ -244,7 +299,7 @@ public sealed partial class DailyPlanCompiler
             !MaterialTransferIntentBinder.TryReadGraph(snapshot, out var graph) || graph == null ||
             graph.InventoryNodes.Where(n => n.InventoryKind == "player_inventory").ToArray() is not [var player] ||
             player.NodeId != intent.SourceNodeId || player.LocationId != prep.LocationId ||
-            player.Capacity <= 0 || player.Slots.Length != player.Capacity ||
+            player.Capacity <= 0 || player.Capacity - player.Slots.Length != empty ||
             !graph.InventoryNodes.Any(n => n.NodeId == intent.DestinationNodeId &&
                 n.TileX == prep.TileX && n.TileY == prep.TileY) ||
             new MaterialTransferProjector().Project(graph, intent) is not { Status: "projected", SourceStackAfter: 0 })

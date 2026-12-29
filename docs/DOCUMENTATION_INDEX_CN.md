@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T20:39:58+08:00 领工具前在箱边比较作业需用的空格（合入后生效）。** [第 4.181 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-work-slot-20261229) 记录原始选线、入包次序、可选问候的时间比较和新队列的验收范围。
 - **2026-12-29T20:12:06+08:00 走位偏离后先检查下一格能否直接走到（合入后生效）。** [第 4.180 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#displaced-walk-replan-20261229) 分开记录失步、相邻受阻和最终问候，保留门的回执顺序。
 - **2026-12-29T20:00:18+08:00 制箱请求带齐箱型、容量和用途（合入后生效）。** [第 4.179 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-craft-request-20261229) 区分制作、放置和入箱。补录两次木材入包与过门对照。
 - **2026-12-29T19:52:05+08:00 到箱旁按实际库存重新编译已选转移（合入后生效）。** [第 4.178 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#transfer-arrival-recompile-20261229) 保留原命令被拒的对照，区分走到箱旁、发出转移和实际入箱。

@@ -67,9 +67,11 @@ public sealed partial class DailyPlanCompiler
         !row.ClosesAt.HasValue && !row.EffectiveOpenTime.HasValue && ReadyWithoutWait(row);
 
     private static bool ReadyWithoutWait(PolicyEventCandidatePrediction row) =>
+        ReadyNow(row) && !row.Parameters.Any(p => p.Name.StartsWith("quest_", StringComparison.Ordinal));
+
+    private static bool ReadyNow(PolicyEventCandidatePrediction row) =>
         row.Available && row.AllowedNow != false && row.AllowedToday != false && row.TimelineStatus == "ready_now" &&
-        row.BlockReasons.Length == 0 && row.GateReasons.Length == 0 && row.ScheduledWaitCost is null or 0 &&
-        !row.Parameters.Any(p => p.Name.StartsWith("quest_", StringComparison.Ordinal));
+        row.BlockReasons.Length == 0 && row.GateReasons.Length == 0 && row.ScheduledWaitCost is null or 0;
 
     private static bool PreservesPairAndSavesTime(SmallModelPlanEnvelope original, SmallModelPlanEnvelope alternative)
     {
