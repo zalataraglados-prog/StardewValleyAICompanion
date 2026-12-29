@@ -104,17 +104,7 @@ static partial class Program
         var step = steps[0]!.AsObject();
         var stand = !correction && options.UseManagedCropTeacher && QueueReplanFilter.IsGlobalBaselineTeacher(options)
             ? ScheduledTalkApproach(snapshot, candidate, objective, items[0], items[1]) : null;
-        if (stand is not null)
-        {
-            // Retain the accepted full budget and live contact. Only the separately
-            // recompiled walk may point at the cheaper, unoccupied staging tile.
-            step["target_tile_x"] = stand.X;
-            step["target_tile_y"] = stand.Y;
-            step["estimated_minutes"] = stand.WalkMinutes;
-            step["expected_effects"] = new JsonArray($"player.tile={stand.X},{stand.Y}");
-            step["parameters"]!.AsArray().OfType<JsonObject>().Single(p =>
-                ReadString(p, "name") == "max_movement_tiles")["value"] = stand.Distance.ToString();
-        }
+        if (stand is not null) BindScheduledStand(step, stand);
         var prefix = await CompileManagedContactStepAsync(http, options, snapshot, plan, step,
             items[0], objective, current).ConfigureAwait(false);
         var record = new JsonObject
@@ -124,16 +114,34 @@ static partial class Program
         if (stand is not null)
         {
             var staged = ExecutableQueueItems(prefix).Single();
-            if (ReadQueueParameterInt(staged, "target_tile_x") != stand.X ||
-                ReadQueueParameterInt(staged, "target_tile_y") != stand.Y ||
-                ReadQueueParameterInt(staged, "max_movement_tiles") != stand.Distance ||
-                ReadQueueParameterString(staged, "target_location") != ReadString(objective, "target_location"))
-                throw new InvalidDataException("Recompiled staging walk changed its verified stand.");
+            VerifyScheduledStand(staged, stand, objective);
             record["move"] = staged.DeepClone();
             record["schedule_leg"] = stand.Leg;
         }
         evidence["managed_contact_approach"] = record;
         return prefix;
+    }
+
+    private static void VerifyScheduledStand(JsonObject staged, SocialCandidateBuilder.ScheduledStand stand,
+        JsonObject objective)
+    {
+        if (ReadQueueParameterInt(staged, "target_tile_x") != stand.X ||
+            ReadQueueParameterInt(staged, "target_tile_y") != stand.Y ||
+            ReadQueueParameterInt(staged, "max_movement_tiles") != stand.Distance ||
+            ReadQueueParameterString(staged, "target_location") != ReadString(objective, "target_location"))
+            throw new InvalidDataException("Recompiled staging walk changed its verified stand.");
+    }
+
+    private static void BindScheduledStand(JsonObject step, SocialCandidateBuilder.ScheduledStand stand)
+    {
+        // Retain the accepted full budget and live contact. Only the separately
+        // recompiled walk may point at the cheaper, unoccupied staging tile.
+        step["target_tile_x"] = stand.X;
+        step["target_tile_y"] = stand.Y;
+        step["estimated_minutes"] = stand.WalkMinutes;
+        step["expected_effects"] = new JsonArray($"player.tile={stand.X},{stand.Y}");
+        step["parameters"]!.AsArray().OfType<JsonObject>().Single(p =>
+            ReadString(p, "name") == "max_movement_tiles")["value"] = stand.Distance.ToString();
     }
 
     private static int ContactRetries(JsonObject objective) => ReadString(objective, "retry_count") switch
@@ -144,7 +152,8 @@ static partial class Program
     };
 
     private static SocialCandidateBuilder.ScheduledStand? ScheduledTalkApproach(SnapshotEnvelope snapshot,
-        SelectedQueueCandidateLock candidate, JsonObject objective, JsonObject move, JsonObject contact)
+        SelectedQueueCandidateLock candidate, JsonObject objective, JsonObject move, JsonObject contact,
+        bool allowFirstDeparture = false)
     {
         if (candidate.ExactLocalContact || candidate.OptionId != "social.talk_npc" ||
             ReadQueueParameterString(contact, "social_action_kind") != "talk" ||
@@ -154,7 +163,7 @@ static partial class Program
             ReadQueueParameterInt(move, PlannedDayClose.ReserveParameter) is not int reserve)
             return null;
         return SocialCandidateBuilder.ShorterTalkApproach(snapshot, ReadString(objective, "npc_name"),
-            ReadString(objective, "target_location"), x, y, distance, reserve, ContactRetries(objective));
+            ReadString(objective, "target_location"), x, y, distance, reserve, ContactRetries(objective), allowFirstDeparture);
     }
 
     private static bool MatchesStagedWait(JsonObject wait, JsonObject objective, SnapshotEnvelope snapshot, string leg)
