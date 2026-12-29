@@ -23,9 +23,7 @@ public sealed partial class ModEntry
             return "quest_resource_typed_source_required";
         }
 
-        var quest = Game1.player.questLog
-            .OfType<ResourceCollectionQuest>()
-            .SingleOrDefault(candidate => string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+        var quest = FindLiveQuest<ResourceCollectionQuest>(request);
         if (quest is null || quest.completed.Value)
         {
             return "quest_resource_live_identity_not_found";
@@ -63,9 +61,7 @@ public sealed partial class ModEntry
             return "quest_resource_typed_receipt_required";
         }
 
-        var quest = Game1.player.questLog
-            .OfType<ResourceCollectionQuest>()
-            .SingleOrDefault(candidate => string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+        var quest = FindLiveQuest<ResourceCollectionQuest>(request);
         if (quest is null || quest.completed.Value)
         {
             return "quest_resource_live_identity_not_found";
@@ -94,9 +90,7 @@ public sealed partial class ModEntry
             return;
         }
 
-        var quest = Game1.player.questLog
-            .OfType<ResourceCollectionQuest>()
-            .SingleOrDefault(candidate => string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+        if (!TryReadQuestAfter<ResourceCollectionQuest>(request, result, out var quest)) return;
         var presentAfter = quest is not null;
         var completedAfter = quest?.completed.Value ?? true;
         var progressBefore = request.QuestExpectedCurrentCount ?? 0;
@@ -161,9 +155,7 @@ public sealed partial class ModEntry
             return;
         }
 
-        var quest = Game1.player.questLog
-            .OfType<ResourceCollectionQuest>()
-            .SingleOrDefault(candidate => string.Equals(candidate.id.Value, request.QuestId, StringComparison.Ordinal));
+        if (!TryReadQuestAfter<ResourceCollectionQuest>(request, result, out var quest)) return;
         var progressBefore = request.QuestExpectedCurrentCount ?? 0;
         var progressAfter = quest?.numberCollected.Value ??
             request.QuestExpectedTargetCount ??

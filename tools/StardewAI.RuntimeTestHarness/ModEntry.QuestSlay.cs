@@ -30,11 +30,7 @@ public sealed partial class ModEntry
 
         if (request.QuestFamily == "ordinary_quest")
         {
-            var quest = Game1.player.questLog
-                .OfType<SlayMonsterQuest>()
-                .SingleOrDefault(row =>
-                    string.Equals(row.id.Value, request.QuestId, StringComparison.Ordinal) &&
-                    string.Equals(row.GetType().Name, request.QuestRuntimeType, StringComparison.Ordinal));
+            var quest = FindLiveQuest<SlayMonsterQuest>(request);
             if (quest is null)
             {
                 reason = "quest_slay_live_identity_not_found";
@@ -122,11 +118,7 @@ public sealed partial class ModEntry
         var completedAfter = false;
         if (request.QuestFamily == "ordinary_quest")
         {
-            var quest = Game1.player.questLog
-                .OfType<SlayMonsterQuest>()
-                .SingleOrDefault(row =>
-                    string.Equals(row.id.Value, request.QuestId, StringComparison.Ordinal) &&
-                    string.Equals(row.GetType().Name, request.QuestRuntimeType, StringComparison.Ordinal));
+            if (!TryReadQuestAfter<SlayMonsterQuest>(request, result, out var quest)) return;
             if (quest is not null)
             {
                 presentAfter = true;

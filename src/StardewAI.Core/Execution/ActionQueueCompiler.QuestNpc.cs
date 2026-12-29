@@ -232,25 +232,20 @@ namespace StardewAI.Core.Execution
                 var rows = state.HasValue && state.Value.ValueKind == JsonValueKind.Array
                     ? JsonSerializer.Deserialize<QuestProgressRef[]>(state.Value.GetRawText()) ?? Array.Empty<QuestProgressRef>()
                     : Array.Empty<QuestProgressRef>();
-                var candidate = QuestCandidateBuilder.BuildOrdinaryCandidates(rows)
-                    .SingleOrDefault(row =>
-                        string.Equals(row.CandidateId, candidateId, StringComparison.Ordinal) &&
-                        string.Equals(row.QuestId, questId, StringComparison.Ordinal) &&
-                        string.Equals(row.RuntimeType, runtimeType, StringComparison.Ordinal));
-                if (candidate is null)
+                var live = QuestLogIdentity.Find(rows, questId, runtimeType);
+                var candidate = live is null ? null : QuestCandidateBuilder.BuildOrdinaryCandidates(new[] { live }).Single();
+                if (live is null || candidate is null || candidate.CandidateId != candidateId)
                 {
                     reasons.Add("quest_live_identity_not_found");
                     return;
                 }
                 if (candidate.CurrentProgressCount != expectedCurrent) reasons.Add("quest_current_progress_drifted");
                 if (candidate.RequiredTargetCount != expectedTarget) reasons.Add("quest_target_progress_drifted");
-                if (rows.Any(row => row.Id == questId && row.RuntimeType == runtimeType &&
-                    QuestProgressRef.SupportsNativeLogProgress(runtimeType, row.QuestType) &&
-                    (!row.CanAdvanceInLog() || !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "active_quests")))))
+                if ((live.DailyQuest || QuestProgressRef.SupportsNativeLogProgress(runtimeType, live.QuestType)) &&
+                    (!live.CanAdvanceInLog() || !ReadableStatus(ReadStateFieldStatus(snapshot, "quests", "active_quests"))))
                     reasons.Add("quest_active_log_unavailable");
                 if (runtimeType == "SocializeQuest" && (candidate.NextActionCategory != "greet_npcs" ||
-                    !rows.Any(row => row.Id == questId && row.RuntimeType == runtimeType &&
-                        row.PerTypeFields?.WhoToGreet?.Contains(npcName, StringComparer.Ordinal) == true)))
+                    live.PerTypeFields?.WhoToGreet?.Contains(npcName, StringComparer.Ordinal) != true))
                     reasons.Add("quest_greeting_target_not_pending");
                 if (runtimeType == "CraftingQuest" && candidate.NextActionCategory != "craft_item" ||
                     runtimeType == "HaveBuildingQuest" && candidate.NextActionCategory != "construct_building")

@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T19:31:40+08:00 找回任务栏中没有原生编号的已接委托（合入后生效）。** [第 4.176 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#daily-quest-log-identity-20261229) 记录四类委托的身份规则、重复行拒绝与两帧重放。
 - **2026-12-29T19:14:30+08:00 返家时保留能腾出背包空格的整堆存入（合入后生效）。** [第 4.175 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-stack-deposit-20261229) 区分存物排序、返家筛选、重绑与原生转移。
 - **2026-12-29T19:02:57+08:00 居民已到锁门内的日程停点，按本次抵达时间判断（合入后生效）。** [第 4.174 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#locked-contact-window-20261229) 区分进图、可接触、问候成功和日程改选。补记春 2 日完整录制和求助板接单。
 - **2026-12-29T18:50:07+08:00 进图会自动领物时，先核对背包空位（合入后生效）。** [第 4.173 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-gift-inventory-20261229) 区分放箱、入包、任务移除、原帧重编与真正改道。

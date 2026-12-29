@@ -3414,3 +3414,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** [返家筛选](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)保留第一名、当前可用、标明释放背包空间的完整材料堆。[重新核对](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)转移来源、物品、数量、目标箱、相邻站位和移动和存物用时，复用材料资格与物资图投影。移动与存物共同组成一件工作，必须独立留足回家时间。原有出货前原地存物仍按移动距离为零检查。旧计划不会获得取物、丢弃或出售权限。
 
 **核验。** `dbf9d282` 两份原帧原先均选砍树，修后普通和托管两条路径重绑，均形成走到箱边、存入黏土两步。前一帧站位 (53,13)，预计用时 50 分钟，回家预留 40 分钟。后一帧站位 (52,12)，预计用时 23 分钟，回家预留 41 分钟。重绑不能证明原生存入。[22 个边界](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.Return.cs)包括远箱、受保护物品、非整堆与待执行参数变化，原先两例失败，修后全部通过。核心定向 430 项、全量 7,799 项，后端定向 1,277 项，第 4.174 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-stack-deposit.json) 的 Git 原文（LF）SHA-256 为 `64de11b1c5759ba3eaaee7a1ca2779348fd8bd2de37eeb5e228fccd2828b08ee`。正式训练未授权。
+
+<a id="daily-quest-log-identity-20261229"></a>
+### 4.176 2026-12-29T19:31:40+08:00 找回任务栏中没有原生编号的已接委托（合入后生效）
+
+**原件。** 第 4.172 节版本 `cc621c77` 在春 2 日第 74 轮走到告示板、打开并接受委托，三步均已验证。克林特要求收集 6 个铜矿石。第 78 轮及春 3 日读取同一订单，剩余天数从 2 减为 1，进度均为 0/6。游戏给这张单的编号为空值。候选曾将其变成空字符串，回查任务栏时与空值比较，两次都报告找不到任务。
+
+<!-- audit_invalidation: scope=ordinary-daily-quest-lookup-by-native-id-alone; invalidated_at=2026-12-29T19:31:40+08:00; superseded_by=daily-quest-log-identity-20261229; reason=an-accepted-vanilla-board-objective-can-have-a-null-game-id-after-save-and-reload; historical_only=true -->
+
+**修正。** [执行查找](../src/StardewAI.Contracts/State/QuestLogIdentity.cs)优先用原生编号。已接且有效的无编号日常委托按接单日、具体类型、委托人、物品或怪物、目标量匹配。只支持原版送货、讨伐、钓鱼、收集。剩余天数、进度、界面文本不参与身份识别。动作编译复查最新进度。[执行与回读](../tools/StardewAI.RuntimeTestHarness/ModEntry.QuestLogIdentity.cs)核对原生对象，拒绝重复匹配，跟踪收集进度时丢失匿名目标不能算完成。存档原值、接单、取消、领奖与特别订单规则保留。
+
+**核验。** `e4cc165b` 的[12 项用例](../tests/StardewAI.Core.Tests/DailyQuestLogTests.cs)原先全部失败，修后通过。两份原始快照均识别到同一目标，当前可见来源不足，仍拒绝派发。四种原生类做了内存对照，收集对象按原生存档字段构造。尚未验证实际交矿、领取奖励。核心定向 1,506 项、全量 7,811 项，后端定向 1,363 项，第 4.175 节后端全量 5,768 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/daily-quest-log-identity.json) 的 Git 原文（LF）SHA-256 为 `0a38b24819df1790bbe7399cf467e81e953fc5d346a0990329f66f1f1d9b6d20`。正式训练未授权。
