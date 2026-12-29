@@ -1,0 +1,124 @@
+{
+  "recorded_at": "2026-12-29T18:00:40+08:00",
+  "proof": {
+    "revision": "18b574c9f85662b41947ba40aba52b5c860f3a4d",
+    "base": "00bb8d589f51041a3fd0a6306107dc4b0cf9aba9",
+    "tests": {
+      "visit-green": 349,
+      "visit-core": 7707,
+      "visit-focus": 641,
+      "probe-aligned": 4,
+      "board-backend": 5743
+    },
+    "prior_fixture": {
+      "total": 38,
+      "failed": 5,
+      "passed": 33,
+      "executed": 38
+    },
+    "original": {
+      "day": 2,
+      "frame": "5047135e93f1a6f6b6a9f750b291d07332e49a5ede913c9b64dddcb58385db86",
+      "turn": 6,
+      "wood": 43,
+      "empty": 1,
+      "first_trip": "social:talk:Abigail:route:Farm:80,15",
+      "bamboo_pole_turn": 10,
+      "wood_turn74": 51,
+      "blocked": "blocked_output_cannot_fit_after_material_consumption",
+      "end_wood_days_2_to_7": [
+        69,
+        178,
+        298,
+        403,
+        510,
+        614
+      ]
+    },
+    "replay": {
+      "before": {
+        "choice": "social:talk:Jodi:route:Farm:80,15",
+        "minutes": 42,
+        "energy": 0,
+        "reserve": 267,
+        "actions": [
+          "executor.traverse_connector"
+        ]
+      },
+      "aligned/exact": {
+        "choice": "chop-wild-tree:Farm:70,23",
+        "minutes": 46,
+        "energy": 30,
+        "reserve": 40,
+        "actions": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ]
+      },
+      "aligned/recipe": {
+        "choice": "storage-craft:Chest:(BC)130",
+        "minutes": 1,
+        "energy": 0,
+        "reserve": 37,
+        "actions": [
+          "executor.craft_storage_item"
+        ]
+      }
+    },
+    "recipe_case": "controlled 52 wood + matching personal crafting value from 209b0a71 t179, not live",
+    "independent_greeting_check": {
+      "day": 8,
+      "turn": 10,
+      "revision": "cb5b8052aa508129616d91a74de605111b163912",
+      "positions": [
+        [
+          9,
+          24,
+          2,
+          17,
+          "JoshHouse",
+          true,
+          false
+        ],
+        [
+          2,
+          18,
+          4,
+          17,
+          "JoshHouse",
+          false,
+          false
+        ],
+        [
+          3,
+          17,
+          4,
+          17,
+          "JoshHouse",
+          false,
+          false
+        ],
+        [
+          3,
+          17,
+          4,
+          17,
+          "JoshHouse",
+          false,
+          true
+        ]
+      ],
+      "ticks": [
+        875,
+        37,
+        145,
+        24,
+        0
+      ],
+      "verified": true
+    },
+    "first_storage_native_chain_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "7a9ee154c3c31db6ba0ea6bd28e5ef57626b456d17e47e2dda8295fb12fa4e63"
+}

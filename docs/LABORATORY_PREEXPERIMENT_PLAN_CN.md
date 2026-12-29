@@ -3329,3 +3329,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修订。** [普通自主执行](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)核实走路或过图后，复查当天委托内容指纹、委托标识、求助板和可接状态，沿用既有任务匹配和新状态编译。开板和接单须有两次执行余量。菜单确实是求助板、同一选择、同一委托且尚未接单，才保留原队列的接单动作。日历、换单、已接、菜单状态未知均不能据此点击。只在接单执行成功且新观察确认本条已接时结束该行程。不改变选哪张委托、接单权限、任务交付或奖励判据。
 
 **验证。** `cb5b8052` 重放原始到达观察，1 个候选匹配 1 个，生成开板、接单两步，保留 102 分钟回家。复核 `fe5dcdf4` 春 2 日另一份委托的第 83、84 轮实机记录，到达、开板、点击之后的已接标志依次为否、否、是。[回归](../tests/StardewAI.Backend.Tests/DailyBoardTripTests.cs)含 23 例，后端定向共 433 项，原件对照 2 项通过。第 4.167 节后端全量 5,720 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/daily-board-trip.json) 的 Git 原文（LF）SHA-256 为 `8c9b84f399049e6ff99cbcaa01a40099b51d0addce855fae02a13c9b2b658233`。未把重编记为实机接单，未验证钓鱼交付，正式训练未授权。
+
+<a id="first-storage-before-visit-20261229"></a>
+### 4.169 2026-12-29T18:00:40+08:00 首箱还差一份材料时，出门前检查最后一格（合入后生效）
+
+**原始行为。** 春 2 日第 6 轮，信已处理，农场有 43 木材、13 树液，背包剩一格。出门找阿比盖尔，第 10 轮去海滩找威利，剧情送的竹鱼竿占了最后一格。第 74 轮木材到 51，做箱子会剩 1 木材，原格腾不出来。春 2 至 7 日夜间分别持有 69、178、298、403、510、614 木材，六次原生配方观察都因成品放不下而阻断，仍有 15 包防风草种子。没有把材料数量当成制作或存入的回执。
+
+**偏差。** 同一帧用上一版重编，排名第一的树能补缺口，日程却只比较社交出行，改去找乔迪。个人菜单做箱子没有工作台站位，原先预估下一段路时还会失去起点。
+<!-- audit_invalidation: scope=optional-social-departure-ignores-last-slot-before-first-chest; invalidated_at=2026-12-29T18:00:40+08:00; superseded_by=first-storage-before-visit-20261229; reason=last-slot-can-be-consumed-before-the-personal-craft-output-fits; historical_only=true -->
+
+**修订。** 仅在单人训练的自主日程、无必做项、从农场出发进行可选问候时，[比较本地首项](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)。先处理可处理的任务信。剩一格时，核实首箱需求、材料预留、最低产出能补足缺口且不会占最后一格，或已有可制作项。满包仅考虑已携带、能安全放下且不堵出口的首箱。[个人菜单沿用原地起点](../src/StardewAI.Core/Infrastructure/PlanTileProjection.cs)，工作台仍查站位。只有在原行程仍可行，或同组同路线、同目的地、耗时和友情收益等价的问候仍可行时才做准备。替代人选只用于估算，不改已选人物、不记问候。只发一项，按新观察重排。没有增加卖料或丢弃动作，未解决已经满包且没箱子的恢复。
+
+**验证。** `18b574c9` 在原帧选中 (70,23) 的树，预算 46 分钟、30 体力，留 40 分钟回家。另以 52 木材和对应的个人配方值作受控对照，选择制作。两者经重新绑定仍可执行。原件及对照共 4 项。[同一组测试](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.VisitStorage.cs)在前版连同共享场景共 38 项、失败 5 项，修订后核心定向 349 项、全量 7,707 项及后端定向 641 项通过。前版第 4.168 节后端全量 5,743 项通过。首箱连续实跑待验。另核对第 4.167 节，春 8 日第 10 轮，艾芙琳从 (2,17) 移至 (4,17)，角色到 (2,18) 后重新观察，走到 (3,17) 完成问候，五个步骤均核验。单次成功不推断节省时长。[验收摘要](../experiments/r2-lab-evidence/20261229/first-storage-before-visit.json) 的 Git 原文（LF）SHA-256 为 `ebad99c7f060105f057a3d0b3206df772f0e91db0806ef8f6e5c324c75783fa0`。正式训练未授权。

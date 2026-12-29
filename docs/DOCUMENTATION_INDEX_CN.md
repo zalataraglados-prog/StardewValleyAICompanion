@@ -22,6 +22,7 @@
 
 ## 关键时间关系
 
+- **2026-12-29T18:00:40+08:00 首箱还差一份材料时，出门前检查最后一格（合入后生效）。** [第 4.169 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-before-visit-20261229) 区分出发前的预防、满包后的恢复和相遇站位实跑。
 - **2026-12-29T17:31:32+08:00 选定求助板委托后，走到板前还要接单（合入后生效）。** [第 4.168 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#daily-board-trip-20261229) 区分原始白跑、同一观察重编、另一天原生开板接单与任务交付。
 - **2026-12-29T17:17:26+08:00 同样近的两格，给迎面走来的居民让一步（合入后生效）。** [第 4.167 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#incoming-social-stand-20261229) 记录两次相反实跑和相同队列重编对照。仅以当前一格行程打破平局。
 - **2026-12-29T17:04:17+08:00 给移动中的居民打招呼，先比较两种走法（合入后生效）。** [第 4.166 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ordinary-scheduled-walk-20261229) 普通首段与托管站位共用筛选与编译，分开验证原实跑、重放路程和实测收益。
