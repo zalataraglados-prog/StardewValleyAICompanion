@@ -19,6 +19,7 @@ public sealed partial class CropTeacherManagedSeedOwner
 
     private void UpdateReturnProgress(CropTeacherManagedSeedOperation accepted)
     {
+        TrackReturnProducer(accepted);
         // A control observation uses the sleep route proof even on an outbound trip.
         // It neither starts a return nor interrupts a return already in progress.
         if (accepted.IsSupportingRoute && accepted.Record["route_native_control_observation"] is not null)

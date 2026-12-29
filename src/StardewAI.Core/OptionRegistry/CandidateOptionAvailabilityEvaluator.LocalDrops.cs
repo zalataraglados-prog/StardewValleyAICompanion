@@ -33,24 +33,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadStateFieldValue(before, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } old)
             return null;
 
-        var outputs = work.OptionId switch
-        {
-            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_completion_mode") == "wild_tree_removed" =>
-                ReadOrdinalParameter(p, "tree_chop_guaranteed_minimum_outputs_json"),
-            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_output_projection_status") == "exact" =>
-                ReadOrdinalParameter(p, "clear_output_items_json"),
-            "executor.harvest_tree_product" or "executor.harvest_fruit_tree" =>
-                ReadOrdinalParameter(p, "expected_output_items_json"),
-            _ => ""
-        };
-        if (outputs.Length == 0) return null;
-        var products = DailyPlanCompiler.ReadMinimumDrops(outputs);
+        var products = WorkProducts(work);
         if (products.Count == 0) return null;
-        bool Nearby(int col, int line)
-        {
-            long tiles = Math.Abs((long)col - x) + Math.Abs((long)line - y);
-            return tiles <= int.MaxValue / 60 && GameClockBudgetPolicy.TicksToGameMinutes(60 * (int)tiles) <= LocalTripMinutes;
-        }
+        bool Nearby(int col, int line) => NearWork(x, y, col, line);
         var oldTiles = new Dictionary<DailyPlanCompiler.Product, HashSet<(int, int)>>();
         foreach (var key in products.Keys.ToArray())
         {
@@ -78,6 +63,28 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 Math.Abs(row.TileX!.Value - other.TileX!.Value) + Math.Abs(row.TileY!.Value - other.TileY!.Value) <= 1)
             .Sum(other => other.Quantity))
             .ThenBy(row => row.EstimatedTicks).FirstOrDefault();
+    }
+
+    private static Dictionary<DailyPlanCompiler.Product, int> WorkProducts(ActionQueueItem work)
+    {
+        var p = work.NormalizedCommand.Parameters;
+        var outputs = work.OptionId switch
+        {
+            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_completion_mode") == "wild_tree_removed" =>
+                ReadOrdinalParameter(p, "tree_chop_guaranteed_minimum_outputs_json"),
+            "executor.clear_obstacle" when ReadOrdinalParameter(p, "clear_output_projection_status") == "exact" =>
+                ReadOrdinalParameter(p, "clear_output_items_json"),
+            "executor.harvest_tree_product" or "executor.harvest_fruit_tree" =>
+                ReadOrdinalParameter(p, "expected_output_items_json"),
+            _ => ""
+        };
+        return outputs.Length == 0 ? new() : DailyPlanCompiler.ReadMinimumDrops(outputs);
+    }
+
+    private static bool NearWork(int x, int y, int col, int line)
+    {
+        long tiles = Math.Abs((long)col - x) + Math.Abs((long)line - y);
+        return tiles <= int.MaxValue / 60 && GameClockBudgetPolicy.TicksToGameMinutes(60 * (int)tiles) <= LocalTripMinutes;
     }
 
     private static EventCandidate[] RefreshLocalDrop(SnapshotEnvelope snapshot, SmallModelActionParameter[] p)
