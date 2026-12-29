@@ -1,5 +1,6 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 原帧重编得到同样的三项出货。修订后有无近期访问记录都先去砍树，未把队列变化算作全天保住材料。
 > **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 原返场回执重放由直接进屋改为允许重排一次。独立重编提议把 1 份纤维入箱，没有执行转移。
 > **2026-12-29T14:09:49+08:00 补正（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 两段与三段返程反例均通过，补正后定向 324 项通过。
 > **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 新增 5 个请求边界对照，定向 119 项通过，原状态重放仍选威利。

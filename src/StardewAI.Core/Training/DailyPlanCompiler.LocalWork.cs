@@ -16,6 +16,15 @@ namespace StardewAI.Core.Training;
 
 public sealed partial class DailyPlanCompiler
 {
+    // A route or interaction can support a bound goal. Without a primary,
+    // it cannot replace local work in either the preview or the live queue.
+    public static bool HasWorkPurpose(string optionId, string kind, bool hasPrimary, bool isPrimary)
+    {
+        if (isPrimary) return true;
+        if (optionId?.StartsWith("minigame.", StringComparison.Ordinal) == true) return false;
+        return hasPrimary || kind is not ("route_connector_tile" or "move_to_tile" or "wait_ticks" or "interact_endpoint");
+    }
+
     internal readonly record struct Product(string Item, int Quality);
     private sealed record LocalQuote(PolicyEventCandidatePrediction Row, (int X, int Y) Stand,
         int Minutes, int Work, int Home, int Reserve, Dictionary<Product, int> Drops, bool Needed, bool ReturnPickup);

@@ -130,6 +130,33 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal(scenario == "rank_gap" ? 3 : 2, mail.Rank);
     }
 
+    [Theory]
+    [InlineData("minigame.play_prairie_king", true, true)]
+    [InlineData("quest.advance", true, true)]
+    [InlineData("social.talk_npc", true, true)]
+    [InlineData("quest.advance", false, false)]
+    public void UnboundTripsDoNotHideReadyWorkWhenComparingProtectedStock(
+        string option, bool canWater, bool expected)
+    {
+        var frame = CollectionFrame(canWater ? "local" : "already_watered");
+        var held = CollectionRow("material", true);
+        held.Rank = 1;
+        var trip = DailyPlanPrimaryGoalTests.Connector("trip", option, 2);
+        trip.LocationId = "Farm";
+        trip.Parameters.Single(p => p.Name == "expected_target_location").Value = "BusStop";
+        var job = DailyPlanJointCalendarTests.Work("water", 1, 3);
+        job.Available = true;
+        job.OptionId = "farm.maintain_crops";
+        job.Rank = 3;
+        job.Score = trip.Score - 1;
+        var resolver = new GrandpaDailySubgoalResolver();
+        var result = resolver.ResolveWithBinding(frame, "grandpa.maximum_21",
+            [held, trip, job], ["raise_friendships"], null, planDayClose: true);
+        Assert.Equal(expected, result.GoalResolution.Reason == "protected_first_shipment_deferred_for_local_work");
+        if (!expected) Assert.Equal("complete_full_shipment", result.GoalResolution.DirectionId);
+        Assert.Equal(3, job.Rank);
+    }
+
     private static PolicyEventCandidatePrediction CollectionRow(string id, bool held) => new()
     {
         CandidateId = "ship:" + id, OptionId = "economy.ship_items", Kind = "ship_inventory_item_to_bin",

@@ -27,15 +27,9 @@ static partial class Program
 
     // No goal or continuation owns a speculative excursion. Keep real local
     // work (including unbound maintenance) but not travel just to fill time.
-    private static bool HasWorkPurpose(JsonObject row, string[]? primary)
-    {
-        if (primary?.Contains(ReadString(row, "candidate_id"), StringComparer.Ordinal) == true) return true;
-        if (ReadString(row, "option_id").StartsWith("minigame.", StringComparison.Ordinal)) return false;
-        // The joint compiler owns dependencies such as a shop counter interaction
-        // and the ready mail departure shared with a deferred purchase.
-        if (primary is { Length: > 0 }) return true;
-        return ReadString(row, "kind") is not ("route_connector_tile" or "move_to_tile" or "wait_ticks" or "interact_endpoint");
-    }
+    private static bool HasWorkPurpose(JsonObject row, string[]? primary) =>
+        DailyPlanCompiler.HasWorkPurpose(ReadString(row, "option_id"), ReadString(row, "kind"),
+            primary is { Length: > 0 }, primary?.Contains(ReadString(row, "candidate_id"), StringComparer.Ordinal) == true);
 
     private static bool PlannedDispatchFits(JsonObject item, int time, bool recovery)
     {

@@ -42,7 +42,9 @@ public sealed partial class GrandpaDailySubgoalResolver
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int clock ||
             DailyPlanResourceBudget.JointEnergyBudget(snapshot) is not int energy)
             return false;
-        var rows = ordinary.Where(row => row.OptionId != "economy.buy_supplies").ToArray();
+        var rows = ordinary.Where(row => row.OptionId != "economy.buy_supplies" &&
+            (!planDayClose || DailyPlanCompiler.HasWorkPurpose(row.OptionId, row.Kind,
+                hasPrimary: false, isPrimary: false))).ToArray();
         if (rows.Length == 0) return false;
         var plan = dailyCompiler.CompileJointRequest(new DailyPlanCompileRequest
         {

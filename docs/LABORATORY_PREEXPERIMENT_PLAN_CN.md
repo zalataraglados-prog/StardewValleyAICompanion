@@ -3153,3 +3153,13 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=single-hop-storage-return-only; invalidated_at=2026-12-29T14:09:49+08:00; superseded_by=return-to-confirmed-storage-20261229; reason=only-the-initial-recovery-hop-carries-the-no-work-marker; historical_only=true -->
 
 **核对。** [同一批证据与边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)覆盖首次放箱与后来返场的区别。原回执在修订前后重放，返场重排从拒绝变为允许，重复申请仍拒绝。相同的真实帧独立编译只选中把背包里最后 1 份纤维放入这个箱子。未将提议计为已执行。原修订 `2223757e` 定向 215、后端 5,596 项通过。接入第 4.152 节等门补正后，`081d155c` 定向 315 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/return-to-confirmed-storage.json) 的 Git 原文（LF）SHA-256 为 `d1e6e94f1cf98a9bdb248373881921208daefe4f7d2c134ed01b4924c7e12d7b`。
+
+<a id="unbound-local-work-before-shipping-20261229"></a>
+### 4.154 2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）
+
+**反例。** `fe5dcdf4` 春 2 日第 89 轮已经读过信。刚放好箱子后，背包尚有 1 格，仍一次出货最后 1 份黏土和各 1 份树液、纤维。树液和纤维原本还有多份，出货后仍各占一格。卖掉三种材料只腾出一个格子。独立重放生成与原件一致的 94 个候选、5 步执行队列。只拿掉这次留料出货，日程就能安排农场 (70,23) 的树。
+
+**原因和处理。** [首次留料出货前的比较](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.Collection.cs)在没有绑定工作目标的情况下只看一项。对照去掉既有承诺账本，原预查被小游戏入口占满，只排除小游戏又会被跨图任务占满。它们在[实际执行](../tools/StardewAI.LiveTrainingLoop/Program.PlannedDayClose.cs)中都不能作为没有目标的本地工作。[预查和执行共用同一判断](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)，先按用途限制候选，再编排可用时间。已有明确目标的行程沿用原来的资格。去掉账本只用于定位误判，下面的完整对照保留原承诺。
+<!-- audit_invalidation: scope=unbound-shipment-preview-accepts-purpose-free-connectors; invalidated_at=2026-12-29T14:04:27+08:00; superseded_by=unbound-local-work-before-shipping-20261229; reason=an-unrelated-route-uses-the-only-local-work-slot; historical_only=true -->
+
+**复核。** [对照测试](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.Collection.cs)初版 4 例中 3 例失败。修订 `dd9aa769` 定向 946、核心 7,613、后端 5,596 项通过。接入第 4.152 节补正后 `2899647f` 定向 946 项通过。完整后端在保留和移除访问记录两种情况下，均留下与单独撤掉三项出货相同的 91 个候选，只派移动与砍树，预算 60 分钟。验证限于这次出货是否应先让位，未规定所有材料永远不能卖。[验收摘要](../experiments/r2-lab-evidence/20261229/unbound-local-work-before-shipping.json) 的 Git 原文（LF）SHA-256 为 `5a9dec65f82e0f690ececc594eb4d9900f11b3bf4741543855a394c9d7fadcf8`。
