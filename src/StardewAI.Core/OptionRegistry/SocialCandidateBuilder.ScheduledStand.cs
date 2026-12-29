@@ -47,7 +47,8 @@ public static partial class SocialCandidateBuilder
         int standX, int standY, int distance, int reserve, int retries, bool allowFirstDeparture = false)
     {
         if (retries is < 0 or >= CandidateOptionAvailabilityEvaluator.MaxSocialContinuationRetryCount ||
-            CurrentLegStand(snapshot, name, map, allowDepartureWait: false, allowFirstDeparture: allowFirstDeparture) is not { Distance: > 0, HasWaitWindow: true } stand ||
+            CurrentLegStand(snapshot, name, map, allowDepartureWait: false, allowFirstDeparture: allowFirstDeparture,
+                ordinaryWalk: allowFirstDeparture && retries == 0 ? (standX, standY, distance) : null) is not { Distance: > 0, HasWaitWindow: true } stand ||
             stand.Distance >= distance ||
             ActionQueueCompiler.HomewardMinutes(snapshot, map, standX, standY, out _) is not int original ||
             original > reserve || ActionQueueCompiler.HomewardMinutes(snapshot, map, stand.X, stand.Y, out _) is not int home ||
@@ -56,12 +57,58 @@ public static partial class SocialCandidateBuilder
         return stand;
     }
 
+    // Reobserve halfway through a walk longer than one game clock step at the
+    // normal travel estimate. Require an exact shortest-path split on the current
+    // grid. There is no estimate of where the villager will be on arrival.
+    private static ScheduledStand? WalkingReview(SnapshotEnvelope snapshot, string map,
+        (int X, int Y, int Distance) walk, string review, int window)
+    {
+        const int clockStepMinutes = 10;
+        const int diameter = 2 * ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles + 1;
+        if (walk.Distance > ConnectorRouteExecutionBudgetPolicy.MaximumMovementTiles ||
+            GameClockBudgetPolicy.MovementTilesToGameMinutes(walk.Distance) <= clockStepMinutes ||
+            ReadStateFieldValue(snapshot, "locations", "collision_grid") is not { ValueKind: JsonValueKind.Object } grid ||
+            ReadString(grid, "location_id") != map ||
+            ReadNullableInt(grid, "width") is not int width || ReadNullableInt(grid, "height") is not int height ||
+            (long)width * height > diameter * diameter || !TileInBounds(walk.X, walk.Y, width, height) ||
+            ReadBlockedCollisionTileKeys(grid, width, height, out var warps) is not { } blocked ||
+            ReadUnsupportedRouteActionTileKeys(snapshot, width, height) is not { } excluded)
+            return null;
+
+        excluded.UnionWith(warps);
+        RouteGridPathfinder.AddCharacterObstacles(snapshot, width, height, excluded);
+        if (excluded.Contains(TileKey(walk.X, walk.Y))) return null;
+        var x = ReadStateFieldInt(snapshot, "player", "tile_x");
+        var y = ReadStateFieldInt(snapshot, "player", "tile_y");
+        if (!TileInBounds(x, y, width, height)) return null;
+        var remaining = RouteGridPathfinder.DistancesFrom(walk.X, walk.Y, width, height, blocked, excluded);
+        if (remaining[y * width + x] != walk.Distance) return null;
+
+        var travelled = RouteGridPathfinder.DistancesFrom(x, y, width, height, blocked, excluded);
+        var half = walk.Distance / 2;
+        // Several shortest paths may split here. Prefer the tile nearest the geometric
+        // midpoint instead of biasing the walk towards a map edge by enumeration order.
+        var best = -1;
+        var bestOffset = long.MaxValue;
+        for (var i = 0; i < travelled.Length; i++)
+        {
+            if (travelled[i] != half || remaining[i] != walk.Distance - half) continue;
+            var dx = 2L * (i % width) - x - walk.X;
+            var dy = 2L * (i / width) - y - walk.Y;
+            var offset = dx * dx + dy * dy;
+            if (offset >= bestOffset) continue;
+            best = i;
+            bestOffset = offset;
+        }
+        return best < 0 ? null : new(review, best % width, best / width, half, window);
+    }
+
     // A staging point for a walk or a bounded wait, never a substitute for live contact geometry.
     public static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map) =>
         CurrentLegStand(snapshot, name, map, allowDepartureWait: false);
 
     internal static ScheduledStand? CurrentLegStand(SnapshotEnvelope snapshot, string name, string map, bool allowDepartureWait,
-        bool allowFirstDeparture = false)
+        bool allowFirstDeparture = false, (int X, int Y, int Distance)? ordinaryWalk = null)
     {
         if (string.IsNullOrWhiteSpace(map) || map != ReadStateFieldString(snapshot, "player", "location_id") ||
             ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
@@ -100,14 +147,30 @@ public static partial class SocialCandidateBuilder
             if (!allowFirstDeparture || allowDepartureWait || !busy ||
                 ReadInt(entries[0], "time") <= 0 || ReadInt(entries[0], "time") > now) return null;
         }
-        else if (ReadString(entries[index - 1], "target_location_name") != map ||
-            ReadInt(entries[index - 1], "route_count") != 0)
+        else if (ReadNullableInt(entries[index - 1], "route_count") != 0 ||
+            string.IsNullOrWhiteSpace(ReadString(entries[index - 1], "target_location_name")))
             return null;
         if (projection.Windows.SingleOrDefault(w => w.ScheduleEntryOrdinal == index) is not
                 { IsInitialPosition: false, HasStableInterval: true, EndpointBehaviorComplete: true } window ||
-            window.LocationName != map || now >= window.WindowEndTimeExclusive)
+            now >= window.WindowEndTimeExclusive)
             return null;
         var leg = entries[index];
+        if (window.LocationName != map)
+        {
+            // A loaded departure may justify refreshing a long walk. Its destination
+            // cannot authorize contact, a map transition or waiting on this map.
+            if (!busy || allowDepartureWait || ordinaryWalk is not { } walk ||
+                string.IsNullOrWhiteSpace(window.LocationName) || ReadInt(leg, "route_count") <= 0 ||
+                ReadString(leg, "target_location_name") != window.LocationName ||
+                Math.Abs((long)x - walk.X) + Math.Abs((long)y - walk.Y) != 1)
+                return null;
+            var review = FormattableString.Invariant($"review:{projection.SelectedScheduleKey}:{index}:{ReadInt(leg, "time")}:{window.WindowEndTimeExclusive}");
+            return WalkingReview(snapshot, map, walk, review,
+                GameClockBudgetPolicy.ClockMinutesBetween(now, window.WindowEndTimeExclusive));
+        }
+        // Seeing the actor in transit is enough to re-read the walk. A fixed
+        // destination or wait still requires the previous stop on this map.
+        if (index > 0 && ReadString(entries[index - 1], "target_location_name") != map) return null;
         // The clock can tick before the NPC takes the first step. Only the
         // single blocked-room retry may bridge that exact departure at its origin.
         if (!busy && (now != ReadInt(leg, "time") ||

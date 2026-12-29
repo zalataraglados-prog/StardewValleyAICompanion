@@ -1,0 +1,51 @@
+{
+  "recorded_at": "2026-12-29T21:21:03+08:00",
+  "proof": {
+    "revision": "c87b0202a0ed463ba14bc979124c4944454d958d",
+    "base": "2d56c1e5abb3cacefcd44ac2b27adf7b0c017616",
+    "moving_long_approaches": 14,
+    "replay": {
+      "unchanged": 13,
+      "changed": 1
+    },
+    "changed": {
+      "day": 5,
+      "iteration": 75,
+      "actor": "Sebastian",
+      "target_location": "Saloon",
+      "player_map": "Town",
+      "prior_distance": 67,
+      "review_distance": 33,
+      "return_reserve": 119,
+      "midpoint_home": 107
+    },
+    "retained_due_to_return": [
+      {
+        "actor": "Emily",
+        "before": 123,
+        "review": 132
+      },
+      {
+        "actor": "Leah",
+        "before": 117,
+        "review": 127
+      },
+      {
+        "actor": "Harvey",
+        "before": 112,
+        "review": 132
+      }
+    ],
+    "tests": {
+      "probe-old-transit": 14,
+      "probe-new-transit": 14,
+      "probe-points": 14,
+      "transit-regular": 90,
+      "review-backend": 5791
+    },
+    "review_backend_test_revision": "010a360ad684855692e10209b85efb4eb0c730d7",
+    "native_after_change": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "d19b88e480a769ab068171988fd37760391bd154397699654d3b137383e3aa24"
+}
