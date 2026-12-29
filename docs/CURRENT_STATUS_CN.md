@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T14:05:36+08:00 砍完树只刷新地形移速时重新检查真实掉落（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 春 2 日第 96 轮后，游戏时刻不变但移速由 5 变成 4。原件重放由进屋改为拾取这棵树的木材。
+> **2026-12-29T14:15:38+08:00 补记（合入后生效）。** [第 4.156 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#fieldwork-speed-refresh-20261229) 同局问候 28 人，净增 3,360 点。两次移动受阻均已恢复，次日晨档与备份已核。
 > **2026-12-29T14:05:19+08:00 入室前检查两处交谈位置是否都隔在锁门后（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 春 2 日 10:20 的原状态能走进地下室却不能交谈。单独补入门锁证据重编，改选乔治。同档实跑 10:50 确认问候乔治。
 > **2026-12-29T14:11:31+08:00 补记（合入后生效）。** [第 4.155 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#closed-friendship-entry-20261229) 15:10 完成介绍任务，出现后续任务 25。任务奖励与单次问候分开统计。
 > **2026-12-29T14:04:27+08:00 首次动用留料前，用执行时的标准比较本地工作（合入后生效）。** [第 4.154 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#unbound-local-work-before-shipping-20261229) 原帧重编得到同样的三项出货。修订后有无近期访问记录都先去砍树，未把队列变化算作全天保住材料。

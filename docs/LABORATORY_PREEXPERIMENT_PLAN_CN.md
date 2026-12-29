@@ -3185,3 +3185,7 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=last-leg-and-tool-drop-exact-hash-only; invalidated_at=2026-12-29T14:05:36+08:00; superseded_by=fieldwork-speed-refresh-20261229; reason=the-same-verified-observation-can-refresh-terrain-speed-before-replanning; historical_only=true -->
 
 **复核。** 对第 94 至 98 轮保留原回执，以真实返家入口重放。修订前只发进屋，修订后在新指纹上只发拾取 (70,23) 的木材。这里验证指令选择，不声称已经捡到。[边界测试](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.ReturnStorage.cs)所在修订 `69094650` 定向 233 项通过。含第 4.152 节补正的 `df75e3f1` 与 `4c41879c` 对应生产和测试源文件相同，组合定向 333 项、后端 5,610 项通过。[验收摘要](../experiments/r2-lab-evidence/20261229/fieldwork-speed-refresh.json) 的 Git 原文（LF）SHA-256 为 `5be7c8d2e82df19ce22105c1eb592e97ce5879bb34f2e60cd774f12a2cc2bd69`。
+
+**2026-12-29T14:15:38+08:00 实跑补记（合入后生效）。** `df75e3f1` 同一晨档第 95 轮 16:10 砍树。游戏刻 58914 上步速 5→4，临时修正 0→−1。第 96 轮在新指纹上实际拾取，木材 58→59。第 97 轮继续砍树，随后第 98 轮再次拾取，木材 63→65。第 99 轮进屋途中又增加 4 根木材，不将其计入前两笔拾取。16:20 尚余约 140 体力，是否仍有可收取物资继续单独核实。该局没有新放箱，不作为第 4.153 节的放箱返程验收。
+
+春 3 晨档及备份已核。95 份回执、187 步，185 步验证成功。第 21 和 33 轮居民移位受阻，下一轮均基于新位置完成。28 名不同居民受到问候，净增好感 3,360 点，含完成介绍任务的额外奖励。34,624 个录制事件、120 张快照，未获正式训练准入。上述现场早于第 4.153 节多段补正。接入该补正后 `d9bfebd7` 组合定向 342 项通过。实跑核验索引 SHA-256 为 `c1d58987a628cbffdc2480f31aba7af5440552b6bc140f6154db1b2e81d078f8`。
