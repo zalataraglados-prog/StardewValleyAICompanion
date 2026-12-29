@@ -155,15 +155,19 @@ public sealed partial class DailyPlanCompiler
         PolicyEventCandidatePrediction row)
     {
         var map = ReadStateFieldString(snapshot, "player", "location_id");
-        return !string.IsNullOrWhiteSpace(map) && CanQuoteHomeboundWork(row, map) &&
-            plan.StateHash == snapshot.StateHash && plan.Steps.Length > 0 &&
+        return CanQuoteHomeboundWork(row, map) && SingleReservedJob(snapshot, plan, row, map) &&
+            plan.CandidateAudit.Single(a => a.Decision == "accepted").Reasons.Any(r =>
+                r is LocalGap or LocalPair or LocalPickup or LocalDetour);
+    }
+
+    private static bool SingleReservedJob(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+        PolicyEventCandidatePrediction row, string map) =>
+        !string.IsNullOrWhiteSpace(map) && row.LocationId == map && plan.StateHash == snapshot.StateHash && plan.Steps.Length > 0 &&
             plan.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var accepted] &&
             accepted.CandidateId == row.CandidateId &&
-            accepted.Reasons.Any(r => r is LocalGap or LocalPair or LocalPickup or LocalDetour) &&
             plan.Steps.All(step => step.TargetLocation == map &&
                 step.Parameters.Any(p => p.Name == PlannedDayClose.ReserveParameter && int.TryParse(p.Value, out var reserve) && reserve > 0) &&
                 step.Parameters.Any(p => p.Name == PlannedDayClose.DispatchParameter && int.TryParse(p.Value, out _)));
-    }
 
     public static bool CanQuoteHomeboundWork(PolicyEventCandidatePrediction row, string map) =>
         row.LocationId == map && Discretionary(row);

@@ -308,9 +308,12 @@ static partial class Program
                 ReadString(goalResolution, "status") is not ("resolved" or "no_actionable_direction"))
                 return (new(), new(), new(), ranking);
             selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
-                .Where(row => DailyPlanCompiler.CanQuoteHomeboundWork(
-                    row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!, homeboundMap))
-                .Select(row => row.DeepClone()).ToArray());
+                .Where(row =>
+                {
+                    var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
+                    return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
+                        DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap);
+                }).Select(row => row.DeepClone()).ToArray());
             if (selectedCandidates.Count == 0) return (new(), new(), new(), ranking);
             primaryCandidateIds = null;
             effectiveGoalId = requestedGoalId;
@@ -563,7 +566,7 @@ static partial class Program
             return await ReviewHomeArrivalAsync(http, options, stateHash, current) ?? boundary;
         if (!inside && SingleArrivalAction(boundary.Queue, stateHash, "executor.traverse_connector", out var connector) &&
             ingress.TakeLastLegReview(stateHash, ReadQueueParameterString(connector, "expected_target_location")))
-            return await ReviewLastLegAsync(http, options, stateHash, current, ingress, suppressed ?? [], previousDrop) ?? boundary;
+            return await ReviewLastLegAsync(http, options, stateHash, current, ingress, suppressed ?? [], previousDrop, boundary.Ranking) ?? boundary;
         return boundary;
     }
 

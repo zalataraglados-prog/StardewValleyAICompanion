@@ -1,4 +1,9 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
+using StardewAI.Core.OptionRegistry;
+using StardewAI.Core.Training;
 using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.LiveTrainingLoop;
@@ -11,6 +16,7 @@ public sealed class NativeSaveIngressRecovery
     private readonly HashSet<string> offered = new(StringComparer.Ordinal);
     private (string Hash, string Id, string Terminal)? outstanding;
     private string? nextFrame;
+    private (string Map, int X, int Y)? placement;
     private (string Home, string Save, string Player)? arrival;
     public const string NoWorkReason = "no_feasible_goal_or_productive_work_before_return";
 
@@ -26,6 +32,7 @@ public sealed class NativeSaveIngressRecovery
             offered.Clear();
             outstanding = null;
             nextFrame = null;
+            placement = null;
         }
         if (currentDay != day || string.Equals(location, Detour?.Waypoint, StringComparison.OrdinalIgnoreCase))
         {
@@ -95,9 +102,10 @@ public sealed class NativeSaveIngressRecovery
         return fresh;
     }
 
-    internal bool BindWork(string hash, string id, string terminal)
+    internal bool BindWork(string hash, string id, string terminal, (string Map, int X, int Y)? chest = null)
     {
         if (string.IsNullOrWhiteSpace(id) || !offered.Add(id)) return false;
+        placement = chest;
         outstanding = (hash, id, terminal);
         return true;
     }
@@ -125,6 +133,32 @@ public sealed class NativeSaveIngressRecovery
             state = next;
         }
         if (state == after) nextFrame = after;
+    }
+
+    // A completed placement alone is not evidence that storage became useful.
+    // Require both the released slot and actor access at the exact new tile.
+    public bool CanResumeAfterStorage(JsonObject source)
+    {
+        if (placement is not { } tile) return false;
+        placement = null;
+        if (nextFrame is not { Length: > 0 } hash || (string?)source["state_hash"] != hash ||
+            arrival is not { } pending || day != QueueReplanFilter.SnapshotDayKey(source) ||
+            Owner(source) != (pending.Save, pending.Player) ||
+            (string?)Field(source["state"]?["player"], "location_id") != tile.Map ||
+            source.Deserialize<SnapshotEnvelope>() is not { } snapshot ||
+            !SnapshotHash.MatchesStateHash(snapshot.State, hash) ||
+            SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int time ||
+            GameClockBudgetPolicy.RecoveryWindowStarted(time) ||
+            CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose: true) ||
+            DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not > 0 ||
+            !MaterialInventoryGraphReader.TryRead(snapshot, out var graph) || graph is null ||
+            graph.PlayerId.ToString(System.Globalization.CultureInfo.InvariantCulture) != pending.Player ||
+            !graph.InventoryNodes.Any(n => n.InventoryKind == "chest" && n.LocationId == tile.Map &&
+                n.TileX == tile.X && n.TileY == tile.Y && n.ActorUseAuthorized && n.SupplyState == "available" &&
+                n.Capacity > n.Slots.Length)) return false;
+        arrival = null;
+        nextFrame = null;
+        return true;
     }
 
     // Spend the opportunity before compilation, even if the gift is absent,

@@ -434,6 +434,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
         {
             globalNativeSaveRecoveryDayKey = string.Empty;
         }
+        if (!closingNativeSaveBoundary && !string.IsNullOrEmpty(globalNativeSaveRecoveryDayKey) &&
+            nativeSaveIngress.CanResumeAfterStorage(beforeSnapshot))
+        {
+            globalNativeSaveRecoveryDayKey = string.Empty;
+            AppendProgress(options, "homebound_storage_capacity_confirmed", iteration, lastStateHash, "", "resume_daily_plan");
+        }
         if (pendingCropTeacherDayBoundary is not null)
         {
             var boundaryCheck = await CheckCropTeacherDayBoundaryAsync(
