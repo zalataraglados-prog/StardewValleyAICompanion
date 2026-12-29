@@ -16,7 +16,11 @@ public sealed partial class TeacherProductionTradeTests
     [InlineData("craft_reserved", false)]
     [InlineData("place", true)]
     [InlineData("place_blocks_exit", false)]
-    [InlineData("place_spare", false)]
+    [InlineData("place_spare", true)]
+    [InlineData("place_two_slots", false)]
+    [InlineData("place_at_edge", true)]
+    [InlineData("place_obstructs_edge", false)]
+    [InlineData("place_invalid_edge", false)]
     [InlineData("place_unknown_access", false)]
     [InlineData("other_material", true)]
     [InlineData("same_visit", true)]
@@ -47,7 +51,21 @@ public sealed partial class TeacherProductionTradeTests
         var place = test.StartsWith("place");
         var (world, ledger, item) = StorageSlotFixture(craft ? "enough" : place ? "already_carried" : input);
         var (route, _) = DailyPlanRouteOriginTests.QuestMailFixture("approach");
-        world.State["locations"] = route.State["locations"];
+        var exitX = test switch
+        {
+            "place_at_edge" or "place_obstructs_edge" => 24,
+            "place_invalid_edge" => 25,
+            _ => 23
+        };
+        var locations = JsonSerializer.SerializeToNode(route.State["locations"])!;
+        if (exitX != 23)
+        {
+            var warp = locations["route_connectors"]!["value"]!["connectors"]![0]!.AsObject();
+            warp["tile_x"] = exitX;
+            warp.Remove("stand_tile_x");
+            warp.Remove("stand_tile_y");
+        }
+        world.State["locations"] = JsonSerializer.SerializeToElement(locations);
         var player = JsonSerializer.SerializeToNode(world.State["player"])!;
         foreach (var key in new[] { "location_id", "tile_x", "tile_y" })
             player[key] = JsonSerializer.SerializeToNode(route.State["player"].GetProperty(key));
@@ -57,7 +75,9 @@ public sealed partial class TeacherProductionTradeTests
                 chests = new { status = "available", value = new { schema_version = "storage_infrastructure.v1",
                     status = "available", scope_location_id = "Farm", access_points = Array.Empty<object>() } }
             });
-        if (place && test != "place_spare")
+        if (test == "place_two_slots")
+            player["inventory_capacity"]!["value"]!["empty_slots"] = 2;
+        else if (place && test != "place_spare")
         {
             player["inventory_capacity"]!["value"]!["empty_slots"] = 0;
             player["inventory_capacity"]!["value"]!["has_empty_slot"] = false;
@@ -87,8 +107,8 @@ public sealed partial class TeacherProductionTradeTests
             gather.QualifiedItemId = "(BC)130";
             gather.Quantity = 1;
             gather.SlotIndex = place ? 3 : null;
-            gather.TileX = place ? test == "place_blocks_exit" ? 12 : 11 : null;
-            gather.TileY = place ? test == "place_blocks_exit" ? 1 : 2 : null;
+            gather.TileX = place ? test is "place_blocks_exit" or "place_obstructs_edge" ? 12 : 11 : null;
+            gather.TileY = place ? test is "place_blocks_exit" or "place_obstructs_edge" ? 1 : 2 : null;
             gather.ExpectedEffect = place ? "move_to_adjacent=11,1;storage_placed=true" : "craft_storage_item";
             gather.Parameters = [
                 new() { Name = "grandpa_storage_support", Value = place ? "placement_pending" : "bootstrap_ordinary_storage" },
@@ -107,9 +127,9 @@ public sealed partial class TeacherProductionTradeTests
 
         PolicyEventCandidatePrediction Visit(string npc, int rank, bool limited)
         {
-            var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:23,1", "social.talk_npc", rank);
+            var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:{exitX},1", "social.talk_npc", rank);
             visit.LocationId = "Farm";
-            visit.TileX = 23;
+            visit.TileX = exitX;
             visit.TileY = 1;
             var target = rank == 3 && test == "different_house" ? "Shop" : "Town";
             visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";

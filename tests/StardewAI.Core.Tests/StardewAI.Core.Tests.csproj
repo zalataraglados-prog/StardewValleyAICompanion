@@ -325,6 +325,7 @@
     <Compile Include="DailyPlanRouteOriginTests.cs" />
     <Compile Include="DailyPlanRouteOriginTests.Collection.cs" />
     <Compile Include="DailyPlanRouteOriginTests.LocalShipping.cs" />
+    <Compile Include="DailyPlanRouteOriginTests.ChestExit.cs" />
     <Compile Include="DailyPlanRouteOriginTests.QuestMail.cs" />
     <Compile Include="TeacherWateringRouteReplayTests.cs" />
     <Compile Include="DailyPlanPrimaryGoalTests.cs" />

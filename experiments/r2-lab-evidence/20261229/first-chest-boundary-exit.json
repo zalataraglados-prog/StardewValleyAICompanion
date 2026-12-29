@@ -1,0 +1,144 @@
+{
+  "recorded_at": "2026-12-29T18:25:06+08:00",
+  "proof": {
+    "revision": "85914400b8f27c5a47dfa47e1f9922ea83bf87ff",
+    "base": "be2f58d544f68ff64dd7600803056008bf8b3064",
+    "tests": {
+      "placement-green": 502,
+      "placement-core": 7725,
+      "placement-focus": 641,
+      "probe-final": 4
+    },
+    "prior_replay": {
+      "total": 4,
+      "failed": 1,
+      "passed": 3,
+      "executed": 4
+    },
+    "spring2": {
+      "revision": "18b574c9f85662b41947ba40aba52b5c860f3a4d",
+      "columns": [
+        "turn",
+        "empty",
+        "wood",
+        "chest"
+      ],
+      "rows": [
+        [
+          5,
+          1,
+          43,
+          0
+        ],
+        [
+          6,
+          1,
+          43,
+          0
+        ],
+        [
+          7,
+          1,
+          44,
+          0
+        ],
+        [
+          8,
+          1,
+          47,
+          0
+        ],
+        [
+          9,
+          1,
+          50,
+          0
+        ],
+        [
+          10,
+          1,
+          0,
+          1
+        ],
+        [
+          11,
+          0,
+          3,
+          1
+        ]
+      ],
+      "frame": "bd8f52dbc0a09259acbb08f6380d747deec58b513e02cf53582759cefaefec8d",
+      "events": 3129,
+      "snapshots": 15,
+      "refused_turns": [
+        15,
+        16,
+        17,
+        18
+      ],
+      "event": "739330",
+      "menu": "ItemGrabMenu",
+      "save_unchanged": true
+    },
+    "placement": {
+      "start": [
+        53,
+        12
+      ],
+      "warp": [
+        80,
+        15
+      ],
+      "edge": [
+        79,
+        15
+      ],
+      "width": 80,
+      "prior_tile": [
+        53,
+        13
+      ],
+      "prior_lengths": [
+        33,
+        41
+      ],
+      "new_tile": [
+        52,
+        11
+      ],
+      "new_lengths": [
+        33,
+        33
+      ],
+      "stand": [
+        52,
+        12
+      ],
+      "approach": 1,
+      "exit_distance_from_stand": 34,
+      "return_minutes": 41
+    },
+    "replay": {
+      "prior": {
+        "first": "storage-place:Farm:slot9:(BC)130:53,13",
+        "choice": "social:talk:Sam:route:Farm:80,15",
+        "minutes": 70,
+        "actions": [
+          "executor.traverse_connector"
+        ]
+      },
+      "final": {
+        "first": "storage-place:Farm:slot9:(BC)130:52,11",
+        "choice": "storage-place:Farm:slot9:(BC)130:52,11",
+        "minutes": 4,
+        "actions": [
+          "executor.move_to_tile",
+          "executor.place_storage"
+        ]
+      }
+    },
+    "native_placement_verified_by_replay": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "2cc711a7a8be51f74cbb4c6e051b5b280fa1836d77f05c36cb35f28b9e755583"
+}

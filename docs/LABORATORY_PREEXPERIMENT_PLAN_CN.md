@@ -3353,3 +3353,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **证据。** 先前仅处理站位的版本用原件复核，五项绑定匹配，单步通过，尾段计 1，仍未到家。进一步核对发现，若移除整组提示会错收四个异常对照。最终 `60efeca9` 在[专项测试](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.NativeSettleQuestStand.cs)保留这四个拒绝。前版 20 例中 6 个站位正例失败，最终 25 项全部通过，扩大共 1,978 项通过。未把原件重放记为新实跑成功。第 4.169 节后端全量 5,743 项通过。
 
 **独立记录。** 春 8 日 `cb5b8052` 运行到春 9 日早晨，四文件和备份核验，86 份回执的 151 步均通过，问候 22 人，6 株作物均推进。录制 24,156 条事件和 95 份快照。该日不证明已恢复背包容量。[验收摘要](../experiments/r2-lab-evidence/20261229/control-wait-quest-stand.json) 的 Git 原文（LF）SHA-256 为 `26a8158aa9a81abeceaf7bfefc9c089823e624797ee9d1e770513363c136f6e2`。正式训练未授权。
+
+<a id="first-chest-boundary-exit-20261229"></a>
+### 4.171 2026-12-29T18:25:06+08:00 制作刚好用尽一堆木材时，放箱前核对真实出口（合入后生效）
+
+**春 2 日实跑。** 第 4.169 节版本 `18b574c9` 从同源四文件开始。第 6 轮砍完第一棵树仍有 43 木材，第 7 至 9 轮实际为 44、47、50。第 10 轮制作箱子，原木材格腾出，背包还剩一格。第 11 轮带箱子从农场去车站，途中吸入 3 木材，空格归零。第 15 轮到海滩触发剧情 739330，领取菜单无法推进。连续 4 次拒绝后停止，3,129 条事件和 15 份快照核验，晨档四文件未变。该轮证明了制作，未证明放置、存入或领取。
+
+**原因。** 之前出发前仅在零空格时比较手上的首箱。即使放宽这一点，原选址也有问题。农场宽 80 格，传送点 (80,15) 在图外，真正的出口站位是 (79,15)。从 (53,12) 到这里是 33 格，箱子放在正下方 (53,13) 后仍连通，但必须走 41 格。另一边紧邻的 (52,12) 又会隔断一格通行区域。
+<!-- audit_invalidation: scope=first-storage-placement-before-social-visit-only-when-already-full; invalidated_at=2026-12-29T18:25:06+08:00; superseded_by=first-chest-boundary-exit-20261229; reason=exact-recipe-consumption-frees-a-slot-and-native-pickup-can-refill-it-in-transit; historical_only=true -->
+
+**处理。** 仅在原日程允许比较的首箱场景，零格或一格时均用[出行核对](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)检查原定出口。[箱位选择器](../src/StardewAI.Core/Infrastructure/StoragePlacementLayoutProjection.cs)在已有安全选址附近最多再看一步，优先保留地图边缘已解析出口的原距离。没有更好位置时仍返回原安全布局，出行核对仍可拒绝。没有忽略障碍、挪动存档物件或自动丢弃背包物品。
+
+**验收。** `85914400` 用同四帧复查，旧版仅放置失败。修订后第 11 轮先走到 (52,12)，放在 (52,11)，编译预算 4 分钟，留 41 分钟回家。原站位往出口仍是 33 格，放置站位往出口是 34 格，另有走向箱子的一格。单项重新绑定通过。重放共 4 项，[核心定向](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.ChestExit.cs) 502 项、全量 7,725 项、后端定向 641 项通过。重编不能证明实物已放下或能处理满包的剧情菜单。[验收摘要](../experiments/r2-lab-evidence/20261229/first-chest-boundary-exit.json) 的 Git 原文（LF）SHA-256 为 `a092fee6b8737a14113eca3546e0263cd94da6dd4e135b007039761bbc99f8e8`。正式训练未授权。
