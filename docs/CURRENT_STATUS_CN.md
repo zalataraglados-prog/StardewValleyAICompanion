@@ -1,5 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 原返场回执重放由直接进屋改为允许重排一次。独立重编提议把 1 份纤维入箱，没有执行转移。
+> **2026-12-29T14:09:49+08:00 补正（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 两段与三段返程反例均通过，补正后定向 324 项通过。
 > **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 新增 5 个请求边界对照，定向 119 项通过，原状态重放仍选威利。
 > **2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 同一春 2 日晨档重跑。6:30 离开铁匠铺，6:40 领到竹钓竿并在剧情中认识威利，另行交谈加 20 点。9:40 实际见到克林特。
 > **2026-12-29T13:01:46+08:00 托管返家前核对最后一笔掉落，复核首日种子账（合入后生效）。** [第 4.151 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-last-local-drop-20261229) 首日第 184 轮过图时木材多 22、树液多 5，原验收拒绝有效。原账本重算从空计划变为同图拾取，尚未等同实际拾取。另复核九组种子与预留对照。

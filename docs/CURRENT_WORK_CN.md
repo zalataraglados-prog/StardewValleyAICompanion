@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-29T14:02:20+08:00 放箱后再度满包返场，重看一次当下日程（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 保留同日已确认放好的箱子位置。没找到可行工作的返程确实回到该图时，满包且箱子能用才重新排一次，不重复过图。
+> **2026-12-29T14:09:49+08:00 补正（合入后生效）。** [第 4.153 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#return-to-confirmed-storage-20261229) 多段返程逐段核验，只在箱子所在地图恢复一次。
 > **2026-12-29T13:39:09+08:00 补正（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 等门时先核对首选出行，再编译。无关方案不占材料。
 > **2026-12-29T13:20:52+08:00 门前等待前复查介绍任务与同路事件（合入后生效）。** [第 4.152 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#door-wait-shared-event-20261229) 仅在自主日程已到门口、即将等待已认识的居民时，比较新帧上是否有能提前到达、与当前事件同路的待认识居民。清除旧等待后独立重排，按实际回执分别记账。
 > **2026-12-29T13:01:46+08:00 托管返家前核对最后一笔掉落，复核首日种子账（合入后生效）。** [第 4.151 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-last-local-drop-20261229) 托管作业耗尽后，在直达家门的最后一段路上复核刚完成的作业。必须有可归属的落物、现有容量和足够的返家时间。过图仍按原规则核对。
