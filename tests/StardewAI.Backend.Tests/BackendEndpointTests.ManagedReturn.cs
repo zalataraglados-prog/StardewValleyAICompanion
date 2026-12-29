@@ -88,7 +88,7 @@ public sealed partial class BackendEndpointTests
         var step = CloseStep(CropTeacherRunStageKinds.RouteHome);
         Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?> Review(bool returning) =>
             (Task<(JsonObject, JsonObject, SelectedQueueDecisionLease)?>)
-                method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), returning])!;
+                method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), returning, null])!;
         if (scenario != "ready")
         {
             Assert.Null(await Review(true));

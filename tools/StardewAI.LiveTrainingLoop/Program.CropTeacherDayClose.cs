@@ -33,16 +33,13 @@ static partial class Program
             throw new InvalidDataException("Managed close review requires the current same-actor ledger.");
 
         var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
+        var drop = next.Stage == CropTeacherRunStageKinds.RouteHome ? owner.LastWorkDrop(snapshot) : null;
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
-            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep).ConfigureAwait(false);
+            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, drop).ConfigureAwait(false);
         inputs.Validate();
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
         var (plan, ranking, lease) = built.Value;
-        if (next.Stage == CropTeacherRunStageKinds.RouteHome && owner.LastWorkDrop(snapshot) is { } drop &&
-            await ReviewLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false) is { } pickup)
-            (plan, ranking, lease) = pickup;
-        inputs.Validate();
         var prefix = Path.Combine(options.SnapshotDir, $"crop-joint-daily-{iteration:D4}");
         var planPath = prefix + "-plan.json";
         var rankingPath = prefix + "-ranking.json";
@@ -62,7 +59,7 @@ static partial class Program
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
         BuildManagedClosePlanAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning)
+            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning, EventCandidate? drop)
     {
         if (!ShouldReviewManagedClose(next, options, snapshot, returning) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
@@ -92,14 +89,22 @@ static partial class Program
         var resolution = built.Ranking["goal_resolution"]?.AsObject();
         if (ReadString(resolution, "source_state_hash") != snapshot.StateHash || built.Response["action_queue"] is not null)
             throw new InvalidDataException("Managed close review changed the source or compiled a mixed queue.");
-        // The retained-return filter sends no compile request when nothing qualifies.
-        if (homeboundMap is not null && built.Response.Count == 0) return null;
-        if (ReadString(built.Plan, "state_hash") != snapshot.StateHash)
+        var noQuotes = homeboundMap is not null && built.Response.Count == 0;
+        if (noQuotes && (bool?)built.Ranking["empty_homebound_work_review"] != true) return null;
+        if (!noQuotes && ReadString(built.Plan, "state_hash") != snapshot.StateHash)
             throw new InvalidDataException("Managed close plan belongs to a different snapshot.");
         if (ReadString(resolution, "status") is not ("resolved" or "no_actionable_direction") ||
-            built.Plan["steps"] is not JsonArray { Count: > 0 } ||
             built.Ranking["objective_continuation_filter"]?["exclusive_recovery_override"]?.GetValue<bool>() == true)
             return null;
+
+        // An empty last leg has no next job to defer. Price just the accepted
+        // producer's one fresh pickup, with its own return, before the neutral hop.
+        if (noQuotes || built.Plan["steps"] is not JsonArray { Count: > 0 })
+        {
+            if (homeboundMap is null || drop is null || drop.LocationId != homeboundMap ||
+                !noQuotes && (built.Plan["steps"] is not JsonArray { Count: 0 } || !ExhaustedDay(built.Plan))) return null;
+            return await ReviewLocalDropAsync(http, options, snapshot, drop, null, null).ConfigureAwait(false);
+        }
 
         var plan = built.Plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
         var lease = SelectedQueueDecisionLease.CreateFromPlan(plan, built.Ranking);
@@ -107,12 +112,15 @@ static partial class Program
         if (homeboundMap is not null &&
             (lease.Candidates is not [var selected] || !DailyPlanCompiler.IsHomeboundWork(snapshot,
                 plan, selected.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!))) return null;
+        if (next.Stage == CropTeacherRunStageKinds.RouteHome && drop is not null &&
+            await ReviewLocalDropAsync(http, options, snapshot, drop, built.Plan, lease).ConfigureAwait(false) is { } pickup)
+            return pickup;
         return (built.Plan, built.Ranking, lease);
     }
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
         ReviewLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
+            EventCandidate drop, JsonObject? plan, SelectedQueueDecisionLease? lease)
     {
         var reviewed = await CompileLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false);
         if (reviewed is not { } pickup) return null;
@@ -122,20 +130,21 @@ static partial class Program
 
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)?>
         CompileLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            EventCandidate drop, JsonObject plan, SelectedQueueDecisionLease lease)
+            EventCandidate drop, JsonObject? plan, SelectedQueueDecisionLease? lease)
     {
         // Compare only against new discretionary travel, never a retained objective,
         // maintenance, a timed appointment or the homeward leg itself.
-        var first = lease.CandidateAt(0);
-        if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) ||
-            !DailyPlanCompiler.CanPrecedeWithLocalDrop(first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!) ||
+        var first = lease?.CandidateAt(0);
+        if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) || (first is null) != (plan is null) ||
+            first is not null && !DailyPlanCompiler.CanPrecedeWithLocalDrop(first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now || GameClockBudgetPolicy.RecoveryWindowStarted(now))
             return null;
         // Allow the full quoted trip back to the original origin. Never carry that
         // predicted tile into the next selection: the magnet can stop the walk early.
-        var detour = 2 * GameClockBudgetPolicy.TicksToGameMinutes(drop.EstimatedTicks);
+        var oneWay = GameClockBudgetPolicy.TicksToGameMinutes(drop.EstimatedTicks);
+        var detour = 2 * oneWay;
         if (GameClockBudgetPolicy.RecoveryWindowStarted(GameClockBudgetPolicy.AddClockMinutes(now, detour))) return null;
-        foreach (var step in plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!.Steps)
+        foreach (var step in plan?.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!.Steps ?? [])
         {
             string? Value(string name) => step.Parameters.FirstOrDefault(p => p.Name == name)?.Value;
             if (!int.TryParse(Value(PlannedDayClose.DispatchParameter), out var latest) ||
@@ -167,8 +176,12 @@ static partial class Program
         var ranking = new JsonObject
         {
             ["availability"] = availability, ["ranked_event_candidates"] = rows,
-            ["deferred_candidate_id"] = first.CandidateId, ["formal_product_training_authorized"] = false
+            ["formal_product_training_authorized"] = false
         };
+        if (first is not null) ranking["deferred_candidate_id"] = first.CandidateId;
+        // The pickup's dispatch limit already charges the outbound walk.
+        else if (!PlannedDispatchFits(response["action_queue"]!["items"]![0]!.AsObject(),
+            GameClockBudgetPolicy.AddClockMinutes(now, oneWay), recovery: false)) return null;
         return (response, pickup, response["action_queue"]!.AsObject(), ranking);
     }
 }
