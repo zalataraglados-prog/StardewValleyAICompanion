@@ -3877,3 +3877,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证。** 修订前两天门前原帧中的春十二及[送货、讨伐、钓鱼、收集四类独立样例](../tests/StardewAI.Backend.Tests/DoorWaitReviewTests.cs)均复现。版本 `8bb069f7` 定向 49 项、相关回归 830 项通过。两天重放都允许释放原等待并按新观察重新选择。7:43 是海滩到达估计，未认定威利必定在场，也未把重放记为春十二实跑结果。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/daily-wait.json) 的 Git 原文（LF）SHA-256 为 `88fbd68c1fb1b88c071595e1c712a9c9ab3cd10ac80d40377599a3489c7fb1b1`。
+
+<a id="occupied-turn-20261230"></a>
+### 4.210 2026-12-30T14:37:48+08:00 有人挡路时先走完当前转角（合入后生效）
+
+**故障与原判。** 春十前往潘妮所在处、春十一前往玛鲁所在处均在转弯后退回上一格。剩余步数分别为 2 和 6，离目标至少还有 4 和 8 步。第 4.180 节的非相邻路径拒绝继续有效。之后重新规划成功也不能将这两次移动记作成功。
+
+**修订。** [移动执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.SoftObstacles.cs)和[共用跟步](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.PathFollower.cs)在有人挡路时都可能跳过普通转角检查。先保留绕行机会。如果只能沿原路径走，转入垂直方向前，只有沿原轴仍在前进且尚未到中心时才继续原方向。已到中心、停住、反向或仅侧移时沿用原处理。没有增加步数、推挤时间或交互权限。
+
+<!-- audit_invalidation: scope=occupied-turn-may-ignore-incoming-progress; invalidated_at=2026-12-30T14:37:48+08:00; superseded_by=occupied-turn-20261230; reason=advance-until-turn-center; historical_only=true -->
+
+**复验。** 以两段记录的 11 个转角为输入，分别设置有人、无人、可绕行、停滞、超时及路径偏离等条件。三处转角距中心尚有 23、26、26 像素，两条执行路径合计六项提前转向。版本 `d83be8bf` 的方向判断由 115/121 提高到 121/121，原有 115 项仍通过。其中三项跟步超时前最后发出的方向改变，仍按原限额拒绝。另取春十二第 17 轮前往潘妮处的新记录，六个转角单独复验，由 62/66 提高到 66/66。移动相关免游戏测试 97 项通过，运行测试工具及产品执行器构建通过。原记录缺逐帧人物碰撞框，不能认定每处侧滑由目标本人造成。未将方向重放计为实机到达、问候或训练样本。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/occupied-turn.json) 的 Git 原文（LF）SHA-256 为 `0cc7845e57c0a40ad51cfc18df0525d26d7e891fc811e667db4d97e3bc95e5b0`。

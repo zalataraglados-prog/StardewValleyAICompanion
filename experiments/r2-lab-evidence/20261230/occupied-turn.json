@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-12-30T14:37:48+08:00",
+  "proof": {
+    "separate_day_12": {
+      "observed_turns": 6,
+      "before": 62,
+      "after": 66,
+      "total": 66
+    },
+    "revision": "d83be8bfa041ccccb4d133dbce1fff99786aa2dc",
+    "base": "c87294f8d8d0f90457400a04e0098c9346bd10da",
+    "days": [
+      10,
+      11
+    ],
+    "observed_blocked_movements": 2,
+    "recorded_turns": 11,
+    "early_turns": 3,
+    "decision_replay": {
+      "total": 121,
+      "previous_pass": 115,
+      "current_pass": 121,
+      "still_passing": 115,
+      "timeout_with_changed_input": 3
+    },
+    "portable_movement": {
+      "total": 97,
+      "failed": 0,
+      "passed": 97,
+      "executed": 97
+    },
+    "native_build": true,
+    "collision_occupancy_varied": true,
+    "original_step_limit_rejection_retained": true,
+    "verified_new_native_arrival": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "016cd90356f6770bb79637e55b3f6ebe40f321a87220440c53c3e17f86c55b87"
+}

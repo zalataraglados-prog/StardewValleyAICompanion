@@ -5,6 +5,22 @@ namespace StardewAI.Core.Tests;
 public sealed class GenericMovementClearanceBoundarySourceGuardTests
 {
     [Theory]
+    [InlineData(0, 1, 0f, -5.28f)]
+    [InlineData(1, 0, 5.28f, 0f)]
+    [InlineData(2, 3, 0f, 5.28f)]
+    [InlineData(3, 2, -5.28f, 0f)]
+    public void OccupiedCornerFinishesIncomingStepBeforeTurning(int incoming, int next, float dx, float dy)
+    {
+        Assert.Equal(incoming, NativeMovementStall.OccupiedStepDirection(incoming, next, dx, dy, false));
+        Assert.Equal(next, NativeMovementStall.OccupiedStepDirection(incoming, next, dx, dy, true));
+        Assert.Equal(next, NativeMovementStall.OccupiedStepDirection(incoming, next, 0, 0, false));
+        Assert.Equal(next, NativeMovementStall.OccupiedStepDirection(incoming, next, -dx, -dy, false));
+        Assert.Equal(next, NativeMovementStall.OccupiedStepDirection(incoming, next, dy, dx, false));
+        var reverse = (incoming + 2) % 4;
+        Assert.Equal(reverse, NativeMovementStall.OccupiedStepDirection(incoming, reverse, dx, dy, false));
+    }
+
+    [Theory]
     [InlineData(3, 5)]
     [InlineData(54, 58)]
     [InlineData(67, 127)]
@@ -125,6 +141,8 @@ public sealed class GenericMovementClearanceBoundarySourceGuardTests
         Assert.Contains("!AreAdjacent(Game1.player.TilePoint, next)", beforePush, StringComparison.Ordinal);
         Assert.Contains("reason = \"path_desynchronized\"", beforePush, StringComparison.Ordinal);
         Assert.Contains("return false;", beforePush, StringComparison.Ordinal);
+        var acquire = follower.IndexOf("StartMoving(obstacleDirection)", push, StringComparison.Ordinal);
+        Assert.Contains("OccupiedStepDirection(", follower[push..acquire], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -155,6 +173,8 @@ public sealed class GenericMovementClearanceBoundarySourceGuardTests
             "StartMovingIfNeeded(move, direction)",
             softObstacles,
             StringComparison.Ordinal);
+        Assert.Contains("var direction = OccupiedStepDirection(", softObstacles, StringComparison.Ordinal);
+        Assert.Contains("HasReachedTurnCenter(tile, previous)", softObstacles, StringComparison.Ordinal);
         Assert.Contains("MovePlayerForTick()", softObstacles, StringComparison.Ordinal);
         Assert.Contains(
             "movement_soft_obstacle_timeout",
