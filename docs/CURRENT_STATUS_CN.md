@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-30T08:08:47+08:00 回程存箱遇到整堆增加时重算一次（合入后生效）。** [第 4.191 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-deposit-growth-20261230) 旧局在 14:50 睡觉。重放保持前四轮指令，第 73 轮从进屋改为存 93 木材。尚未确认新版实际入箱或后续作业。
 > **2026-12-30T07:33:21+08:00 北口清障、进门时自动拾取与雨天首钓（合入后生效）。** [第 4.190 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#native-home-and-cast-20261230) 首日实际进屋，未过夜。另一路春 2 已领竿并保存，春 3 同晨档两次首钓均成功。
 > **2026-12-29T23:52:20+08:00 托管返家前先复核单处可清障碍（合入后生效）。** [第 4.189 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#home-route-clearance-20261229) 第 175、179 轮重放均只发出走近与清障的计划，尚未由本次回放证明已回家或过夜。
 > **2026-12-29T23:46:31+08:00 满包收获先复核整叠存箱和生产留存（合入后生效）。** [第 4.188 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#harvest-bag-deposit-20261229) 六份现场的受控回放和十二项对照通过。两份有箱现场只生成存箱命令，尚无本次真实收获回执。
