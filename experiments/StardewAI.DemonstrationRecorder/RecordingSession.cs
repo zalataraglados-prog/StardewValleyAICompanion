@@ -7,7 +7,6 @@ internal sealed class RecordingSession
 {
     private readonly object taskLock = new();
     private readonly List<Task> snapshotTasks = new();
-    private long sequence;
     private int snapshotCount;
 
     public RecordingSession(string root, string goalId, string label)
@@ -29,8 +28,7 @@ internal sealed class RecordingSession
     public string Root { get; }
     public string SnapshotRoot { get; }
     public string EventPath { get; }
-    public AsyncJsonlSink Sink { get; }
-    public long NextSequence() => Interlocked.Increment(ref sequence);
+    private AsyncJsonlSink Sink { get; }
     public int SnapshotCount => Volatile.Read(ref snapshotCount);
 
     public int NextSnapshotNumber() => Interlocked.Increment(ref snapshotCount);
@@ -89,15 +87,18 @@ internal sealed class RecordingSession
 
     public void Enqueue(string eventType, object payload)
     {
-        Sink.Enqueue(JsonSerializer.Serialize(new
+        // Capture mutable game data here. Only the frozen event reaches the writer.
+        var recordedAt = DateTime.UtcNow;
+        var captured = JsonSerializer.SerializeToElement(payload, JsonOptions.Compact);
+        Sink.Enqueue(sequence => JsonSerializer.Serialize(new
         {
             schema_version = "human_demonstration_event.v1",
-            sequence = NextSequence(),
+            sequence,
             session_id = SessionId,
             goal_id = GoalId,
-            recorded_at_utc = DateTime.UtcNow,
+            recorded_at_utc = recordedAt,
             event_type = eventType,
-            payload
+            payload = captured
         }, JsonOptions.Compact));
     }
 
