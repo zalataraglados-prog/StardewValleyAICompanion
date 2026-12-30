@@ -40,7 +40,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         // Preserve the original building-material order. A recurring ingredient
         // is a fallback only when the bag is already full.
         var materials = player.Slots
-            .Select(s => (Slot: s, Kind: DepositKind(s, inventory, prepare ? null : snapshot.GameVersion)))
+            .Select(s => (Slot: s, Kind: DepositKind(snapshot, s, inventory, prepare ? null : snapshot.GameVersion)))
             .Where(x => x.Kind.HasValue).OrderBy(x => x.Kind)
             .ThenBy(x => x.Slot.Stack).ThenBy(x => x.Slot.SlotIndex).Select(x => x.Slot).ToArray();
         if (materials.Length == 0) return false;
@@ -84,10 +84,49 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
     private enum DepositMaterial { Building, RecurringIngredient }
 
-    internal static bool CanDepositResource(MaterialInventorySlot slot, JsonElement inventory,
-        string? fullBagVersion = null) => DepositKind(slot, inventory, fullBagVersion).HasValue;
+    internal static bool CanDepositResource(SnapshotEnvelope snapshot, MaterialInventorySlot slot, JsonElement inventory,
+        string? fullBagVersion = null) => DepositKind(snapshot, slot, inventory, fullBagVersion).HasValue;
 
-    private static DepositMaterial? DepositKind(MaterialInventorySlot slot, JsonElement inventory,
+    // A special order can use a carried stack before any ledger reservation exists.
+    // Reuse the same context-tag rules as the native drop box, delivery and shipping binders.
+    private static bool OrderNeedsStack(SnapshotEnvelope snapshot, JsonElement item)
+    {
+        // Older inventory-only planning inputs contain no quest section.
+        if (!snapshot.State.TryGetValue("quests", out var quests) || quests.ValueKind != JsonValueKind.Object ||
+            !quests.TryGetProperty("special_orders", out _)) return false;
+        if (!TryReadStrictStateFieldValue(snapshot, "quests", "special_orders", out var orders) ||
+            orders.ValueKind != JsonValueKind.Array) return true;
+        foreach (var row in orders.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object) return true;
+            var state = ReadString(row, "quest_state");
+            if (state is "Complete" or "Failed" or "1" or "2" || ReadBool(row, "ready_for_removal") == true) continue;
+            if (state is not ("InProgress" or "0") ||
+                !row.TryGetProperty("objectives", out var objectives) || objectives.ValueKind != JsonValueKind.Array)
+                return true;
+            foreach (var objective in objectives.EnumerateArray())
+            {
+                if (objective.ValueKind != JsonValueKind.Object) return true;
+                var kind = ReadString(objective, "runtime_type");
+                if (kind is not ("DonateObjective" or "DeliverObjective" or "ShipObjective") ||
+                    ReadBool(objective, "complete") == true || ReadBool(objective, "fail_on_completion") == true ||
+                    ReadNullableInt(objective, "max_count") is int count && count > 0 &&
+                    ReadNullableInt(objective, "current_count") >= count) continue;
+                if (!objective.TryGetProperty("per_type_fields", out var fields) ||
+                    fields.ValueKind != JsonValueKind.Object || ReadBool(fields, "available") != true ||
+                    !fields.TryGetProperty("acceptable_context_tag_sets", out var sets) ||
+                    sets.ValueKind != JsonValueKind.Array || sets.GetArrayLength() == 0 ||
+                    sets.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.String ||
+                        string.IsNullOrWhiteSpace(x.GetString()))) return true;
+                var tags = sets.EnumerateArray().Select(t => t.GetString()!).ToArray();
+                if (kind == "DonateObjective" ? QuestContextTagMatcher.MatchesDonateObjective(item, tags)
+                    : QuestContextTagMatcher.Matches(item, tags)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static DepositMaterial? DepositKind(SnapshotEnvelope snapshot, MaterialInventorySlot slot, JsonElement inventory,
         string? fullBagVersion)
     {
         if (slot.RuntimeType != "StardewValley.Object" || slot.Stack <= 0 || slot.MaximumStackSize <= 1 ||
@@ -98,7 +137,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadString(item, "qualified_item_id") != slot.QualifiedItemId ||
             ReadNullableInt(item, "quality") != slot.Quality || ReadNullableInt(item, "stack") != slot.Stack ||
             ReadNullableBool(item, "protected_from_auto_sell") != false ||
-            !item.TryGetProperty("context_tags", out var tags) || tags.ValueKind != JsonValueKind.Array)
+            !item.TryGetProperty("context_tags", out var tags) || tags.ValueKind != JsonValueKind.Array ||
+            OrderNeedsStack(snapshot, item))
             return null;
         if (tags.EnumerateArray().Any(tag => tag.ValueKind == JsonValueKind.String &&
             tag.ValueEquals("category_building_resources"))) return DepositMaterial.Building;

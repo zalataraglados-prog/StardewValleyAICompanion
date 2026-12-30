@@ -1,0 +1,70 @@
+{
+  "recorded_at": "2026-12-30T12:56:10+08:00",
+  "proof": {
+    "spring9_prior_run": {
+      "revision": "e83725a6",
+      "visits": [
+        {
+          "iteration": 9,
+          "npc": "Willy",
+          "delta": 20
+        },
+        {
+          "iteration": 24,
+          "npc": "Evelyn",
+          "delta": 20
+        }
+      ]
+    },
+    "revision": "786fa7545bb28b4acb1411f4d12863cb6f8f146c",
+    "base": "bd3ea137afb744d6765adbda39f3f24b779463ba",
+    "tests": {
+      "orderred": {
+        "total": 25,
+        "failed": 3,
+        "passed": 22,
+        "executed": 25
+      },
+      "orders": {
+        "total": 509,
+        "failed": 0,
+        "passed": 509,
+        "executed": 509
+      },
+      "orderlive": {
+        "total": 44,
+        "failed": 0,
+        "passed": 44,
+        "executed": 44
+      },
+      "orderportable": {
+        "total": 5614,
+        "failed": 0,
+        "passed": 5614,
+        "executed": 5614
+      }
+    },
+    "replays": {
+      "5358741c-D8": {
+        "state": "5bc6c086db2c0157e2a143079e6953d565e9e1300986b30f5b37ce1edeea62c8",
+        "action": "deposit"
+      },
+      "6e5ee6a6-D7": {
+        "state": "0a64d8451948248b4d60dd03e5ba034787540418ed1ef48b4b1bafb62de42029",
+        "action": "visit"
+      },
+      "bd55d1d4-D6": {
+        "state": "23b30d1eb9957da9db7f1274ed936db83f81192a5de940c620d6e1b3bc111678",
+        "action": "visit"
+      }
+    },
+    "protected": [
+      "DonateObjective",
+      "DeliverObjective",
+      "ShipObjective"
+    ],
+    "native_special_orders_tested": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "a4b4271448aa5396d91986b23034c1b4f7d687bdcfb1edef0643c490b414ff28"
+}

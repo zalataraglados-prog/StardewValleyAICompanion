@@ -105,18 +105,22 @@ namespace StardewAI.Core.Training
                     FirstStorageBeforeVisit(snapshot, rows, departure, empty, plannedLedger, currentRead);
                 if (prep is not null && !primary.Contains(prep.CandidateId))
                 {
+                    var releaseSlot = FullBagSlotRelease(prep);
                     var pair = Schedule(null, prep, probePair: true);
                     if (pair.Steps is [_, .., { Kind: "traverse_connector" }] &&
                         pair.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var first, var second] &&
                         first.CandidateId == prep.CandidateId &&
                         (second.CandidateId == visit.CandidateId ||
-                         prep.OptionId != "mail.process_letter" && primary.Contains(second.CandidateId) &&
+                         prep.OptionId != "mail.process_letter" && !releaseSlot &&
+                         primary.Contains(second.CandidateId) &&
                          rows.Where(r => r.CandidateId == second.CandidateId).Take(2).ToArray() is [var other] &&
                          FeasibleVisitQuote(departure, other, prep, original, pair,
                              firstStorageTrip: empty == 1 && MatchingToolTrip(snapshot, rows, departure))))
                     {
                         var preparedVisit = Schedule(null, prep);
-                        if (SingleReservedJob(snapshot, preparedVisit, prep, departure.LocationId)) return preparedVisit;
+                        if (SingleReservedJob(snapshot, preparedVisit, prep, departure.LocationId) &&
+                            (!releaseSlot || IsFullBagDeposit(snapshot, preparedVisit, prep)))
+                            return preparedVisit;
                     }
                 }
             }

@@ -421,6 +421,8 @@ namespace StardewAI.Core.Training
                         ? new[] { "fits_aggregate_budget", "event_quest_mail_before_visit_replan" }
                     : candidate == localWork && candidate.OptionId == "quest.advance" && goalId == "goal.social.raise_friendships"
                         ? new[] { "fits_aggregate_budget", "entry_event_before_visit_replan" }
+                    : candidate == localWork && goalId == "goal.social.raise_friendships" && FullBagSlotRelease(candidate)
+                        ? new[] { "fits_aggregate_budget", "full_bag_before_visit_replan" }
                     : candidate == localWork && goalId == "goal.social.raise_friendships"
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "entry_work_slot_before_visit_replan" : "first_storage_before_visit_replan" }

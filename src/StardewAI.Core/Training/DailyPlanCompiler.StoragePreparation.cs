@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
@@ -16,7 +17,7 @@ public sealed partial class DailyPlanCompiler
 {
     // The teacher offers one specific stack, not permission to withdraw,
     // transfer a partial stack or choose a different inventory.
-    private static bool HomeboundSlotRelease(PolicyEventCandidatePrediction row) =>
+    private static bool FullBagSlotRelease(PolicyEventCandidatePrediction row) =>
         CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
         WholeStackDeposit(row);
 
@@ -30,7 +31,7 @@ public sealed partial class DailyPlanCompiler
         CandidateParameter(row, "source_node_id")?.StartsWith("player:", System.StringComparison.Ordinal) == true &&
         CandidateParameter(row, "destination_node_id")?.StartsWith("chest:", System.StringComparison.Ordinal) == true;
 
-    private static bool IsHomeboundDeposit(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+    private static bool IsFullBagDeposit(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
         PolicyEventCandidatePrediction row)
     {
         if (DailyPlanResourceBudget.KnownEmptySlots(snapshot) != 0 ||
@@ -54,7 +55,7 @@ public sealed partial class DailyPlanCompiler
         var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
         return distance <= int.MaxValue && ProjectWholeStackDeposit(snapshot, row, (int)distance) is { } player &&
             player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
-                CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory, snapshot.GameVersion));
+                CandidateOptionAvailabilityEvaluator.CanDepositResource(snapshot, slot, inventory, snapshot.GameVersion));
     }
 
     // A first chest is already the top-ranked native recipe. Keep it in the
@@ -205,10 +206,12 @@ public sealed partial class DailyPlanCompiler
                 ProjectWholeStackDeposit(snapshot, first, 0, empty.Value) is not { } player ||
                 !TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
                 inventory.ValueKind != System.Text.Json.JsonValueKind.Array ||
-                !player.Slots.Any(s => s.SlotIndex == first.SlotIndex && CandidateOptionAvailabilityEvaluator.CanDepositResource(s, inventory)))
+                !player.Slots.Any(s => s.SlotIndex == first.SlotIndex && CandidateOptionAvailabilityEvaluator.CanDepositResource(snapshot, s, inventory)))
                 return null;
             return first;
         }
+        if (empty == 0 && first is { Available: true, TimelineStatus: "ready_now" } && FullBagSlotRelease(first))
+            return CanStoreBeforeVisit(snapshot, first, departure, ledger) ? first : null;
         if (empty is not (0 or 1)) return null;
         if (CarriedStorageCandidate(first, "Farm"))
             return StorageExpansionDemandProjection.EvaluateExistingCapacity(snapshot).AcquisitionRequired &&
@@ -225,6 +228,48 @@ public sealed partial class DailyPlanCompiler
         var capacity = new MinimumYieldCapacity(snapshot, empty);
         return drops.Any(p => p.Key.Item == need.Item && p.Value >= need.Missing) &&
             capacity.Fits(drops) && capacity.UsesLastSlot(drops) == false ? first : null;
+    }
+
+    // One physical slot, not a forecast of loot on another map. Preserve carried
+    // deliveries and donations even when the note is not readable yet.
+    private static bool CanStoreBeforeVisit(SnapshotEnvelope snapshot, PolicyEventCandidatePrediction deposit,
+        PolicyEventCandidatePrediction visit, StrategyCommitmentLedger? ledger)
+    {
+        if (ledger is null || ledger.PreparedMaterialTransfer is not null ||
+            MaterialTransferIntentBinder.NodesRequiringPreparation(ledger).Any(node =>
+                node == CandidateParameter(deposit, "source_node_id") ||
+                node == CandidateParameter(deposit, "destination_node_id")) ||
+            DailyGreeting.Target(visit.OptionId, visit.Kind, visit.CandidateId,
+                visit.Parameters.Select(p => (p.Name, p.Value))) is null ||
+            !TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var active) ||
+            active.ValueKind != JsonValueKind.Array ||
+            !TryReadStrictStateFieldValue(snapshot, "quests", "special_orders", out var orders) ||
+            orders.ValueKind != JsonValueKind.Array ||
+            !TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var center) ||
+            center.ValueKind != JsonValueKind.Object ||
+            !center.TryGetProperty("bundle_rows", out var bundles) || bundles.ValueKind != JsonValueKind.Array)
+            return false;
+
+        foreach (var quest in active.EnumerateArray())
+        {
+            if (quest.ValueKind != JsonValueKind.Object) return false;
+            if (ReadNullableBool(quest, "completed") == true || ReadNullableBool(quest, "accepted") == false) continue;
+            if (!quest.TryGetProperty("per_type_fields", out var fields) || fields.ValueKind != JsonValueKind.Object ||
+                !ReadBool(fields, "available")) return false;
+            var item = ReadString(fields, "item_id");
+            if (item == deposit.QualifiedItemId || "(O)" + item == deposit.QualifiedItemId) return false;
+        }
+
+        if (TeacherBundleDemand.Read(snapshot, new TeacherBundleChoices()).Any(need =>
+                need.Item == deposit.QualifiedItemId && need.MinimumQuality <= CandidateInt(deposit, "quality") &&
+                need.Quantity <= deposit.Quantity)) return false;
+        // Optional bundle columns have no unconditional demand. Keep a stack
+        // offered by the bridge for any such column until the next observation.
+        return !bundles.EnumerateArray().Any(row => row.ValueKind == JsonValueKind.Object &&
+            row.TryGetProperty("donation_candidates", out var offers) && offers.ValueKind == JsonValueKind.Array &&
+            offers.EnumerateArray().Any(offer => offer.ValueKind == JsonValueKind.Object &&
+                ReadNullableInt(offer, "inventory_slot_index") == deposit.SlotIndex &&
+                ReadString(offer, "qualified_item_id") == deposit.QualifiedItemId));
     }
 
     // At the map edge the warp coordinate is outside the walkable grid.
