@@ -66,8 +66,8 @@ public sealed partial class DailyPlanCompiler
                 : VanillaBasicQuestEventRouteCatalog.CanStartFromMail(id, clock));
     }
 
-    // Tomorrow's mail is separate. Once delivered, a letter may no longer be
-    // marked pending. Compare the two ordered views and never skip a head.
+    // Only mailbox_processing preserves delivery order. The bridge sorts quests.mailbox
+    // for display, so use it to cross-check identities, never to choose the head.
     private static bool TryReadDeliveredQueue(SnapshotEnvelope snapshot, JsonElement box, string head,
         out List<string> ids)
     {
@@ -77,14 +77,16 @@ public sealed partial class DailyPlanCompiler
             !TryReadStrictStateFieldValue(snapshot, "quests", "mailbox", out var mailbox) ||
             mailbox.ValueKind != JsonValueKind.Array || mailbox.GetArrayLength() != queue.GetArrayLength())
             return false;
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var actual = mailbox.EnumerateArray();
+        var remaining = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in mailbox.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { } id ||
+                string.IsNullOrWhiteSpace(id) || !remaining.Add(id)) return false;
+        }
         foreach (var item in queue.EnumerateArray())
         {
-            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { Length: > 0 } id ||
-                string.IsNullOrWhiteSpace(id) || !seen.Add(id) || !actual.MoveNext() ||
-                actual.Current.ValueKind != JsonValueKind.String || !actual.Current.ValueEquals(id))
-                return false;
+            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { } id ||
+                !remaining.Remove(id)) return false;
             ids.Add(id);
         }
         return ids[0] == head;
