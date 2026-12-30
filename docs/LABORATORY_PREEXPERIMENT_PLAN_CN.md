@@ -3992,6 +3992,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 
 **修订。** [实跑入口](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)仅在当天记录排空原收入候选时，沿用原有重排请求复核。[目标解析](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)确认原来确实只有已排除的交易，且没有其他主目标或图鉴首出接手。[现地检查](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.InitialProduction.cs)核对账本、种子余量、季节、可达地格、最低收益与维护能力，满足条件才请求完整农场布局。不会重新放开当天已排除的销售，也不直接派发播种。锁定选择、返家、托管收工仍按原有规则办理。
 
+<a id="income-retry-20261230"></a>
+**2026-12-30T17:13:54+08:00 同一帧连续改选时保留农务复核。** 下文 `6ec0a1fd` 的 15 组结果保留作历史对照。排除重复交易后，如果先尝试另一方向而它也走不通，旧版会丢掉种植复核请求。`19929a19` 只在本次同一快照的自主重排中传递该请求。换帧重新判断。没有排除过交易，或已进入返家、托管收尾时，不由此新增请求。原来的候选排除、地块、资源和预算检查继续适用。
+
+<!-- audit_invalidation: scope=income-review-lasts-one-reselection; invalidated_at=2026-12-30T17:13:54+08:00; superseded_by=income-retry-20261230; reason=unsuccessful-intermediate-direction-dropped-existing-review; historical_only=true -->
+
+[入口对照](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.GlobalRuntime.cs) 修订前两例中一例复现，修订后两例通过，包含在 389 项相关测试内。两份春十三记录重放 11 项均通过。15 组中，第二份第 11、24、35 轮按原帧独立重算时新增布局申请。另 12 组选择不变，包括两组无成交历史、两组已进入返家复核的对照。布局申请仍需后续核验才能播种。[补验摘要](../experiments/r2-lab-evidence/20261230/income-retry.json) 的 Git 原文（LF）SHA-256 为 `ebee0dc6159c7b785ddd47e6ee678b5bc1c0e00bbbeb463ec3a44aec89145061`。
+
+**单独实机观察。** 春十三 `6ec0a1fd` 已收获 6 株花椰菜、出货 1 株，播种并浇灌 8 格防风草。06:10 到箱旁后，入箱指令沿用移动前状态被拒，读取未派发步骤的执行路径时报错退出。共验证 42 个动作，未存入橡子，未跨日。该记录不能用于证明补验版本已实跑、已结算或达到整日目标。
+
 <!-- audit_invalidation: scope=suppress-entire-income-direction-after-last-trade-exclusion; invalidated_at=2026-12-30T16:55:46+08:00; superseded_by=income-replan-20261230; reason=the-suppressed-transaction-is-not-the-crop-review; historical_only=true -->
 
 **验证。** 6ec0a1fd 用两次独立记录重建当日历史。基线 9/11，两次第 6 轮均漏掉布局申请。修订后 11/11，含去掉历史与返家复核共 15 组。同一时刻的两份第 6 轮，以及第二份第 7、8 轮的原帧共四组转为请求布局，均无播种指令。后两帧是独立重放，不能计作接手后连续申请。另 11 组未改变。去掉历史仍可出花椰菜，公交站的回家计划保留。原有首出回放结果不变。[重排入口](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ShipmentComparison.cs)专项 5 项、相关 382 项、免游戏 5,775 项通过，免游戏含[农务条件](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.SuppressedIncome.cs) 23 项。此前独立验证还覆盖 466 项核心、351 项后端，范围有重叠。本节只验收到申请布局，实际种植、维护和跨日收入另核。[验收摘要](../experiments/r2-lab-evidence/20261230/income-replan.json) 的 Git 原文（LF）SHA-256 为 `9d959f90131125199fc608b773cddb8c811bdc1d1b9461950e6ec919fa73db22`。
