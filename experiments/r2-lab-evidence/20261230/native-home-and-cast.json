@@ -1,0 +1,141 @@
+{
+  "recorded_at": "2026-12-30T07:33:21+08:00",
+  "proof": {
+    "revision": "7885de35aa9192720d7b502fba3bc8241905e62b",
+    "tests": {
+      "native_day1_receipts": 206,
+      "day2_steps": 178,
+      "first_casts": 2
+    },
+    "north_route": {
+      "base": "459257511901bea74dc27531ecb4284e2d17fb68",
+      "patch": "9a583646cdda9e773f829afcc846385d7c882302",
+      "tree": "ce53c9eec907c8509608152ada6afeb3ac7df7cc",
+      "accepted_operations": 185,
+      "stone": {
+        "iteration": 175,
+        "operation": 168,
+        "stand": [
+          41,
+          9
+        ],
+        "tile": [
+          42,
+          9
+        ],
+        "tool": "(T)Pickaxe",
+        "cost": 2
+      },
+      "events": 23767,
+      "frames": 100,
+      "chest_crafted": 190,
+      "chest_placed": 191,
+      "deposit": false,
+      "ingress_iteration": 193,
+      "ingress_accepted": false,
+      "save_verified": false,
+      "wood": [
+        15,
+        31
+      ],
+      "sap": [
+        20,
+        28
+      ],
+      "auto_increments": 19,
+      "prior_debris_references_by_work": {
+        "180": 9,
+        "184": 4
+      },
+      "walk_tiles": 37,
+      "wood_on_shortest_path": [
+        {
+          "tile": [
+            55,
+            14
+          ],
+          "before": 23,
+          "remaining": 14
+        },
+        {
+          "tile": [
+            56,
+            14
+          ],
+          "before": 24,
+          "remaining": 13
+        },
+        {
+          "tile": [
+            56,
+            15
+          ],
+          "before": 25,
+          "remaining": 12
+        },
+        {
+          "tile": [
+            57,
+            15
+          ],
+          "before": 26,
+          "remaining": 11
+        }
+      ],
+      "separate_pickup_proven": false
+    },
+    "independent_day2": {
+      "revision": "1a19718616b948aacc7362dacf9f69480cad8e0b",
+      "receipts": 98,
+      "verified_steps": 176,
+      "interrupted_steps": 2,
+      "contacts": 24,
+      "tool_event": 80,
+      "ordinary_contact": 81,
+      "deposit": 87,
+      "next_morning_day": 3,
+      "events": 23573,
+      "frames": 116
+    },
+    "rain": {
+      "revision": "1a19718616b948aacc7362dacf9f69480cad8e0b",
+      "same_morning_clones": true,
+      "location": "Town",
+      "stand": [
+        75,
+        46
+      ],
+      "cast": [
+        71,
+        46
+      ],
+      "receipts": [
+        {
+          "iteration": 23,
+          "time": 920,
+          "item": "(O)145",
+          "quality": 1,
+          "quantity": 1,
+          "xp_gain": 22,
+          "energy_cost": 8,
+          "evidence_digest": "dee2f6c8bf4d9e1bec84f694c63f55fe243684f6a407f1dad39b53881803e212"
+        },
+        {
+          "iteration": 23,
+          "time": 920,
+          "item": "(O)143",
+          "quality": 1,
+          "quantity": 1,
+          "xp_gain": 31,
+          "energy_cost": 8,
+          "evidence_digest": "2c25cebb3cdf06f3fcba3d6edaa70d0333956d71889f30ad162f917bc05fa565"
+        }
+      ],
+      "first_run_intro_completed": 33,
+      "first_run_day_finished": false,
+      "scope": "Only the indicated steps. No rollover inferred."
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "b0a47742a531343005618c5616a4272f9e2c0e88725ec6479aab15985b8bcd23"
+}

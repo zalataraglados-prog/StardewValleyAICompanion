@@ -43,6 +43,10 @@ static partial class Program
         var pending = new List<SelectedQueueCandidateLock>();
         foreach (var selected in selection.Lease.Candidates)
         {
+            // A changed head needs a new home/clear cost comparison, not
+            // a refresh of the old recovery id as another control action.
+            if (owner is not null && CropTeacherSharedCandidateSelection.IsHomeRepair(selected) &&
+                !SameSharedPath(selection.SourceSnapshotPath, owner.CurrentSnapshotPath)) continue;
             // Debris indices are local to one observation. A new head expires
             // this optional review, without credit or suppression of other work.
             if (selected.OptionId == "executor.pickup_debris" &&
