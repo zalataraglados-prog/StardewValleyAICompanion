@@ -28,6 +28,10 @@ public sealed partial class ModEntry
             try
             {
                 if (!ReferenceEquals(farmer, owner.farmer)) { owner.Reject("observation_other_farmer_collection"); return; }
+                if (owner.request.ActionOriginConnectorPickups &&
+                    (!ReferenceEquals(Game1.currentLocation, owner.capture.Location) || !ReferenceEquals(farmer.currentLocation, owner.capture.Location) ||
+                     !owner.capture.DebrisBefore.Contains(__instance)))
+                { owner.Reject("connector_collection_not_at_origin"); return; }
                 if (++owner.collectionCount > MaximumCollections) { owner.Reject("observation_collection_limit_exceeded"); return; }
                 var row = new ActionOriginCollectionObservation
                 {

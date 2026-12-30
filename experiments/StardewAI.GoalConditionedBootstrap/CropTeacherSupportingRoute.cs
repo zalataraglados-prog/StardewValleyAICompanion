@@ -8,6 +8,8 @@ public sealed partial class CropTeacherSupportingRoute : ICropTeacherSupportingT
 {
     private readonly CropTeacherSupportingRebind? rebind;
     private readonly CropTeacherRetainedInputs? inputs;
+    private CropTeacherRetainedInputs? connectorFiles;
+    private KeyValuePair<string, string>? connectorRequest;
     private readonly CropTeacherSiteNativeTransition? nativeSiteApproach;
 
     private CropTeacherSupportingRoute(string runRequestPath, string sourcePath, string ledgerPath,
@@ -22,14 +24,15 @@ public sealed partial class CropTeacherSupportingRoute : ICropTeacherSupportingT
         inputs = new(paths);
         var data = CropTeacherSupportingSource.Read(runRequestPath, sourcePath, ledgerPath, commitmentIds, stepId);
         var finalTarget = MoneyRevenueCropNativeLifecycleProofBuilder.SupportingRouteTarget(data.Snapshot, transition.TransitionKind, data.CropLocation);
-        var after = MoneyRevenueCropNativeLifecycleProofBuilder.VerifySupportingRoute(data.Snapshot, transition, data.CropLocation, verifiedHopTarget);
+        var after = MoneyRevenueCropNativeLifecycleProofBuilder.VerifyPreparedRoute(data.Snapshot, transition,
+            data.CropLocation, verifiedHopTarget, RetainConnectorCollection);
         SiteApproachTarget = siteApproachTarget;
         if (IsSiteApproach)
             Require(MoneyRevenueCropSeedAcquisitionProofBuilder.ReadInt(after, "player", "tile_x") == siteApproachTarget!.TileX &&
                     MoneyRevenueCropSeedAcquisitionProofBuilder.ReadInt(after, "player", "tile_y") == siteApproachTarget.TileY,
                 "Owned site approach did not reach its exact selected stand.");
         RouteTargetReached = !IsSiteApproach && (verifiedHopTarget is null || verifiedHopTarget == finalTarget);
-        rebind = new(after, data.Ledger, stepId, inputs.Validate, "Crop supporting route");
+        rebind = new(after, data.Ledger, stepId, ValidateInputsUnchanged, "Crop supporting route");
         AfterSnapshotPath = Path.GetFullPath(transition.AfterSnapshotPath);
         ValidateInputsUnchanged();
     }
@@ -46,11 +49,34 @@ public sealed partial class CropTeacherSupportingRoute : ICropTeacherSupportingT
     public StrategyCommitmentLedger BaseLedger => nativeSiteApproach?.BaseLedger ?? rebind!.BaseLedger;
     public bool NativeCropLifecycleVerified => false;
     public bool FormalProductTrainingAuthorized => false;
-    public IReadOnlyDictionary<string, string> InputHashes => nativeSiteApproach?.InputHashes ?? inputs!.ReadHashes();
+    public IReadOnlyDictionary<string, string> InputHashes => nativeSiteApproach?.InputHashes ??
+        (connectorRequest is { } blob ? inputs!.ReadHashes().Concat(connectorFiles!.ReadHashes()).Append(blob)
+            .ToDictionary(row => row.Key, row => row.Value, CropTeacherSeedTransferNativeOutcome.PathComparer) : inputs!.ReadHashes());
+
+    private void RetainConnectorCollection(VerifiedNativeActionFrame frame)
+    {
+        var original = inputs!.ReadHashes();
+        var extra = frame.SourcePaths.Where(row => row.Key != "request_gzip" && !original.ContainsKey(row.Value))
+            .Select(row => row.Value).ToArray();
+        connectorFiles = new(extra);
+        connectorRequest = new(frame.SourcePaths["request_gzip"], frame.SourceSha256["request_gzip"]);
+        var hashes = InputHashes;
+        foreach (var (role, path) in frame.SourcePaths)
+            Require(hashes[path] == frame.SourceSha256[role], "Connector collection artifact changed during verification.");
+    }
+
     public void ValidateInputsUnchanged()
     {
         if (nativeSiteApproach is not null) nativeSiteApproach.ValidateInputsUnchanged();
         else inputs!.Validate();
+        if (connectorRequest is { } blob)
+        {
+            connectorFiles!.Validate();
+            using var fresh = InvocationReadSession.Start(Array.Empty<string>(), enabled: false);
+            CropTeacherRetainedInputs.RequireRegularInput(blob.Key);
+            Require(CurrentTeacherFrontierSupport.HashFile(blob.Key) == blob.Value,
+                "Connector collection original compressed request changed.");
+        }
     }
     public ReservationPortfolioCommitRequest RebindRequest => nativeSiteApproach?.RebindRequest ?? rebind!.Request;
     public StrategyCommitmentLedger VerifyRebindReply(ReservationPortfolioCommitResult reply) => nativeSiteApproach is not null

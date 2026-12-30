@@ -1,4 +1,5 @@
 using StardewAI.Contracts.State;
+using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.GoalConditionedBootstrap;
 
@@ -7,6 +8,11 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
     // A leaf witness reuses the lifecycle kernels, not its whole-cycle success flag.
     internal static SnapshotEnvelope VerifySupportingRoute(SnapshotEnvelope source,
         MoneyRevenueCropNativeLifecycleTransitionRequest request, string cropLocation, string? verifiedHopTarget = null)
+        => VerifyPreparedRoute(source, request, cropLocation, verifiedHopTarget, null);
+
+    internal static SnapshotEnvelope VerifyPreparedRoute(SnapshotEnvelope source,
+        MoneyRevenueCropNativeLifecycleTransitionRequest request, string cropLocation, string? verifiedHopTarget,
+        Action<VerifiedNativeActionFrame>? retainPickup)
     {
         Require(request.TransitionKind is CropIngressRouteKind or SleepIngressRouteKind,
             "Crop supporting-route witness requires an original ingress route kind.");
@@ -20,7 +26,8 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
         ValidateQueueReceipt(transition);
         var target = verifiedHopTarget ?? SupportingRouteTarget(source, request.TransitionKind, cropLocation);
         Require(!string.IsNullOrWhiteSpace(target), "Crop supporting-route witness lacks its original target location.");
-        ValidateSupportingRoutes(request.TotalDay, new List<LoadedTransition> { transition }, target);
+        ValidateSupportingRouteCore(request.TotalDay, new List<LoadedTransition> { transition }, target,
+            verifiedHopTarget is null ? null : retainPickup);
         return transition.After;
     }
 

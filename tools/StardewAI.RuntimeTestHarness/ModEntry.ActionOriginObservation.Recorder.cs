@@ -20,6 +20,7 @@ public sealed partial class ModEntry
         private readonly Farmer farmer;
         private readonly int threadId = Environment.CurrentManagedThreadId;
         private readonly long beforeTick = Game1.ticks;
+        private readonly int connectorDay;
         private readonly HashSet<string> diagnostics = new(StringComparer.Ordinal);
         private readonly BoundedNativeObservationBuffer<ActionOriginCollectionObservation> collections = new(MaximumCollections);
         private readonly ActionOriginObservedDebris[] beforeDebris;
@@ -33,6 +34,12 @@ public sealed partial class ModEntry
         internal NativeCollectionObservation(TrainingExecutionRequest request, ActionOriginOutputCapture capture)
         {
             this.request = request; this.capture = capture; farmer = Game1.player;
+            if (request.ActionOriginConnectorPickups)
+            {
+                connectorDay = Game1.Date.TotalDays;
+                if (capture.Location.NameOrUniqueName != request.LocationId || !ReferenceEquals(farmer.currentLocation, capture.Location))
+                    Reject("connector_source_changed");
+            }
             beforeDebris = ReadDebris(capture.Location);
         }
 
@@ -67,12 +74,19 @@ public sealed partial class ModEntry
             if (diagnostics.Count < 16) diagnostics.Add(reason);
         }
 
+        internal bool AtConnectorDestination() =>
+            request.ActionOriginConnectorPickups && Context.IsWorldReady && Game1.Date.TotalDays == connectorDay &&
+            ReferenceEquals(Game1.player, farmer) && ReferenceEquals(farmer.currentLocation, Game1.currentLocation) &&
+            !ReferenceEquals(Game1.currentLocation, capture.Location) && capture.Location.NameOrUniqueName == request.LocationId &&
+            Game1.currentLocation.NameOrUniqueName == request.ExpectedTargetLocation;
+
         internal ActionOriginObservationReceipt Finish(ActionOriginOutputCapture original)
         {
             if (!ReferenceEquals(original, capture) || !ReferenceEquals(current, this) ||
                 Environment.CurrentManagedThreadId != threadId || collection is not null)
                 Reject("observation_context_incomplete");
-            var inventoryPayloadAfter = request.ActionOriginInventoryPayload ? CaptureInventoryPayload() : null;
+            var arrived = AtConnectorDestination();
+            var inventoryPayloadAfter = request.ActionOriginInventoryPayload ? CaptureInventoryPayload(arrived) : null;
             var tillingMetadataAfter = request.ActionOriginTillingResources ? CaptureTillingToolMetadata() : null;
             var wateringMetadataAfter = request.ActionOriginWateringResources ? CaptureWateringToolMetadata() : null;
             var wateringCalls = request.ActionOriginWateringResources ? wateringMetadataCalls.Snapshot() : null;
@@ -83,9 +97,10 @@ public sealed partial class ModEntry
                 Reject("observation_native_return_missing");
             var sameLocation = Context.IsWorldReady && ReferenceEquals(Game1.currentLocation, capture.Location) &&
                 ReferenceEquals(Game1.player, farmer);
-            if (!sameLocation) Reject("observation_location_or_actor_changed");
-            var afterDebris = sameLocation ? ReadDebris(capture.Location) : Array.Empty<ActionOriginObservedDebris>();
-            var boundedInventory = sameLocation && farmer.Items.Count <= MaximumDebrisRows;
+            // Only the original location object can witness what remained after the warp.
+            if (!sameLocation && !arrived) Reject("observation_location_or_actor_changed");
+            var afterDebris = sameLocation || arrived ? ReadDebris(capture.Location) : Array.Empty<ActionOriginObservedDebris>();
+            var boundedInventory = (sameLocation || arrived) && farmer.Items.Count <= MaximumDebrisRows;
             if (!boundedInventory) Reject("observation_inventory_limit_or_context_changed");
             return new ActionOriginObservationReceipt
             {
@@ -95,6 +110,7 @@ public sealed partial class ModEntry
                 LocationId = capture.Location.NameOrUniqueName, BeforeGameTick = beforeTick, AfterGameTick = Game1.ticks,
                 Status = diagnostics.Count == 0 ? "observed" : "unavailable", Diagnostics = diagnostics.OrderBy(value => value, StringComparer.Ordinal).ToArray(),
                 BeforeDebris = beforeDebris, AfterDebris = afterDebris,
+                ConnectorOriginRemainingGroups = arrived ? afterDebris.Length : null,
                 InventoryBefore = InventoryRows(capture.InventoryBefore),
                 InventoryAfter = boundedInventory ? InventoryRows(CaptureInventoryItemCounts()) : Array.Empty<ActionOriginInventoryCount>(),
                 Collections = collections.Snapshot().OrderBy(row => row.Ordinal).ToArray(),

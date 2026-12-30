@@ -10,7 +10,7 @@ public sealed partial class ModEntry
     private NativeOutputSnapshotAnchor CaptureOutputSnapshotAnchor(PendingExecution pending, ActionOriginOutputCapture? capture)
     {
         if (capture is null || pending.OutputObservation is null || !Context.IsWorldReady ||
-            !ReferenceEquals(Game1.currentLocation, capture.Location))
+            !ReferenceEquals(Game1.currentLocation, capture.Location) && !pending.OutputObservation.AtConnectorDestination())
             throw new InvalidOperationException("Snapshot anchor lacks its original active native observation.");
         var api = Helper.ModRegistry.GetApi<INativeOutputSnapshotReadApi>("StardewAI.TransparentBridge")
             ?? throw new InvalidOperationException("Native output snapshot read API is unavailable.");

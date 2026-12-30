@@ -1,0 +1,96 @@
+{
+  "recorded_at": "2026-12-30T23:31:48+08:00",
+  "proof": {
+    "revision": "d112c2834d0da64d10a5af4d10224ac9dbf87cf5",
+    "base": "2d40558297cef0464101b437e6a5043343ae4e37",
+    "initial_connector_change": "4060d877b8c6f76040e65550e9821c58699f42d4",
+    "tests": {
+      "fxbefore": {
+        "passed": 40,
+        "total": 42,
+        "failed": 2,
+        "executed": 42
+      },
+      "fxafter": {
+        "passed": 42,
+        "total": 42,
+        "failed": 0,
+        "executed": 42
+      },
+      "regression": {
+        "passed": 663,
+        "total": 663,
+        "failed": 0,
+        "executed": 663
+      },
+      "corefinal": {
+        "passed": 126,
+        "total": 126,
+        "failed": 0,
+        "executed": 126
+      },
+      "replay": {
+        "passed": 4,
+        "total": 4,
+        "failed": 0,
+        "executed": 4
+      }
+    },
+    "historical_connectors": {
+      "total": 14,
+      "changed_slots": 8,
+      "owned": 3,
+      "joint": 3,
+      "other": 8,
+      "recreated_requests_marked": 3,
+      "untouched_requests": 11
+    },
+    "observed_same_map_pickup": [
+      {
+        "tick": 10539,
+        "wood_carried": 66,
+        "wood_ground": 29,
+        "cosmetic_groups": 5,
+        "cosmetic_chunks": 35
+      },
+      {
+        "tick": 10568,
+        "wood_carried": 71,
+        "wood_ground": 24,
+        "cosmetic_groups": 0,
+        "cosmetic_chunks": 0
+      }
+    ],
+    "source_frame_controls": {
+      "owned_populations": 3,
+      "unexplained_losses_rejected": 3,
+      "cosmetic_groups": [
+        5,
+        5,
+        0
+      ]
+    },
+    "replayed_crossing": {
+      "original_rejected": true,
+      "synthetic_collection_and_admission": true,
+      "retained_units": {
+        "(O)310": 1,
+        "(O)92": 1
+      },
+      "altered_summary_rejected": true,
+      "production_credit": false
+    },
+    "limits": "Offline replay. All three owned return queues requested observation. The original crossing still lacks native collection evidence. The simulated pickup and tail controls do not establish a successful game run.",
+    "verified_new_game_day": false,
+    "formal_training_authorized": false,
+    "isolated_release_build": [
+      "RuntimeTestHarness",
+      "TransparentBridge",
+      "DemonstrationRecorder",
+      "LiveTrainingLoop",
+      "Backend",
+      "ProductExecutor"
+    ]
+  },
+  "index_digest": "f86afb205c523cc129dbb583f8dfaa82ab6f234fc275bb04bc3e4a84064b30db"
+}
