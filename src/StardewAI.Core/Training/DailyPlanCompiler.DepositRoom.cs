@@ -14,6 +14,16 @@ public sealed partial class DailyPlanCompiler
     internal static HashSet<int> StacksNeededAfterDeposit(SnapshotEnvelope snapshot, OptionAvailabilityEnvelope options)
     {
         var keep = new HashSet<int>();
+        foreach (var job in LocalYieldRoom(snapshot, options))
+            if (job.Slots == 1) keep.UnionWith(job.Lost);
+        return keep;
+    }
+
+    // Every row describes one job. Two unrelated single-output jobs never
+    // justify two transfers. Keep any existing piles of the projected items.
+    internal static IEnumerable<(int Slots, List<int> Lost, HashSet<string> Outputs)> LocalYieldRoom(
+        SnapshotEnvelope snapshot, OptionAvailabilityEnvelope options)
+    {
         var map = ReadStateFieldString(snapshot, "player", "location_id");
         var rooms = new Dictionary<Product, (long Room, int? Limit, List<(int Slot, int Space, string Group)> Piles)>();
         foreach (var row in options.Options.SelectMany(o => o.EventCandidates))
@@ -36,20 +46,20 @@ public sealed partial class DailyPlanCompiler
                     var piles = new List<(int Slot, int Space, string Group)>();
                     if (new PickupStack(key.Quality).ExistingRoom(snapshot, key.Item, piles) is not { } space)
                     {
-                        needed = 2;
+                        needed = long.MaxValue;
                         break;
                     }
                     rooms[key] = store = (space.Room, space.Limit, piles);
                 }
                 var slots = Slots(amount, store.Room, store.Limit);
                 needed += slots;
-                if (needed > 1) break;
+                if (needed > 2) break;
                 foreach (var pile in store.Piles)
                     if (Slots(amount, store.Room - pile.Space, store.Limit) > slots)
                         lost.Add(pile.Slot);
             }
-            if (needed == 1) keep.UnionWith(lost);
+            if (drops.Count > 0 && needed is 1 or 2)
+                yield return ((int)needed, lost, drops.Keys.Select(key => key.Item).ToHashSet());
         }
-        return keep;
     }
 }

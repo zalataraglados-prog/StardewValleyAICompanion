@@ -21,6 +21,10 @@ public sealed partial class DailyPlanCompiler
         CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
         WholeStackDeposit(row);
 
+    private static bool YieldSpaceRelease(PolicyEventCandidatePrediction row) =>
+        CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == CandidateOptionAvailabilityEvaluator.YieldWorkSlot &&
+        WholeStackDeposit(row);
+
     private static bool WholeStackDeposit(PolicyEventCandidatePrediction row) =>
         row is { Rank: 1, OptionId: "inventory.transfer_item", Kind: "transfer_inventory_item",
             Quantity: > 0, EnergyCost: 0, SlotIndex: >= 0, TileX: not null, TileY: not null } &&
@@ -31,10 +35,11 @@ public sealed partial class DailyPlanCompiler
         CandidateParameter(row, "source_node_id")?.StartsWith("player:", System.StringComparison.Ordinal) == true &&
         CandidateParameter(row, "destination_node_id")?.StartsWith("chest:", System.StringComparison.Ordinal) == true;
 
-    private static bool IsFullBagDeposit(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
+    private static bool IsWorkDeposit(SnapshotEnvelope snapshot, SmallModelPlanEnvelope plan,
         PolicyEventCandidatePrediction row)
     {
-        if (DailyPlanResourceBudget.KnownEmptySlots(snapshot) != 0 ||
+        if (DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not int empty ||
+            empty != 0 && (empty != 1 || !YieldSpaceRelease(row)) ||
             !TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
             inventory.ValueKind != System.Text.Json.JsonValueKind.Array ||
             ReadStateFieldIntOptional(snapshot, "player", "tile_x") is not int x ||
@@ -53,7 +58,8 @@ public sealed partial class DailyPlanCompiler
         // The same quoted interaction as an in-place deposit, plus this walk.
         // The action compiler and dispatch still recheck access and reservations.
         var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
-        return distance <= int.MaxValue && ProjectWholeStackDeposit(snapshot, row, (int)distance) is { } player &&
+        return (empty == 0 || distance == 0) && distance <= int.MaxValue &&
+            ProjectWholeStackDeposit(snapshot, row, (int)distance, empty) is { } player &&
             player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
                 CandidateOptionAvailabilityEvaluator.CanDepositResource(snapshot, slot, inventory, snapshot.GameVersion));
     }
