@@ -3973,3 +3973,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=check-contact-only-on-current-route-leg; invalidated_at=2026-12-30T16:10:03+08:00; superseded_by=contact-window-20261230; reason=later-native-warp-reopening-can-outlast-contact; historical_only=true -->
 
 **验证。** 原队列八帧重放一致。84408990 使用同一批帧，带当天已完成动作分别从日常入口、原有方向排除处计算，第 25 轮均改为农场存货。沿用旧目标时第 26 至 31 轮均判定日程冲突，第 32 轮仍无有效目标。第 25 至 31 轮谈话、赠礼 14 组对照均由可排变为明确拒绝。[通用日程测试](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.TravelWindow.cs)共 19 项，已纳入免游戏集合。核心相关 419 项、后端相关 351 项、独立重放 8 项、免游戏 5,740 项通过，组间有重叠。没有把未派发的替代动作登记为实机收益。[验收摘要](../experiments/r2-lab-evidence/20261230/contact-window.json) 的 Git 原文（LF）SHA-256 为 `a35ce5f12649999f9bad561313374f58c55e0031fafe8ae902dd16f009db7547`。
+
+<a id="sale-choice-20261230"></a>
+### 4.217 2026-12-30T16:31:58+08:00 按当天仍可执行的工作判断是否为图鉴出货（合入后生效）
+
+**现场。** 春十三已经出过花椰菜。第 10 轮比较是否值得为图鉴出货时，系统仍把当天已排除的花椰菜销售放在本地工作的首位，没有看到还能砍树，最后决定卖一份木材。第 11 轮在出货箱旁且背包已满，排除花椰菜后下一项是存货，仍允许首次出一份树液。两轮需要区分。
+
+**修订。** [队列入口](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)把当天已知的排除项交给后端。[每日目标](../src/StardewAI.Core/Training/GrandpaDailySubgoalResolver.cs)在比较生产工作与图鉴首出前，复用[同一套匹配规则](../src/StardewAI.Core/Training/DailyObjectiveFilter.cs)。不新增往返请求，不统一禁售材料，不扩大到其他目标的全局排序。
+
+<!-- audit_invalidation: scope=compare-first-shipment-before-applying-same-day-exclusions; invalidated_at=2026-12-30T16:31:58+08:00; superseded_by=sale-choice-20261230; reason=an-already-excluded-sale-can-hide-productive-work; historical_only=true -->
+
+**验证。** 42dd389a 与上一版对照第 6、10、11、12、15、19、25 轮。初次基线 5/7，第 10 轮复现卖木材，第 15 轮旧断言遗漏了原记录的方向排除。第 4.216 节修订日程后，第 15 轮自然决策会考虑威利，带原排除才选砍树。将两种情况分别对照，两版一致，尚未判定去找威利是否值得。七帧中仅第 10 轮改变，在两种入口均选择砍树（54,29）。第 10、11 轮去掉当天历史后均可正常出花椰菜。[决策测试](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.Collection.cs)和[接口测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ShipmentComparison.cs)覆盖该判断。同帧对照 7 项、相关 377 项、免游戏 5,752 项通过，范围有重叠。重放未计作实机收益。[验收摘要](../experiments/r2-lab-evidence/20261230/sale-choice.json) 的 Git 原文（LF）SHA-256 为 `8d01407dc7a55b25c5f885445ba9e6012494944e334df6e5d4191c1b042cd6d0`。
