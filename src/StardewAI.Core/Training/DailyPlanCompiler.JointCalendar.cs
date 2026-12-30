@@ -57,13 +57,15 @@ namespace StardewAI.Core.Training
                 bundleChoices: choices, plannedLedger: plannedLedger);
 
             var original = Schedule(null);
-            // Only the independent one-job comparison can defer a distant
-            // deposit. A scoped harvest, explicit transfer or nearby chest
-            // retains its original schedule.
-            if (comparison is not null && request.MaxCandidates == 1 && empty == 0 &&
+            // A candidate limit of four can still produce just one deposit.
+            // A suppressed sale may leave a gap in ranks. Require the unique
+            // first remaining offer and revalidate both single-job calendars.
+            if (comparison is not null && empty == 0 &&
                 original.Steps is [{ Kind: "move_to_tile", EstimatedMinutes: int walk }, { Kind: "transfer_material" }] &&
-                walk > 0 && rows.Where(FullBagSlotRelease).Take(2).ToArray() is [var deposit] &&
-                IsHomeboundWork(snapshot, original, deposit) &&
+                walk > 0 && rows.Where(IsBagRelease).Take(2).ToArray() is [var deposit] &&
+                rows.All(row => row == deposit || row.Rank > deposit.Rank) &&
+                SingleReservedJob(snapshot, original, deposit, SnapshotValueReader.ReadStateFieldString(snapshot, "player", "location_id")) &&
+                IsWorkDeposit(snapshot, original, deposit) &&
                 comparison.BeforeDeposit(deposit, walk) is { } work)
             {
                 var alternative = Schedule(null, work);

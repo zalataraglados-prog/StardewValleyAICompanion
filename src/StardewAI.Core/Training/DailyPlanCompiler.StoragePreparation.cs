@@ -18,15 +18,21 @@ public sealed partial class DailyPlanCompiler
     // The teacher offers one specific stack, not permission to withdraw,
     // transfer a partial stack or choose a different inventory.
     private static bool FullBagSlotRelease(PolicyEventCandidatePrediction row) =>
+        row.Rank == 1 && IsBagRelease(row);
+
+    private static bool IsBagRelease(PolicyEventCandidatePrediction row) =>
         CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == "release_inventory_slot" &&
-        WholeStackDeposit(row);
+        WholeStackTransfer(row);
 
     private static bool YieldSpaceRelease(PolicyEventCandidatePrediction row) =>
         CandidateParameter(row, CandidateOptionAvailabilityEvaluator.TeacherStorage) == CandidateOptionAvailabilityEvaluator.YieldWorkSlot &&
         WholeStackDeposit(row);
 
     private static bool WholeStackDeposit(PolicyEventCandidatePrediction row) =>
-        row is { Rank: 1, OptionId: "inventory.transfer_item", Kind: "transfer_inventory_item",
+        row.Rank == 1 && WholeStackTransfer(row);
+
+    private static bool WholeStackTransfer(PolicyEventCandidatePrediction row) =>
+        row is { Rank: > 0, OptionId: "inventory.transfer_item", Kind: "transfer_inventory_item",
             Quantity: > 0, EnergyCost: 0, SlotIndex: >= 0, TileX: not null, TileY: not null } &&
         Untimed(row) &&
         CandidateInt(row, "quantity") == row.Quantity && CandidateInt(row, "expected_source_stack") == row.Quantity &&
