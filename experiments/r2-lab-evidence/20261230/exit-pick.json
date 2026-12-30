@@ -1,0 +1,100 @@
+{
+  "recorded_at": "2026-12-30T19:06:20+08:00",
+  "proof": {
+    "revision": "ef2ee0bb61720fb5fee910e29a6598e54ffb6a25",
+    "base": "e4c9352d404e9a26050cd92b0e94cd5fdc8dc23b",
+    "tests": {
+      "integrated": {
+        "total": 710,
+        "failed": 0,
+        "passed": 710,
+        "executed": 710
+      },
+      "core": {
+        "total": 682,
+        "failed": 0,
+        "passed": 682,
+        "executed": 682
+      },
+      "paired": {
+        "total": 3,
+        "failed": 0,
+        "passed": 3,
+        "executed": 3
+      }
+    },
+    "replay": [
+      {
+        "source": "d4b1d0ca",
+        "state_hash": "beaeb3e8cd83aa18a14e7a47d00e4e12d629b2ba303c94727cbf86155b2ba1ed",
+        "compare_gate_work": false,
+        "ledger": 37,
+        "walk": 1,
+        "remaining": 35,
+        "target": [
+          22,
+          4
+        ],
+        "queue_status": "pending",
+        "applied": false
+      },
+      {
+        "source": "01ca13de",
+        "state_hash": "e768021d4d4e3c65e31abec9cac0eea6cccf138a58bb6a521a711ff9c82959f8",
+        "compare_gate_work": false,
+        "ledger": 37,
+        "walk": 3,
+        "remaining": 33,
+        "target": [
+          21,
+          5
+        ],
+        "queue_status": "pending",
+        "applied": false
+      },
+      {
+        "source": "01ca13de",
+        "state_hash": "e768021d4d4e3c65e31abec9cac0eea6cccf138a58bb6a521a711ff9c82959f8",
+        "compare_gate_work": true,
+        "ledger": 37,
+        "walk": 3,
+        "remaining": 33,
+        "target": [
+          21,
+          5
+        ],
+        "queue_status": "pending",
+        "applied": false
+      }
+    ],
+    "prior_mismatches_still_rejected": true,
+    "ordinary_transit_credited_as_pickup": false,
+    "previous_run": {
+      "revision": "01ca13def4274f020ece1de8cf21d670dd9cd05f",
+      "matching_steps": 50,
+      "work": "chop-wild-tree:Farm:54,27",
+      "clock": [
+        640,
+        650
+      ],
+      "wait": 40,
+      "visit_completed": false,
+      "steps": 67,
+      "verified_next_day": false,
+      "route_inventory": [
+        {
+          "388": 66,
+          "92": 21
+        },
+        {
+          "388": 80,
+          "92": 22
+        }
+      ],
+      "accepted_through": 33
+    },
+    "scope": "Two recorded departures. An independent pickup queue is priced before leaving the map. Collection and subsequent travel need native receipts.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "820f294b2db3262a3c572519cc00e87050f20cf30c54defa9b2edb1ff27566ee"
+}
