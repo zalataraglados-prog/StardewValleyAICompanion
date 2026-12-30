@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
@@ -29,6 +30,25 @@ internal sealed class RouteTransferIndex
     {
         var result = Cache.GetValue(snapshot, static s => new RouteTransferIndex(s));
         return result.index is null ? null : result;
+    }
+
+    // Off-map warps carry no hours in the graph. Bind the date evidence to
+    // this exact exit and landing, not every connection to the festival map.
+    internal int? FestivalReopening(TransparentRouteEdge edge)
+    {
+        if (edge.Kind != "warp" || edge.TargetX is not int x || edge.TargetY is not int y ||
+            index is null || !index.TryGetMap(edge.FromLocation, out var map) ||
+            map.ActionGates.Where(g => ReadString(g, "kind") == "ordinary_warp_active_festival" &&
+                ReadIntOptional(g, "tile_x") == edge.FromX && ReadIntOptional(g, "tile_y") == edge.FromY &&
+                ReadString(g, "target_location") == edge.TargetLocation).Take(2).ToArray() is not [var gate] ||
+            ReadIntOptional(gate, "target_x") != x || ReadIntOptional(gate, "target_y") != y ||
+            !ReadBool(gate, "native_festival_gate_active") || ReadString(gate, "festival_location_id") != edge.TargetLocation ||
+            !ReadBool(gate, "allowed_on_capture_date") || ReadNullableBool(gate, "ordinary_transit_allowed_now") != false ||
+            ReadNullableBool(gate, "allowed_now") != false || ReadBool(gate, "time_unrestricted_on_capture_date") ||
+            !string.IsNullOrWhiteSpace(ReadString(gate, "unresolved_reason")) ||
+            ReadIntOptional(gate, "effective_open_time") is not int open ||
+            ReadIntOptional(gate, "effective_close_time") is not int close || close <= open) return null;
+        return open;
     }
 
     // Zero leaves the original, optimistic graph behaviour intact. The label

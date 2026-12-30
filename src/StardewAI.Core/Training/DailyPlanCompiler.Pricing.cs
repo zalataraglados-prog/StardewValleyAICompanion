@@ -77,8 +77,8 @@ public sealed partial class DailyPlanCompiler
             {
                 var onward = routeMinutes - minutes;
                 window = JointCalendarBudget.FirstFinishWindow(candidate, onward, deferred);
-                if (!deferred && !close.AllowsSocialTrip(candidate, calendar!.ProjectedFinishMinute(routeMinutes),
-                    onward, ref window))
+                if (!close.AllowsSocialTrip(candidate, calendar!.ProjectedFinishMinute(routeMinutes),
+                    onward, ref window, deferred))
                     return new([], routeMinutes, "projected_social_schedule_conflict");
             }
 

@@ -72,7 +72,8 @@ namespace StardewAI.Core.OptionRegistry
                 if (followupParameter is not null && firstConnectorCandidate is not null)
                 {
                     var parameters = firstConnectorCandidate.Parameters.ToList();
-                    var minutes = ProjectedRouteFollowupMinutes(path, firstConnectorCandidate, parameters, serviceCloseExclusive);
+                    var minutes = ProjectedRouteFollowupMinutes(path, firstConnectorCandidate, parameters, serviceCloseExclusive,
+                        followupParameter == ConnectorRouteExecutionBudgetPolicy.SocialFollowupMinutes ? transfers : null);
                     if (minutes > 0)
                         parameters.Add(Parameter(followupParameter, minutes.ToString()));
                     if (minutes > 0 && path.All(e => e.TargetX.HasValue && e.TargetY.HasValue &&
@@ -107,9 +108,11 @@ namespace StardewAI.Core.OptionRegistry
         }
 
         private static int ProjectedRouteFollowupMinutes(TransparentRouteEdge[] path,
-            EventCandidate first, List<SmallModelActionParameter> parameters, int? serviceCloseExclusive)
+            EventCandidate first, List<SmallModelActionParameter> parameters, int? serviceCloseExclusive,
+            RouteTransferIndex? socialTransfers)
         {
             var minutes = 0;
+            var earliestFirst = 0;
             var gates = new ProjectedGateWindow();
             // Current-map gates already include native exceptions. Prefer that
             // binding to nominal graph hours, even when an override clears both.
@@ -139,7 +142,14 @@ namespace StardewAI.Core.OptionRegistry
                 minutes += GameClockBudgetPolicy.TicksToGameMinutes(
                     ConnectorRouteExecutionBudgetPolicy.EstimatedTicks(approachTiles));
                 gates.Include(next, knownPrefix ? minutes : null);
+                if (knownPrefix && socialTransfers?.FestivalReopening(next) is int open &&
+                    open is >= 600 and <= GameClockBudgetPolicy.DayEndTime && open % 100 < 60)
+                    earliestFirst = Math.Max(earliestFirst, GameClockBudgetPolicy.ClockMinutesBetween(0, open) - minutes);
             }
+            // A later warp can require waiting on an intermediate map. It
+            // constrains contact time, not permission to take the first leg.
+            if (knownPrefix && earliestFirst > 0)
+                parameters.Add(Parameter(ConnectorRouteExecutionBudgetPolicy.SocialArrivalFloor, (earliestFirst + minutes).ToString()));
             // Reaching the destination at closing is already too late, even
             // when every connector is unrestricted. Opening waits remain separate.
             if (knownPrefix && serviceCloseExclusive is int close)
