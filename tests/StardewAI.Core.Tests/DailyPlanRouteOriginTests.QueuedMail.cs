@@ -16,7 +16,11 @@ public sealed partial class DailyPlanRouteOriginTests
     [InlineData("stale_invitation", false)]
     [InlineData("duplicate", false)]
     [InlineData("unrelated", false)]
-    [InlineData("wrong_order", false)]
+    [InlineData("sorted_tail", true)]
+    [InlineData("sorted_head", true)]
+    [InlineData("projection_duplicate", false)]
+    [InlineData("projection_changed", false)]
+    [InlineData("native_head_changed", false)]
     [InlineData("stale_count", false)]
     [InlineData("wrong_head", false)]
     [InlineData("attachment", false)]
@@ -44,6 +48,9 @@ public sealed partial class DailyPlanRouteOriginTests
         string[] queue = scenario switch
         {
             "duplicate" => [head, invitation, invitation],
+            "sorted_tail" => [head, invitation, "spring_2_1"],
+            "sorted_head" => [head, "anotherNotice", invitation],
+            "native_head_changed" => [invitation, head],
             "fishing" => [head, "spring_2_1"],
             "unrelated" => [head, "other"],
             "stale_invitation" => [head],
@@ -63,10 +70,11 @@ public sealed partial class DailyPlanRouteOriginTests
             box["constructor_effect_classes"] = scenario == "choice" ? new JsonArray("quest_optional") : new JsonArray();
             if (scenario != "unknown_directive") box["directives"] = new JsonArray();
         }
-        quests["mailbox"] = JsonSerializer.SerializeToNode(new
-        {
-            status = "available", value = scenario == "wrong_order" ? queue.Reverse().ToArray() : queue
-        });
+        // ProgressReadAdapter sorts this summary. Only the processing queue gives the next letter.
+        var summary = queue.OrderBy(id => id).ToArray();
+        if (scenario == "projection_duplicate") summary[1] = summary[0];
+        if (scenario == "projection_changed") summary[1] = "unrelated";
+        quests["mailbox"] = JsonSerializer.SerializeToNode(new { status = "available", value = summary });
         world.State["quests"] = JsonSerializer.SerializeToElement(quests);
         world.State["world_progress"] = JsonSerializer.SerializeToElement(new
         {
