@@ -188,6 +188,11 @@ public static partial class QueueReplanFilter
 
         if (ReadString(continuation, "kind") == UnreachableFarmTarget)
             return ReadString(candidate, "candidate_id") == ReadString(continuation, "candidate_id");
+        if (ReadString(continuation, "kind") == RejectedGrab)
+            return ReadString(candidate, "kind") == "harvest_crop_tile" &&
+                ReadString(candidate, "candidate_id") == ReadString(continuation, "candidate_id") &&
+                ReadString(candidate, "qualified_item_id") == ReadString(continuation, "item") &&
+                ReadCandidateParameter(candidate, "harvest_source_seed_id") == ReadString(continuation, "seed");
 
         if (string.Equals(
                 ReadString(continuation, "kind"),
