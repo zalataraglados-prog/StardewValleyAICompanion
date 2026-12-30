@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-30T11:50:49+08:00 剧情退场落地后再确认，移动起步前核对地图（合入后生效）。** [第 4.200 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#event-exit-warp-20261230) 接续第 4.199 节，补充退场时间线、移动边界和次晨读档。
 - **2026-12-30T11:24:29+08:00 从巫师邀请接到社区中心的识读任务（合入后生效）。** [第 4.199 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#wizard-visit-route-20261230) 补第 4.198 节开信验收，区分任务路线、门禁和事件 112 结果。
 - **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 春五封存、春六挡信、地点任务和原行程复核。
 - **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 首日托管余量、同门短绕与跨图拒绝边界。

@@ -3717,3 +3717,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **原局后续。** `bd55d1d4` 第 77 轮因找巫师交谈，14:40 进塔。事件 112 的回执通过，已看过剧情和识读标记都为真，阶段切到可捐献。下一条移动仍指向塔内 (3,18)，执行前已相隔 46 个游戏刻，回执报告受阻，随后读到角色位于森林。第 78 轮重新进塔并与巫师交谈成功。第 80、81 轮，两笔捐献回执通过。收集包 13 接收 1 份野山葵，收集包 17 接收 99 份木材，木材库存从 125 降到 26。按配料记录，未宣称整包完成。保留该笔移动受阻，存档持续性另验。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/wizard-visit-route.json) 的 Git 原文（LF）SHA-256 为 `56da2ea10710d860cd966eacb07bb853996bd407d6b3a2b19b5d8524922d94ee`。
+
+<a id="event-exit-warp-20261230"></a>
+### 4.200 2026-12-30T11:50:49+08:00 剧情退场落地后再确认，移动起步前核对地图（合入后生效）
+
+**为什么塔内的目标会落到森林。** 春六 `bd55d1d4` 第 77 轮，事件 112 在游戏刻 52443 已标记看过，回执仍在巫师塔。连续录制在 52447 记录离塔，落在森林 (5,27)。下一条移动沿用巫师塔 (3,18)，52489 返回目标格受阻。原版 `Event.exitEvent` 可以先标记已看过，`Game1.eventFinished` 清除当前事件时，退场传送仍可能进行。两次快照相隔 46 刻，期间的换图由录制事件定位。
+
+**修复。** [剧情执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.StoryEvent.cs)保留原有的已看过或无需登记条件。退场标记、换图请求或传送仍在时等待，总时限仍生效。[移动执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.MovementSleep.cs)在游戏线程真正起步前复核[当前地图与换图状态](../src/StardewAI.RuntimePrimitives/NativeWarpBoundary.cs)。跨图动作核对起点，允许走完后到达其他地图。无地图绑定的旧请求沿用原有兼容路径。
+
+<!-- audit_invalidation: scope=assume-event-receipt-already-on-playable-map; invalidated_at=2026-12-30T11:50:49+08:00; superseded_by=event-exit-warp-20261230; reason=verified-event-before-exit-warp-landed; historical_only=true -->
+
+**验证边界。** `5358741c` 修前接线断言失败。修后[专项](../tests/StardewAI.Core.Tests/NativeWarpBoundaryTests.cs) 17 项及历史重放 1 项通过。278 条请求含 180 条移动和 98 条跨图命令，原局 276 条通过。110 条状态有变化，按录制的地图变化还原起步位置，只有第 77 轮第 4 步触发来源地图冲突。其余 277 条留给后续检查，含春五同图碰撞。历史记录无法还原每一刻的传送标志，这部分由专项覆盖。定向回归 241 项通过，最终核心、无游戏环境和后端各通过 8,032、5,587、5,888 项，套件间有重叠。尚未在此修订上重新触发事件 112。
+
+**春六至春七。** 原局 206 次动作通过，保留 1 次受阻。封存 40,134 条事件、152 份录制快照和四份存档文件。使用同一套存档在 `6e5ee6a6` 读入春七首帧，识读仍可用，收集包 13 的 1 份野山葵和 17 的 99 份木材都已登记，两包各完成一项，整包仍未完成。本次读档只验证存档持续性，不计为新版进塔路线或三年目标通过。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/event-exit-warp.json) 的 Git 原文（LF）SHA-256 为 `112973943527dcd700845a2195b86888bb39becd6e9b453729764a8ad8e3f664`。
