@@ -4026,3 +4026,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=dispatch-ordinary-managed-transfer-using-pre-walk-state; invalidated_at=2026-12-30T17:52:54+08:00; superseded_by=managed-transfer-20261230; reason=arrival-changes-the-snapshot-used-by-the-dispatch-guard; historical_only=true -->
 
 **验证。** d4b1d0ca 使用现场第 19 版账本及出发、到达两帧重放，出发只有走位，到达只生成原槽的两颗橡子转移。旧指令被拒，新指令通过派发前检查。原七份通过的回执和一份被拒回执在修改前后判定一致。后端 547 项、核心 134 项通过，后端包含[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedTransferArrival.cs) 14 项。本次只证明指令准备和拒绝判定，未据此认定入箱、跨日或训练准入。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-transfer.json) 的 Git 原文（LF）SHA-256 为 `2be1515d6c0966d9b8824a0baa5cac9786e8836a6551f187db5527f96d064816`。
+
+<a id="managed-social-20261230"></a>
+### 4.221 2026-12-30T18:38:09+08:00 托管出发前比较能否先做一项本地工作（合入后生效）
+
+**上次实跑。** 第 4.220 节的转移改动在 `d4b1d0ca` 的春十三通过了两笔实机核对。第 21 轮走到箱旁，第 22、23 轮先存两颗橡子，再存六颗松果，背包空格从 0 到 1 再到 2。随后 06:40 选中给威利送礼，06:50 到公交站，等到 08:10 又因日程变化取消。普通日程已经会比较这段时间能做什么，[托管日程](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)漏掉了同一项比较。
+
+**调整。** [出发前](../tools/StardewAI.LiveTrainingLoop/Program.cs)没有待续工作、优先维护或返家承诺时，托管日程也可以比较一项附近工作与直接出发的代价。同一次连续运行中，每个游戏日只给一次这样的插入机会。[重新编译](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)时，必须仍是原状态、原目标和原步骤，逐步沿用给后续行程留足时间的最晚开工限制。新状态需要重排，不预先认定能赶上送礼。
+
+<!-- audit_invalidation: scope=exclude-managed-close-from-predeparture-comparison; invalidated_at=2026-12-30T18:38:09+08:00; superseded_by=managed-social-20261230; reason=managed-replay-skipped-a-feasible-local-job-before-gate; historical_only=true -->
+
+**复核。** 01ca13de 在原状态和账本上选择了农场一棵树，预计走路与砍树共 32 分钟。重新编译保留了两个最晚开工值，关闭本次比较后仍能选回原行程。原帧重放 1 项、后端 619 项、[托管专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturn.cs)等 103 项、核心 348 项通过，其中后端与专项重叠 40 项。尚未验证新的实机用时和送礼结果。
+
+**未完成。** 上次实跑第 40 轮从公交站返回农场时，背包增加 13 木材和 1 树液。录制帧显示离图前地面数量同步减少，但正式回执缺少这一段的独立核对。共执行 66 个动作，托管仅验收至第 33 项，第 34 项保留为未验收。该日未跨日，不计入训练。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-social.json) 的 Git 原文（LF）SHA-256 为 `7f9ff28daca0259819d4c25cfbb2469700ed644039d3715b8a2dc5d5c404bfaa`。
