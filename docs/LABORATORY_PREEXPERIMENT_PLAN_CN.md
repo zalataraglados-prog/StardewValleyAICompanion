@@ -3929,3 +3929,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实机。** 同一春十三晨档复跑。06:10 箱内先多 2 颗橡子，再多 6 个松果，背包相应减少，两次转移都核对了物品总数。随后完成砍树，原地块树木消失时背包没有木材。拾取后木材为 2，06:20 下一次走动后为 14，另有 6 份树液，枫树种子由 14 增至 16。此处只确认收纳后确实继续工作，不把预计掉落登记成已得库存。之后的出货及全日安排另核。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/yield-capacity.json) 的 Git 原文（LF）SHA-256 为 `3e7e2a009829c832cf0c6fe63565f7c32eb6ddb78a2f3613089b358e04d75df8`。
+
+<a id="grab-retry-20261230"></a>
+### 4.214 2026-12-30T15:38:25+08:00 满包徒手收获被拒后按状态重新判断（合入后生效）
+
+**问题。** 普通品质预检通过时，实际收获的品质仍可能不同。原版按真正的物品判断能否叠放。离线复现中，满包且只有普通品质余量，原生拒绝的同一株被再次派发。两次都返回失败，没有把拒绝计作成功。春十三的六株实际入包不覆盖这种品质差异。
+
+**修订。** [满包暂缓](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.HarvestCapacity.cs)只用于自主选择。要求徒手收获有库存未变的明确回执、前后状态可核对、同一株仍成熟、满包条件未变。只暂缓这一目标。腾出空间、同物堆叠或耕种等级、肥料等相关状态变化后重新评估。未改变原生品质、收获判据和显式请求。
+
+<!-- audit_invalidation: scope=immediately-repeat-rejected-full-grab; invalidated_at=2026-12-30T15:38:25+08:00; superseded_by=grab-retry-20261230; reason=native-quality-can-differ-from-inventory-preflight; historical_only=true -->
+
+**验证。** 版本 `eeb44cb2`。[回归用例](../tests/StardewAI.Backend.Tests/HarvestCapacityReplanTests.cs)与相关后端合计 284 项、核心相关 248 项通过。两种执行模式分别核对 9 组离线请求序列。同一株失败请求由两次变一次，仍记录失败。两株可叠时均成功，第二株模拟为银星或金星时，保留第一株的成功和第二株的拒绝。没有在游戏中指定收获品质，也没有据此确认实机混装。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/grab-retry.json) 的 Git 原文（LF）SHA-256 为 `613c6c634e62a7b765716cb8d656a7396d1fe1f7c6250ac223da299f8952deab`。

@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-12-30T15:38:25+08:00",
+  "proof": {
+    "revision": "eeb44cb2b064284ca127be9c1955fbb88f1c3c80",
+    "base": "4b3ad2e6a7543192dd1c9e9a32eb59f9fe849ff8",
+    "tests": {
+      "harvest": {
+        "total": 248,
+        "failed": 0,
+        "passed": 248,
+        "executed": 248
+      },
+      "replan": {
+        "total": 284,
+        "failed": 0,
+        "passed": 284,
+        "executed": 284
+      }
+    },
+    "model": "offline controlled native refusal in production daily loop",
+    "attempts_before": 2,
+    "attempts_after": 1,
+    "rejected_action_credited": false,
+    "offline_cases_per_execution_mode": 9,
+    "first_success_retained": true,
+    "live_mixed_quality_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "fcaa44c9fa473f0ae6e47e57e64c48dd4cbd8be53f753e7cf93660a44d0e670f"
+}
