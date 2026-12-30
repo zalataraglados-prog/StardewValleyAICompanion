@@ -3791,3 +3791,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=ordinary-quests-and-reservations-sufficient-for-visit-deposit; invalidated_at=2026-12-30T12:56:10+08:00; superseded_by=special-order-deposit-20261230; reason=special-orders-bind-carried-stack-by-context-tags; historical_only=true -->
 
 **补测范围。** 修前捐赠、送货、缺少标签依据三项复现。修后定向 509 项、原帧与返程 44 项、无游戏环境 5,614 项通过，三天的原帧结果不变。特别订单用构造案例检查，未拿春季实跑代替。春九另行核实第 4.202 节的改访，先在海滩与威利交谈，随后在 8:50 与伊芙琳交谈，各增加 20 点好感。[补测摘要](../experiments/r2-lab-evidence/20261230/special-order-deposit.json) 的 Git 原文（LF）SHA-256 为 `fe94b648fdb871f2f258fb750621296fa813627ce12f0b3a0473478fc47430b6`。
+
+<a id="visit-forage-20261230"></a>
+### 4.204 2026-12-30T13:17:15+08:00 出发前按原定拜访核算沿路采集（合入后生效）
+
+**现场。** 春九第 8 轮公交站剩一个空格。春季采集包还缺黄水仙、蒲公英和韭葱，背包及已知箱子里都没有。三项在候选表排前三，编制日程时却先选了离开地图找伊芙琳，跨图后的重新观察取消了采集机会。原局后来确实与她交谈，好感由 260 到 280。
+
+**比较。** 直接出发预计 70 分钟。从各个采集点重新走同一出口、仍按原定拜访对象估算，三条路线分别为 106、131、123 分钟。若放开人物选择，日程会换成乔迪，无法回答原来那趟能否兼顾。新增[比较](../src/StardewAI.Core/Training/DailyPlanCompiler.VisitForage.cs)只适用于自动安排的无指定时限普通问候。沿用物资缺口、实际站位、数量品质、背包和回家时间检查。采集步骤耗时不得超过原去程，采完到出口的预计时间必须缩短，符合条件的路线按合计用时选择。只下发一个拾取动作，随后重新读状态。保留原主目标集合，不承诺后续拜访一定成功。
+
+<!-- audit_invalidation: scope=unconditional-ordinary-visit-before-needed-local-forage; invalidated_at=2026-12-30T13:17:15+08:00; superseded_by=visit-forage-20261230; reason=departure-refresh-drops-feasible-pickup; historical_only=true -->
+
+**验证。** 版本 `f389ea83` 的[测试](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.VisitForage.cs)覆盖已有库存、叠放、品质、物品变化、时间限制和明确指令等情况。扩大定向 577 项、无游戏环境 5,630 项通过。原帧及回程测试由 44 过 1 失败变为 45 项全过。春九这帧只排入一次黄水仙拾取，尚无入包回执。
+
+**实跑边界。** 春九使用 `e83725a6`，未含本次修订。151 个动作通过，失败 0 个，交谈 25 人，浇水 6 格，录制 34,915 个事件、98 份快照。原生过夜后四个存档文件核对一致，春十已读回。未授权正式训练。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/visit-forage.json) 的 Git 原文（LF）SHA-256 为 `e8bbebe3b5274b3910269a760939f15eeb1d1c5ef7711ba8c97d32de4cb4a660`。

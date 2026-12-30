@@ -44,11 +44,14 @@ namespace StardewAI.Core.Training
             var refreshExtras = request.CompareOptionalLocalWork && close is not null && primary is { Count: > 0 } &&
                 request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer;
             SmallModelPlanEnvelope Schedule(PolicyEventCandidatePrediction? preparation,
-                PolicyEventCandidatePrediction? localWork = null, bool probePair = false) => CompileCore(rows, request.StateHash,
+                PolicyEventCandidatePrediction? localWork = null, bool probePair = false,
+                PolicyEventCandidatePrediction? quoteVisit = null) => CompileCore(
+                quoteVisit is null ? rows : [localWork!, quoteVisit], request.StateHash,
                 string.IsNullOrWhiteSpace(request.GoalId) ? "daily.closed_loop" : request.GoalId,
                 string.IsNullOrWhiteSpace(request.ExecutionMode) ? ExecutionTargetProfiles.TrainingSingleplayer : request.ExecutionMode,
                 request.MaxCandidates <= 0 ? 4 : request.MaxCandidates, availableMinutes, energyBudget,
-                new JointCalendarBudget(currentTime), required, primary,
+                new JointCalendarBudget(currentTime), required,
+                quoteVisit is null ? primary : new HashSet<string>(StringComparer.Ordinal) { quoteVisit.CandidateId },
                 emptyInventorySlots: empty, storagePreparation: preparation, routeSnapshot: snapshot, localWork: localWork,
                 close: close, comparison: comparison, refreshExtras: refreshExtras && !probePair,
                 bundleChoices: choices, plannedLedger: plannedLedger);
@@ -122,6 +125,14 @@ namespace StardewAI.Core.Training
                             (!releaseSlot || IsFullBagDeposit(snapshot, preparedVisit, prep)))
                             return preparedVisit;
                     }
+                }
+                if (prep is null && empty is int free && availableMinutes.HasValue && energyBudget.HasValue &&
+                    original.Steps[0].EstimatedMinutes is int direct &&
+                    PickupBeforeVisit(snapshot, rows, primary, departure, free, direct, plannedLedger, currentRead,
+                        row => Schedule(null, row, probePair: true, quoteVisit: departure)) is { } pickup)
+                {
+                    var single = Schedule(null, pickup);
+                    if (SingleReservedJob(snapshot, single, pickup, departure.LocationId)) return single;
                 }
             }
             if (required.Count != 0 || primary is not { Count: > 0 } ||

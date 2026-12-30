@@ -1,0 +1,88 @@
+{
+  "recorded_at": "2026-12-30T13:17:15+08:00",
+  "proof": {
+    "revision": "f389ea83c15b749e851f24f7e39b9f2be2628eee",
+    "base": "8ae72c115dd293a97c49ec1268d2dc9f4bbebc33",
+    "tests": {
+      "before": {
+        "total": 45,
+        "failed": 1,
+        "passed": 44,
+        "executed": 45
+      },
+      "probe2": {
+        "total": 45,
+        "failed": 0,
+        "passed": 45,
+        "executed": 45
+      },
+      "focus": {
+        "total": 577,
+        "failed": 0,
+        "passed": 577,
+        "executed": 577
+      },
+      "portable": {
+        "total": 5630,
+        "failed": 0,
+        "passed": 5630,
+        "executed": 5630
+      }
+    },
+    "prior_live_run": {
+      "revision": "e83725a6f931e7020d35ab93cdbeab0f3520c5a7",
+      "day": 9,
+      "verified": 151,
+      "failed": 0,
+      "visited": 25,
+      "watered": 6,
+      "events": 34915,
+      "snapshots": 98,
+      "spring10_readback": true,
+      "includes_patch": false
+    },
+    "replay": {
+      "day": 9,
+      "iteration": 8,
+      "empty_slots": 1,
+      "missing_items": [
+        "18",
+        "20",
+        "22"
+      ],
+      "direct_minutes": 70,
+      "original_visit": "social:talk:Evelyn:route:BusStop:44,22",
+      "independent_quotes": [
+        {
+          "id": "collect-spawned-object:BusStop:30,14:(O)18",
+          "same_person": "social:talk:Evelyn:route:BusStop:44,22",
+          "all_primary": "social:talk:Jodi:route:BusStop:44,22",
+          "minutes": 106,
+          "increment": 36,
+          "queued": "executor.collect_spawned_object"
+        },
+        {
+          "id": "collect-spawned-object:BusStop:23,5:(O)22",
+          "same_person": "social:talk:Evelyn:route:BusStop:44,22",
+          "all_primary": "social:talk:Jodi:route:BusStop:44,22",
+          "minutes": 131,
+          "increment": 61,
+          "queued": "executor.collect_spawned_object"
+        },
+        {
+          "id": "collect-spawned-object:BusStop:34,12:(O)20",
+          "same_person": "social:talk:Evelyn:route:BusStop:44,22",
+          "all_primary": "social:talk:Jodi:route:BusStop:44,22",
+          "minutes": 123,
+          "increment": 53,
+          "queued": "executor.collect_spawned_object"
+        }
+      ],
+      "selected": "collect-spawned-object:BusStop:30,14:(O)18",
+      "queue_status": "pending",
+      "executed": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "f49ef8c7dbf401e0ad4af597c919e67c92d3cfa3eabdaf6a8cec73a43c3d8178"
+}
