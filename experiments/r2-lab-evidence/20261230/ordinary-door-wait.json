@@ -1,0 +1,81 @@
+{
+  "recorded_at": "2026-12-30T12:10:01+08:00",
+  "proof": {
+    "revision": "e83725a6f931e7020d35ab93cdbeab0f3520c5a7",
+    "base": "be4e2b204f603d476a1dbc0eebe2999eaa87e8f2",
+    "tests": {
+      "orig": {
+        "total": 22,
+        "failed": 1,
+        "passed": 21,
+        "executed": 22
+      },
+      "integrated": {
+        "total": 35,
+        "failed": 0,
+        "passed": 35,
+        "executed": 35
+      },
+      "broad": {
+        "total": 523,
+        "failed": 0,
+        "passed": 523,
+        "executed": 523
+      }
+    },
+    "source": "6e5ee6a6453149b82d7a8a35cbc962220b37ce56",
+    "observed_wait": [
+      [
+        1000,
+        "Town",
+        "executor.move_to_tile"
+      ],
+      [
+        1040,
+        "Town",
+        "executor.wait_ticks"
+      ],
+      [
+        1120,
+        "Town",
+        "executor.wait_ticks"
+      ],
+      [
+        1200,
+        "Town",
+        "executor.wait_ticks"
+      ],
+      [
+        1200,
+        "Saloon",
+        "executor.traverse_connector"
+      ]
+    ],
+    "review": {
+      "original": "Gus",
+      "before": null,
+      "after": "Abigail",
+      "quoted_minutes": 58,
+      "alternative_dispatched": false
+    },
+    "first_day_controls": {
+      "receipts": 417,
+      "waits": 86,
+      "gate_waits": 2,
+      "active_introductions": true
+    },
+    "overnight": {
+      "verified": 162,
+      "blocked": 1,
+      "manual_response_required": false,
+      "question_response_verified": true,
+      "talked_to": 24,
+      "events": 33823,
+      "snapshots": 105,
+      "reload_revision": "5358741c3ad1b11ef62a0c4d6cdbfa97c47b67f5",
+      "reload_clock": 600
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "183964335f4f8a242a5d88b43e3f926af6b38b26d32f3fcfc28eb3af02de96ad"
+}
