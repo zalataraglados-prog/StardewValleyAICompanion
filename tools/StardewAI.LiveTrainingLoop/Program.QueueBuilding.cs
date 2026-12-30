@@ -84,7 +84,8 @@ static partial class Program
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
         string[]? excludedDirectionIds = null, bool homeWorkReview = false, bool introductionReview = false,
         bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
-        bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false)
+        bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false,
+        bool reviewSuppressedIncome = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -164,6 +165,8 @@ static partial class Program
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
             if (managedGlobal) rerank["protect_production_stock"] = true;
+            if (reviewSuppressedIncome && globalTeacher && !managedCloseReview)
+                rerank["review_suppressed_income"] = true;
             if ((globalTeacher || managedGlobal) && suppressedObjectiveContinuations.Count > 0)
                 rerank["local_work_suppressions"] = JsonSerializer.SerializeToNode(suppressedObjectiveContinuations, JsonOptions);
             if (autonomousTeacher || maintenance || closing || homeWorkReview) rerank["plan_day_close"] = true;
@@ -472,7 +475,9 @@ static partial class Program
         {
             var alternative = await BuildQueueFromDailyPlanExcludingDirectionsAsync(
                 http, options, stateHash, suppressedObjectiveContinuations,
-                excludedDirectionIds: nextExcluded, managedCloseReview: managedCloseReview);
+                excludedDirectionIds: nextExcluded, managedCloseReview: managedCloseReview,
+                reviewSuppressedIncome: globalTeacher && !managedCloseReview && !homeWorkReview &&
+                    allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money");
             var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
             if (audit is null)
             {

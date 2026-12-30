@@ -258,6 +258,10 @@ namespace StardewAI.Contracts.Training
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public JsonObject[]? LocalWorkSuppressions { get; set; }
 
+        [JsonPropertyName("review_suppressed_income")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool ReviewSuppressedIncome { get; set; }
+
         [JsonPropertyName("prepare_grandpa_prerequisites")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool PrepareGrandpaPrerequisites { get; set; }
