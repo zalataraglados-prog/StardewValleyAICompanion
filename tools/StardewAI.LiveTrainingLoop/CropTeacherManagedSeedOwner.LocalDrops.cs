@@ -20,7 +20,7 @@ public sealed partial class CropTeacherManagedSeedOwner
     // accepted pickups may retain the last producer on an existing return.
     private void TrackReturnProducer(CropTeacherManagedSeedOperation accepted)
     {
-        if (ReturningToSleep && accepted.SharedSourceStart is { } start && accepted.SharedSourceReturn is
+        if (accepted.SharedSourceStart is { } start && accepted.SharedSourceReturn is
             { AppliedNativeWorkQueue: true, HasMechanicalContinuation: false } work)
         {
             if (lastAcceptedOperation?.SharedSourceReturn?.AfterStateHash != work.SourceStateHash)
@@ -37,14 +37,18 @@ public sealed partial class CropTeacherManagedSeedOwner
             // Placement, like production, may omit its zero-distance approach.
             var storage = items is [{ OptionId: "executor.craft_storage_item" or "executor.place_storage" }] or
                 [{ OptionId: "executor.move_to_tile" }, { OptionId: "executor.place_storage" }];
+            // Before a return is committed only the latest producer and its
+            // uninterrupted reviewed pickups may inform the departure.
+            if (!ReturningToSleep && producer) returnWork.Clear();
             if (producer && items is [_] or [{ OptionId: "executor.move_to_tile" }, _] ||
-                returnWork.Count > 0 && (pickup || storage))
+                returnWork.Count > 0 && (pickup || ReturningToSleep && storage))
             {
                 returnWork.Add(new(accepted.Sequence, start.SourcePath, work.AfterSnapshotPath,
                     work.SourceStateHash, work.AfterStateHash, items[^1], work.InputHashes));
             }
             else returnWork.Clear();
 
+            if (!ReturningToSleep) return;
             if (producer)
             {
                 returnDrops = returnDrops is null ? new(start.SourcePath, work, work) : returnDrops with { Latest = work };
@@ -58,7 +62,7 @@ public sealed partial class CropTeacherManagedSeedOwner
 
     internal EventCandidate? EarlierHomewardDrop(SnapshotEnvelope snapshot, string home)
     {
-        if (!ReturningToSleep || Pending is not null || HeadRecoveryRequired || returnWork.Count == 0)
+        if (Pending is not null || HeadRecoveryRequired || returnWork.Count == 0)
             return null;
         ValidateState();
         if (returnWork[^1].AfterHash != snapshot.StateHash || !SamePath(returnWork[^1].After, CurrentSnapshotPath))
@@ -83,7 +87,9 @@ public sealed partial class CropTeacherManagedSeedOwner
                 hash = after.StateHash;
             }
         }
-        return CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(source, Steps(), home);
+        return ReturningToSleep
+            ? CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(source, Steps(), home)
+            : CandidateOptionAvailabilityEvaluator.BeforeHomeDepartureDrop(source, Steps(), home);
     }
 
     internal EventCandidate? LastHomewardRemainder(SnapshotEnvelope snapshot, string home)

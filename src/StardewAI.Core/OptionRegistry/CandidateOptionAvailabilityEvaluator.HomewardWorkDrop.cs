@@ -18,6 +18,14 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     // filter, never credit for a pickup or permission to settle a connector.
     public static EventCandidate? HomewardWorkDrop(SnapshotEnvelope origin,
         IEnumerable<(ActionQueueItem Action, SnapshotEnvelope After)> accepted, string home)
+        => ReviewWorkTrail(origin, accepted, home, departing: false);
+
+    public static EventCandidate? BeforeHomeDepartureDrop(SnapshotEnvelope origin,
+        IEnumerable<(ActionQueueItem Action, SnapshotEnvelope After)> accepted, string home)
+        => ReviewWorkTrail(origin, accepted, home, departing: true);
+
+    private static EventCandidate? ReviewWorkTrail(SnapshotEnvelope origin,
+        IEnumerable<(ActionQueueItem Action, SnapshotEnvelope After)> accepted, string home, bool departing)
     {
         var map = ReadStateFieldString(origin, "player", "location_id");
         if (string.IsNullOrWhiteSpace(home) || map.Length == 0 ||
@@ -33,6 +41,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var tiles = new Dictionary<Product, HashSet<(int, int)>>();
         var before = origin;
+        var hasPickup = false;
         foreach (var (action, after) in accepted)
         {
             var p = action.NormalizedCommand.Parameters;
@@ -44,13 +53,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             Product? picked = null;
             var x = ReadOrdinalParameterInt(p, "target_tile_x");
             var y = ReadOrdinalParameterInt(p, "target_tile_y");
+            if (departing && (before == origin ? products.Count == 0 || x is null || y is null
+                    : action.OptionId != "executor.pickup_debris"))
+                return null;
             switch (action.OptionId)
             {
                 case "executor.pickup_debris":
+                    hasPickup = true;
                     var boundHome = ReadOrdinalParameter(p, DropReviewHome);
                     picked = new Product(ReadOrdinalParameter(p, "qualified_item_id"),
                         ReadOrdinalParameterInt(p, "item_quality") ?? -1);
-                    if (x is null || y is null || boundHome.Length > 0 && boundHome != home ||
+                    if (x is null || y is null || boundHome.Length > 0 && (departing || boundHome != home) ||
                         !tiles.TryGetValue(picked.Value, out var prior) || !prior.Contains((x.Value, y.Value)) ||
                         !ReachableDrops(before, (_, col, line) => col == x && line == y, boundHome)
                             .Any(row => row.Parameters.All(pair => ReadOrdinalParameter(p, pair.Name) == pair.Value)))
@@ -115,12 +128,26 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             tiles.TryGetValue(new(ReadString(item, "qualified_item_id"), ReadInt(item, "item_quality")), out var known)
                 && known.Contains((col, line));
 
-        var direct = ReachableDrops(before, Remaining, home)
-            .OrderBy(row => row.EstimatedTicks).ThenByDescending(row => row.Quantity).FirstOrDefault();
-        if (direct is not null || ActionQueueCompiler.AdvancesDirectHomeLeg(before, home) is not { } advances ||
+        EventCandidate? direct;
+        if (departing)
+        {
+            // Before the first hop allow only a short, on-path pickup. No
+            // long last-leg allowance and no trip back to an earlier pile.
+            direct = ReachableDrops(before, Remaining, home, beforeDeparture: true)
+                .OrderByDescending(row => row.Quantity).ThenByDescending(row => row.EstimatedTicks).FirstOrDefault();
+            if (!hasPickup) return direct;
+        }
+        else
+            direct = ReachableDrops(before, Remaining, home)
+                .OrderBy(row => row.EstimatedTicks).ThenByDescending(row => row.Quantity).FirstOrDefault();
+
+        if (direct is not null) return direct;
+        var advances = departing ? ActionQueueCompiler.AdvancesHomeDeparture(before, home, null)
+            : ActionQueueCompiler.AdvancesDirectHomeLeg(before, home);
+        if (advances is null ||
             PlanTileProjection.PlayerTile(before) is not { } startTile ||
             ActionQueueCompiler.HomewardMinutes(before, map, startTile.X, startTile.Y, out _) is null)
-            return direct;
+            return null;
 
         // Attraction can end a walk short of the target. Only the ordinary local
         // pickup budget may cover a detour that still shortens the same home leg.

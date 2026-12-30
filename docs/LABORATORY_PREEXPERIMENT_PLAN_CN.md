@@ -4039,3 +4039,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **复核。** 01ca13de 在原状态和账本上选择了农场一棵树，预计走路与砍树共 32 分钟。重新编译保留了两个最晚开工值，关闭本次比较后仍能选回原行程。原帧重放 1 项、后端 619 项、[托管专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturn.cs)等 103 项、核心 348 项通过，其中后端与专项重叠 40 项。尚未验证新的实机用时和送礼结果。
 
 **未完成。** 上次实跑第 40 轮从公交站返回农场时，背包增加 13 木材和 1 树液。录制帧显示离图前地面数量同步减少，但正式回执缺少这一段的独立核对。共执行 66 个动作，托管仅验收至第 33 项，第 34 项保留为未验收。该日未跨日，不计入训练。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-social.json) 的 Git 原文（LF）SHA-256 为 `7f9ff28daca0259819d4c25cfbb2469700ed644039d3715b8a2dc5d5c404bfaa`。
+
+<a id="exit-pick-20261230"></a>
+### 4.222 2026-12-30T19:06:20+08:00 返家前核对沿途散落的物品（合入后生效）
+
+**第 4.221 节实测。** 春十三同一晨档，`01ca13de` 与前次的前 50 个动作一致。第 28 轮确实先走到树旁并砍树，06:40 到 06:50 两步都通过托管验收。07:00 到公交站，07:40 威利已在森林，送礼因日程冲突取消。实际等候从 80 分钟降到 40 分钟。普通进镇路线受节日限制到 14:10 才开放。第一项工作完成后，连续运行的当日比较次数已经用完。原帧再比较可编出另一项预计 49 分钟的工作，尚未执行。
+
+**返家中断。** 第 40 轮过图到农场，木材从 66 增到 80，树液从 21 增到 22。该轮执行完毕，仍缺独立拾取证明。共 67 个动作，托管只通过第 33 项，未跨日。两次现场都在公交站有工作掉落，返家还需经过农场。[旧检查](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDayClose.cs)只在返家末段检查这类余量，首段可能在过图途中吸入物品。
+
+**调整。** 自主日结已经没有其他可做的事时，[首段复查](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardWorkDrop.cs)限于最近一次已验收工作的掉落。首笔须符合短途预算并且不增加去同一出口的步数。单独派发拾取，核实物品增减及来源后再看下一步。去田、其他来源和过图回执的物品核对保持原约束。
+
+<!-- audit_invalidation: scope=only-review-recent-work-drops-on-last-home-leg; invalidated_at=2026-12-30T19:06:20+08:00; superseded_by=exit-pick-20261230; reason=automatic-collection-can-precede-the-first-map-change; historical_only=true -->
+
+**验证。** ef2ee0bb 对两份原始现场做三组重放，首笔分别为 1 加 35 格、3 加 33 格，直接走向出口均为 36 格。三组均只编出一条拾取指令，原来的跨图回执仍被拒绝。两项测试最初沿用了上一个接口的参数，补验两种比较开关后，后端 710 项含[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDepartureDrops.cs) 13 项、核心 682 项全部通过。拾取入包和后续过图仍需实机复核。[验收摘要](../experiments/r2-lab-evidence/20261230/exit-pick.json) 的 Git 原文（LF）SHA-256 为 `7d3d89b42c9b57298e65c0a11876929fa764f9de0667023488e1c6020719613f`。

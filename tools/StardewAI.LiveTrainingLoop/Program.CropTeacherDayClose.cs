@@ -74,8 +74,10 @@ static partial class Program
             throw new InvalidDataException("Managed close review requires the current same-actor ledger.");
 
         var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
-        EventCandidate? Drop(bool lastLeg) => owner.LastWorkDrop(snapshot) ??
-            (lastLeg ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) ??
+        EventCandidate? Drop(bool closing) => closing && !owner.ReturningToSleep
+            ? owner.EarlierHomewardDrop(snapshot, next.HomeLocationId)
+            : owner.LastWorkDrop(snapshot) ??
+            (closing ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) ??
                 owner.EarlierHomewardDrop(snapshot, next.HomeLocationId) : null);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
             suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, Drop, compareGateWork).ConfigureAwait(false);
@@ -141,13 +143,17 @@ static partial class Program
             built.Ranking["objective_continuation_filter"]?["exclusive_recovery_override"]?.GetValue<bool>() == true)
             return null;
 
-        // Only an empty last leg can reconsider the producer's remainder.
+        // On the first hop the route owns only a connector, not an inventory
+        // mutation. Settle any on-path pickup separately and re-read first.
         // Every walk needs its own fresh pickup and full return quote.
         if (noQuotes || built.Plan["steps"] is not JsonArray { Count: > 0 })
         {
-            if (homeboundMap is null ||
+            var map = homeboundMap ?? (!returning && next.Stage == CropTeacherRunStageKinds.RouteHome &&
+                next.HomeLocationId == next.TargetLocationId &&
+                ReadString(resolution, "status") == "no_actionable_direction" ? CurrentWorkMap(snapshot) : null);
+            if (map is null ||
                 !noQuotes && (built.Plan["steps"] is not JsonArray { Count: 0 } || !ExhaustedDay(built.Plan)) ||
-                (drop ?? reviewDrop?.Invoke(true)) is not { } last || last.LocationId != homeboundMap) return null;
+                (drop ?? reviewDrop?.Invoke(true)) is not { } last || last.LocationId != map) return null;
             return await ReviewLocalDropAsync(http, options, snapshot, last, null, null).ConfigureAwait(false);
         }
 

@@ -129,20 +129,24 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     }
 
     private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot,
-        Func<JsonElement, int, int, bool> includeTile, string? home = null)
+        Func<JsonElement, int, int, bool> includeTile, string? home = null, bool beforeDeparture = false)
     {
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "debris")) ||
             ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } drops ||
             ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
             ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
             yield break;
-        // A longer approach must be part of the live shortest walk to the same door.
+        // The first hop uses the same on-path check, but not the last leg's
+        // longer walk allowance or its direct-door binding.
+        var directDoor = !beforeDeparture && !string.IsNullOrEmpty(home);
         // Test each chunk before choosing a representative, including on recompile.
         if (!string.IsNullOrEmpty(home))
         {
-            if (DebrisDistances(snapshot) is not { } distance ||
-                ActionQueueCompiler.AdvancesDirectHomeLeg(snapshot, home, distance) is not { } onWay)
-                yield break;
+            if (DebrisDistances(snapshot) is not { } distance) yield break;
+            var onWay = beforeDeparture
+                ? ActionQueueCompiler.AdvancesHomeDeparture(snapshot, home, distance)
+                : ActionQueueCompiler.AdvancesDirectHomeLeg(snapshot, home, distance);
+            if (onWay is null) yield break;
             var matches = includeTile;
             var checkedTiles = new Dictionary<(int, int), bool>();
             includeTile = (item, x, y) =>
@@ -166,8 +170,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 ReadString(debris, "item_projection_status") is not ("exact_item_registry_projection" or "exact_live_item"))
                 continue;
             // Still price the entire walk and respect ActivePickupDebris.MaxTicks.
-            if (string.IsNullOrEmpty(home) ? GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes
-                : row.EstimatedTicks > 3600) continue;
+            if (directDoor ? row.EstimatedTicks > 3600
+                : GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes) continue;
             // With no free slot, a same-ID variant is not proof of stack space.
             if (ReadInt(capacity, "empty_slots") <= 0)
             {
@@ -185,8 +189,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 Parameter("qualified_item_id", row.QualifiedItemId),
                 Parameter("inventory_item_total_before", total.ToString())
             }.Concat(row.Parameters).ToArray();
-            if (!string.IsNullOrEmpty(home))
-                row.Parameters = [.. row.Parameters, Parameter(DropReviewHome, home)];
+            if (directDoor)
+                row.Parameters = [.. row.Parameters, Parameter(DropReviewHome, home!)];
             yield return row;
         }
     }
