@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
@@ -50,6 +51,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         // yield. Consider sale-protected tree seeds only for that comparison.
         var materials = ordinary;
         var yieldSlots = 0;
+        HashSet<string>[] protectedOutputs = [];
         if (!entry && (empty == 1 || ordinary.Length == 0))
         {
             // No ordinary full-bag release, or one slot left at the chest.
@@ -62,11 +64,10 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 .OrderBy(s => s.Kind).ThenBy(s => s.Slot.Stack).ThenBy(s => s.Slot.SlotIndex)
                 .Select(s => s.Slot).ToArray();
             if (safe.Length < yieldSlots) return false;
-            materials = DailyPlanCompiler.LocalYieldRoom(snapshot, availability)
-                .Where(job => job.Slots == 2)
-                .Select(job => safe.Where(s => !job.Outputs.Contains(s.QualifiedItemId)).Take(yieldSlots).ToArray())
-                .FirstOrDefault(group => group.Length == yieldSlots) ?? Array.Empty<MaterialInventorySlot>();
-            if (materials.Length == 0) return false;
+            protectedOutputs = DailyPlanCompiler.LocalYieldRoom(snapshot, availability)
+                .Where(job => job.Slots == 2).Select(job => job.Outputs).ToArray();
+            if (protectedOutputs.Length == 0) return false;
+            materials = safe;
         }
         else if (!prepare)
         {
@@ -99,17 +100,39 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 SourceSlotIndex = slot.SlotIndex, QualifiedItemId = slot.QualifiedItemId,
                 Quality = slot.Quality, ExpectedSourceStack = slot.Stack, Quantity = slot.Stack
             };
-            if (yieldSlots > 1 && (chest.Capacity - chest.Slots.Length < yieldSlots ||
-                materials.Any(s => projector.Project(graph, ToChest(s)).Status != "projected"))) continue;
+            // Preserve material order, but choose only after checking this chest.
+            // Existing partial piles may accept a later stack even with no free slots.
+            var projections = new Dictionary<int, MaterialTransferProjection>();
+            MaterialTransferProjection Quote(MaterialInventorySlot slot)
+            {
+                if (!projections.TryGetValue(slot.SlotIndex, out var result))
+                    projections[slot.SlotIndex] = result = projector.Project(graph, ToChest(slot));
+                return result;
+            }
+            bool FitsOneJob(MaterialInventorySlot slot, MaterialTransferProjection first)
+            {
+                foreach (var outputs in protectedOutputs)
+                {
+                    if (outputs.Contains(slot.QualifiedItemId)) continue;
+                    if (yieldSlots == 1) return true;
+                    foreach (var other in materials)
+                    {
+                        if (other.SlotIndex == slot.SlotIndex || outputs.Contains(other.QualifiedItemId)) continue;
+                        if (MaterialTransferProjector.FitTogether(chest, slot, first, other, Quote(other))) return true;
+                    }
+                }
+                return false;
+            }
             foreach (var slot in materials)
             {
+                var first = Quote(slot);
+                if (first.Status != "projected" || yieldSlots > 0 && !FitsOneJob(slot, first)) continue;
                 var intent = ToChest(slot);
-                if (projector.Project(graph, intent).Status != "projected") continue;
                 var transfer = EvaluateOne(snapshot, new OptionAvailabilityCandidate
                 {
                     OptionId = "inventory.transfer_item", Parameters = MaterialTransferIntentBinder.ToParameters(intent)
                 }, ledger);
-                if (!transfer.Available || transfer.EventCandidates is not [{ Available: true } row]) break;
+                if (!transfer.Available || transfer.EventCandidates is not [{ Available: true } row]) continue;
                 if (prepare && (!row.Parameters.Any(p => p.Name == "stand_tile_x" && p.Value == x.ToString()) ||
                     !row.Parameters.Any(p => p.Name == "stand_tile_y" && p.Value == y.ToString()))) continue;
                 row.Parameters = row.Parameters.Append(

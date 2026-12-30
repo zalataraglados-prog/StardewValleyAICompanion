@@ -131,12 +131,28 @@ public sealed partial class TeacherStorageDepositTests
     [InlineData("full_walk", true)]
     [InlineData("reserved", false)]
     [InlineData("no_second_walk", false)]
+    [InlineData("merge_later", true)]
+    [InlineData("merge_later_short", false)]
+    [InlineData("merge_later_quality", false)]
+    [InlineData("merge_later_locked", false)]
+    [InlineData("merge_and_one_new", true)]
+    [InlineData("merge_both", true)]
+    [InlineData("competing_piles", false)]
+    [InlineData("competing_far", true)]
+    [InlineData("shared_room", true)]
     [InlineData("unknown_commitments", false)]
     [InlineData("donate_second", false)]
     public void ReleaseOnlyTheSpaceRequiredByTheSameLocalJob(string change, bool offer)
     {
-        var empty = change switch { "remaining" or "no_second_walk" => 1, "enough" => 2, _ => 0 };
-        var snap = Snapshot(change == "locked" ? "locked" : "");
+        var sameItem = change is "shared_room" or "competing_piles" or "competing_far";
+        var empty = change switch
+        {
+            "remaining" or "no_second_walk" or "merge_later" or "merge_later_short" or
+                "merge_later_quality" or "merge_later_locked" => 1,
+            "enough" => 2,
+            _ => 0
+        };
+        var snap = Snapshot(change is "locked" or "merge_later_locked" ? "locked" : "");
         snap.GameVersion = "1.6.15";
         static JsonNode Field(object value) => JsonSerializer.SerializeToNode(new { status = "available", value })!;
         var farm = JsonSerializer.SerializeToNode(snap.State["farm"])!;
@@ -150,7 +166,7 @@ public sealed partial class TeacherStorageDepositTests
         for (var n = 0; n < 2; n++)
         {
             int index = n == 0 ? 2 : 0;
-            var id = n == 0 ? "(O)309" : "(O)311";
+            var id = n == 0 || sameItem ? "(O)309" : "(O)311";
             var stack = n == 0 ? 2 : 6;
             var item = slots[0]!.DeepClone();
             item["slot_index"] = index;
@@ -168,6 +184,30 @@ public sealed partial class TeacherStorageDepositTests
             bag[n] = item;
             seedRows.Add(new { slot_index = index, qualified_item_id = id, quality = 0, stack,
                 crop_catalog_match = n == 1 && change == "one_stack_only" });
+        }
+        if (change.StartsWith("merge_", StringComparison.Ordinal) || sameItem)
+        {
+            // Two identical stacks can also share a single empty slot in the far chest.
+            var near = nodes[1]!;
+            nodes[2]!["capacity"] = 1;
+            near["capacity"] = change is "merge_and_one_new" or "merge_both" ? 2 : 1;
+            var stored = near["slots"]!.AsArray();
+            stored[0]!["qualified_item_id"] = sameItem ? "(O)309" : "(O)311";
+            stored[0]!["stack"] = change switch
+            {
+                "merge_later_short" => 994,
+                "shared_room" => 991,
+                _ => 993
+            };
+            if (change == "competing_piles") nodes[2]!["slots"] = stored.DeepClone();
+            if (change == "merge_later_quality") stored[0]!["quality"] = 1;
+            if (change == "merge_both")
+            {
+                var other = stored[0]!.DeepClone();
+                other["slot_index"] = 1;
+                other["qualified_item_id"] = "(O)309";
+                stored.Add(other);
+            }
         }
         foreach (var items in new[] { slots, bag })
             while (items.Count > 12 - empty) items.RemoveAt(items.Count - 1);
@@ -208,8 +248,9 @@ public sealed partial class TeacherStorageDepositTests
         if (!offer) return;
         var row = Assert.Single(new EventCandidateRanker().Rank(new(), available)
             .Where(r => r.Kind == "transfer_inventory_item" && r.Available));
-        Assert.Equal("(O)309", row.QualifiedItemId);
-        Assert.Equal(2, row.Quantity);
+        Assert.Equal(change == "merge_later" ? "(O)311" : "(O)309", row.QualifiedItemId);
+        Assert.Equal(change == "merge_later" ? 6 : 2, row.Quantity);
+        Assert.Equal(change == "competing_far" ? 8 : 4, row.TileX);
         var plan = new DailyPlanCompiler().Compile([row], snap.StateHash);
         Assert.Equal("pending", new ActionQueueCompiler().Compile(plan, snap, ledger).Status);
     }
