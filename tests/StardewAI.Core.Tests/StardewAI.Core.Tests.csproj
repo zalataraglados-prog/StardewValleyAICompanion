@@ -314,6 +314,7 @@
     <Compile Include="TeacherStorageDepositTests.cs" />
     <Compile Include="TeacherStorageDepositTests.Shipping.cs" />
     <Compile Include="TeacherStorageDepositTests.Return.cs" />
+    <Compile Include="TeacherStorageDepositTests.CraftInputs.cs" />
     <Compile Include="TeacherProductionTradeTests.cs" />
     <Compile Include="TeacherProductionTradeTests.Development.cs" />
     <Compile Include="TeacherProductionTradeTests.Recurring.cs" />
