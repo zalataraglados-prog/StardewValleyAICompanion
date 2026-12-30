@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-12-30T08:10:20+08:00",
+  "proof": {
+    "revision": "dca8f2bf7f76f01ced198fb034a20a90531af027",
+    "base": "a0b2b97344425271648ed27551a242078413f4d0",
+    "tests": {
+      "paired": 36,
+      "backend": 5869,
+      "core": 7923,
+      "portable": 5478
+    },
+    "original_revision": "64fdbf176ef9b5d5e4041b8f000d3e1c4c1166b7",
+    "prior_execution": {
+      "iteration": 193,
+      "original_operation": 186,
+      "verified": false,
+      "first_record": 175,
+      "last_record": 192,
+      "accepted_operations": [
+        168,
+        185
+      ],
+      "source_state": "e2ed6908c0dc6321007cba03ba6c6406a79ce8771c277da5d0e33e16f03a4c1c",
+      "ledger_revision": 213
+    },
+    "replay": {
+      "parameters": 43,
+      "first_tile": [
+        55,
+        14
+      ],
+      "debris_index": 11,
+      "door_distance": 37,
+      "approach": 23,
+      "remaining": 14,
+      "estimated_ticks": 1410,
+      "estimated_minutes": 34,
+      "command_equivalent_ignoring_step_id_and_omitted_null_fields": true,
+      "game_dispatched": false,
+      "previous_receipt_accepted": false,
+      "old_run_sleep_proven": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "0e18184e36be3ad1103e7ff77d31b3538ecc071f8d5ad14e6280bf1413ad6a9c"
+}

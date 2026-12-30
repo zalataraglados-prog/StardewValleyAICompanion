@@ -15,6 +15,7 @@ namespace StardewAI.Core.OptionRegistry;
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     public const string DropReviewState = "drop_review_state";
+    internal const string DropReviewHome = "drop_review_home";
     private const int LocalTripMinutes = 10; // One native clock step.
 
     // A guaranteed output is a filter, not inventory credit. Do not attribute an
@@ -95,14 +96,15 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadOrdinalParameterInt(p, "target_tile_y") is not int targetY)
             return Array.Empty<EventCandidate>();
         // Recheck the bound chunk tile, not a new nearest tile from the same group.
-        return ReachableDrops(snapshot, (_, x, y) => x == targetX && y == targetY).Where(row =>
+        return ReachableDrops(snapshot, (_, x, y) => x == targetX && y == targetY,
+            ReadOrdinalParameter(p, DropReviewHome)).Where(row =>
             row.Parameters.All(pair => ReadOrdinalParameter(p, pair.Name) == pair.Value)).ToArray();
     }
 
     // Reviewed pickups own the approach. Reprice the selected member of the group
     // on the compiler's exact snapshot, even if another member is closer.
-    internal static int? ReviewedDropTicks(SnapshotEnvelope snapshot, int index, int x, int y, string id) =>
-        ReachableDrops(snapshot, (_, tx, ty) => tx == x && ty == y)
+    internal static int? ReviewedDropTicks(SnapshotEnvelope snapshot, int index, int x, int y, string id, string? home) =>
+        ReachableDrops(snapshot, (_, tx, ty) => tx == x && ty == y, home)
             .FirstOrDefault(row => ReadOrdinalParameterInt(row.Parameters, "debris_index") == index &&
                 row.QualifiedItemId == id)?.EstimatedTicks;
 
@@ -126,13 +128,31 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ? distances[y * width + x] : -1;
     }
 
-    private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot, Func<JsonElement, int, int, bool> includeTile)
+    private static IEnumerable<EventCandidate> ReachableDrops(SnapshotEnvelope snapshot,
+        Func<JsonElement, int, int, bool> includeTile, string? home = null)
     {
         if (!ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "debris")) ||
             ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } drops ||
             ReadStateFieldValue(snapshot, "player", "inventory_capacity") is not { ValueKind: JsonValueKind.Object } capacity ||
             ReadStateFieldValue(snapshot, "player", "inventory") is not { ValueKind: JsonValueKind.Array } inventory)
             yield break;
+        // A longer approach must be part of the live shortest walk to the same door.
+        // Test each chunk before choosing a representative, including on recompile.
+        if (!string.IsNullOrEmpty(home))
+        {
+            if (DebrisDistances(snapshot) is not { } distance ||
+                ActionQueueCompiler.AdvancesDirectHomeLeg(snapshot, home, distance) is not { } onWay)
+                yield break;
+            var matches = includeTile;
+            var checkedTiles = new Dictionary<(int, int), bool>();
+            includeTile = (item, x, y) =>
+            {
+                if (!matches(item, x, y) || distance(x, y) <= 0) return false;
+                if (!checkedTiles.TryGetValue((x, y), out var direct))
+                    checkedTiles[(x, y)] = direct = onWay(x, y);
+                return direct;
+            };
+        }
         foreach (var row in ReadPickupDebris(snapshot, bindIndex: true, includeTile))
         {
             if (!row.Available || row.TileX is not int x || row.TileY is not int y ||
@@ -145,7 +165,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 ReadString(debris, "pickup_executor_status") != "covered_by_current_location_debris_pickup" ||
                 ReadString(debris, "item_projection_status") is not ("exact_item_registry_projection" or "exact_live_item"))
                 continue;
-            if (GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes) continue;
+            // Still price the entire walk and respect ActivePickupDebris.MaxTicks.
+            if (string.IsNullOrEmpty(home) ? GameClockBudgetPolicy.TicksToGameMinutes(row.EstimatedTicks) > LocalTripMinutes
+                : row.EstimatedTicks > 3600) continue;
             // With no free slot, a same-ID variant is not proof of stack space.
             if (ReadInt(capacity, "empty_slots") <= 0)
             {
@@ -163,6 +185,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 Parameter("qualified_item_id", row.QualifiedItemId),
                 Parameter("inventory_item_total_before", total.ToString())
             }.Concat(row.Parameters).ToArray();
+            if (!string.IsNullOrEmpty(home))
+                row.Parameters = [.. row.Parameters, Parameter(DropReviewHome, home)];
             yield return row;
         }
     }

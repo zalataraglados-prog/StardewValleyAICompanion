@@ -3613,3 +3613,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **修正。** 保留第 4.178 节的原指令检查。[返家流程](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)只在同一候选的到箱移动已核验、转移明确要求重选时，允许在对应到达状态再做一次[末段决策](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)。重新检查时间、返程、材料预留、权限和背包条件。[同一堆核对](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)要求角色库存、箱子、槽位、物品、品质和站位不变，数量增加，且新队列仅有原地整堆存入一项。没有合法新指令时继续原返家安排。移动本身不能结算转移，托管路线不变。
 
 **复核。** 1e0393e4 用当天 12 条暂不重复的安排和原始回执重放。去除生成的步骤编号后，修订前第 69 至 73 轮均与实测相同。修订后第 69 至 72 轮保持一致，第 73 轮用当时的新状态生成一条从第 9 号槽位存入 (53,12) 的 93 木材指令。未派发到游戏。独立的春四实机中，116 步均核验通过。14:20 存 96 木材后继续砍树。第 64 轮走到同一箱旁，木材 4 → 5、树液 47 → 48，旧流程又进屋，在 14:40 还有约 229.5 体力时睡觉。用春四的 14 条暂不重复安排独立重放，修订前第 61 至 65 轮保持原状，修订后仅第 65 轮改为原地存 5 木材，尚未结算。另见 [13 项回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundDeposit.cs)。定向 277 项含 5 项原件重放。首次全量检查有两项缺少命令行程序，构建后该组 6 项和后端全量 5,847 项均通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-deposit-growth.json) 的 Git 原文（LF）SHA-256 为 `2b3b1041f70f6e377df5db1015895aad72232d26b6630957a057064fef3e45c8`。尚待实机核对实收、释放空位及后续作业，未授权正式训练。
+
+<a id="managed-return-earlier-drops-20261230"></a>
+### 4.192 2026-12-30T08:10:20+08:00 托管回家前复核沿途未拾取的旧掉落（合入后生效）
+
+**来源。** 第 4.190 节的第 193 轮已进入屋内，原生走路期间木材增加 16、树液增加 8。过图不能凭空消化库存变化，旧第 186 笔仍然拒收。原流程只跟进最近一次作业的余量。中间的砍树、制箱和放箱会使更早批次的余量失去进入候选的机会，即使它们持续出现在回家的路上。
+
+<!-- audit_invalidation: scope=managed-last-producer-as-only-source-of-return-remainders; invalidated_at=2026-12-30T08:10:20+08:00; superseded_by=managed-return-earlier-drops-20261230; reason=an-earlier-verified-drop-can-remain-on-the-direct-route-after-another-job-or-storage; historical_only=true -->
+
+**调整。** [托管记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LocalDrops.cs)在连续验收的返家作业上保存每笔的来源和末项。原有的即时拾取及最近一次作业复核优先。[旧掉落复核](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardWorkDrop.cs)对照各轮地面和库存，按配方实耗处理制箱的 50 木材。只选同日、同一角色和地图下连续存在、当前可拾取且位于同门最短回程的目标。每次只提交一项，重新观察后再决定剩余目标。保留原地拾取时限，另按实测路径给整段移动计时。任何旧回执均不能移作新指令的完成凭据。
+
+**核验。** dca8f2bf 用第 175 至 192 轮的实际动作、账本第 213 版和第 192 轮结束帧，重放出农场 (55,14) 的第 11 组木材。到目标 23 格，余下 14 格，共 37 格。拾取含移动预计 1,410 ticks、34 分钟。两次独立编译的 43 项参数一致，排除自动步骤编号和空字段序列化差异后指令相同。后续第 14 组未预排。没有对原局重发动作。见 [回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturnTrail.cs)。定向 36 项、核心 7,923 项、无游戏环境 5,478 项、后端 5,869 项通过，组间有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-return-earlier-drops.json) 的 Git 原文（LF）SHA-256 为 `c0db7d0881d7febf5ea71c3d3e831ffb14e7ed0ccd9e2185875e5b69e8497b28`。实际拾取、进门结算和过夜仍待新局验证，正式训练未授权。
