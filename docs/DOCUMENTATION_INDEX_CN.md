@@ -28,6 +28,7 @@
 - **2026-12-30T11:50:49+08:00 剧情退场落地后再确认，移动起步前核对地图（合入后生效）。** [第 4.200 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#event-exit-warp-20261230) 接续第 4.199 节，补充退场时间线、移动边界和次晨读档。
 - **2026-12-30T11:24:29+08:00 从巫师邀请接到社区中心的识读任务（合入后生效）。** [第 4.199 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#wizard-visit-route-20261230) 补第 4.198 节开信验收，区分任务路线、门禁和事件 112 结果。
 - **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 春五封存、春六挡信、地点任务和原行程复核。
+  [2026-12-30T12:27:23+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mailbox-summary-order-20261230) 只用原生队列定先后，排序清单核对成员。
 - **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 首日托管余量、同门短绕与跨图拒绝边界。
 - **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 承接开门证据，区分读纸条、窗口退出、巫师来信待投递与到信。
 - **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 社区中心首次开门的原局、七处对照和春五实跑，单列剧情回执与读信边界。
