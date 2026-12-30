@@ -3856,3 +3856,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **复验。** 版本 `adfada03` 在两天原帧都从存树液改为存两颗橡子，模拟到达后仍核对同一堆。两天预计移动与转移共 101 分钟。向上取整到十分钟刻度，在 16:40、17:20 分别模拟存放整堆松果、枫树种子或橡子，六组均编出移动和砍树指令并预留回家时间。模拟保持其余世界信息不变，未执行实机转移，未计入实际收获或训练。[19 项新对照](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.YieldRoom.cs)纳入存货专项 98 项，相关后端 796 项、完整核心 8,105 项和可移植测试 5,641 项通过，各组有重叠。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/yield-room.json) 的 Git 原文（LF）SHA-256 为 `8c05d896d63b81670a11811822f989fb7a9a6ab452d0924e10e2d1a74d2f4a1b`。
+
+<a id="daily-wait-20261230"></a>
+### 4.209 2026-12-30T14:24:06+08:00 等门时识别没有固定编号的日常委托（合入后生效）
+
+**实况。** 春十一和春十二都在 6:10 站到艾芙琳家门前，8:00 开门。两次重新排程均选出威利，预计 93 分钟到海滩。春十一释放了等待，春十二却一直等到开门。当天任务中有一条钓鱼委托，原生编号为空，旧逻辑把整份任务日志判为不可确认。
+
+**修订。** [等门复核](../tools/StardewAI.LiveTrainingLoop/Program.DoorWaitReview.cs)现在对没有固定编号的有效日常委托复用[任务日志身份](../src/StardewAI.Contracts/State/QuestLogIdentity.cs)。只用它排除尚在进行的介绍任务。委托不完整、重复、类型不匹配、未接取、已结束或已销毁时，仍不按普通问候改道。没有创建任务、写回编号或记入交谈奖励。路线和门禁核对不变。
+
+<!-- audit_invalidation: scope=ordinary-door-wait-requires-all-native-quest-ids; invalidated_at=2026-12-30T14:24:06+08:00; superseded_by=daily-wait-20261230; reason=eligible-daily-jobs-can-lack-native-id; historical_only=true -->
+
+**验证。** 修订前两天门前原帧中的春十二及[送货、讨伐、钓鱼、收集四类独立样例](../tests/StardewAI.Backend.Tests/DoorWaitReviewTests.cs)均复现。版本 `8bb069f7` 定向 49 项、相关回归 830 项通过。两天重放都允许释放原等待并按新观察重新选择。7:43 是海滩到达估计，未认定威利必定在场，也未把重放记为春十二实跑结果。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/daily-wait.json) 的 Git 原文（LF）SHA-256 为 `88fbd68c1fb1b88c071595e1c712a9c9ab3cd10ac80d40377599a3489c7fb1b1`。
