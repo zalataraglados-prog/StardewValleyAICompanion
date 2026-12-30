@@ -4078,3 +4078,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **调整。** [采集端](../experiments/StardewAI.DemonstrationRecorder/RecordingSession.cs)在入队前固定事件内容和采集时间。[单一写入线程](../experiments/StardewAI.DemonstrationRecorder/AsyncJsonlSink.cs)按出队顺序连续编号。事件编号只代表文件顺序，判断游戏先后仍需核对游戏时点。结束记录和清单仍须等待快照任务和队列写完。
 
 **验证。** 5d12e933 的[三项复现](../tests/StardewAI.Backend.Tests/RecorderEventOrderTests.cs)在旧版均失败，修复后和其余录制测试共 35 项通过。录制模组编译通过。用编译出的程序集按原文件顺序离线重写 4,230 条事件，逐条核对类型、内容、目标和格式，校验新文件编号与清单哈希。未修订旧录制，未通过本日验收，未准入训练。并发实机复核与过图凭据仍待完成。[验收摘要](../experiments/r2-lab-evidence/20261230/demo-order.json) 的 Git 原文（LF）SHA-256 为 `3e12fa81dc700f42789ecf1e3fa1e4362656dd91f4c039fcb73b9e2a3b4efaf1`。
+
+<a id="crop-quote-20261230"></a>
+### 4.225 2026-12-30T22:51:02+08:00 按开工当天的体力和时间缩减种植数量（合入后生效）
+
+**原因。** 选择农务方向时，轻量检查只核算了一格。原先取自有种子、土地和用水上限后可以直接承诺八格。春十三晨档的受控对照只剩 5 体力，原方案仍签了八格。即使假定六格已有水，另两格的锄地和浇水就要 7.6 体力。18:50 至 19:00 只有十分钟，八格仅播种的工时估算也过长。
+
+**调整。** [首次托管入口](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherDispatch.cs)在农场用自有种子开工，先由[决策器](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueCropProductionTeacherDecisionBuilder.cs)按选出的地块核对移动、播种、保守的浇水量、额外锄地和最低体力余量。预算不足时逐步收紧上限再比较，直到有可行布局或拒绝。显式采购、已签发请求重建、途中重排沿用原规则。单批最多八格。该检查不能保证清障、补水、返程和后续各天都能完成。
+
+<!-- audit_invalidation: scope=managed-initial-owned-seed-total-from-single-site-only; invalidated_at=2026-12-30T22:51:02+08:00; superseded_by=crop-quote-20261230; reason=one-affordable-site-does-not-establish-capacity-for-all-selected-sites; historical_only=true -->
+
+**验证。** d254a231 对照春十三晨档，270 体力的八格日程不变。另在副本修改体力并核对布局、账本，直接调用签发入口时 1 体力拒绝、5 体力由八格降为两格，显式上限九格时 19 体力由九格降为七格。五份调度对照在需要时仅排除同一出货续项，低体力和晚间样本还指定了邻近站位。5 体力或 18:50 时均已预留两包种子，选定 (71,16)、(71,17)，首条请求均为移动至 (70,16)。另两份 1、4 体力样本没有发起农务交接。请求在进入游戏前截获，不能当作播种完成。相关后端 1,821 项（含[九项专项](../tests/StardewAI.Backend.Tests/CropTeacherRuntimeInstallationTests.PlantingBudget.cs)）和核心 66 项通过。[验收摘要](../experiments/r2-lab-evidence/20261230/crop-quote.json) 的 Git 原文（LF）SHA-256 为 `99bf4a17a3ce02a904038e764e897b952eb280c355b0a2d64a2481448b962a1d`。
