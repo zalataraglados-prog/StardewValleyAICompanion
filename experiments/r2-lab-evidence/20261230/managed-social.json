@@ -1,0 +1,76 @@
+{
+  "recorded_at": "2026-12-30T18:38:09+08:00",
+  "proof": {
+    "revision": "01ca13def4274f020ece1de8cf21d670dd9cd05f",
+    "base": "96e956738e2403ccfc1f10d024467ef4f96588e5",
+    "tests": {
+      "actual": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "related": {
+        "total": 619,
+        "failed": 0,
+        "passed": 619,
+        "executed": 619
+      },
+      "core": {
+        "total": 348,
+        "failed": 0,
+        "passed": 348,
+        "executed": 348
+      },
+      "focused": {
+        "total": 103,
+        "failed": 0,
+        "passed": 103,
+        "executed": 103
+      }
+    },
+    "focused_related_overlap": 40,
+    "frame": "4d76fdcc0b945cf1c0fa2be2a91e33a4e9a49d05a52795e80892fc8619c53b98",
+    "same_ledger_replay": {
+      "original": "social:gift:Willy:slot:10:(O)190:route:Farm:80,15",
+      "first": "chop-wild-tree:Farm:54,27",
+      "compiled": "chop-wild-tree:Farm:54,27",
+      "latest_start": [
+        661,
+        666
+      ],
+      "estimated_minutes": 32,
+      "comparison_disabled": "social:gift:Willy:slot:10:(O)190:route:Farm:80,15",
+      "executed": false
+    },
+    "previous_game": {
+      "revision": "d4b1d0ca94f246a24e236526f8c173b82ff073ff",
+      "day": "spring 13",
+      "verified_deposits": [
+        {
+          "iteration": 22,
+          "item": "(O)309",
+          "count": 2
+        },
+        {
+          "iteration": 23,
+          "item": "(O)311",
+          "count": 6
+        }
+      ],
+      "free_slots": [
+        0,
+        1,
+        2
+      ],
+      "actions": 66,
+      "last_accepted": 33,
+      "pending": 34,
+      "route_rejected": true,
+      "verified_next_day": false
+    },
+    "scope": "Managed pre-departure comparison and queue, offline only. Earlier native deposits and route rejection are separate observations.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "a00d1d22f210e2a0f325764410168190df293627ecb67ce5190c623940cb71b2"
+}

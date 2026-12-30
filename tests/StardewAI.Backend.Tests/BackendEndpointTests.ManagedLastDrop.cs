@@ -49,7 +49,7 @@ public sealed partial class BackendEndpointTests
         var method = program.GetMethod("BuildManagedClosePlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         var result = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
             method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true,
-                (Func<bool, StardewAI.Contracts.Options.EventCandidate?>)(_ => drop)])!;
+                (Func<bool, StardewAI.Contracts.Options.EventCandidate?>)(_ => drop), true])!;
         if (!expected)
         {
             Assert.Null(result);

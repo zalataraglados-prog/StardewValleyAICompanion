@@ -170,7 +170,7 @@ public sealed partial class BackendEndpointTests
         var method = program.GetMethod("BuildManagedClosePlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         var result = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
             method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true,
-                (Func<bool, EventCandidate?>)(_ => drop)])!;
+                (Func<bool, EventCandidate?>)(_ => drop), true])!;
         if (expected is null)
         {
             Assert.Null(result);

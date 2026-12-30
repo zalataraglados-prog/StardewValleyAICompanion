@@ -85,7 +85,7 @@ static partial class Program
         string[]? excludedDirectionIds = null, bool homeWorkReview = false, bool introductionReview = false,
         bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
         bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false,
-        bool reviewSuppressedIncome = false, bool allowSocialGateWork = false)
+        bool reviewSuppressedIncome = false, bool allowSocialGateWork = false, bool allowManagedGateWork = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -434,8 +434,8 @@ static partial class Program
             execution_mode = options.TargetExecutionMode,
             max_candidates = maxCandidates,
             compile_action_queue = !managedCloseReview,
-            compare_work_before_social_gate = allowSocialGateWork && globalTeacher && !exclusiveRecovery &&
-                !managedCloseReview && !introductionReview && !homeWorkReview && homeboundMap is null && !doorWaitReview &&
+            compare_work_before_social_gate = (managedCloseReview ? allowManagedGateWork : allowSocialGateWork) &&
+                globalTeacher && !exclusiveRecovery && !introductionReview && !homeWorkReview && homeboundMap is null && !doorWaitReview &&
                 primaryCandidateIds is { Length: > 0 } && effectiveGoalId == "goal.social.raise_friendships",
             priority_story_event_interrupt = nativeStoryInterrupt,
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
@@ -483,7 +483,7 @@ static partial class Program
                 reviewSuppressedIncome: globalTeacher && !managedCloseReview && !homeWorkReview &&
                     (reviewSuppressedIncome ||
                      allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money"),
-                allowSocialGateWork: allowSocialGateWork);
+                allowSocialGateWork: allowSocialGateWork, allowManagedGateWork: allowManagedGateWork);
             var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
             if (audit is null)
             {
@@ -676,6 +676,24 @@ static partial class Program
             "selected queue candidate response did not include plan");
         var queue = response["action_queue"]?.AsObject() ?? throw new InvalidOperationException(
             "selected queue candidate response did not include action_queue");
+        if (sharedCropSelection && selectedCandidate.GateWork is { } gate && ReadString(queue, "status") == "pending")
+        {
+            BindManagedGateBudget(gate, plan);
+            var original = ExecutableQueueItems(queue);
+            queue = await PostJsonStringAsync(http, options.BackendUrl + "/api/v1/small-model/plan/action-queue/compile",
+                plan.ToJsonString(JsonOptions)).ConfigureAwait(false);
+            var bounded = ExecutableQueueItems(queue);
+            if (ReadString(queue, "state_hash") != stateHash || ReadString(queue, "status") != "pending" ||
+                bounded.Length == 0 || bounded.Length != original.Length ||
+                bounded.Zip(original).Any(pair =>
+                    ReadString(pair.First, "source_action_id") != ReadString(pair.Second, "source_action_id") ||
+                    ReadString(pair.First, "option_id") != ReadString(pair.Second, "option_id") ||
+                    ReadQueueParameterString(pair.First, PlannedDayClose.DispatchParameter) !=
+                        gate.Steps.Single(step => step.StepId == ReadString(pair.First, "source_action_id"))
+                            .Parameters.Single(p => p.Name == PlannedDayClose.DispatchParameter).Value))
+                throw new InvalidDataException("Managed pre-departure work lost its dispatch bounds.");
+            response["action_queue"] = queue;
+        }
         // Keep the actual compile input for a rejected shared trip. The original
         // selection may refer to a connector on an entirely different map.
         if (sharedCropSelection && selectedCandidates is [JsonObject route] &&

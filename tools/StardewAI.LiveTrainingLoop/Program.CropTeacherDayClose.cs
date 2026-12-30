@@ -13,6 +13,31 @@ using StardewAI.LiveTrainingLoop;
 
 static partial class Program
 {
+    // The normal single-candidate refresh prices the trip home, not the onward
+    // visit. Only its original, same-frame steps can inherit the tighter limits.
+    private static void BindManagedGateBudget(SmallModelPlanEnvelope gate, JsonObject plan)
+    {
+        var fresh = plan.Deserialize<SmallModelPlanEnvelope>(JsonOptions)!;
+        if (fresh.StateHash != gate.StateHash || fresh.GoalId != gate.GoalId ||
+            fresh.ExecutionMode != gate.ExecutionMode || fresh.Steps.Length != gate.Steps.Length)
+            throw new InvalidDataException("Managed pre-departure work changed its source or scope.");
+        foreach (var (step, quote) in fresh.Steps.Zip(gate.Steps))
+        {
+            var limit = step.Parameters.SingleOrDefault(p => p.Name == PlannedDayClose.DispatchParameter);
+            if (limit is null || !int.TryParse(limit.Value, out var latest) ||
+                !int.TryParse(quote.Parameters.SingleOrDefault(p => p.Name == PlannedDayClose.DispatchParameter)?.Value,
+                    out var bound) || bound < 0 || bound > latest)
+                throw new InvalidDataException("Invalid managed pre-departure deadline.");
+            limit.Value = bound.ToString();
+        }
+        var steps = JsonSerializer.SerializeToNode(fresh.Steps, JsonOptions);
+        if (!JsonNode.DeepEquals(steps, JsonSerializer.SerializeToNode(gate.Steps, JsonOptions)))
+            throw new InvalidDataException("Managed pre-departure work drifted during refresh.");
+        foreach (var (raw, quoted) in plan["steps"]!.AsArray().Zip(gate.Steps))
+            raw!["parameters"]!.AsArray().Single(p => p!["name"]?.ToString() == PlannedDayClose.DispatchParameter)!["value"] =
+                quoted.Parameters.Single(p => p.Name == PlannedDayClose.DispatchParameter).Value;
+    }
+
     private static string? CurrentWorkMap(SnapshotEnvelope snapshot)
     {
         if (!snapshot.State.TryGetValue("player", out var player) || player.ValueKind != JsonValueKind.Object ||
@@ -38,7 +63,7 @@ static partial class Program
     private static async Task<ComposedCropDispatch> ReviewCropTeacherDayCloseAsync(
         HttpClient http, LiveTrainingOptions options, int iteration, CropTeacherManagedSeedOwner owner,
         SnapshotEnvelope snapshot, CropTeacherRunStep next, CropTeacherDailySelection? exhausted,
-        IReadOnlyCollection<JsonObject> suppressed)
+        IReadOnlyCollection<JsonObject> suppressed, bool compareGateWork)
     {
         var inputs = new CropSeedRuntimeArtifacts(new Dictionary<string, string>());
         var source = owner.CurrentSnapshotPath;
@@ -53,7 +78,7 @@ static partial class Program
             (lastLeg ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) ??
                 owner.EarlierHomewardDrop(snapshot, next.HomeLocationId) : null);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
-            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, Drop).ConfigureAwait(false);
+            suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, Drop, compareGateWork).ConfigureAwait(false);
         inputs.Validate();
         if (built is null) return new(null, true, excluded.Count > 0 ? exhausted : null);
 
@@ -77,7 +102,8 @@ static partial class Program
 
     private static async Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>
         BuildManagedClosePlanAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning, Func<bool, EventCandidate?>? reviewDrop)
+            CropTeacherRunStep next, IReadOnlyCollection<JsonObject> suppressed, bool returning, Func<bool, EventCandidate?>? reviewDrop,
+            bool compareGateWork)
     {
         if (!ShouldReviewManagedClose(next, options, snapshot, returning) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now ||
@@ -102,7 +128,8 @@ static partial class Program
         var allowCraft = lastSlot && drop is null;
         var built = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, snapshot.StateHash,
             suppressed, managedCloseReview: true, homeboundMap: homeboundMap,
-            allowHomeboundStorageCraft: allowCraft).ConfigureAwait(false);
+            allowHomeboundStorageCraft: allowCraft, allowManagedGateWork: compareGateWork && !returning &&
+                next.Stage == CropTeacherRunStageKinds.RouteHome && CurrentWorkMap(snapshot) is not null).ConfigureAwait(false);
         var resolution = built.Ranking["goal_resolution"]?.AsObject();
         if (ReadString(resolution, "source_state_hash") != snapshot.StateHash || built.Response["action_queue"] is not null)
             throw new InvalidDataException("Managed close review changed the source or compiled a mixed queue.");

@@ -63,6 +63,65 @@ public sealed partial class BackendEndpointTests
         return frame;
     }
 
+    [Fact]
+    public async Task ManagedGateWorkRebindKeepsTheEarlierStartForEachExecutableStep()
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        using var http = app.CreateClient();
+        var options = JointStockOptions(http);
+        options.RequireNativeSaveBoundary = true;
+        var frame = ManagedLastLeg("ready");
+        app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
+        var program = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!;
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
+        var review = program.GetMethod("BuildManagedClosePlanAsync", flags)!;
+        var local = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
+            review.Invoke(null, [http, options, frame, CloseStep(CropTeacherRunStageKinds.RouteHome),
+                Array.Empty<JsonObject>(), true, null, true])!;
+        var (plan, ranking, lease) = local!.Value;
+        var refresh = program.GetMethod("BuildQueueFromSelectedCandidateAsync", flags)!;
+        Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Evidence)> Compile(SelectedQueueCandidateLock job) =>
+            (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)refresh.Invoke(null,
+                [http, options, frame.StateHash, (string)plan["goal_id"]!, job, null, true])!;
+
+        // Isolate the handoff from gate pricing: start with an independently
+        // compiled single job, then apply the compiler's tighter quote shape.
+        var ordinary = await Compile(lease.CandidateAt(0));
+        var original = ordinary.Plan.Deserialize<SmallModelPlanEnvelope>()!;
+        Assert.Single(original.CandidateAudit, a => a.Decision == "accepted").Reasons =
+            ["fits_aggregate_budget", DailyPlanCompiler.SocialGateWork];
+        var expected = new Dictionary<string, string>();
+        foreach (var step in original.Steps)
+        {
+            var limit = Assert.Single(step.Parameters, p => p.Name == PlannedDayClose.DispatchParameter);
+            expected[step.StepId] = limit.Value = (int.Parse(limit.Value) - 30).ToString();
+        }
+        var selected = SelectedQueueDecisionLease.CreateFromPlan(original, ranking).CandidateAt(0);
+        var bounded = await Compile(selected);
+        Assert.Equal("pending", (string?)bounded.Queue["status"]);
+        var items = bounded.Queue.Deserialize<ActionQueueEnvelope>()!.Items;
+        Assert.NotEmpty(items);
+        foreach (var item in items)
+            Assert.Equal(expected[item.SourceActionId], Assert.Single(item.NormalizedCommand.Parameters,
+                p => p.Name == PlannedDayClose.DispatchParameter).Value);
+        Assert.Equal(lease.CandidateAt(0).CandidateId, selected.CandidateId);
+
+        var bind = program.GetMethod("BindManagedGateBudget", flags)!;
+        void Reject(Action<SmallModelPlanEnvelope> change)
+        {
+            var other = ordinary.Plan.Deserialize<SmallModelPlanEnvelope>()!;
+            change(other);
+            var error = Assert.Throws<TargetInvocationException>(() =>
+                bind.Invoke(null, [original, JsonSerializer.SerializeToNode(other)]));
+            Assert.IsType<InvalidDataException>(error.InnerException);
+        }
+        Reject(p => p.StateHash += "stale");
+        Reject(p => p.Steps[^1].TargetTileX = 99);
+        Reject(p => p.Steps[^1].EstimatedMinutes++);
+        Reject(p => p.Steps[^1].Parameters = []);
+        Reject(p => Assert.Single(p.Steps[0].Parameters, x => x.Name == PlannedDayClose.DispatchParameter).Value = "1");
+    }
+
     [Theory]
     [InlineData("ready")]
     [InlineData("tired")]
@@ -88,7 +147,7 @@ public sealed partial class BackendEndpointTests
         var step = CloseStep(CropTeacherRunStageKinds.RouteHome);
         Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?> Review(bool returning) =>
             (Task<(JsonObject, JsonObject, SelectedQueueDecisionLease)?>)
-                method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), returning, null])!;
+                method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), returning, null, true])!;
         if (scenario != "ready")
         {
             Assert.Null(await Review(true));

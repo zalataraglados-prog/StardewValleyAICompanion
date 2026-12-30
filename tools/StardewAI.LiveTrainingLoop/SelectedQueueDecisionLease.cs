@@ -13,6 +13,7 @@ public sealed record SelectedQueueCandidateLock(
     internal bool BoundToSourceGoal { get; init; }
     internal bool ExactLocalContact { get; init; }
     internal string? HeldScheduleLeg { get; init; }
+    internal SmallModelPlanEnvelope? GateWork { get; init; }
 }
 
 public sealed class SelectedQueueDecisionLease
@@ -185,6 +186,13 @@ public sealed class SelectedQueueDecisionLease
             string.IsNullOrWhiteSpace(EffectiveDecisionArtifactTracker.ReadRawQueueItemCandidateId(item))))
             throw new InvalidDataException("Daily decision steps lost their selected candidate annotations.");
         var lease = Create(new JsonObject { ["state_hash"] = plan.StateHash, ["items"] = items }, ranking);
+        if (plan.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var work] &&
+            work.Reasons.Contains(StardewAI.Core.Training.DailyPlanCompiler.SocialGateWork))
+        {
+            if (lease.Candidates is not [var job] || job.CandidateId != work.CandidateId || job.ObjectiveContinuation is not null)
+                throw new InvalidDataException("Pre-departure work requires one local selection.");
+            return new SelectedQueueDecisionLease([job with { GateWork = plan }]);
+        }
         SelectedQueueCandidateLock[]? bound = null;
         // Local interactions need a typed cursor like an incoming route when
         // the managed owner yields just the approach. Never infer one for a walk alone.
