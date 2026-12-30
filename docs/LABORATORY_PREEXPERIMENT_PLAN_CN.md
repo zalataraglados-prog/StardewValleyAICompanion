@@ -4098,3 +4098,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=initial-planting-quote-without-complete-route; invalidated_at=2026-12-30T23:08:52+08:00; superseded_by=planting-route-20261230; reason=failed-route-leaves-movement-at-zero; historical_only=true -->
 
 **验证。** [两组对照](../tests/StardewAI.Backend.Tests/CropTeacherRuntimeInstallationTests.PlantingBudget.cs)在原版均失败。18:50 首格无相邻站位仍会签发，早晨存在隔断仍承诺八格。d1837f0a 复验，前者不产生收据，后者缩量且只保留可达侧的工作。后端 1,823 项、核心 66 项通过。另核对四组种植数量和五组派发，原开田预算样本结果不变。仍只验至首条请求，未进行这几组的实机播种。[验收摘要](../experiments/r2-lab-evidence/20261230/planting-route.json) 的 Git 原文（LF）SHA-256 为 `a1685f9e6e8ccfc2cee33fe01f240ea65620d00a81b039eb15324808f1802db5`。
+
+<a id="route-receipt-20261230"></a>
+### 4.226 2026-12-30T23:31:48+08:00 托管过图时按出发地图核对自然拾取（合入后生效）
+
+**原因。** 春十三从巴士站返家时，已经主动捡过三次，过图中仍有一份树液和一颗枫树种子进入背包。到达后的农场快照无法说明巴士站地上的物品是否对应减少。旧记录只证明背包增加，维持拒收。
+
+**处理。** [托管出行请求](../tools/StardewAI.LiveTrainingLoop/NativeConnectorExecutionObservation.cs)只在隔离的单人产品执行、已有可识别掉落、原请求为托管单次通行时申请观察。[运行时观察器](../tools/StardewAI.RuntimeTestHarness/ModEntry.ActionOriginObservation.Recorder.cs)保留出发地图对象，抵达后从同一对象读取余量。[核验](../experiments/StardewAI.GoalConditionedBootstrap/NativeOutputObservationBoundary.Connector.cs)逐项匹配原碎块、收取及入包回调、物品与品质、槽位和库存变化。保留[单步原件与汇总的绑定](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueCropNativeLifecycleProofBuilder.ConnectorCollection.cs)。不将顺手捡到的物品计入作物产出，也不扩大付费交通的权限。
+
+<!-- audit_invalidation: scope=owned-neutral-crop-hop-with-original-collection-witnesses; invalidated_at=2026-12-30T23:31:48+08:00; superseded_by=route-receipt-20261230; reason=crossing-can-pick-up-origin-debris-after-last-explicit-pickup; historical_only=true -->
+
+**原生行为。** 原版 Debris.updateChunks 会清除无物品的 CHUNKS 特效，子类 8 另有跟随玩家的行为。一次同图实跑中，地上木材 29→24，背包 66→71，另外 35 个木屑碎片消失。仅在来源明确无物品、无标识、非关键物品且原生观察相符时容许这类特效消退，禁止用它解释任何入包。若有真实物品无故减少，继续拒绝。
+
+**验收范围。** d112c283 重建五次同一晨档的 14 次过图，3 次托管返家申请观察，其余 11 次未申请。三份真实出发快照配合模拟余量，对照中各删一组真实物品均被拒收。原第 43 轮仍被拒收。保留实际队列、前后快照，另构造请求与拾取凭据，去田、返家核验均通过，改动汇总即拒收。[木屑及库存专项](../tests/StardewAI.Backend.Tests/NativePickupInventoryBoundaryTests.Connector.cs)新增对照中两项修前失败，修后相关 42 项通过。最终相关后端 663 项、核心 126 项、离线复核 4 项通过，六个组件构建完成。尚未从新实机取得过图回调或通过跨日验收。[验收摘要](../experiments/r2-lab-evidence/20261230/route-receipt.json) 的 Git 原文（LF）SHA-256 为 `1054996b17bd00cb0088bb6055764f629a660217fd4b02b0d0e8e354ff335d2e`。
