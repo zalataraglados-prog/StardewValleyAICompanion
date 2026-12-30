@@ -1,0 +1,102 @@
+{
+  "recorded_at": "2026-12-29T23:46:31+08:00",
+  "proof": {
+    "revision": "fc44ad7d7b79aed4ba77bb9fb01f2512ddf095c9",
+    "base": "459257511901bea74dc27531ecb4284e2d17fb68",
+    "tests": {
+      "release-beside": 18,
+      "capacity-focus": 907,
+      "capacity-core": 7923,
+      "capacity-portable": 5478,
+      "capacity-target": 449,
+      "capacity-backend": 5819
+    },
+    "prior_diagnosis": {
+      "revision": "1a19718616b948aacc7362dacf9f69480cad8e0b",
+      "digest": "3cfcfb285103c7c2ae361452988e3f4a72c155a63e71d5778bb5bd25d60e3574",
+      "native_morning_and_return_frames": 12,
+      "returns_matched": 6,
+      "wood_budget": {
+        "wood_target": 698,
+        "chest": 50,
+        "house": 450,
+        "community": [
+          [
+            0,
+            99
+          ],
+          [
+            1,
+            99
+          ]
+        ],
+        "house_price": 10000,
+        "money": 20
+      },
+      "observed_shipping_during_recovery": 0,
+      "archive_queues": 622
+    },
+    "replay": {
+      "source": "controlled harvest interruption on recorded states",
+      "cases": [
+        {
+          "state_hash": "8d99cf4c53ebf09d9bdf05755006f335d45107f58defcd6c0a10bb6e74a4e791",
+          "full": true,
+          "dispatch": false,
+          "before": "blocked_after_shipping_quote",
+          "first_shipment_only": true,
+          "after": "pending_whole_stack_deposit",
+          "item": "(O)330",
+          "quantity": 1,
+          "slot": 7,
+          "refreshed": true
+        },
+        {
+          "state_hash": "4df2a00e15f7984fa20cf126d13c817ce5096322d4264fbd88c79b828e915a16",
+          "full": true,
+          "dispatch": false,
+          "before": "blocked_after_shipping_quote",
+          "first_shipment_only": true,
+          "after": "pending_whole_stack_deposit",
+          "item": "(O)330",
+          "quantity": 1,
+          "slot": 7,
+          "refreshed": true
+        },
+        {
+          "state_hash": "a0d5a4f4d31762b36efc34c22ba9332ba7993d898d5dcb22780a812c171e2208",
+          "full": true,
+          "dispatch": false,
+          "before": "blocked_after_shipping_quote",
+          "first_shipment_only": true,
+          "after": "no_release"
+        },
+        {
+          "state_hash": "526c8155380f7a9d07aba57f7d27a618b3159b3f8784205eb6e8a147e11df6b7",
+          "full": true,
+          "dispatch": false,
+          "before": "blocked_after_shipping_quote",
+          "first_shipment_only": true,
+          "after": "no_release"
+        },
+        {
+          "state_hash": "114c5e51a78e408f3dc2a8e73a67e8070071083785986c8b7cfca6f77d19eb25",
+          "full": false,
+          "dispatch": false,
+          "after": "no_release"
+        },
+        {
+          "state_hash": "5c036068635c781d0089f9dfeacccc280499e53dec65d377730d191064d6306f",
+          "full": false,
+          "dispatch": false,
+          "after": "no_release"
+        }
+      ],
+      "synthetic": 12,
+      "in_game_harvest_verified": false,
+      "blocked_without_chest_and_safe_release": true
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "f3336544f2a5984f50271803439912cf9b16faf5fd232626f9d234741c4a97bf"
+}

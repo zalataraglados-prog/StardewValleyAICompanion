@@ -84,7 +84,7 @@ static partial class Program
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
         string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
         bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
-        bool allowHomeboundStorageCraft = false)
+        bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -313,14 +313,16 @@ static partial class Program
             if (!globalWork || !globalTeacher || ReadString(goalResolution, "source_state_hash") != stateHash ||
                 ReadString(goalResolution, "status") is not ("resolved" or "no_actionable_direction"))
                 return (new(), new(), new(), ranking);
-            selectedCandidates = new JsonArray(selectedCandidates.OfType<JsonObject>()
-                .Where(row =>
-                {
-                    var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
-                    return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
-                        DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap) ||
-                        allowHomeboundStorageCraft && DailyPlanCompiler.HomeboundStorageCraftCandidate(candidate, homeboundMap);
-                }).Select(row => row.DeepClone()).ToArray());
+            selectedCandidates = harvestDepositOnly
+                ? HarvestSlotRelease(selectedCandidates, ranking, homeboundMap)
+                : new JsonArray(selectedCandidates.OfType<JsonObject>()
+                    .Where(row =>
+                    {
+                        var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
+                        return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
+                            DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap) ||
+                            allowHomeboundStorageCraft && DailyPlanCompiler.HomeboundStorageCraftCandidate(candidate, homeboundMap);
+                    }).Select(row => row.DeepClone()).ToArray());
             if (selectedCandidates.Count == 0)
             {
                 // Distinguish a completed, empty comparison from an ineligible
@@ -390,7 +392,8 @@ static partial class Program
         }
         if (homeboundMap is not null)
         {
-            ranking["goal_resolution_binding_filter"]!["policy"] = "retained_return_only_quote_independent_local_work";
+            ranking["goal_resolution_binding_filter"]!["policy"] = harvestDepositOnly
+                ? "harvest_capacity_only_quote_whole_stack_deposit" : "retained_return_only_quote_independent_local_work";
             ranking["goal_resolution_binding_filter"]!["selected_candidate_count"] = selectedCandidates.Count;
         }
         ranking["released_objective_suppression"] = new JsonObject

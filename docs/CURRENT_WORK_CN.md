@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-29T23:46:31+08:00 满包收获先复核整叠存箱和生产留存（合入后生效）。** [第 4.188 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#harvest-bag-deposit-20261229) 收获被满包打断时先找可用箱子，重新确认整叠存入。没有安全去处的现场保留为未解决。
 > **2026-12-29T23:00:34+08:00 错过店内拜访后复核同路的见面剧情（合入后生效）。** [第 4.187 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-event-window-20261229) 比较店内拜访、海滩剧情与后续改道的独立时限和返程成本，进入地图后重新观察。
 > **2026-12-29T22:28:57+08:00 首钓经验与抵达钓位后的抛竿（合入后生效）。** [第 4.186 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tutorial-fish-experience-20261229) 用原版首钓数据补全成功时的经验范围，走到钓位后按新帧重编同一次抛竿。
 > **2026-12-29T21:55:33+08:00 春 2 先存箱再领竿的实跑结果（合入后生效）。** [第 4.185 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-native-20261229) 核对第 6 至 14 轮实际派发、背包、箱内物品、入图和赠竿结果，继续观察剩余空间的用途。
