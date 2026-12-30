@@ -74,7 +74,8 @@ namespace StardewAI.Core.Training
                         (second.CandidateId == visit.CandidateId ||
                          prep.OptionId != "mail.process_letter" && primary.Contains(second.CandidateId) &&
                          rows.Where(r => r.CandidateId == second.CandidateId).Take(2).ToArray() is [var other] &&
-                         FeasibleVisitQuote(departure, other, prep, original, pair)))
+                         FeasibleVisitQuote(departure, other, prep, original, pair,
+                             firstStorageTrip: empty == 1 && MatchingToolTrip(snapshot, rows, departure))))
                     {
                         var preparedVisit = Schedule(null, prep);
                         if (SingleReservedJob(snapshot, preparedVisit, prep, departure.LocationId)) return preparedVisit;

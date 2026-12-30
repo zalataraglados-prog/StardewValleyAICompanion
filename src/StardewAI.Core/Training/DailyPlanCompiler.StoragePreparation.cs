@@ -112,7 +112,8 @@ public sealed partial class DailyPlanCompiler
     // This is only a feasibility quote for an uncommitted friendship plan.
     // Never substitute a person on a lease, a required introduction or a gift.
     internal static bool FeasibleVisitQuote(PolicyEventCandidatePrediction visit, PolicyEventCandidatePrediction other,
-        PolicyEventCandidatePrediction prep, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair)
+        PolicyEventCandidatePrediction prep, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair,
+        bool firstStorageTrip = false)
     {
         if (ResolvedDeparture(visit) is not { } hop || ResolvedDeparture(other) != hop ||
             !Untimed(visit) || !Untimed(other) || visit.OptionId != "social.talk_npc" || other.OptionId != visit.OptionId ||
@@ -136,31 +137,54 @@ public sealed partial class DailyPlanCompiler
             CandidateParameter(row, "route.projected_end_map") == map &&
             CandidateInt(row, "route.projected_end_x") >= 0 && CandidateInt(row, "route.projected_end_y") >= 0 &&
             CandidateInt(row, "social_route.projected_followup_minutes") >= 0;
-        return PricedEndpoint(visit) && PricedEndpoint(other) && EntryRoomAlternative(prep, visit, direct, pair);
+        return PricedEndpoint(visit) && PricedEndpoint(other) && EntryRoomAlternative(prep, visit, direct, pair, firstStorageTrip);
     }
 
     // Only a matching tool trip can price a different, equally rewarding
     // optional visit. Bound the premium including both return quotes by the
     // cost of repeating the shared exit once. No return or catch is assumed.
     private static bool EntryRoomAlternative(PolicyEventCandidatePrediction prep,
-        PolicyEventCandidatePrediction visit, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair)
+        PolicyEventCandidatePrediction visit, SmallModelPlanEnvelope direct, SmallModelPlanEnvelope pair,
+        bool firstStorageTrip)
     {
-        if (prep.OptionId != "inventory.transfer_item" || prep.Kind != "transfer_inventory_item" || CandidateParameter(prep,
-                CandidateOptionAvailabilityEvaluator.TeacherStorage) != CandidateOptionAvailabilityEvaluator.EntryWorkSlot ||
-            !pair.CandidateAudit.Any(a => a.CandidateId == visit.CandidateId && a.Decision == "skipped" &&
+        if (!pair.CandidateAudit.Any(a => a.CandidateId == visit.CandidateId && a.Decision == "skipped" &&
                 a.Reasons.Contains("projected_social_schedule_conflict")) ||
             direct.Steps is not [{ Kind: "traverse_connector", EstimatedMinutes: > 0 } exit] ||
-            pair.Steps is not [{ Kind: "move_to_tile", EstimatedMinutes: 0 },
-                { Kind: "transfer_material", EstimatedMinutes: > 0 } deposit,
-                { Kind: "traverse_connector", EstimatedMinutes: > 0 } next] ||
-            next.EstimatedMinutes != exit.EstimatedMinutes) return false;
+            pair.Steps is not [_, .., { Kind: "traverse_connector", EstimatedMinutes: > 0 } next]) return false;
 
         static int? Reserve(SmallModelPlanStep step) =>
             step.Parameters.Where(p => p.Name == PlannedDayClose.ReserveParameter).ToArray() is [var p] &&
             int.TryParse(p.Value, out var minutes) && minutes > 0 ? minutes : null;
-        return Reserve(exit) is int original && Reserve(next) is int alternative &&
-            (long)alternative + deposit.EstimatedMinutes.Value - original < exit.EstimatedMinutes.Value;
+        if (Reserve(exit) is not int original || Reserve(next) is not int alternative) return false;
+        if (prep.OptionId == "inventory.transfer_item")
+            return prep.Kind == "transfer_inventory_item" && CandidateParameter(prep,
+                    CandidateOptionAvailabilityEvaluator.TeacherStorage) == CandidateOptionAvailabilityEvaluator.EntryWorkSlot &&
+                pair.Steps is [{ Kind: "move_to_tile", EstimatedMinutes: 0 },
+                    { Kind: "transfer_material", EstimatedMinutes: > 0 } deposit, _] &&
+                next.EstimatedMinutes == exit.EstimatedMinutes &&
+                (long)alternative + deposit.EstimatedMinutes.Value - original < exit.EstimatedMinutes.Value;
+
+        // FirstStorageBeforeVisit has already checked the recipe gap, capacity
+        // or carried chest. Schedule charges the job including its approach.
+        // Bound just the change to the exit and return, not the shared work.
+        if (!firstStorageTrip || prep.Rank != 1 || prep.LocationId != "Farm" ||
+            pair.Steps is not ([{ EstimatedMinutes: > 0 }, _] or
+                [{ Kind: "move_to_tile", EstimatedMinutes: >= 0 }, { EstimatedMinutes: > 0 }, _])) return false;
+        var job = pair.Steps[^2].Kind;
+        var matches = Discretionary(prep)
+            ? job == (prep.Kind == "clear_obstacle_tile" ? "clear_obstacle" : prep.Kind)
+            : prep.OptionId == "farm.process_machines" && prep.Kind is "craft_storage_item" or "place_storage_item" &&
+                job == prep.Kind;
+        return matches && (long)alternative - original + next.EstimatedMinutes.Value - exit.EstimatedMinutes.Value
+            < exit.EstimatedMinutes.Value;
     }
+
+    private static bool MatchingToolTrip(SnapshotEnvelope snapshot, PolicyEventCandidatePrediction[] rows,
+        PolicyEventCandidatePrediction departure) =>
+        EntryGiftCapacity.Preparation(snapshot) is { } gift && ResolvedDeparture(departure) is { } hop &&
+        rows.Any(r => r.OptionId == "quest.advance" && ReadyNow(r) && ResolvedDeparture(r) == hop &&
+            CandidateParameter(r, "quest_event_id") == gift.EventId &&
+            CandidateParameter(r, "quest_event_script_sha256") == gift.ScriptSha256);
 
     // Compare only the first currently ranked job. A possible tree drop is not
     // stock: after each job, re-read the bag, reservations, recipe and route.
@@ -176,11 +200,7 @@ public sealed partial class DailyPlanCompiler
         if (CandidateParameter(first, CandidateOptionAvailabilityEvaluator.TeacherStorage) ==
             CandidateOptionAvailabilityEvaluator.EntryWorkSlot)
         {
-            if (!WholeStackDeposit(first) || EntryGiftCapacity.Preparation(snapshot) is not { } gift ||
-                ResolvedDeparture(departure) is not { } hop ||
-                !rows.Any(r => r.OptionId == "quest.advance" && ReadyNow(r) &&
-                    ResolvedDeparture(r) == hop && CandidateParameter(r, "quest_event_id") == gift.EventId &&
-                    CandidateParameter(r, "quest_event_script_sha256") == gift.ScriptSha256) ||
+            if (!WholeStackDeposit(first) || !MatchingToolTrip(snapshot, rows, departure) ||
                 CandidateInt(first, "stand_tile_x") is not int sx || CandidateInt(first, "stand_tile_y") is not int sy ||
                 sx != ReadStateFieldIntOptional(snapshot, "player", "tile_x") ||
                 sy != ReadStateFieldIntOptional(snapshot, "player", "tile_y") ||

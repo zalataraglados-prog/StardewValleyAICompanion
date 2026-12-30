@@ -1,0 +1,166 @@
+{
+  "recorded_at": "2026-12-29T21:42:35+08:00",
+  "proof": {
+    "revision": "3dfecb08132b26e029703999557ff1dd30a11066",
+    "base": "3bdef13032cbd8586ebadb694393e609b2df3cbf",
+    "tests": {
+      "probe-final": 8,
+      "trip-focus": 214,
+      "trip-core": 7883,
+      "trip-portable": 5442,
+      "trip-target": 306
+    },
+    "prior_probe": {
+      "total": 8,
+      "failed": 6,
+      "passed": 2,
+      "executed": 8
+    },
+    "scope": "Two runs from the same Spring 2 save. Recompile separately from original observations, not a simulated uninterrupted day.",
+    "replay": [
+      {
+        "capture": "010a360a",
+        "iteration": 6,
+        "original": "executor.traverse_connector",
+        "direct_and_pair_exit_return": [
+          42,
+          267,
+          60,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.clear_obstacle",
+        "final_with_verified_previous_work": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 6,
+        "original": "executor.clear_obstacle",
+        "direct_and_pair_exit_return": [
+          42,
+          267,
+          60,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.clear_obstacle",
+        "final_with_verified_previous_work": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 7,
+        "original": "executor.pickup_debris",
+        "direct_and_pair_exit_return": [
+          60,
+          267,
+          69,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.clear_obstacle",
+        "final_with_verified_previous_work": [
+          "executor.pickup_debris"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 8,
+        "original": "executor.clear_obstacle",
+        "direct_and_pair_exit_return": [
+          62,
+          267,
+          69,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.clear_obstacle",
+        "final_with_verified_previous_work": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 9,
+        "original": "executor.pickup_debris",
+        "direct_and_pair_exit_return": [
+          69,
+          267,
+          80,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.clear_obstacle",
+        "final_with_verified_previous_work": [
+          "executor.pickup_debris"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 10,
+        "original": "executor.craft_storage_item",
+        "direct_and_pair_exit_return": [
+          69,
+          267,
+          69,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.craft_storage_item",
+        "final_with_verified_previous_work": [
+          "executor.craft_storage_item"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 11,
+        "original": "executor.place_storage",
+        "direct_and_pair_exit_return": [
+          69,
+          267,
+          69,
+          275
+        ],
+        "previous_daily": "executor.traverse_connector",
+        "current_daily": "executor.place_storage",
+        "final_with_verified_previous_work": [
+          "executor.place_storage"
+        ],
+        "same_candidate_recompiled": true
+      },
+      {
+        "capture": "dbf9d282",
+        "iteration": 12,
+        "original": "executor.traverse_connector",
+        "direct_and_pair_exit_return": [
+          69,
+          267,
+          69,
+          275
+        ],
+        "previous_daily": "executor.transfer_material",
+        "current_daily": "executor.transfer_material",
+        "final_with_verified_previous_work": [
+          "executor.transfer_material"
+        ],
+        "same_candidate_recompiled": true
+      }
+    ],
+    "alternate_visit_is_quote_only": true,
+    "actual_storage_sequence_after_patch_verified": false,
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "8bc17e9b2e8a916a77162e24293deb80f2d9cb5928864eef1f0039785645830c"
+}
