@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-30T08:43:19+08:00 满包时比较常用配料和同堆掉落（合入后生效）。** [第 4.193 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-craft-input-deposit-20261230) 春四实收 5 木材并又砍一棵树，仍在 14:40 睡觉。新版原帧重放先捡完再安排存 54 树液，待实机验收。
 > **2026-12-30T08:10:20+08:00 托管回家前复核沿途未拾取的旧掉落（合入后生效）。** [第 4.192 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-return-earlier-drops-20261230) 第 175 至 192 轮的 18 笔作业接入复核。旧过图回执继续拒绝。未把准备好的拾取指令算成实收。
 > **2026-12-30T08:08:47+08:00 回程存箱遇到整堆增加时重算一次（合入后生效）。** [第 4.191 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-deposit-growth-20261230) 旧局在 14:50 睡觉。重放保持前四轮指令，第 73 轮从进屋改为存 93 木材。尚未确认新版实际入箱或后续作业。
 > **2026-12-30T07:33:21+08:00 北口清障、进门时自动拾取与雨天首钓（合入后生效）。** [第 4.190 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#native-home-and-cast-20261230) 首日实际进屋，未过夜。另一路春 2 已领竿并保存，春 3 同晨档两次首钓均成功。
