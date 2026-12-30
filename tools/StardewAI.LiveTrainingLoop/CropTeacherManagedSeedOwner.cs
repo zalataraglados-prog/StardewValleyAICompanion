@@ -176,12 +176,12 @@ public sealed partial class CropTeacherManagedSeedOwner : IAsyncDisposable
             RequireOutsideNativeSaveSlot(new[] { options.EvidenceDirectory, options.PortfolioJournalDirectory }, nativeSave);
         var hashes = new[] { options.NativeRunPlanPath, options.InitialSnapshotPath, options.InitialLedgerPath }
             .Distinct(PathComparer).ToDictionary(path => path, HashFile, PathComparer);
-        var (_, plan) = CropTeacherResumeLoader.ReadVerifiedPlan(options.NativeRunPlanPath);
+        var (request, plan) = CropTeacherResumeLoader.ReadVerifiedPlan(options.NativeRunPlanPath);
         var snapshot = Read<SnapshotEnvelope>(options.InitialSnapshotPath);
         var ledger = Read<StrategyCommitmentLedger>(options.InitialLedgerPath);
         if (plan.SourceStateHash != snapshot.StateHash)
             throw new InvalidDataException("Managed crop owner initial source differs from its original plan.");
-        CropTeacherOwnedSeedSupply.Read(snapshot, ledger, plan.CoveredCommitmentIds);
+        var supply = CropTeacherOwnedSeedSupply.Read(snapshot, ledger, plan.CoveredCommitmentIds);
         var paths = new[] { options.NativeRunPlanPath, plan.RequestPath, plan.CropProductionPlanPath,
             options.InitialSnapshotPath, options.InitialLedgerPath }.Select(Path.GetFullPath).Distinct(PathComparer).ToArray();
         if (paths.Any(path => Within(options.EvidenceDirectory, path)))
@@ -233,7 +233,13 @@ public sealed partial class CropTeacherManagedSeedOwner : IAsyncDisposable
                 if (!JsonNode.DeepEquals(header, Read<JsonObject>(headerPath)))
                     throw new InvalidDataException("Managed crop owner does not match its retained original identity.");
             }
-            else await write(headerPath, header.ToJsonString(JsonOptions)).ConfigureAwait(false);
+            else
+            {
+                // A retained owner must still be recoverable after a partial native operation.
+                if (supply.Commitments.Count > 1)
+                    CropTeacherRunPlanner.RequireJointSeedCoverage(plan, request, snapshot, supply);
+                await write(headerPath, header.ToJsonString(JsonOptions)).ConfigureAwait(false);
+            }
             var prefix = SupportStepPrefix(options, ledger, hashes[options.NativeRunPlanPath],
                 savedSource is null ? null : hashes[options.DeveloperSavedSourcePath!]);
             var owner = new CropTeacherManagedSeedOwner(options, plan, lease, write, hashes, HashFile(headerPath), ledger.SaveId, ledger.PlayerId, prefix);
