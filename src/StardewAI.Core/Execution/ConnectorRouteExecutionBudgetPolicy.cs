@@ -11,6 +11,7 @@ public static class ConnectorRouteExecutionBudgetPolicy
     public const string RecoveryRouteStepKind = "rolling_route_home_connector";
     internal const string FollowupMinutes = "route.projected_followup_minutes";
     internal const string SocialFollowupMinutes = "social_route.projected_followup_minutes";
+    internal const string SocialArrivalFloor = "social_route.earliest_arrival_minute";
     internal const string FirstClosesAt = "route.first_connector_closes_at";
     internal const string ServiceClosesAt = "shop_route.service_closes_at";
     internal const string EarliestGateFinish = "route.earliest_first_finish_minute";
