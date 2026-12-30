@@ -1,5 +1,7 @@
 # Teacher 为什么会干活，却把一天排错了
 
+> **2026-12-31T01:40:43+08:00｜后续复核（合入后生效）。** 同一棵树允许为了木材去砍，却可能从练级选项中消失。为防止同类漏选再次漏测，已将[核对方法](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)写入接手与提交说明。[首批实录与来源清单](skill-experience-source-audit.md#xp-review-20261231)展示了怎样查漏。下面的历史统计和原失败保留。
+
 **2026-12-31T01:04:50+08:00（北京时间）｜修复复盘，统计止于主线 [#767](https://github.com/zalataraglados-prog/StardewValleyAICompanion/pull/767) · `13c0fca5`。** 本次只整理已留存的记录。执行顺序见[实验室计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)。
 
 春十三早上，屋外有六棵成熟的花椰菜。一个版本起床后直接睡觉，第二天六棵还在。系统显示执行失败 **0 次**，因为它只要求角色睡觉，角色确实睡着了。后来几个版本能收菜、卖菜，再后来的版本还能接着种地。这就是最近修复的价值，也是单看测试成绩会误判的原因。

@@ -1,5 +1,7 @@
 # StardewAI 当前工作
 
+> **2026-12-31T01:40:43+08:00｜接手先核对一个游戏结果（合入后生效）。** 仍暂停。接 [#774 初版](TEACHER_REPAIR_REVIEW_20261231_CN.md)的原晨档和代码版本，先按[首批交付](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)查春二第 5 轮。第 6、8 轮是另两次有实际经验读数的对照，不能换作第 5 轮的结果。按[分工与验收](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)记录同一机制的遗漏、误放及修复后的第一个差异。任务结束由统筹者说明游戏实际改善，局部测试不能代替整日验收。
+
 <a id="teacher-restart-20261231"></a>
 
 > **2026-12-31T01:04:50+08:00｜Teacher 纠错交接（文档合入后生效）。** 实跑与训练保持暂停。主线 `13c0fca5` 截至 #767。恢复后按[实验室唯一执行顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)先查春二 06:00 的树和采集。取原计划第 5 轮，用相同位置、体力和时间核对两个问题。砍树成功条件有没有送到练级检查，路线时间有没有按当天余量核过。先查已有改动再补缺口，保留做不到的反例。

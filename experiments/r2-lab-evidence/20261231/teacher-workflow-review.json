@@ -1,0 +1,190 @@
+{
+  "recorded_at": "2026-12-31T01:40:43+08:00",
+  "scope": "原版 1.6.15，复核既有记录。按原版调用、选项、样例、实际选择分别统计，不能相加或互算完成率。",
+  "base": "13c0fca51136bca22f7dda6be598ddfe9f6c4bbf",
+  "prior_review": "2ff0e17376113c9aee0028e3845041b45a5d79c0",
+  "prior_summary_sha256": "335da2c4f778f17f5447011b3aeca96c5f32831a4d0b96fb82434974a961772e",
+  "private_source_sha256": {
+    "mechanics": "4be11723d2831ef6b5098e15c78c27bba0836f021de675d9f4f8d3a714a2f675",
+    "catalog": "2cfca485f03975c7241f9c902d24627fc94ca8e10d0b409b9a305f19bb9d54ae",
+    "examples": "0771d452ff5ac63efdd06907b496be818c393817f732f7ed54dd1ad80435c3d6",
+    "tree_comparison": "d244f568a6434d7b770176070edb36e04107809f6ac2365a902d13c0a03f5a04",
+    "tree_observation": "a08d5928565dd20dcb51d1ba216bd7093dd3a55cf19e6bcaf6fabe72390aea0a"
+  },
+  "xp_call_sites": {
+    "原版机制": 45,
+    "调试": 11,
+    "通信": 1
+  },
+  "vanilla_methods": 25,
+  "diagnostic": "仅限练级方向的专项对照。完整一致指候选重建结果可比。其余记录保留原任务参数，应回到原场景核对。缺样本不等于功能失效。时限拒绝样本包含校准动作。",
+  "catalog_options": 21,
+  "sample_counts": {
+    "comparable": 97,
+    "separate": 26,
+    "time_rejection_subset": 48
+  },
+  "per_option": [
+    {
+      "id": "farm.maintain_crops",
+      "comparable": 2,
+      "separate": 0,
+      "time_rejection_subset": 0
+    },
+    {
+      "id": "farm.collect_machine_outputs",
+      "comparable": 11,
+      "separate": 0,
+      "time_rejection_subset": 0
+    },
+    {
+      "id": "farm.load_supported_machine_input",
+      "comparable": 0,
+      "separate": 0,
+      "time_rejection_subset": 0
+    },
+    {
+      "id": "farm.process_machines",
+      "comparable": 16,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "skills.read_books",
+      "comparable": 3,
+      "separate": 0,
+      "time_rejection_subset": 3
+    },
+    {
+      "id": "farm.collect_animal_products",
+      "comparable": 1,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "foraging.collect_spawned_objects",
+      "comparable": 18,
+      "separate": 0,
+      "time_rejection_subset": 17
+    },
+    {
+      "id": "foraging.harvest_spring_onions",
+      "comparable": 2,
+      "separate": 0,
+      "time_rejection_subset": 2
+    },
+    {
+      "id": "foraging.harvest_ginger",
+      "comparable": 1,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "foraging.harvest_bushes",
+      "comparable": 5,
+      "separate": 0,
+      "time_rejection_subset": 3
+    },
+    {
+      "id": "foraging.chop_wild_tree",
+      "comparable": 6,
+      "separate": 0,
+      "time_rejection_subset": 6
+    },
+    {
+      "id": "foraging.harvest_tree_moss",
+      "comparable": 1,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "foraging.clear_green_rain_bushes",
+      "comparable": 2,
+      "separate": 0,
+      "time_rejection_subset": 2
+    },
+    {
+      "id": "foraging.pan_ore_spot",
+      "comparable": 2,
+      "separate": 0,
+      "time_rejection_subset": 2
+    },
+    {
+      "id": "fishing.catch_fish",
+      "comparable": 11,
+      "separate": 14,
+      "time_rejection_subset": 0
+    },
+    {
+      "id": "fishing.collect_crab_pots",
+      "comparable": 3,
+      "separate": 1,
+      "time_rejection_subset": 3
+    },
+    {
+      "id": "fishing.service_fish_ponds",
+      "comparable": 4,
+      "separate": 0,
+      "time_rejection_subset": 4
+    },
+    {
+      "id": "mining.reach_depth",
+      "comparable": 0,
+      "separate": 11,
+      "time_rejection_subset": 0
+    },
+    {
+      "id": "executor.clear_obstacle",
+      "comparable": 8,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "executor.break_farm_resource_clump",
+      "comparable": 1,
+      "separate": 0,
+      "time_rejection_subset": 1
+    },
+    {
+      "id": "executor.break_current_location_resource_clump",
+      "comparable": 0,
+      "separate": 0,
+      "time_rejection_subset": 0
+    }
+  ],
+  "spring2": {
+    "round_5": "只核对单动作能否作为练级选择，详情见 teacher-review.json 中 first_case",
+    "comparison_order": [
+      "original",
+      "time_only",
+      "success_condition_only",
+      "both"
+    ],
+    "controlled_comparisons": [
+      {
+        "round": 6,
+        "observed_foraging_xp_change": 16,
+        "eligibility": [
+          "blocked",
+          "blocked",
+          "blocked",
+          "ready"
+        ]
+      },
+      {
+        "round": 8,
+        "observed_foraging_xp_change": 16,
+        "eligibility": [
+          "blocked",
+          "blocked",
+          "blocked",
+          "ready"
+        ]
+      }
+    ],
+    "scope": "春二第 6、8 轮原生经验增加已记录。选择资格来自简化离线对照，不含完整资源承诺，未验修后真实日程。"
+  },
+  "new_gameplay": false,
+  "production_correction": false,
+  "training": false
+}
