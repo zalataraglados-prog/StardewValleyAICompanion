@@ -3,7 +3,6 @@ using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
-using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Strategy;
@@ -17,10 +16,9 @@ public sealed partial class GrandpaDailySubgoalResolver
     // how many sites are usable. Layout, clearance, routes and subsequent
     // care still belong to the existing crop Teacher, not this handoff.
     private static bool PreferInitialCropReview(SnapshotEnvelope snapshot, StrategyCommitmentLedger? ledger,
-        PolicyEventCandidatePrediction[] bound)
+        decimal deferred, bool requireCurrentSite = false)
     {
-        if (TeacherTradeComparison.DeferredTradeCeiling(bound) is not decimal deferred ||
-            ledger is null || ledger.PreparedInventoryConsumption is not null || ledger.PreparedMaterialTransfer is not null ||
+        if (ledger is null || ledger.PreparedInventoryConsumption is not null || ledger.PreparedMaterialTransfer is not null ||
             ledger.CropPlantingCommitments.Any(c => c.Status == StrategyCommitmentStatuses.Active) ||
             snapshot.SaveId.Status != FieldStatus.Available || ledger.SaveId != snapshot.SaveId.Value ||
             snapshot.PlayerId.Status != FieldStatus.Available || ledger.PlayerId != snapshot.PlayerId.Value ||
@@ -70,7 +68,44 @@ public sealed partial class GrandpaDailySubgoalResolver
             var first = window.Today + growth;
             var harvest = CropProductionObligationProjector.Project(window.Today, first, first,
                 null, 1, minimum, water.GetBoolean(), price);
-            if (harvest.MinimumGrossRevenue - seedValue > deferred) return true;
+            if (harvest.MinimumGrossRevenue - seedValue > deferred &&
+                (!requireCurrentSite || HasCurrentPlantingSite(snapshot, ledger, crop, slot, ReadInt(seed, "stack"), water.GetBoolean())))
+                return true;
+        }
+        return false;
+    }
+
+    // A previously excluded income direction may only request a new assessment
+    // for an observable, reachable site and owned seed, not speculative clearing.
+    private static bool HasCurrentPlantingSite(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
+        JsonElement crop, int slot, int stack, bool water)
+    {
+        var id = ReadString(crop, "seed_id");
+        if (!string.Equals(ReadString(crop, "harvest_method"), "Grab", StringComparison.OrdinalIgnoreCase) ||
+            ReadNullableBool(crop, "is_raised") != false || ReadNullableBool(crop, "is_paddy_crop") != false ||
+            ActiveMenuOpenForCandidate(snapshot) || !LocalPlantingSupply.CanSpend(snapshot, ledger, slot, id, stack) ||
+            !ReadableStatus(ReadStateFieldStatus(snapshot, "current_location", "planting_context")) ||
+            ReadStateFieldValue(snapshot, "current_location", "planting_context") is not { ValueKind: JsonValueKind.Object } context ||
+            ReadString(context, "location_id") != "Farm" || !ReadBool(context, "is_farm") ||
+            !context.TryGetProperty("hoe_dirt_tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array)
+            return false;
+
+        foreach (var tile in tiles.EnumerateArray())
+        {
+            if (tile.ValueKind != JsonValueKind.Object || ReadNullableBool(tile, "has_crop") != false ||
+                ReadNullableBool(tile, "is_garden_pot") != false || ReadString(tile, "occupied_object_qualified_id").Length != 0 ||
+                NullableReadInt(tile, "tile_x") is not int x || NullableReadInt(tile, "tile_y") is not int y ||
+                !tile.TryGetProperty("seed_results", out var rows) || rows.ValueKind != JsonValueKind.Array ||
+                rows.EnumerateArray().Where(r => r.ValueKind == JsonValueKind.Object &&
+                    NullableReadInt(r, "slot_index") == slot).ToArray() is not [var result] ||
+                !ReadBool(result, "hard_rule_allows_planting") || !ReadBool(result, "can_plant_seeds_here") ||
+                !ReadBool(result, "crop_catalog_match") || !ReadBool(result, "season_allowed") ||
+                !ReadBool(result, "can_mature_before_season_end_with_paddy_if_eligible") ||
+                PlantingPacket.Read(snapshot, result) is not { Mixed: false, Stack: > 0, Id: var packet } || packet != id)
+                continue;
+            if (CropMaintenanceCapacityEvaluator.Evaluate(snapshot, "Farm",
+                    [new(x, y, true, water, false, false)]).BlockingReasons.Length == 0)
+                return true;
         }
         return false;
     }

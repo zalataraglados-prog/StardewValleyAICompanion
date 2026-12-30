@@ -1,0 +1,224 @@
+{
+  "recorded_at": "2026-12-30T17:13:54+08:00",
+  "proof": {
+    "revision": "19929a19f446b653ef88aa81646428b4d1562ddb",
+    "base": "ee6b00c103577834528b8af2621ffcb748d749a1",
+    "tests": {
+      "red": {
+        "total": 2,
+        "failed": 1,
+        "passed": 1,
+        "executed": 2
+      },
+      "integrated": {
+        "total": 11,
+        "failed": 0,
+        "passed": 11,
+        "executed": 11
+      },
+      "related": {
+        "total": 389,
+        "failed": 0,
+        "passed": 389,
+        "executed": 389
+      }
+    },
+    "paired_actions": [
+      {
+        "recording": 1,
+        "frame": 6,
+        "context": "full",
+        "before": [],
+        "after": [],
+        "new_request": false,
+        "request_layout": true
+      },
+      {
+        "recording": 1,
+        "frame": 6,
+        "context": "no-history",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 1,
+        "frame": 10,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 1,
+        "frame": 11,
+        "context": "full",
+        "before": [
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 2,
+        "frame": 6,
+        "context": "full",
+        "before": [],
+        "after": [],
+        "new_request": false,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 6,
+        "context": "no-history",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 2,
+        "frame": 7,
+        "context": "full",
+        "before": [],
+        "after": [],
+        "new_request": false,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 8,
+        "context": "full",
+        "before": [],
+        "after": [],
+        "new_request": false,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 10,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 2,
+        "frame": 11,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [],
+        "new_request": true,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 23,
+        "context": "full",
+        "before": [
+          "executor.traverse_connector"
+        ],
+        "after": [
+          "executor.traverse_connector"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 2,
+        "frame": 24,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [],
+        "new_request": true,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 24,
+        "context": "return-review",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "new_request": false,
+        "request_layout": false
+      },
+      {
+        "recording": 2,
+        "frame": 35,
+        "context": "full",
+        "before": [
+          "executor.traverse_connector"
+        ],
+        "after": [],
+        "new_request": true,
+        "request_layout": true
+      },
+      {
+        "recording": 2,
+        "frame": 35,
+        "context": "return-review",
+        "before": [],
+        "after": [],
+        "new_request": false,
+        "request_layout": false
+      }
+    ],
+    "scope": "Same-state retry after an excluded sale. Layout requested only, no planting authorization.",
+    "separate_observation": {
+      "revision": "6ec0a1fd78c52b6e939401987b6a220055d91ac6",
+      "applied_verified": 42,
+      "planted": 8,
+      "watered": 8,
+      "transfer_dispatched": false,
+      "stop": "dispatch guard then missing execution_path",
+      "next_day_verified": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "34343705d7ffe9d05c007dfbd0498d82562542443e2133b61dda537141faab2e"
+}

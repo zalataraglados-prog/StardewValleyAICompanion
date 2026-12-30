@@ -13,6 +13,38 @@ namespace StardewAI.Backend.Tests;
 public sealed partial class JointDailyCalendarIntegrationTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IncomeReviewSurvivesAnotherFailedDirectionOnlyIfSaleWasSuppressed(bool sold)
+    {
+        var secondary = Work("optional", 1, 42);
+        secondary.EnergyCost = 200;
+        var sale = Work("primary", 2, 420);
+        JsonObject[] history = [];
+        if (sold)
+        {
+            sale.OptionId = "economy.ship_items";
+            sale.Kind = "ship_inventory_item_to_bin";
+            var record = new JsonObject
+            {
+                ["kind"] = "economy_shipping", ["option_id"] = sale.OptionId,
+                ["target_location"] = "Farm", ["qualified_item_id"] = "(O)190", ["slot_index"] = "10",
+                ["quantity"] = "1", ["expected_unit_price"] = "175", ["bin_location"] = "Farm",
+                ["bin_tile_x"] = "71", ["bin_tile_y"] = "14"
+            };
+            sale.Parameters = record.Where(p => p.Key is not ("kind" or "option_id"))
+                .Select(p => new SmallModelActionParameter { Name = p.Key, Value = p.Value!.ToString() }).ToArray();
+            history = [record];
+        }
+        else sale.EnergyCost = 200;
+
+        using var handler = new PrimaryRuntimeHandler { Reselect = true, Pool = [secondary, sale], ExhaustSecond = true };
+        var result = await BuildPrimaryRuntime(handler, true, true, false, suppressed: history);
+        Assert.Equal(2, result.Ranking["direction_reselection_audit"]!.AsArray().Count);
+        Assert.Equal(new[] { false, sold, sold }, handler.IncomeReviewRequests);
+    }
+
+    [Theory]
     [InlineData("time")]
     [InlineData("energy")]
     [InlineData("gate")]
@@ -218,6 +250,8 @@ public sealed partial class JointDailyCalendarIntegrationTests
         internal string[]? BoundIds { get; init; }
         internal string ResolutionState { get; init; } = "source";
         internal bool Reselect { get; init; }
+        internal bool ExhaustSecond { get; init; }
+        internal List<bool> IncomeReviewRequests { get; } = [];
         internal bool RecoveryRequested { get; private set; }
         internal bool PreparePrerequisites { get; private set; }
         internal List<string> Paths { get; } = [];
@@ -235,12 +269,16 @@ public sealed partial class JointDailyCalendarIntegrationTests
                 var rankRequest = JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!;
                 PreparePrerequisites = rankRequest["prepare_grandpa_prerequisites"]?.GetValue<bool>() == true;
                 var excluded = rankRequest["excluded_direction_ids"] as JsonArray;
+                IncomeReviewRequests.Add(rankRequest["review_suppressed_income"]?.GetValue<bool>() == true);
                 var reselected = excluded is { Count: > 0 };
+                var exhausted = ExhaustSecond && excluded is { Count: 2 };
                 if (reselected)
                 {
                     Assert.True(Reselect);
                     Assert.Equal("source", rankRequest["state_hash"]!.GetValue<string>());
-                    Assert.Equal("earn_money", Assert.Single(excluded!)!.GetValue<string>());
+                    if (exhausted)
+                        Assert.Equal(new[] { "earn_money", "raise_skill_levels" }, excluded!.Select(id => id!.ToString()));
+                    else Assert.Equal("earn_money", Assert.Single(excluded!)!.GetValue<string>());
                 }
                 var candidates = rankRequest["candidates"] as JsonArray;
                 RecoveryRequested = candidates is { Count: > 0 } &&
@@ -284,10 +322,10 @@ public sealed partial class JointDailyCalendarIntegrationTests
                     ranked_event_candidates = RecoveryRequested ? new[] { recovery } : Pool ?? new[] { optional, primary },
                     goal_resolution = new
                     {
-                        status = ResolutionStatus, source_state_hash = ResolutionState, requested_goal_id = "grandpa.maximum_21",
-                        direction_id = Reselect ? reselected ? "raise_skill_levels" : "earn_money" : "",
+                        status = exhausted ? "no_actionable_direction" : ResolutionStatus, source_state_hash = ResolutionState, requested_goal_id = "grandpa.maximum_21",
+                        direction_id = exhausted ? "" : Reselect ? reselected ? "raise_skill_levels" : "earn_money" : "",
                         effective_goal_id = reselected ? "goal.skills.raise_skill_levels" : "earn_money",
-                        bound_candidate_ids = reselected ? new[] { "optional" } : BoundIds ?? (EmptyBinding ? Array.Empty<string>() : new[] { "primary" })
+                        bound_candidate_ids = exhausted ? Array.Empty<string>() : reselected ? new[] { "optional" } : BoundIds ?? (EmptyBinding ? Array.Empty<string>() : new[] { "primary" })
                     }
                 };
             }

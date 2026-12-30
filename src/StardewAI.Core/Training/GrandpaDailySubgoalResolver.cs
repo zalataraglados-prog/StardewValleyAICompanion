@@ -83,7 +83,8 @@ namespace StardewAI.Core.Training
             StrategyCommitmentLedger? commitmentLedger,
             bool compareInitialProduction = false,
             bool planDayClose = false, StrategyCommitmentRead? currentRead = null,
-            IReadOnlyCollection<JsonObject>? localWorkSuppressions = null)
+            IReadOnlyCollection<JsonObject>? localWorkSuppressions = null,
+            bool reviewSuppressedIncome = false)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -188,7 +189,8 @@ namespace StardewAI.Core.Training
                 }
 
                 if (compareInitialProduction && direction.DirectionId == "earn_money" &&
-                    PreferInitialCropReview(snapshot, commitmentLedger, bound.BoundCandidates))
+                    TeacherTradeComparison.DeferredTradeCeiling(bound.BoundCandidates) is decimal ceiling &&
+                    PreferInitialCropReview(snapshot, commitmentLedger, ceiling))
                     return CropProductionTeacherHandoff(snapshot, requested, catalog, considered);
 
                 var selected = bound.BoundCandidates;
@@ -232,6 +234,27 @@ namespace StardewAI.Core.Training
             {
                 deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
                 return deferredCollection;
+            }
+
+            // An exhausted trade binding is still excluded. Only the existing
+            // same-frame retry can ask for a layout review, never another sale.
+            if (reviewSuppressedIncome && compareInitialProduction && planDayClose &&
+                deferredCollection is null && excluded.Contains("earn_money") &&
+                localWorkSuppressions is { Count: > 0 } &&
+                sample.CandidateDirections.Any(d => d.DirectionId == "earn_money" &&
+                    d.Known && !d.Blocked && d.PotentialPoints > 0))
+            {
+                var income = binding.Bind(new GrandpaDirectionBindingRequest
+                {
+                    StateHash = snapshot.StateHash, DirectionId = "earn_money", RankedCandidates = ordinary
+                }, snapshot, commitmentLedger, currentRead);
+                if (income.BindingStatus == "ready" && income.BoundCandidates.Length > 0 &&
+                    income.BoundCandidates.All(c => c.OptionId is "economy.ship_items" or "economy.sell_items") &&
+                    DailyObjectiveFilter.RetainForComparison(income.BoundCandidates, localWorkSuppressions).Length == 0 &&
+                    PreferInitialCropReview(snapshot, commitmentLedger, 0m, requireCurrentSite: true))
+                    return CropProductionTeacherHandoff(snapshot, requested,
+                        GrandpaDirectionCatalog.Entries.Single(e => e.DirectionId == "earn_money"),
+                        considered.Append("earn_money").ToArray());
             }
 
             var unresolved = Result(

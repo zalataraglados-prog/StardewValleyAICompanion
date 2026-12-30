@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.DependencyInjection;
+using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 using StardewAI.LiveTrainingLoop;
 
@@ -42,6 +43,63 @@ public sealed partial class BackendEndpointTests
         Assert.Equal(frame.StateHash, request["state_hash"]!.ToString());
         Assert.True(JsonNode.DeepEquals(expected ? JsonSerializer.SerializeToNode(history) : null,
             request["local_work_suppressions"]));
+        Assert.Null(request["review_suppressed_income"]);
+    }
+
+    [Theory]
+    [InlineData("ordinary", true)]
+    [InlineData("break_even", false)]
+    [InlineData("managed_close", false)]
+    [InlineData("homebound", false)]
+    [InlineData("locked", false)]
+    public async Task OnlyExhaustedAutonomousIncomeCanRequestCropReviewOnExistingRetry(string mode, bool review)
+    {
+        using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
+        var frame = BundleStockFrame(2);
+        using var sample = SampleSnapshotContent();
+        var facts = (await sample.ReadFromJsonAsync<SnapshotEnvelope>())!.State;
+        foreach (var key in new[] { "time", "quests", "npcs" })
+            frame.State[key] = facts[key];
+        var progress = frame.State["world_progress"].Deserialize<JsonObject>()!;
+        foreach (var field in facts["world_progress"].EnumerateObject())
+            progress[field.Name] = JsonSerializer.SerializeToNode(field.Value);
+        var shipped = progress["full_shipment_progress"]!["value"]!["items"]![0]!;
+        shipped["shipped"] = true;
+        shipped["current_shipped_count"] = 1;
+        frame.State["world_progress"] = JsonSerializer.SerializeToElement(progress);
+        var player = facts["player"].Deserialize<JsonObject>()!;
+        foreach (var field in frame.State["player"].EnumerateObject())
+            player[field.Name] = JsonSerializer.SerializeToNode(field.Value);
+        frame.State["player"] = JsonSerializer.SerializeToElement(player);
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;
+        using var transport = new ShipmentComparisonTransport(app.Server.CreateHandler());
+        using var http = new HttpClient(transport) { BaseAddress = new Uri("http://test") };
+        var options = JointStockOptions(http);
+        JsonObject[] history = [new()
+        {
+            ["kind"] = "economy_purchase", ["option_id"] = "economy.buy_supplies", ["qualified_item_id"] = "(O)24",
+            ["verified_purchase"] = new JsonObject { ["paid"] = mode == "break_even" ? 17L : 18L, ["gained"] = 1L }
+        }];
+        var daily = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
+            .GetMethod("BuildQueueFromDailyPlanExcludingDirectionsAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var args = daily.GetParameters().Select(p => p.Name switch
+        {
+            "http" => http, "options" => options, "stateHash" => frame.StateHash,
+            "suppressedObjectiveContinuations" => history, "managedCloseReview" => mode == "managed_close",
+            "homeboundMap" when mode == "homebound" => "Farm",
+            "activeObjectiveContinuation" when mode == "locked" => history[0],
+            _ => p.DefaultValue
+        }).ToArray();
+        var (_, _, _, rank) = await (Task<(JsonObject, JsonObject, JsonObject, JsonObject)>)daily.Invoke(null, args)!;
+        var request = Assert.IsType<JsonObject>(transport.Ranking);
+        Assert.Equal(review, request["review_suppressed_income"]?.GetValue<bool>() == true);
+        if (!review) return;
+        var retry = Assert.Single(rank["direction_reselection_audit"]!.AsArray());
+        Assert.Equal("primary_suppressed_on_current_day", retry!["reason"]!.ToString());
+        Assert.Equal(["rank-options", "compile", "rank-options", "compile"], transport.Calls);
+        Assert.Equal("earn_money", Assert.Single(request["excluded_direction_ids"]!.AsArray())!.ToString());
+        Assert.Equal(frame.StateHash, request["state_hash"]!.ToString());
     }
 
     [Theory]

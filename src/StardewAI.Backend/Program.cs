@@ -910,7 +910,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
         commitmentLedger,
         compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
             request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose,
-        currentRead: commitmentRead, localWorkSuppressions: request.LocalWorkSuppressions);
+        currentRead: commitmentRead, localWorkSuppressions: request.LocalWorkSuppressions,
+        reviewSuppressedIncome: request.ReviewSuppressedIncome);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)
