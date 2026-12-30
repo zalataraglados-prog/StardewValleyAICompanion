@@ -55,7 +55,7 @@ public sealed partial class DailyPlanCompiler
         var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
         return distance <= int.MaxValue && ProjectWholeStackDeposit(snapshot, row, (int)distance) is { } player &&
             player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
-                CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory, snapshot.GameVersion));
+                CandidateOptionAvailabilityEvaluator.CanDepositResource(snapshot, slot, inventory, snapshot.GameVersion));
     }
 
     // A first chest is already the top-ranked native recipe. Keep it in the
@@ -206,7 +206,7 @@ public sealed partial class DailyPlanCompiler
                 ProjectWholeStackDeposit(snapshot, first, 0, empty.Value) is not { } player ||
                 !TryReadStrictStateFieldValue(snapshot, "player", "inventory", out var inventory) ||
                 inventory.ValueKind != System.Text.Json.JsonValueKind.Array ||
-                !player.Slots.Any(s => s.SlotIndex == first.SlotIndex && CandidateOptionAvailabilityEvaluator.CanDepositResource(s, inventory)))
+                !player.Slots.Any(s => s.SlotIndex == first.SlotIndex && CandidateOptionAvailabilityEvaluator.CanDepositResource(snapshot, s, inventory)))
                 return null;
             return first;
         }
@@ -243,6 +243,8 @@ public sealed partial class DailyPlanCompiler
                 visit.Parameters.Select(p => (p.Name, p.Value))) is null ||
             !TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var active) ||
             active.ValueKind != JsonValueKind.Array ||
+            !TryReadStrictStateFieldValue(snapshot, "quests", "special_orders", out var orders) ||
+            orders.ValueKind != JsonValueKind.Array ||
             !TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var center) ||
             center.ValueKind != JsonValueKind.Object ||
             !center.TryGetProperty("bundle_rows", out var bundles) || bundles.ValueKind != JsonValueKind.Array)

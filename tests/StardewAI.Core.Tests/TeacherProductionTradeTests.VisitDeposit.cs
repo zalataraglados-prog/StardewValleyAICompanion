@@ -20,6 +20,15 @@ public sealed partial class TeacherProductionTradeTests
     [InlineData("reserved_chest", false)]
     [InlineData("rank_tie", false)]
     [InlineData("quest_unknown", false)]
+    [InlineData("donate", false)]
+    [InlineData("deliver", false)]
+    [InlineData("ship", false)]
+    [InlineData("met", true)]
+    [InlineData("other_order", true)]
+    [InlineData("order_complete", true)]
+    [InlineData("objective_complete", true)]
+    [InlineData("tag_mismatch", true)]
+    [InlineData("missing_tags", false)]
     [InlineData("reserved", false)]
     [InlineData("locked", false)]
     [InlineData("unpriced", false)]
@@ -52,8 +61,28 @@ public sealed partial class TeacherProductionTradeTests
                 areas_complete = new[] { false }, bundle_rows = new[] { bundle }
             } }
         });
+        bool order = scenario is "donate" or "deliver" or "other_order" or "ship" or "met" or "order_complete" or
+            "objective_complete" or "tag_mismatch" or "missing_tags";
         world.State["quests"] = JsonSerializer.SerializeToElement(new
         {
+            special_orders = new { status = "available", value = !order ? [] : new[] { new
+            {
+                quest_state = scenario switch { "deliver" => "0", "order_complete" => "Complete", _ => "InProgress" },
+                objectives = new[] { new
+                {
+                    runtime_type = scenario switch
+                    {
+                        "deliver" => "DeliverObjective", "ship" => "ShipObjective", "other_order" => "CollectObjective", _ => "DonateObjective"
+                    },
+                    current_count = scenario is "objective_complete" or "met" ? 2 : 1, max_count = 2,
+                    complete = scenario == "objective_complete",
+                    per_type_fields = new { available = scenario != "missing_tags", acceptable_context_tag_sets = new[]
+                    {
+                        scenario == "tag_mismatch"
+                            ? "category_building_resources,item_wood" : "item_wood/category_building_resources"
+                    } }
+                } }
+            } } },
             active_quests = new { status = scenario == "quest_unknown" ? "unavailable" : "available",
                 value = new[] { new { accepted = true, completed = scenario == "completed_quest",
                     per_type_fields = new { available = true, item_id = scenario switch
@@ -65,8 +94,21 @@ public sealed partial class TeacherProductionTradeTests
         });
         world.StateHash = SnapshotHash.ComputeStateHash(world.State);
         var ledger = new StrategyCommitmentLedger { LedgerId = "storage", SourceStateHash = world.StateHash };
-        var available = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
-            world, [], ledger, prepareStorage: true);
+        var evaluator = new CandidateOptionAvailabilityEvaluator();
+        var available = evaluator.EvaluateForAutonomousRuntimePlanning(world, [], ledger, prepareStorage: true);
+        if (order)
+        {
+            var offers = new EventCandidateRanker().Rank(new(), available);
+            Assert.Equal(deposit, offers.Any(c => c.Kind == "transfer_inventory_item" && c.Available));
+            // Revalidate a previously offered candidate against the current order as well.
+            var current = world.State["quests"];
+            world.State.Remove("quests");
+            world.StateHash = ledger.SourceStateHash = SnapshotHash.ComputeStateHash(world.State);
+            available = new CandidateOptionAvailabilityEvaluator().EvaluateForAutonomousRuntimePlanning(
+                world, [], ledger, prepareStorage: true);
+            world.State["quests"] = current;
+            world.StateHash = ledger.SourceStateHash = SnapshotHash.ComputeStateHash(world.State);
+        }
         var row = Assert.Single(new EventCandidateRanker().Rank(new(), available)
             .Where(c => c.Kind == "transfer_inventory_item" && c.Available));
         row.Rank = scenario == "not_first" ? 3 : 1;
