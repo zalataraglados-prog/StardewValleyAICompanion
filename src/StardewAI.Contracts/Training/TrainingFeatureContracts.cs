@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
@@ -252,6 +253,10 @@ namespace StardewAI.Contracts.Training
         [JsonPropertyName("excluded_direction_ids")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? ExcludedDirectionIds { get; set; }
+
+        [JsonPropertyName("local_work_suppressions")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public JsonObject[]? LocalWorkSuppressions { get; set; }
 
         [JsonPropertyName("prepare_grandpa_prerequisites")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

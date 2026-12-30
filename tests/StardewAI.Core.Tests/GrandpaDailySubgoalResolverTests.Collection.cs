@@ -157,6 +157,101 @@ public sealed partial class GrandpaDirectionDailyCandidateBindingTests
         Assert.Equal(3, job.Rank);
     }
 
+    [Theory]
+    [InlineData("shipped", true)]
+    [InlineData("different_slot", false)]
+    [InlineData("different_price", false)]
+    [InlineData("no_history", false)]
+    [InlineData("also_released_work", false)]
+    [InlineData("blocked", false)]
+    [InlineData("loss", true)]
+    [InlineData("break_even", false)]
+    [InlineData("pressure", false)]
+    [InlineData("finish", false)]
+    [InlineData("last_day", false)]
+    public void ProtectedShipmentComparesOnlyRetainedDailyWork(string scenario, bool defer)
+    {
+        var frame = CollectionFrame(scenario);
+        var prior = CollectionRow("spare", false);
+        prior.FullShipmentAlreadyShipped = true;
+        prior.FullShipmentContributes = false;
+        prior.FullShipmentCurrentShippedCount = 1;
+        prior.Rank = 1;
+        prior.Score = 100;
+        prior.LocationId = "Farm";
+        prior.SlotIndex = 4;
+        prior.AvailableStack = 3;
+        prior.UnitPrice = 40;
+        prior.ExpectedEffect = "shipping_bin_tile=2,2";
+        prior.Parameters = [new() { Name = "slot_index", Value = "4" },
+            new() { Name = "expected_unit_price", Value = "40" }];
+        var held = CollectionRow("material", true);
+        held.Rank = 2;
+        var job = DailyPlanJointCalendarTests.Work("water", 1, 3);
+        job.Rank = 3;
+        job.OptionId = "farm.maintain_crops";
+        job.Available = true;
+        if (scenario == "blocked") job.BlockReasons = ["blocked"];
+        var day = new List<JsonObject>
+        {
+            new()
+            {
+                ["kind"] = "economy_shipping", ["option_id"] = prior.OptionId,
+                ["qualified_item_id"] = prior.QualifiedItemId, ["quantity"] = "1",
+                ["slot_index"] = scenario == "different_slot" ? "3" : "4",
+                ["expected_unit_price"] = scenario == "different_price" ? "41" : "40"
+            }
+        };
+        if (scenario == "no_history") day.Clear();
+        if (scenario == "also_released_work")
+            day.Add(new() { ["option_id"] = job.OptionId, ["candidate_id"] = job.CandidateId,
+                ["kind"] = "unreachable_farm_target" });
+        if (scenario is "loss" or "break_even")
+            day[0] = new() { ["kind"] = "economy_purchase", ["option_id"] = "economy.buy_supplies",
+                ["qualified_item_id"] = prior.QualifiedItemId, ["verified_purchase"] = new JsonObject
+                    { ["paid"] = scenario == "loss" ? 81L : 80L, ["gained"] = 2L } };
+
+        var resolver = new GrandpaDailySubgoalResolver();
+        PolicyEventCandidatePrediction[] rows = [prior, held, job];
+        var result = resolver.ResolveWithBinding(frame, "grandpa.maximum_21", rows, ["earn_money"], null,
+            planDayClose: true, localWorkSuppressions: day);
+        Assert.Equal(defer, result.GoalResolution.Reason == "protected_first_shipment_deferred_for_local_work");
+        if (defer) Assert.Empty(result.BoundCandidates);
+        else Assert.Equal("complete_full_shipment", result.GoalResolution.DirectionId);
+        Assert.Equal(3, job.Rank);
+        // Suppressions are a comparison input, not authority to erase a bound sale.
+        var primary = resolver.ResolveWithBinding(frame, "grandpa.maximum_21", rows, [], null,
+            planDayClose: true, localWorkSuppressions: day);
+        Assert.Equal("earn_money", primary.GoalResolution.DirectionId);
+        Assert.Contains(prior.CandidateId, primary.GoalResolution.BoundCandidateIds);
+    }
+
+    [Fact]
+    public void OptionalComparisonDistinguishesStoreSlotAndVerifiedResaleFromOtherSales()
+    {
+        static PolicyEventCandidatePrediction Sale(string id, string shop, int slot, int price) => new()
+        {
+            CandidateId = id, OptionId = "economy.sell_items", Kind = "sell_shop_item",
+            SlotIndex = slot, ShopId = shop, QualifiedItemId = "(O)16", UnitPrice = price
+        };
+        PolicyEventCandidatePrediction[] candidates =
+        [
+            Sale("sold", "SeedShop", 0, 40), Sale("other_slot", "SeedShop", 1, 40),
+            Sale("other_store", "FishShop", 0, 40), Sale("loss", "SeedShop", 2, 39)
+        ];
+        JsonObject[] day =
+        [
+            new() { ["kind"] = "economy_sale", ["option_id"] = "economy.sell_items",
+                ["shop_id"] = "SeedShop", ["slot_index"] = "0", ["qualified_item_id"] = "(O)16" },
+            new() { ["kind"] = "economy_purchase", ["option_id"] = "economy.buy_supplies",
+                ["qualified_item_id"] = "(O)16", ["verified_purchase"] = new JsonObject
+                    { ["paid"] = 80L, ["gained"] = 2L } }
+        ];
+        var retained = DailyObjectiveFilter.RetainForComparison(candidates, day);
+        Assert.Equal(["other_slot", "other_store"], retained.Select(row => row.CandidateId));
+        Assert.Same(candidates, DailyObjectiveFilter.RetainForComparison(candidates, []));
+    }
+
     private static PolicyEventCandidatePrediction CollectionRow(string id, bool held) => new()
     {
         CandidateId = "ship:" + id, OptionId = "economy.ship_items", Kind = "ship_inventory_item_to_bin",

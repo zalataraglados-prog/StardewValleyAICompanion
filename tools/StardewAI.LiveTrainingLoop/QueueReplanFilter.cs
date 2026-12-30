@@ -26,26 +26,8 @@ public static partial class QueueReplanFilter
         "customization_hair_hue", "customization_hair_saturation", "customization_hair_value"
     };
 
-    private static readonly string[] MasterAnglerContinuationNames =
-    {
-        "master_angler_target_qualified_item_id",
-        "master_angler_target_location",
-        "master_angler_source_kind",
-        "master_angler_source_key",
-        "master_angler_window_first_total_day",
-        "master_angler_window_last_total_day",
-        "master_angler_target_total_day",
-        "master_angler_effective_start_time",
-        "master_angler_last_cast_time_exclusive",
-        "master_angler_stage_one_deadline_total_day_exclusive",
-        "master_angler_window_index_path",
-        "master_angler_window_index_sha256",
-        "master_angler_validation_status",
-        "master_angler_runtime_terminal_validation_required",
-        MasterAnglerRouteTimingValidator.CalibrationPathParameter,
-        MasterAnglerRouteTimingValidator.CalibrationSha256Parameter,
-        MasterAnglerRouteTimingValidator.ValidationRequiredParameter
-    };
+    private static IReadOnlyList<string> MasterAnglerContinuationNames =>
+        StardewAI.Core.Training.DailyObjectiveFilter.MasterAnglerContinuationNames;
 
     private static readonly string[] MasterAnglerSourceVariantContinuationNames =
     {

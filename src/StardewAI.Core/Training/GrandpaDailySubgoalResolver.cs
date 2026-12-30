@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Goals;
 using StardewAI.Contracts.State;
@@ -81,7 +82,8 @@ namespace StardewAI.Core.Training
             IReadOnlyCollection<string> excludedDirectionIds,
             StrategyCommitmentLedger? commitmentLedger,
             bool compareInitialProduction = false,
-            bool planDayClose = false, StrategyCommitmentRead? currentRead = null)
+            bool planDayClose = false, StrategyCommitmentRead? currentRead = null,
+            IReadOnlyCollection<JsonObject>? localWorkSuppressions = null)
         {
             var excluded = new HashSet<string>(excludedDirectionIds, StringComparer.Ordinal);
             if (excluded.Count != excludedDirectionIds.Count ||
@@ -224,7 +226,9 @@ namespace StardewAI.Core.Training
             }
 
             if (deferredCollection is not null &&
-                !HasLocalAlternative(snapshot, commitmentLedger, requested, RankRetained(allCandidates, ordinary), planDayClose, currentRead))
+                !HasLocalAlternative(snapshot, commitmentLedger, requested,
+                    DailyObjectiveFilter.RetainForComparison(RankRetained(allCandidates, ordinary), localWorkSuppressions),
+                    planDayClose, currentRead))
             {
                 deferredCollection.GoalResolution.ConsideredDirectionIds = considered.ToArray();
                 return deferredCollection;

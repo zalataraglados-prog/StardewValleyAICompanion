@@ -7,7 +7,7 @@ namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
-    private const string DoorGreeting = "greeting_behind_friendship_door";
+    private const string DoorGreeting = StardewAI.Core.Training.DailyObjectiveFilter.DoorGreeting;
 
     // Keep just the trip to the inaccessible room off the list. The loaded NPC may
     // leave it today; a newly legal local interaction must also be allowed to compete.

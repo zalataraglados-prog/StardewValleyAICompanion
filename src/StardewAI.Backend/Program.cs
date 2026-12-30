@@ -820,6 +820,12 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
     var prepareTeacherSupport = request.PrepareGrandpaPrerequisites && baselineTeacher;
+    if (request.LocalWorkSuppressions is { Length: > 0 } day &&
+        (!baselineTeacher || !(prepareTeacherSupport || request.ProtectProductionStock) ||
+         request.PriorityStoryEventInterrupt || request.CandidateOptionIds.Length != 0 ||
+         request.Candidates.Length != 0 || request.AdditionalCandidates.Length != 0 ||
+         day.Any(row => !DailyObjectiveFilter.ValidSuppression(row))))
+        return Results.BadRequest(new { detail = "local work suppressions require current autonomous Teacher decisions" });
     var plannedTeacher = request.PlanDayClose && !useStructuredPolicy && !request.PriorityStoryEventInterrupt &&
         request.ExecutionMode == ExecutionTargetProfiles.TrainingSingleplayer &&
         request.StateHash == snapshot.StateHash && GrandpaEvaluationGoalDefinition.IsMaximumScoreGoal(request.GoalId);
@@ -904,7 +910,7 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
         commitmentLedger,
         compareInitialProduction: prepareTeacherSupport && request.CandidateOptionIds.Length == 0 &&
             request.Candidates.Length == 0 && request.AdditionalCandidates.Length == 0, planDayClose: planDayClose,
-        currentRead: commitmentRead);
+        currentRead: commitmentRead, localWorkSuppressions: request.LocalWorkSuppressions);
     var goalResolution = detailedGoalResolution.GoalResolution;
     var effectiveGoalId = string.IsNullOrWhiteSpace(
         goalResolution.EffectiveGoalId)

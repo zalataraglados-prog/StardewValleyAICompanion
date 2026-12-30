@@ -97,16 +97,8 @@ public static partial class QueueReplanFilter
         foreach (var row in candidates.OfType<JsonObject>())
         {
             var id = ReadString(row, "candidate_id");
-            var option = ReadString(row, "option_id");
-            string? reason = null;
-            if (option == "economy.buy_supplies" && primary?.Contains(id, StringComparer.Ordinal) != true)
-                reason = "unbound_purchase_has_no_planned_use";
-            else if (option is "economy.sell_items" or "economy.ship_items" &&
-                     int.TryParse(row["unit_price"]?.ToString(), out var price) && price >= 0 &&
-                     day.Any(order => order["verified_purchase"] is JsonObject cost &&
-                         ReadString(order, "qualified_item_id") == ReadString(row, "qualified_item_id") &&
-                         price * cost["gained"]!.GetValue<long>() < cost["paid"]!.GetValue<long>()))
-                reason = "same_day_resale_below_verified_unit_cost";
+            var reason = StardewAI.Core.Training.DailyObjectiveFilter.TradeExclusion(row,
+                primary?.Contains(id, StringComparer.Ordinal) == true, day);
 
             if (reason is null)
                 kept.Add(row.DeepClone());
