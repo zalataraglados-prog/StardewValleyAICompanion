@@ -17,8 +17,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     // larger layouts and opening new ground stay with the crop planner.
     private const int FirstCrowCheck = 16;
 
-    private void AddLocalPlanting(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
-        OptionAvailabilityEnvelope availability)
+    private EventCandidate[] LocalPlantingCandidates(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger)
     {
         bool Known(string section, string field) => ReadableStatus(ReadStateFieldStatus(snapshot, section, field));
         if (!Known("player", "location_id") || ReadStateFieldString(snapshot, "player", "location_id") != "Farm" ||
@@ -32,7 +31,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadString(context, "location_id") != "Farm" || ReadBool(context, "is_farm") != true ||
             !context.TryGetProperty("hoe_dirt_tiles", out var tiles) || tiles.ValueKind != JsonValueKind.Array ||
             ReadStateFieldValue(snapshot, "current_location", "terrain_features") is not { ValueKind: JsonValueKind.Array } terrain ||
-            ActiveMenuOpenForCandidate(snapshot)) return;
+            ActiveMenuOpenForCandidate(snapshot)) return [];
 
         var px = ReadStateFieldIntOptional(snapshot, "player", "tile_x");
         var py = ReadStateFieldIntOptional(snapshot, "player", "tile_y");
@@ -43,7 +42,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             NullableReadInt(t, "tile_x") is int x && NullableReadInt(t, "tile_y") is int y &&
             PlanTileProjection.Adjacent(px, py, x, y) && wet.Contains((x, y)) &&
             ReadBool(t, "has_crop") == false && ReadBool(t, "is_garden_pot") == false).ToArray();
-        if (nearby.Length == 0) return;
+        if (nearby.Length == 0) return [];
 
         var catalog = CropCatalogBySeed(snapshot);
         var costs = SeedUnitCosts(snapshot);
@@ -73,11 +72,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 rows.Add(MaintenancePlanting(row));
             }
         }
-        if (rows.Count == 0) return;
-        var support = EvaluateOne(snapshot, new OptionAvailabilityCandidate { OptionId = "farm.maintain_crops" },
-            ledger, rows.ToArray());
-        if (support.Available && support.EventCandidates.Length != 0)
-            availability.Options = availability.Options.Append(support).ToArray();
+        return rows.ToArray();
     }
 
     private static bool ConfirmedBatch(SnapshotEnvelope snapshot, JsonElement crops, JsonElement result, string id)

@@ -3890,3 +3890,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **复验。** 以两段记录的 11 个转角为输入，分别设置有人、无人、可绕行、停滞、超时及路径偏离等条件。三处转角距中心尚有 23、26、26 像素，两条执行路径合计六项提前转向。版本 `d83be8bf` 的方向判断由 115/121 提高到 121/121，原有 115 项仍通过。其中三项跟步超时前最后发出的方向改变，仍按原限额拒绝。另取春十二第 17 轮前往潘妮处的新记录，六个转角单独复验，由 62/66 提高到 66/66。移动相关免游戏测试 97 项通过，运行测试工具及产品执行器构建通过。原记录缺逐帧人物碰撞框，不能认定每处侧滑由目标本人造成。未将方向重放计为实机到达、问候或训练样本。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/occupied-turn.json) 的 Git 原文（LF）SHA-256 为 `0cc7845e57c0a40ad51cfc18df0525d26d7e891fc811e667db4d97e3bc95e5b0`。
+
+<a id="ripe-harvest-20261230"></a>
+### 4.211 2026-12-30T15:03:00+08:00 农场到达后重新比较已成熟的普通作物（合入后生效）
+
+**问题。** 春十三 06:00，农舍内没有作物，农场有六株成熟花椰菜。社交行程未通过后，首项即睡眠。醒来仍有六株，金币仍为 20。室内如何决定出门另验。本节只处理人在农场时的收获选择。原策略有意将机械作业留给专门的种植计划。普通自主日程没有接回未托管的成熟作物，单独请求收获能看到六株，默认决策却看不到。
+
+**修订。** [农场候选](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherHarvest.cs)只在全局 Teacher 自主准备工作时补入。核对农场和当前地图中唯一匹配的作物、库存、账本、可达站位和剩余时间。原有种植承诺、菜单和恢复优先级不变。沿用[既有收获动作](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Farming.cs)、经验凭据和全日预算。未将机械作业整体开放给其他策略，未更改出货和赠送授权。
+
+<!-- audit_invalidation: scope=unowned-ripe-crop-visible-in-autonomous-farm-pool; invalidated_at=2026-12-30T15:03:00+08:00; superseded_by=ripe-harvest-20261230; reason=default-policy-excluded-mechanical-harvest; historical_only=true -->
+
+**对照。** 版本 `05353513`。使用春十二农场第 74、75 轮状态，只把农场和当前地图同一批六株的作物字段替换成春十三成熟记录。满包时，默认策略没有加入装不下的徒手收获，显式请求仍被拒绝。有一格空位时，默认和排除社交方向两种决策均从零株变为六株，并按每次成功预计 23 点耕种经验关联到技能方向。首批四个不同目标，保留回家时间。[专项](../tests/StardewAI.Core.Tests/TeacherLocalHarvestTests.cs) 24 项包含在免游戏 5,688 项中，后端相关 592 项通过。两组农场状态分别验证三种请求。此处没有执行收获，也不证明不同品质全部入包、库存去向或到账。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/ripe-harvest.json) 的 Git 原文（LF）SHA-256 为 `d115fc953cf6e8336d3ccae59b84a8811a95f34cd12ba4deafac6ba51d7dd412`。
