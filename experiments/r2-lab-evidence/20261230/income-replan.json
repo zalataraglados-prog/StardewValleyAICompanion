@@ -1,0 +1,261 @@
+{
+  "recorded_at": "2026-12-30T16:55:46+08:00",
+  "proof": {
+    "revision": "6ec0a1fd78c52b6e939401987b6a220055d91ac6",
+    "base": "c6d3000f527dd7e80b506067a2167b9f08e766d7",
+    "tests": {
+      "baseline": {
+        "total": 11,
+        "failed": 2,
+        "passed": 9,
+        "executed": 11
+      },
+      "integrated": {
+        "total": 11,
+        "failed": 0,
+        "passed": 11,
+        "executed": 11
+      },
+      "related": {
+        "total": 382,
+        "failed": 0,
+        "passed": 382,
+        "executed": 382
+      },
+      "retry": {
+        "total": 5,
+        "failed": 0,
+        "passed": 5,
+        "executed": 5
+      },
+      "portable": {
+        "total": 5775,
+        "failed": 0,
+        "passed": 5775,
+        "executed": 5775
+      }
+    },
+    "prior_comparisons_passed_failed": {
+      "backendFinal": [
+        351,
+        0
+      ],
+      "coreFinal": [
+        466,
+        0
+      ],
+      "red": [
+        2,
+        1
+      ]
+    },
+    "paired_actions": [
+      {
+        "recording": 1,
+        "frame": 6,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [],
+        "request_layout": true,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 1,
+        "frame": 6,
+        "context": "no-history",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 1,
+        "frame": 10,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 1,
+        "frame": 11,
+        "context": "full",
+        "before": [
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 6,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [],
+        "request_layout": true,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 6,
+        "context": "no-history",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 7,
+        "context": "full",
+        "before": [
+          "executor.transfer_material"
+        ],
+        "after": [],
+        "request_layout": true,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 8,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "after": [],
+        "request_layout": true,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 10,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.ship_inventory_item_to_bin",
+          "executor.ship_inventory_item_to_bin"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 11,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 23,
+        "context": "full",
+        "before": [
+          "executor.traverse_connector"
+        ],
+        "after": [
+          "executor.traverse_connector"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": true
+      },
+      {
+        "recording": 2,
+        "frame": 24,
+        "context": "full",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 24,
+        "context": "return-review",
+        "before": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "after": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": false
+      },
+      {
+        "recording": 2,
+        "frame": 35,
+        "context": "full",
+        "before": [
+          "executor.traverse_connector"
+        ],
+        "after": [
+          "executor.traverse_connector"
+        ],
+        "request_layout": false,
+        "defer_to_recovery": true
+      },
+      {
+        "recording": 2,
+        "frame": 35,
+        "context": "return-review",
+        "before": [],
+        "after": [],
+        "request_layout": false,
+        "defer_to_recovery": false
+      }
+    ],
+    "scope": "Repeated sale already excluded. Check whether a crop layout review can be requested. No claim about the resulting native planting or a multi-day evaluation.",
+    "formal_training_authorized": false,
+    "new_native_run_accepted": false
+  },
+  "index_digest": "838369f35efd90d2951c2f9abe1ff4ee59e6f7e9f9d189100354e6b914d0e951"
+}

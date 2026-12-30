@@ -390,6 +390,7 @@
     <Compile Include="GrandpaDailySubgoalResolverTests.CropWindow.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.InitialProduction.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.Preparation.cs" />
+    <Compile Include="GrandpaDailySubgoalResolverTests.SuppressedIncome.cs" />
     <Compile Include="GrandpaDailySubgoalResolverTests.Tower.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.SaleStock.cs" />
     <Compile Include="GrandpaDirectionDailyCandidateBindingTests.Shipping.cs" />
