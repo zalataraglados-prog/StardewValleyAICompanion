@@ -9,7 +9,10 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
-    private sealed record DropBalance(long Total, long NearbyWithInventory, HashSet<(int, int)> Tiles);
+    private sealed record DropBalance(long Total, long NearbyWithInventory, Dictionary<(int, int), long> UnitsByTile)
+    {
+        public HashSet<(int, int)> Tiles { get; } = new(UnitsByTile.Keys);
+    }
 
     // A walk can absorb an old stack while the work creates a new one. Count
     // the bag on both sides so neither absorption nor a new list index is a gain.
@@ -23,7 +26,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             ReadStateFieldValue(snapshot, "current_location", "debris") is not { ValueKind: JsonValueKind.Array } debris)
             return null;
         long held = 0, ground = 0, local = 0;
-        var tiles = new HashSet<(int, int)>();
+        var unitsByTile = new Dictionary<(int, int), long>();
         foreach (var item in inventory.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object || ReadString(item, "qualified_item_id") != key.Item) continue;
@@ -54,9 +57,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                     return null;
                 ground += units;
                 if (nearby(x, y)) local += units;
-                tiles.Add((x, y));
+                unitsByTile[(x, y)] = unitsByTile.GetValueOrDefault((x, y)) + units;
             }
         }
-        return new(held + ground, held + local, tiles);
+        return new(held + ground, held + local, unitsByTile);
     }
 }
