@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 
 namespace StardewAI.GoalConditionedBootstrap;
@@ -21,6 +22,15 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
             MoneyRevenueCropProductionTeacherRequest>(
                 fullRequestPath,
                 "Money Revenue crop-production Teacher request");
+        var decision = Select(request, limitInitialPlantingDay: false);
+        decision.TeacherRequestPath = fullRequestPath;
+        decision.TeacherRequestSha256 = CurrentTeacherFrontierSupport.HashFile(fullRequestPath);
+        return decision;
+    }
+
+    internal static MoneyRevenueCropProductionDecisionRequest Select(
+        MoneyRevenueCropProductionTeacherRequest request, bool limitInitialPlantingDay)
+    {
         ValidateRequest(request);
 
         var snapshotPath = RequiredFile(
@@ -83,44 +93,66 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
                     value.TileX,
                     value.TileY)))
             .ToArray();
-        var evaluations = EvaluateCandidates(
-            snapshot,
-            request.MaximumTileCount,
-            cropViableTiles.Length,
-            wateringRefillRoute.Verified,
-            baseLedger);
-        var selected = evaluations
-            .Where(value => value.Admitted)
-            .OrderByDescending(value => value.MinimumNetRevenue)
-            .ThenBy(value => value.LastHarvestTotalDay)
-            .ThenBy(value => value.RequiredWateringActionCount)
-            .ThenBy(value => value.SeedId, StringComparer.Ordinal)
-            .FirstOrDefault();
-        if (selected is null)
+        MoneyRevenueCropTeacherCandidateEvaluation[] evaluations;
+        MoneyRevenueCropTeacherCandidateEvaluation? selected;
+        MoneyRevenueCropPlantingTile[] tiles;
+        var initialLimit = request.MaximumTileCount;
+        while (true)
         {
-            var rejectionSummary = evaluations
-                .SelectMany(value => value.BlockReasons)
-                .GroupBy(value => value, StringComparer.Ordinal)
-                .OrderByDescending(group => group.Count())
-                .ThenBy(group => group.Key, StringComparer.Ordinal)
-                .Select(group => $"{group.Key}={group.Count()}");
-            throw new InvalidDataException(
-                "Money Revenue crop-production Teacher found no admitted " +
-                $"crop candidate among {evaluations.Length} evaluations. " +
-                "Rejections: " + string.Join(",", rejectionSummary));
+            evaluations = EvaluateCandidates(
+                snapshot,
+                request.MaximumTileCount,
+                cropViableTiles.Length,
+                wateringRefillRoute.Verified,
+                baseLedger);
+            selected = evaluations
+                .Where(value => value.Admitted)
+                .OrderByDescending(value => value.MinimumNetRevenue)
+                .ThenBy(value => value.LastHarvestTotalDay)
+                .ThenBy(value => value.RequiredWateringActionCount)
+                .ThenBy(value => value.SeedId, StringComparer.Ordinal)
+                .FirstOrDefault();
+            if (selected is null)
+            {
+                var rejectionSummary = evaluations
+                    .SelectMany(value => value.BlockReasons)
+                    .GroupBy(value => value, StringComparer.Ordinal)
+                    .OrderByDescending(group => group.Count())
+                    .ThenBy(group => group.Key, StringComparer.Ordinal)
+                    .Select(group => $"{group.Key}={group.Count()}");
+                throw new InvalidDataException(
+                    "Money Revenue crop-production Teacher found no admitted " +
+                    $"crop candidate among {evaluations.Length} evaluations. " +
+                    "Rejections: " + string.Join(",", rejectionSummary));
+            }
+            tiles = SelectBoundedCompactTiles(
+                cropViableTiles,
+                selected.TileCount,
+                anchor.TileX,
+                anchor.TileY,
+                layouts,
+                wateringRefillRoute.PreparationTiles);
+
+            if (!limitInitialPlantingDay || ReadStateString(snapshot, "player", "location_id") != "Farm")
+                break;
+            // Keep acquisition routes under their existing admission. Reducing
+            // an on-hand order must not introduce a purchase on the next pass.
+            if (selected.ExistingSeedQuantity < selected.TileCount)
+            {
+                if (request.MaximumTileCount == initialLimit) break;
+            }
+            else if (FitsPlantingDay(snapshot, selected, tiles, cropViableTiles))
+                break;
+            Require(selected.TileCount > 1,
+                "Money crop Teacher has no affordable initial planting-day layout.");
+            request.MaximumTileCount = selected.TileCount - 1;
         }
+
         var selectedEvaluations = evaluations.Select(value => value with
         {
             Selected = value.SeedId == selected.SeedId &&
                 value.ShopId == selected.ShopId
         }).ToArray();
-        var tiles = SelectBoundedCompactTiles(
-            cropViableTiles,
-            selected.TileCount,
-            anchor.TileX,
-            anchor.TileY,
-            layouts,
-            wateringRefillRoute.PreparationTiles);
         var boundedPreparationTiles = tiles
             .Concat(wateringRefillRoute.PreparationTiles)
             .Distinct()
@@ -172,9 +204,6 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
             },
             MaxQueueItemCount = request.MaxQueueItemCount,
             FormalProductTrainingAuthorized = false,
-            TeacherRequestPath = fullRequestPath,
-            TeacherRequestSha256 = CurrentTeacherFrontierSupport.HashFile(
-                fullRequestPath),
             TeacherLayoutSnapshots = layouts.Select(value => value.Binding)
                 .OrderBy(value => value.MinY)
                 .ThenBy(value => value.MinX)
@@ -182,6 +211,24 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
             TeacherCandidateEvaluations = selectedEvaluations,
             TeacherSelectionPolicy = SelectionPolicy
         };
+    }
+
+    private static bool FitsPlantingDay(SnapshotEnvelope snapshot, MoneyRevenueCropTeacherCandidateEvaluation crop,
+        MoneyRevenueCropPlantingTile[] tiles, LayoutTile[] viable)
+    {
+        var targets = tiles.Select(t => new CropMaintenanceTileTarget(
+            t.TileX, t.TileY, true, crop.RequiredWateringActionCount > 0, false, false)).ToArray();
+        var budget = CropMaintenanceCapacityEvaluator.Evaluate(snapshot, "Farm", targets);
+        // Daily capacity prices conservative watering and one shared route.
+        // Add only the extra hoe uses on selected unprepared ground. This is
+        // a necessary budget check, not proof of clearing or a free refill.
+        var positions = tiles.Select(t => (t.TileX, t.TileY)).ToHashSet();
+        var till = viable.Where(t => t.Status != "already_prepared" &&
+            positions.Contains((t.TileX, t.TileY))).ToArray();
+        var ticks = checked(budget.TotalTicks + till.Length * CropMaintenanceBudgetPolicy.TillTicksPerTile);
+        return budget.AvailableEnergy >= budget.RequiredEnergy + till.Sum(t => t.HoeEnergy) +
+                budget.MinimumEnergyReserve &&
+            GameClockBudgetPolicy.TicksToGameMinutes(ticks) <= budget.AvailableGameMinutes;
     }
 
     private static string ValidateBaseLedger(

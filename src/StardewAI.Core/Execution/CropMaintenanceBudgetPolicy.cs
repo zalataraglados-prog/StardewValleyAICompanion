@@ -5,6 +5,7 @@ namespace StardewAI.Core.Execution;
 public static class CropMaintenanceBudgetPolicy
 {
     public const int MovementTicksPerTile = 30;
+    public const int TillTicksPerTile = 60;
     public const int PlantTicksPerTile = 60;
     public const int WaterToolTicksPerTile = 5 + 60 + 20;
     public const double MinimumEnergyReserve = 1d;

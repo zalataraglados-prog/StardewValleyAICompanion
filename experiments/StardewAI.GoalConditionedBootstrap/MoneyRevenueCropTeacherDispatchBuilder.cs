@@ -17,7 +17,8 @@ public static partial class MoneyRevenueCropTeacherDispatchBuilder
         string decisionRecordedAt,
         int maximumTileCount = 8,
         int maxQueueItemCount = 8,
-        string? baseStrategyLedgerPath = null)
+        string? baseStrategyLedgerPath = null,
+        bool limitInitialPlantingDay = false)
     {
         Require(!string.IsNullOrWhiteSpace(decisionId),
             "Money crop Teacher dispatch decision ID is required.");
@@ -70,10 +71,12 @@ public static partial class MoneyRevenueCropTeacherDispatchBuilder
             MaxQueueItemCount = maxQueueItemCount,
             FormalProductTrainingAuthorized = false
         };
+        // Persist the actual ceiling, so receipt reconstruction needs no live policy or retry.
+        var decision = MoneyRevenueCropProductionTeacherDecisionBuilder.Select(
+            teacherRequest, limitInitialPlantingDay);
         Write(teacherRequestPath, teacherRequest);
-
-        var decision = MoneyRevenueCropProductionTeacherDecisionBuilder.Build(
-            teacherRequestPath);
+        decision.TeacherRequestPath = teacherRequestPath;
+        decision.TeacherRequestSha256 = CurrentTeacherFrontierSupport.HashFile(teacherRequestPath);
         Write(teacherDecisionPath, decision);
         var receipt = MoneyRevenueCropProductionDecisionReceiptBuilder.Build(
             teacherDecisionPath);

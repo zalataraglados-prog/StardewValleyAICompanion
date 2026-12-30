@@ -113,9 +113,8 @@ public sealed partial class GrandpaDailySubgoalResolver
     private static bool CanStartOneSite(SnapshotEnvelope snapshot, JsonElement[] items, bool water)
     {
         // Single-tile hoe upper energy bound and stationary action costs.
-        const int tillTicks = 60;
         const double hoeEnergy = 2;
-        var ticks = tillTicks + CropMaintenanceBudgetPolicy.PlantTicksPerTile;
+        var ticks = CropMaintenanceBudgetPolicy.TillTicksPerTile + CropMaintenanceBudgetPolicy.PlantTicksPerTile;
         double waterEnergy = 0;
         if (water)
         {
