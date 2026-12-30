@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-30T11:50:49+08:00 剧情退场落地后再确认，移动起步前核对地图（合入后生效）。** [第 4.200 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#event-exit-warp-20261230) 复核巫师塔退出时刻，给剧情完成和移动起步补上换图检查。春七读档保留识读和两项捐献。
 > **2026-12-30T11:24:29+08:00 从巫师邀请接到社区中心的识读任务（合入后生效）。** [第 4.199 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#wizard-visit-route-20261230) 春六因社交进塔并学会识读，新版任务路线仅做原局重放。剧情后换图的移动问题另行检查。
 > **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 只对能保留原访问行程的自动计划试算队首信件。每一步重新读信箱，接任务和进塔各凭实机回执。
 > [2026-12-30T12:27:23+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mailbox-summary-order-20261230) 只用原生队列定先后，排序清单核对成员。

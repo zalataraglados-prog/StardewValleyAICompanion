@@ -1,0 +1,99 @@
+{
+  "recorded_at": "2026-12-30T11:50:49+08:00",
+  "proof": {
+    "revision": "5358741c3ad1b11ef62a0c4d6cdbfa97c47b67f5",
+    "base": "c0c6bb00cadaa577677673625434a7a6010bf12c",
+    "tests": {
+      "red": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "focus": {
+        "total": 241,
+        "failed": 0,
+        "passed": 241,
+        "executed": 241
+      },
+      "replay": {
+        "total": 18,
+        "failed": 0,
+        "passed": 18,
+        "executed": 18
+      },
+      "core": {
+        "total": 8032,
+        "failed": 0,
+        "passed": 8032,
+        "executed": 8032
+      },
+      "portable": {
+        "total": 5587,
+        "failed": 0,
+        "passed": 5587,
+        "executed": 5587
+      },
+      "backend": {
+        "total": 5888,
+        "failed": 0,
+        "passed": 5888,
+        "executed": 5888
+      }
+    },
+    "observed": {
+      "revision": "bd55d1d4e4623b42d7cbb3c2be718589bf5d4070",
+      "iteration": 77,
+      "event_id": 112,
+      "exit_seen_tick": 52443,
+      "location_change_tick": 52447,
+      "origin": "WizardHouse",
+      "destination": "Forest",
+      "arrival": [
+        5,
+        27
+      ],
+      "next_movement_receipt_tick": 52489,
+      "move_target": [
+        3,
+        18
+      ],
+      "failure": "movement_target_tile_hard_blocked"
+    },
+    "replay": {
+      "commands": 278,
+      "move": 180,
+      "connector": 98,
+      "original_verified": 276,
+      "changed_state": 110,
+      "stale_source": 1,
+      "unchanged_admission": 277,
+      "pending_flags_from_unit_tests_only": true
+    },
+    "overnight": {
+      "revision": "6e5ee6a6453149b82d7a8a35cbc962220b37ce56",
+      "verified": 206,
+      "blocked": 1,
+      "events": 40134,
+      "snapshots": 152,
+      "talked_to": 29,
+      "can_read_junimo_text": true,
+      "completed_ingredients": [
+        [
+          13,
+          "16",
+          1
+        ],
+        [
+          17,
+          "388",
+          99
+        ]
+      ],
+      "completed_whole_bundles_13_and_17": false
+    },
+    "live_event_retest_on_revision": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "40e74bd06487f8f995b099d8e0da9daaabb38b6f5a9729e79df161a0101c19bd"
+}
