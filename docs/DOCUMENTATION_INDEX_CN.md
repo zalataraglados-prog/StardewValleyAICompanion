@@ -24,6 +24,7 @@
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
 - **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 春五封存、春六挡信、地点任务和原行程复核。
+  [2026-12-30T12:27:23+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mailbox-summary-order-20261230) 只用原生队列定先后，排序清单核对成员。
 - **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 首日托管余量、同门短绕与跨图拒绝边界。
 - **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 承接开门证据，区分读纸条、窗口退出、巫师来信待投递与到信。
 - **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 社区中心首次开门的原局、七处对照和春五实跑，单列剧情回执与读信边界。
