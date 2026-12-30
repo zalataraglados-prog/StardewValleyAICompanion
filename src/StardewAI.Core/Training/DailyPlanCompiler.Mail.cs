@@ -59,10 +59,10 @@ public sealed partial class DailyPlanCompiler
 
         // Data/Quests 1 is a Location quest. Leave the trip to the existing
         // GoSomewhereQuest route. Only the head exposes authoritative directives.
-        const string invitation = "wizardJunimoNote";
-        if (head == invitation) return quest == "1" && NeedsTowerInvitation(snapshot);
+        const string invitation = JunimoTextUnlock.Invitation;
+        if (head == invitation) return quest == "1" && JunimoTextUnlock.NeedsLetter(snapshot);
         return EmptyArray(box, "directives") && EmptyArray(box, "constructor_effect_classes") &&
-            ids.Skip(1).Any(id => id == invitation ? NeedsTowerInvitation(snapshot)
+            ids.Skip(1).Any(id => id == invitation ? JunimoTextUnlock.NeedsLetter(snapshot)
                 : VanillaBasicQuestEventRouteCatalog.CanStartFromMail(id, clock));
     }
 
@@ -94,19 +94,6 @@ public sealed partial class DailyPlanCompiler
 
     private static bool EmptyArray(JsonElement row, string name) =>
         row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0;
-
-    private static bool NeedsTowerInvitation(SnapshotEnvelope snapshot) =>
-        TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var center) &&
-        center.ValueKind == JsonValueKind.Object && ReadNullableBool(center, "joja_membership_received") == false &&
-        center.TryGetProperty("lifecycle", out var life) && life.ValueKind == JsonValueKind.Object &&
-        ReadString(life, "projection_status") == "complete_locked_base_1.6.15" &&
-        ReadBool(life, "door_unlock_received") && ReadBool(life, "first_junimo_note_seen") &&
-        ReadNullableBool(life, "wizard_letter_received") == false &&
-        ReadNullableBool(life, "all_area_completion_mails_received") == false &&
-        ReadNullableBool(life, "can_read_junimo_text_received") == false &&
-        life.TryGetProperty("junimo_text_event", out var entry) && entry.ValueKind == JsonValueKind.Object &&
-        ReadString(entry, "event_id") == "112" && ReadBool(entry, "asset_locked") &&
-        ReadNullableBool(entry, "event_seen") == false && ReadNullableBool(entry, "event_active") == false;
 
     private static string? ImmediateQuestId(JsonElement box)
     {

@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-30T11:24:29+08:00 从巫师邀请接到社区中心的识读任务（合入后生效）。** [第 4.199 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#wizard-visit-route-20261230) 两封信已关闭，任务 1 登记。社交路线触发 112 并学会识读。独立重放选择按任务前往塔门。
 > **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 春五原生过夜并读回春六。春六同帧重放保留出门和六次浇水，离开农场前先走到邮箱，实际开信及进塔待验。
 > [2026-12-30T12:27:23+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#mailbox-summary-order-20261230) 只用原生队列定先后，排序清单核对成员。
 > **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 原局进屋前木材、树液又增加，跨图仍拒收。连续 21 步重放保留前两次选择，第三次生成待执行拾取，实际入屋和次晨另验。

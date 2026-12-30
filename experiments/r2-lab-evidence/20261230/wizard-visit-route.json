@@ -1,0 +1,222 @@
+{
+  "recorded_at": "2026-12-30T11:24:29+08:00",
+  "proof": {
+    "revision": "6e5ee6a6453149b82d7a8a35cbc962220b37ce56",
+    "base": "7a83c31cddd3d4f99c7144725be0b3b601ec58f0",
+    "tests": {
+      "proofred": {
+        "total": 17,
+        "failed": 1,
+        "passed": 16,
+        "executed": 17
+      },
+      "focus1": {
+        "total": 518,
+        "failed": 0,
+        "passed": 518,
+        "executed": 518
+      },
+      "baseline": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "probe1": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "town2": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "core": {
+        "total": 8015,
+        "failed": 0,
+        "passed": 8015,
+        "executed": 8015
+      },
+      "portable": {
+        "total": 5570,
+        "failed": 0,
+        "passed": 5570,
+        "executed": 5570
+      },
+      "backend": {
+        "total": 5888,
+        "failed": 0,
+        "passed": 5888,
+        "executed": 5888
+      }
+    },
+    "native_social_visit": {
+      "revision": "bd55d1d4e4623b42d7cbb3c2be718589bf5d4070",
+      "iteration": 77,
+      "clock": 1440,
+      "selection": "social:talk:Wizard:route:Town:-1,89",
+      "goal": "goal.social.raise_friendships",
+      "steps": [
+        {
+          "i": 1,
+          "option": "executor.traverse_connector",
+          "status": "applied",
+          "verified": "verified",
+          "location": "Forest",
+          "clock": 1400,
+          "active": false,
+          "seen": false,
+          "readable": false,
+          "letter_pending": false,
+          "why": []
+        },
+        {
+          "i": 2,
+          "option": "executor.traverse_connector",
+          "status": "applied",
+          "verified": "verified",
+          "location": "WizardHouse",
+          "clock": 1440,
+          "active": true,
+          "seen": false,
+          "readable": false,
+          "letter_pending": false,
+          "why": []
+        },
+        {
+          "i": 3,
+          "option": "executor.advance_story_event",
+          "status": "applied",
+          "verified": "verified",
+          "location": "WizardHouse",
+          "clock": 1440,
+          "active": false,
+          "seen": true,
+          "readable": true,
+          "letter_pending": false,
+          "why": []
+        },
+        {
+          "i": 4,
+          "option": "executor.move_to_tile",
+          "status": "blocked",
+          "verified": "blocked",
+          "location": "Forest",
+          "clock": 1440,
+          "active": false,
+          "seen": true,
+          "readable": true,
+          "letter_pending": false,
+          "why": [
+            "movement_target_tile_hard_blocked"
+          ]
+        }
+      ],
+      "command_source_map": "WizardHouse",
+      "before_tick_gap": 46,
+      "followup": 78,
+      "wizard_talk_verified": true,
+      "day_seal_claimed": false,
+      "native_donations": [
+        {
+          "iteration": 80,
+          "bundle": 13,
+          "ingredient": "(O)16",
+          "before": 1,
+          "after": 0,
+          "verified": true
+        },
+        {
+          "iteration": 81,
+          "bundle": 17,
+          "ingredient": "(O)388",
+          "before": 125,
+          "after": 26,
+          "verified": true
+        }
+      ]
+    },
+    "spring6": {
+      "mail_revision": "bd55d1d4e4623b42d7cbb3c2be718589bf5d4070",
+      "same_start": true,
+      "closed": [
+        5,
+        6
+      ],
+      "active_quest": "1",
+      "destination": "WizardHouse",
+      "tower_gate_locked_allowed": [
+        [
+          true,
+          false
+        ],
+        [
+          false,
+          true
+        ]
+      ],
+      "direct_exit_blocked": [
+        "route_path_blocked_by_collision_grid",
+        "route_graph_start_segment_blocked_by_collision_grid",
+        "connector_start_segment_unreachable"
+      ],
+      "unchanged_queue_except_step_id": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7
+      ],
+      "separate_queue_replays": [
+        {
+          "iteration": 10,
+          "state": "120eb3dbc9450417a7c783f4cc382c58599608d987a64c3538fba025a137d2af",
+          "time": 600,
+          "location": "BusStop",
+          "original": "social:talk:Evelyn:route:BusStop:44,22",
+          "proposed": "quest:1:GoSomewhereQuest:bound:route:BusStop:44,22:warp:to=Town:arrival=0,54",
+          "hop": "Town",
+          "remaining": 3
+        },
+        {
+          "iteration": 11,
+          "state": "983dfee416664f0c517e7e95ad7e31f798d8c210d624c173949e474f92a2dda0",
+          "time": 650,
+          "location": "Town",
+          "original": "social:talk:Evelyn:route:BusStop:44,22",
+          "proposed": "quest:1:GoSomewhereQuest:bound:route:Town:-1,89:warp:to=Forest:arrival=118,25",
+          "hop": "Forest",
+          "remaining": 2
+        },
+        {
+          "iteration": 21,
+          "state": "880880194fb9eeba3183067ce2a20dd193981a0ba076ccb72e3afea3d2be872f",
+          "time": 900,
+          "location": "Town",
+          "original": "social:talk:Harvey",
+          "proposed": "quest:1:GoSomewhereQuest:bound:route:Town:-1,89:warp:to=Forest:arrival=118,25",
+          "hop": "Forest",
+          "remaining": 2
+        },
+        {
+          "iteration": 49,
+          "state": "5a566c9d52c313150402d36fc30dc0d16d8933c3fab8da4cd3d8538bd235a8e3",
+          "time": 1030,
+          "location": "Forest",
+          "original": "social:talk:Marnie:route:Forest:90,15",
+          "proposed": "quest:1:GoSomewhereQuest:bound:route:Forest:5,26:locked_door_warp:to=WizardHouse:arrival=8,24",
+          "hop": "WizardHouse",
+          "remaining": 1
+        }
+      ],
+      "dispatched": false,
+      "route_replay_claims_native_event": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "eb3e24961c18ef51e050a4fa89df3db6157f8af1bcbe496d3e669432a46e9017"
+}

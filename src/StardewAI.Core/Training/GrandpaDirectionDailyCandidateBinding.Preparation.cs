@@ -31,8 +31,16 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         IsPreparationCandidate(directionId, candidate) ||
         IsUntimedPotWork(directionId, candidate) ||
         directionId == "complete_community_center" &&
-        (candidate.Kind is "read_first_junimo_note" or "pay_community_center_vault_bundle" ||
+        (candidate.OptionId == "quest.advance" || candidate.Kind is "read_first_junimo_note" or "pay_community_center_vault_bundle" ||
          candidate.Kind == "donate_community_center_item" && candidate.AllowedToday is null);
+
+    private static bool IsWizardVisit(PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot) =>
+        candidate is { OptionId: "quest.advance", Kind: "route_connector_tile" } &&
+        TryReadUniqueParameter(candidate, "quest_id", out var id) && id == "1" &&
+        TryReadUniqueParameter(candidate, "quest_runtime_type", out var type) && type == "GoSomewhereQuest" &&
+        TryReadUniqueParameter(candidate, "quest_next_action", out var step) && step == "go_to_location" &&
+        TryReadUniqueParameter(candidate, "quest_target_location", out var target) && target == "WizardHouse" &&
+        JunimoTextUnlock.NeedsVisit(snapshot);
 
     private static bool HasCurrentPreparationEvidence(
         string directionId, PolicyEventCandidatePrediction candidate, SnapshotEnvelope snapshot,
@@ -48,6 +56,7 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
                 candidate.Kind == "route_connector_tile" => candidate.OptionId,
             "earn_money" => "economy.sell_items",
             "complete_museum_collection" => "museum.donate_items",
+            "complete_community_center" when IsWizardVisit(candidate, snapshot) => "quest.advance",
             _ => "community_center.donate_bundle_items"
         };
         rejectionReason = "preparation_candidate_not_bound_to_current_native_surface";
@@ -67,8 +76,8 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
                 .Options.Single().EventCandidates;
             preparationByOption.Add(optionId, currentPreparation);
         }
-        var current = currentPreparation.SingleOrDefault(row => row.CandidateId == candidate.CandidateId);
-        if (current is null || current.BlockReasons.Length > 0 ||
+        if (currentPreparation.Where(row => row.CandidateId == candidate.CandidateId).Take(2).ToArray() is not [var current] ||
+            current.BlockReasons.Length > 0 ||
             !(current.Available || current.AllowedNow == false && current.AllowedToday == true) ||
             current.Kind != candidate.Kind || current.LocationId != candidate.LocationId ||
             current.TileX != candidate.TileX || current.TileY != candidate.TileY ||
@@ -91,7 +100,9 @@ public sealed partial class GrandpaDirectionDailyCandidateBinding
         PolicyEventCandidatePrediction candidate, string name, string expected)
     {
         // Crafting retains empty optional workbench fields in the personal menu.
-        if (candidate.Kind == "craft_crab_pot")
+        // Ordinary quests emit an explicit empty key. It must occur exactly once.
+        if (candidate.Kind == "craft_crab_pot" ||
+            candidate.OptionId == "quest.advance" && name == "quest_key" && expected == string.Empty)
             return candidate.Parameters.Where(p => p.Name == name).Select(p => p.Value).SequenceEqual([expected]);
         // The native ingress keeps explicit empty optional limits. Missing,
         // duplicated and substituted limits must still fail the fresh rebind.
