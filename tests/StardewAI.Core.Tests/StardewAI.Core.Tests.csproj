@@ -323,6 +323,7 @@
     <Compile Include="TeacherProductionTradeTests.SharedDemand.cs" />
     <Compile Include="TeacherProductionTradeTests.VisitStorage.cs" />
     <Compile Include="TeacherProductionTradeTests.VisitDeposit.cs" />
+    <Compile Include="TeacherProductionTradeTests.VisitForage.cs" />
     <Compile Include="TeacherLocalPlantingTests.cs" />
     <Compile Include="TeacherTradeComparisonTests.cs" />
     <Compile Include="DailyPlanJointCalendarTests.cs" />
