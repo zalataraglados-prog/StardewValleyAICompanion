@@ -1151,7 +1151,9 @@ static partial class Program
                 execution["queue_replan_applied"] = false;
                 execution["queue_replan_item_count"] = 0;
                 execution["selected_queue_redecision_required"] = true;
-                execution["queue_replan_stop_reason"] = "review_introduction_and_event_before_door_wait";
+                execution["queue_replan_stop_reason"] = currentBeforeSnapshot["state"]?["quests"]?["active_quests"]?["value"]
+                    is JsonArray log && log.OfType<JsonObject>().Any(q => ActiveIntroductionNames(q) is not null)
+                    ? "review_introduction_and_event_before_door_wait" : "review_open_greeting_before_door_wait";
                 execution["door_wait_alternative_npc"] = alternative;
             }
 

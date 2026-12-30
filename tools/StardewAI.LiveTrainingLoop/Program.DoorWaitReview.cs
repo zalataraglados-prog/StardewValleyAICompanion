@@ -38,7 +38,7 @@ static partial class Program
             (string?)trip["normalized_command"]?["state_hash"] != hash ||
             ReadQueueParameterInt(trip, "target_tile_x") is not int x ||
             ReadQueueParameterInt(trip, "target_tile_y") is not int y ||
-            ReadQueueParameterString(trip, "connector_kind") != "warp" ||
+            ReadQueueParameterString(trip, "connector_kind") is not ("warp" or "locked_door_warp") ||
             ReadQueueParameterString(trip, "continuation.option_id") != "social.talk_npc" ||
             !PlannedDispatchFits(trip, now, recovery: false) ||
             ReadQueueParameterInt(trip, "budget.candidate_minutes") is not int minutes || minutes <= 0 ||
@@ -54,11 +54,9 @@ static partial class Program
         var arrival = GameClockBudgetPolicy.AddClockMinutes(now, minutes);
         if (arrival > opens || string.IsNullOrWhiteSpace(person) || string.IsNullOrWhiteSpace(original) ||
             string.IsNullOrWhiteSpace(destination) || destination != ReadQueueParameterString(trip, "continuation.target_location") ||
-            !quests.OfType<JsonObject>().Any(q => ActiveIntroductionNames(q) is { } names &&
-                names.Any(n => (string?)n == person) && !names.Any(n => (string?)n == original))) return null;
+            string.Equals(person, original, StringComparison.OrdinalIgnoreCase)) return null;
 
-        // Require an actual first hop shared with a currently available event quest,
-        // and a still-open later opportunity for the displaced visit.
+        // The displaced visit must still have a later opening today.
         static string Param(JsonObject row, string key) =>
             row["parameters"] is JsonArray ps && ps.OfType<JsonObject>().Where(p => ReadString(p, "name") == key)
                 .Take(2).ToArray() is [var p] ? ReadString(p, "value") : "";
@@ -71,6 +69,33 @@ static partial class Program
             r["block_reasons"] is JsonArray { Count: 1 } block && (string?)block[0] == "connector_gate_closed"))
             return null;
 
+        // Once introductions have left the log, a fresh, independently bound
+        // greeting can use an already open door. Only release the old wait.
+        // An unreadable log or a pending introduction keeps the stricter rule.
+        if (quests.All(q => q is JsonObject entry && !string.IsNullOrWhiteSpace(ReadString(entry, "id")) &&
+                (int?)entry["quest_type"] is int kind && kind != 5 &&
+                ReadString(entry, "runtime_type") is { Length: > 0 } type && type != "SocializeQuest"))
+        {
+            var id = EffectiveDecisionArtifactTracker.ReadRawQueueItemCandidateId(trip);
+            if (arrival >= opens || string.IsNullOrWhiteSpace(id) ||
+                destination == ReadQueueParameterString(wait, "continuation.target_location") ||
+                resolution["bound_candidate_ids"] is not JsonArray bound ||
+                bound.Count(n => (string?)n == id) != 1 ||
+                candidates.Where(r => ReadString(r, "candidate_id") == id).Take(2).ToArray() is not [var row] ||
+                ReadString(row, "option_id") != "social.talk_npc" || Param(row, "npc_name") != person ||
+                (bool?)row["allowed_now"] != true || (bool?)row["allowed_today"] != true ||
+                (bool?)row["available"] != true || ReadString(row, "timeline_status") != "ready_now" ||
+                row["gate_reasons"] is not JsonArray { Count: 0 } || row["block_reasons"] is not JsonArray { Count: 0 } ||
+                (int?)row["tile_x"] != x || (int?)row["tile_y"] != y ||
+                !SameEntrance(row)) return null;
+            return person;
+        }
+
+        if (ReadQueueParameterString(trip, "connector_kind") != "warp" ||
+            !quests.OfType<JsonObject>().Any(q => ActiveIntroductionNames(q) is { } names &&
+                names.Any(n => (string?)n == person) && !names.Any(n => (string?)n == original))) return null;
+
+        // During introductions require an actual first hop shared with an event.
         return candidates.Any(r => ReadString(r, "option_id") == "quest.advance" && (bool?)r["available"] == true &&
             (bool?)r["allowed_now"] == true && ReadString(r, "timeline_status") == "ready_now" &&
             r["block_reasons"] is JsonArray { Count: 0 } && r["gate_reasons"] is JsonArray { Count: 0 } &&
@@ -78,8 +103,10 @@ static partial class Program
             Param(r, "quest_event_id").Length > 0 && int.TryParse(Param(r, "quest_event_start_time_inclusive"), out var start) &&
             int.TryParse(Param(r, "quest_event_end_time_inclusive"), out var end) && start <= now && end >= arrival &&
             (int?)r["tile_x"] == x && (int?)r["tile_y"] == y &&
+            SameEntrance(r)) ? person : null;
+
+        bool SameEntrance(JsonObject row) =>
             new[] { "connector_kind", "expected_target_location", "expected_arrival_tile_x", "expected_arrival_tile_y" }
-                .All(key => Param(r, key) is { Length: > 0 } v && v == ReadQueueParameterString(trip, key)))
-            ? person : null;
+                .All(key => Param(row, key) is { Length: > 0 } v && v == ReadQueueParameterString(trip, key));
     }
 }

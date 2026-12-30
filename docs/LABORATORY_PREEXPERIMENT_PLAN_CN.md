@@ -3753,3 +3753,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证边界。** [回归用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturnTrailStorage.cs)与原帧重放在修前 39 项中有 5 项失败，同一改动修后 40 项通过，核心和后端定向分别通过 678、1,163 项，另有两项跨版本重放通过。集成 `ce4e70f7` 逐文件比对三项变更，核心 8,032、无游戏环境 5,587 项通过。原件只用于核验，未派发重放请求，未据此认定拾取、进屋、过夜或训练验收通过。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/storage-pickup-continuity.json) 的 Git 原文（LF）SHA-256 为 `766dd8f6e2d579f2d1bd8de23425ae2022dd08b8bc64a72ffdfb3570703619a7`。
+
+<a id="ordinary-door-wait-20261230"></a>
+### 4.202 2026-12-30T12:10:01+08:00 普通问候到门太早时，重新比较已开门的目标（合入后生效）
+
+**春七原局。** `6e5ee6a6` 在 9:40 从铁匠铺出发，预算给首段留 36 分钟、后续路段留 109 分钟，按这个上限算可以在中午以后进门。实际 10:00 就到了酒吧门口。第 34 至 36 轮分别等到 10:40、11:20、12:00，跨门后才去找格斯。当时任务日志只剩任务 25 和 6。原有复查要求介绍任务和事件共用入口，普通问候一直占着队列。
+
+**范围。** [门口复查](../tools/StardewAI.LiveTrainingLoop/Program.DoorWaitReview.cs)沿用自主单目标、实机反馈和最新帧的限制。介绍任务已离开可读日志时，只考虑日程在该帧独立选出的单段普通问候。核对姓名、目标、入口、落点、时间预算、当前开放性和原目标稍后的营业窗口。新路线报价必须能在原门打开前到达。[执行处](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)撤回尚未执行的等待，在下一轮重新决策，不把移动记成完成问候。介绍任务还在时沿用原有任务和事件约束，保留指定目标、剧情和收工条件。
+
+<!-- audit_invalidation: scope=autonomous-greeting-door-release-requires-active-introduction-after-quest-left-log; invalidated_at=2026-12-30T12:10:01+08:00; superseded_by=ordinary-door-wait-20261230; reason=closed-door-wait-survived-a-feasible-ready-greeting-for-two-game-hours; historical_only=true -->
+
+**验证。** 原命令和 10:00 原帧在修前复查返回空。修后 `e83725a6` 返回阿比盖尔。保留同样的 6 个已完成目标，独立编译得到前往杂货店的单条跨图命令，报价 58 分钟。9:40 的首选仍为格斯，11:20 原场景独立排程可选刘易斯。三个时点各自独立，未派发替代命令，不能相加推算多见了几人。两份首日原局的 417 份回执和 86 次等待中，酒吧等门各一次，均仍有介绍任务。[专项及原局重放](../tests/StardewAI.Backend.Tests/DoorWaitReviewTests.cs) 35 项通过，另跑扩大回归 523 项通过，套件重叠。
+
+**跨日。** 春七原局 162 次动作通过，另有 1 次关闭对话受阻。第 59 轮翻页遇到玛鲁二选一，第 61 轮选择答案，游戏接受答案并确认好感变化。作物浇水 6 株、交谈 24 人。首次存箱时木材由 30 增至 31，保留移动，第 83 轮按新数量存入。其后两次各存 17，箱内木材由 222 增至 287。19:20 进屋，存档后 6 株均推进生长。封存 33,823 条事件和 105 份快照。春八在 `5358741c` 读回同一套存档，06:00 位于农舍，识读能力仍在。春八不计作本节修订的实机验证。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/ordinary-door-wait.json) 的 Git 原文（LF）SHA-256 为 `ec151088866ca73f5decb7fe99eeb83fa6d126432e7333cacdfc90e82212ecb1`。

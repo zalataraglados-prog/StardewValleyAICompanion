@@ -8,6 +8,68 @@ namespace StardewAI.Backend.Tests;
 public sealed class DoorWaitReviewTests
 {
     [Theory]
+    [InlineData("open", "Clint")]
+    [InlineData("active_introductions", null)]
+    [InlineData("unreadable_quest", null)]
+    [InlineData("wrong_contact", null)]
+    [InlineData("unbound", null)]
+    [InlineData("other_landing", null)]
+    [InlineData("blocked", null)]
+    [InlineData("same_destination", null)]
+    [InlineData("no_time_saved", null)]
+    [InlineData("already_open", null)]
+    [InlineData("no_later_opening", null)]
+    [InlineData("stale_proposal", null)]
+    [InlineData("ambiguous", null)]
+    public void OrdinaryVisitCanYieldOnlyToAnEarlierBoundOpenDoor(string scenario, string? expected)
+    {
+        var snapshot = JsonNode.Parse("""
+            {"state_hash":"s","in_game_time":{"value":1130},
+             "state":{"quests":{"active_quests":{"status":"available","value":[{"runtime_type":"Quest","id":"25","quest_type":1}]}}}}
+            """)!.AsObject();
+        var log = snapshot["state"]!["quests"]!["active_quests"]!["value"]!.AsArray();
+        if (scenario == "active_introductions") log.Add(new JsonObject { ["id"] = "9", ["quest_type"] = 5, ["runtime_type"] = "SocializeQuest" });
+        if (scenario == "unreadable_quest") log.Add(new JsonObject());
+
+        var wait = Command("executor.wait_ticks", "s", Args(("continuation.option_id", "social.talk_npc"),
+            ("continuation.npc_name", "Gus"), ("continuation.target_location", "Saloon"), ("route_wait_until_time", "1200")));
+        var destination = scenario == "same_destination" ? "Saloon" : "Blacksmith";
+        var trip = Command("executor.traverse_connector", "s", Args(("precondition", "candidate_id:visit"),
+            ("continuation.option_id", "social.talk_npc"), ("continuation.npc_name", "Clint"),
+            ("continuation.target_location", destination), ("target_location", "Town"),
+            ("target_tile_x", "5"), ("target_tile_y", "6"), ("connector_kind", "locked_door_warp"),
+            ("expected_target_location", destination), ("expected_arrival_tile_x", "8"), ("expected_arrival_tile_y", "9"),
+            ("budget.planned_close_latest_start", "710"), ("budget.candidate_minutes", scenario == "no_time_saved" ? "30" : "21")));
+        var queue = new JsonObject
+        {
+            ["state_hash"] = scenario == "stale_proposal" ? "old" : "s", ["goal_id"] = "goal.social.raise_friendships",
+            ["status"] = "pending", ["items"] = new JsonArray(trip)
+        };
+        var ranking = JsonNode.Parse("""
+            {"goal_resolution":{"source_state_hash":"s","direction_id":"raise_friendships","bound_candidate_ids":["visit"]},
+             "ranked_event_candidates":[
+              {"option_id":"social.talk_npc","kind":"route_connector_tile","location_id":"Town","allowed_today":true,
+               "timeline_status":"deferred","next_open_time":1200,"closes_at":2400,"block_reasons":["connector_gate_closed"]},
+              {"option_id":"social.talk_npc","kind":"route_connector_tile","candidate_id":"visit","location_id":"Town",
+               "allowed_today":true,"available":true,"allowed_now":true,"timeline_status":"ready_now",
+               "block_reasons":[],"gate_reasons":[],"tile_x":5,"tile_y":6}]}
+            """)!.AsObject();
+        var rows = ranking["ranked_event_candidates"]!.AsArray();
+        rows[0]!["parameters"] = Args(("npc_name", "Gus"), ("expected_target_location", "Saloon"));
+        rows[1]!["parameters"] = Args(("npc_name", scenario == "wrong_contact" ? "Evelyn" : "Clint"),
+            ("connector_kind", "locked_door_warp"), ("expected_target_location", destination),
+            ("expected_arrival_tile_x", scenario == "other_landing" ? "7" : "8"), ("expected_arrival_tile_y", "9"));
+        if (scenario == "no_later_opening") rows[0]!["closes_at"] = 1200;
+        if (scenario == "already_open") rows[0]!["timeline_status"] = "ready_now";
+        if (scenario == "blocked") rows[1]!["gate_reasons"]!.AsArray().Add("closed");
+        if (scenario == "unbound") ranking["goal_resolution"]!["bound_candidate_ids"] = new JsonArray();
+        if (scenario == "ambiguous") rows.Add(rows[1]!.DeepClone());
+        var check = typeof(LiveTrainingOptions).Assembly.GetType("Program")!.GetMethod(
+            "DoorWaitAlternative", BindingFlags.NonPublic | BindingFlags.Static)!;
+        Assert.Equal(expected, (string?)check.Invoke(null, [snapshot, wait, ranking, queue]));
+    }
+
+    [Theory]
     [InlineData("shared", "Willy")]
     [InlineData("still_needed", null)]
     [InlineData("already_met", null)]
