@@ -50,8 +50,10 @@ public sealed partial class ModEntry
                 return false;
             }
 
-            cursor.LastPosition = Game1.player.Position;
             var obstacleDirection = DirectionTo(Game1.player.TilePoint, next);
+            obstacleDirection = OccupiedStepDirection(
+                Game1.player.TilePoint, obstacleDirection, cursor.CurrentDirection, cursor.LastPosition);
+            cursor.LastPosition = Game1.player.Position;
             StartMoving(obstacleDirection);
             cursor.CurrentDirection = obstacleDirection;
             MovePlayerForTick();

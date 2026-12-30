@@ -200,6 +200,7 @@ public sealed partial class ModEntry
         Point nextTile,
         bool allowReplan = true)
     {
+        var incoming = move.CurrentDirection;
         move.SoftObstacleTicks++;
         if (allowReplan && (move.SoftObstacleTicks == 1 || move.SoftObstacleTicks % 30 == 0))
         {
@@ -218,7 +219,9 @@ public sealed partial class ModEntry
         }
 
         // Native movement lets pets and NPCs yield when no alternate route exists.
-        var direction = DirectionTo(currentTile, nextTile);
+        var direction = OccupiedStepDirection(
+            currentTile, DirectionTo(currentTile, nextTile), incoming, move.LastPosition);
+        move.LastPosition = Game1.player.Position;
         StartMovingIfNeeded(move, direction);
         MovePlayerForTick();
         if (Game1.player.TilePoint != nextTile)
@@ -230,5 +233,15 @@ public sealed partial class ModEntry
         move.SoftObstacleTicks = 0;
         move.StuckTicks = 0;
         move.LastPosition = Game1.player.Position;
+    }
+
+    private static int OccupiedStepDirection(Point tile, int next, int? incoming, Vector2 lastPosition)
+    {
+        if (incoming is not int previous || previous == next)
+            return next;
+
+        var delta = Game1.player.Position - lastPosition;
+        return NativeMovementStall.OccupiedStepDirection(
+            previous, next, delta.X, delta.Y, HasReachedTurnCenter(tile, previous));
     }
 }
