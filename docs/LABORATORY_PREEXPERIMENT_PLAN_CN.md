@@ -3821,3 +3821,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **独立对照。** 春十出发时满包，罗宾的厨房介绍信排在存树液之前。仅改变存货排名、只保留原定拜访对象或移除信件都仍选乔迪。单独试排先存树液再走会与她的预计行程冲突，保留原限制。未授权正式训练。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/stack-return.json) 的 Git 原文（LF）SHA-256 为 `a2b33ce111506f8840c02318b04df6d7418413f3d4a19f97ca52d026018d34ef`。
+
+<a id="joint-entry-20261230"></a>
+### 4.206 2026-12-30T13:42:04+08:00 联合种植首次托管前逐批核对种子和采购资金（合入后生效）
+
+**入口区别。** [原始调度](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueCropTeacherDispatchBuilder.cs)只选择一个方案。原局选了六株花椰菜，防风草仍有 15 包。两种作物能构造联合计划，不能据此把第二批追加到已经批准的单批决策。标准入口的 8 项对照保持通过。
+
+**复现。** 在独立的联合托管入口，用新的两批计划复用原始观测，第一批需采购六包花椰菜，有 480 金预算，第二批应预留两包防风草，无补购计划。预留 0、1、2 包时，修前均截获第一笔单价上限 80 金的购买请求。测试在执行器入口前截断，没有实际扣款。旧实现先检查了当前要买的批次，未在首次建档时核对其他批次是否也有种子来源。
+
+**修订。** [首次创建托管记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.cs)前，按[每批剩余格数](../tools/StardewAI.LiveTrainingLoop/CropTeacherRunPlanner.OwnedSupply.cs)核对归属、种子、种植日及布局。只计入属于本批的背包和箱内库存，缺额须有本批采购计划和按单价上限计算的预算。保留合法的分阶段备料。已有托管记录继续按原身份恢复，未迁移旧记录，未修改自动选种或放宽安装授权。
+
+<!-- audit_invalidation: scope=new-joint-owner-with-only-first-purchase-covered; invalidated_at=2026-12-30T13:42:04+08:00; superseded_by=joint-entry-20261230; reason=payment-can-precede-later-claim-check; historical_only=true -->
+
+**验证。** 版本 `a3b77880` 在独立反例中只允许预留两包的一组继续，相关复验 53 项通过。[同种种子对照](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.JointAdmission.cs)中，预留不足的两例在原实现上复现。补齐预算临界值及重开对照后 6 项全部通过，扩大回归 1,876 项通过。未把此结果计作联合种植实跑或训练许可。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/joint-entry.json) 的 Git 原文（LF）SHA-256 为 `dbb8b569d389040dd25f3564b9979f8c6c97e2d2796a10dab3f5fd7e599a932c`。
