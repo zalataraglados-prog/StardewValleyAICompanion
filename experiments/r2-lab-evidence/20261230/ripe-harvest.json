@@ -1,0 +1,97 @@
+{
+  "recorded_at": "2026-12-30T15:03:00+08:00",
+  "proof": {
+    "revision": "053535136ea275a64026484452f546f82c558aac",
+    "base": "4b1ef6766f71568c1d332677d1979f46268ec127",
+    "tests": {
+      "red": {
+        "total": 2,
+        "failed": 1,
+        "passed": 1,
+        "executed": 2
+      },
+      "fields": {
+        "total": 2,
+        "failed": 0,
+        "passed": 2,
+        "executed": 2
+      },
+      "portable": {
+        "total": 5688,
+        "failed": 0,
+        "passed": 5688,
+        "executed": 5688
+      },
+      "related": {
+        "total": 592,
+        "failed": 0,
+        "passed": 592,
+        "executed": 592
+      }
+    },
+    "portable_local_harvest_cases": 24,
+    "comparisons": [
+      {
+        "slots": 0,
+        "request": "default",
+        "harvest_candidates_before": 0,
+        "harvest_candidates_after": 0,
+        "before_first": "executor.traverse_connector",
+        "after_first": "executor.traverse_connector",
+        "after_status": "pending"
+      },
+      {
+        "slots": 0,
+        "request": "without-social",
+        "harvest_candidates_before": 0,
+        "harvest_candidates_after": 0,
+        "before_first": "executor.move_to_tile",
+        "after_first": "executor.move_to_tile",
+        "after_status": "pending"
+      },
+      {
+        "slots": 0,
+        "request": "explicit",
+        "harvest_candidates_before": 6,
+        "harvest_candidates_after": 6,
+        "before_first": "executor.harvest_crop",
+        "after_first": "executor.harvest_crop",
+        "after_status": "blocked"
+      },
+      {
+        "slots": 1,
+        "request": "default",
+        "harvest_candidates_before": 0,
+        "harvest_candidates_after": 6,
+        "before_first": "executor.traverse_connector",
+        "after_first": "executor.harvest_crop",
+        "after_status": "pending"
+      },
+      {
+        "slots": 1,
+        "request": "without-social",
+        "harvest_candidates_before": 0,
+        "harvest_candidates_after": 6,
+        "before_first": "executor.move_to_tile",
+        "after_first": "executor.harvest_crop",
+        "after_status": "pending"
+      },
+      {
+        "slots": 1,
+        "request": "explicit",
+        "harvest_candidates_before": 6,
+        "harvest_candidates_after": 6,
+        "before_first": "executor.harvest_crop",
+        "after_first": "executor.harvest_crop",
+        "after_status": "pending"
+      }
+    ],
+    "design": "counterfactual: same six fields; day 12 farm records with day 13 mature crop values only",
+    "harvest_options": 6,
+    "first_queue_size": 4,
+    "projected_farming_xp_per_success": 23,
+    "real_harvest_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "c86f78075e29298dc7ab396a4c0f940f37931dc895d8f2506991b92ab3b56122"
+}
