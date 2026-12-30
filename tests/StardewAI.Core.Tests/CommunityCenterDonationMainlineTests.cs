@@ -208,6 +208,26 @@ public sealed class CommunityCenterDonationMainlineTests
     }
 
     [Fact]
+    public void FirstJunimoNoteReturnsControlOnlyAfterOwnedMenuExit()
+    {
+        var source = File.ReadAllText(FindRepositoryFile(
+            "tools",
+            "StardewAI.RuntimeTestHarness",
+            "ModEntry.CommunityCenterFirstNote.cs"));
+        var tick = source[source.IndexOf("private void TickCommunityCenterFirstNote()", StringComparison.Ordinal)
+            ..source.IndexOf("private void CompleteCommunityCenterFirstNote(", StringComparison.Ordinal)];
+        var exit = tick.IndexOf("if (active.ExitIssued)", StringComparison.Ordinal);
+        var complete = tick.IndexOf("CompleteCommunityCenterFirstNote(active);", StringComparison.Ordinal);
+        Assert.True(exit >= 0 && complete > exit);
+        Assert.Contains("Game1.activeClickableMenu is null", tick[exit..complete], StringComparison.Ordinal);
+        Assert.Contains("!active.CommunityCenter.bundleMutexes[1].IsLockHeld()", tick[exit..complete], StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(menu, active.NoteMenu)", tick, StringComparison.Ordinal);
+        Assert.Contains("menu.readyToClose()", tick, StringComparison.Ordinal);
+        Assert.Contains("menu.exitThisMenu();", tick, StringComparison.Ordinal);
+        Assert.DoesNotContain("Game1.activeClickableMenu = ", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void LifecycleFixtureStartsLockedRuntimeEventsWithoutCompletingThem()
     {
         var source = File.ReadAllText(FindRepositoryFile(
