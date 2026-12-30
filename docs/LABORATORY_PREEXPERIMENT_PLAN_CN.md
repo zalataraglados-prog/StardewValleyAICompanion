@@ -3849,3 +3849,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证。** 原帧及[交谈在前的两组对照](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundLocalRank.cs)在修订前复现。版本 `c67972a3` 的两轮定向复验各 8 项通过。原始 13 项的身份和排名一致，返程保留存货和 7 项本地作业，生成走到箱边和转移树液两条指令。只把角色位置改到预定站位并重新计算状态后，同一选择只生成一次转移。扩大回归 796 项、可移植测试 5,641 项通过。未执行实际转移，未据此认定后续工作或当日收益。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/return-slot.json) 的 Git 原文（LF）SHA-256 为 `48efc15c35eb4229fcd5714ef92f417ad260ddbc1b6f4b1aff507d5e505ca170`。
+
+<a id="yield-room-20261230"></a>
+### 4.208 2026-12-30T14:17:06+08:00 满包存货时保留下一份掉落需要的堆叠空间（合入后生效）
+
+**分歧。** 第 4.207 节恢复了存放指令。按原顺序整堆存入 203 份树液，只空出一格。背包里没有木材，此时砍树至少需要为木材和树液各留一格。春十 14:50、春十一 15:30 两个原帧分别重放，模拟存入树液后，7 个砍树候选均因空间不足被拒。
+
+**修订。** [掉落余量核算](../src/StardewAI.Core/Training/DailyPlanCompiler.DepositRoom.cs)复用物品、品质、堆叠上限和最低产出。满包腾出一格时，只在移走原来首选的堆叠会使已知清障产出装不下时，才调整[存放次序](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherDeposit.cs)。优先换用不影响余量的普通材料。仅有禁售原因的树种须同时具备树种标签、背包与种子清单一致、非作物、无任务和献祭需求等证据。沿用库存预留、特殊订单及箱子权限，不变更出售、出货、种植或交易授权。未知掉落不构成调整依据。
+
+<!-- audit_invalidation: scope=first-qualified-stack-always-frees-usable-yield-room; invalidated_at=2026-12-30T14:17:06+08:00; superseded_by=yield-room-20261230; reason=deposit-may-remove-required-stack-room; historical_only=true -->
+
+**复验。** 版本 `adfada03` 在两天原帧都从存树液改为存两颗橡子，模拟到达后仍核对同一堆。两天预计移动与转移共 101 分钟。向上取整到十分钟刻度，在 16:40、17:20 分别模拟存放整堆松果、枫树种子或橡子，六组均编出移动和砍树指令并预留回家时间。模拟保持其余世界信息不变，未执行实机转移，未计入实际收获或训练。[19 项新对照](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.YieldRoom.cs)纳入存货专项 98 项，相关后端 796 项、完整核心 8,105 项和可移植测试 5,641 项通过，各组有重叠。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/yield-room.json) 的 Git 原文（LF）SHA-256 为 `8c05d896d63b81670a11811822f989fb7a9a6ab452d0924e10e2d1a74d2f4a1b`。
+
+**2026-12-30T14:29:43+08:00 补验。** 首轮可移植测试未包含新增的 19 项，完整核心测试已包含。经源文件清单检查发现漏登，补入可移植项目后重新核对清单，637 个默认源文件均已分类。重跑 5,660 项全部通过，与首轮相比新增的 19 项和完整核心测试中的对应测试逐项相符。
