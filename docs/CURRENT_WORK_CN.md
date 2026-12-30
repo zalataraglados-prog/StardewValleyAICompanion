@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 先选最短路上的原作业掉落，没有时才按十分钟上限复核能缩短到同一门口距离的余量。
 > **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 首次阅读时由发起交互的动作退出自己的菜单，核对区域锁和新快照后继续。次日信件仍须单独核实。
 > **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 按季日、天气、身份、时间和落点选路，逐次过图后重读。春五已触发开门，阅后菜单仍挡住后续行动。
 > **2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）。** [第 4.194 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-restocked-deposit-20261230) 复查已存空的背包格再次装满后能否继续工作。保留过期指令、未完成存放和预留物资的限制。

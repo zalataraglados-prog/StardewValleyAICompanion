@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 首日托管余量、同门短绕与跨图拒绝边界。
 - **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 承接开门证据，区分读纸条、窗口退出、巫师来信待投递与到信。
 - **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 社区中心首次开门的原局、七处对照和春五实跑，单列剧情回执与读信边界。
 - **2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）。** [第 4.194 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-restocked-deposit-20261230) 接续第 4.193 节，核对沿途拾取、同格补货、提前回屋的原因与新旧指令。

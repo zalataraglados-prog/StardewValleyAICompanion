@@ -177,6 +177,52 @@ public sealed partial class BackendEndpointTests
         Assert.Null(CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(old, [(work, made)], "NotHome"));
     }
 
+    [Theory]
+    [InlineData(9, true)]  // 3 tiles, then 8 to the same door, instead of 9 directly.
+    [InlineData(12, true)] // 6 tiles cost the full local allowance.
+    [InlineData(13, false)] // 7 tiles plus pickup exceed it.
+    [InlineData(8, false)] // No improvement in the remaining walk.
+    [InlineData(6, false)] // Backwards.
+    public void ManagedReturnTrailRechecksLocalProgressAfterAnEarlyStop(int x, bool eligible)
+    {
+        var work = ProducingWork();
+        work.NormalizedCommand.Parameters.Single(p => p.Name == "target_tile_x").Value = "10";
+        var origin = TrailFrame(100, 5, 0);
+        var made = TrailFrame(101, 5, 0, (9, 6), (x, 7));
+        var first = Assert.IsType<EventCandidate>(CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(
+            origin, [(work, made)], "FarmHouse"));
+        Assert.Equal((9, 6), (first.TileX!.Value, first.TileY!.Value));
+
+        var stopped = TrailFrame(102, 7, 1, (x, 7));
+        var take = ReviewedPickup(first);
+        var next = CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(
+            origin, [(work, made), (take, stopped)], "FarmHouse");
+        if (!eligible)
+        {
+            Assert.Null(next);
+            return;
+        }
+
+        Assert.NotNull(next);
+        Assert.Equal((x, 7), (next.TileX!.Value, next.TileY!.Value));
+        Assert.Equal(stopped.StateHash, next.Parameters.Single(p => p.Name == "drop_review_state").Value);
+        Assert.Equal(60 * (x - 7 + 1) + 30, next.EstimatedTicks);
+        Assert.Null(CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(origin,
+            [(work, made), (take, stopped), (ReviewedPickup(next), TrailFrame(103, 8, 2))], "FarmHouse"));
+    }
+
+    [Fact]
+    public void ManagedReturnTrailPrefersDirectChunkOverShorterLocalDetour()
+    {
+        var work = ProducingWork();
+        work.NormalizedCommand.Parameters.Single(p => p.Name == "target_tile_x").Value = "10";
+        var origin = TrailFrame(100, 5, 0);
+        var made = TrailFrame(101, 5, 0, (9, 7), (13, 6));
+        var next = Assert.IsType<EventCandidate>(CandidateOptionAvailabilityEvaluator.HomewardWorkDrop(
+            origin, [(work, made)], "FarmHouse"));
+        Assert.Equal((13, 6), (next.TileX!.Value, next.TileY!.Value));
+    }
+
     [Fact]
     public void ManagedReturnTrailReobservesAfterEarlyAttractionEvenWhenTheFirstGroupIsGone()
     {

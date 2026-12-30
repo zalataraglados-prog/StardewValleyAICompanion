@@ -1,0 +1,168 @@
+{
+  "recorded_at": "2026-12-30T10:07:04+08:00",
+  "proof": {
+    "revision": "a2abd1e2fbb5d871534f7ccf34dcaf89b2859fd1",
+    "base": "b6916337616b49f213aa1c540e74b9b6ec9fc26c",
+    "tests": {
+      "prior": {
+        "total": 28,
+        "failed": 2,
+        "passed": 26,
+        "executed": 28
+      },
+      "red": {
+        "total": 29,
+        "failed": 3,
+        "passed": 26,
+        "executed": 29
+      },
+      "green": {
+        "total": 29,
+        "failed": 0,
+        "passed": 29,
+        "executed": 29
+      }
+    },
+    "source_revision": "64fdbf176ef9b5d5e4041b8f000d3e1c4c1166b7",
+    "tested_patch": "40bf1827a229e9d257e9018056dd82722df01205",
+    "isolated_observations": [
+      [
+        174,
+        "Farm",
+        [
+          40,
+          0
+        ],
+        "executor.wait_ticks",
+        0,
+        0,
+        242
+      ],
+      [
+        175,
+        "Farm",
+        [
+          41,
+          9
+        ],
+        "executor.clear_obstacle",
+        0,
+        0,
+        240
+      ],
+      [
+        187,
+        "Farm",
+        [
+          41,
+          18
+        ],
+        "executor.pickup_debris",
+        54,
+        19,
+        60
+      ],
+      [
+        188,
+        "Farm",
+        [
+          41,
+          18
+        ],
+        "executor.craft_storage_item",
+        4,
+        19,
+        60
+      ],
+      [
+        189,
+        "Farm",
+        [
+          41,
+          18
+        ],
+        "executor.place_storage",
+        4,
+        19,
+        60
+      ],
+      [
+        193,
+        "Farm",
+        [
+          46,
+          25
+        ],
+        "executor.pickup_debris",
+        32,
+        26,
+        2.0
+      ],
+      [
+        194,
+        "Farm",
+        [
+          54,
+          15
+        ],
+        "executor.pickup_debris",
+        39,
+        26,
+        2.0
+      ],
+      [
+        195,
+        "Farm",
+        [
+          55,
+          14
+        ],
+        "executor.pickup_debris",
+        46,
+        30,
+        2.0
+      ],
+      [
+        196,
+        "FarmHouse",
+        [
+          3,
+          11
+        ],
+        "executor.traverse_connector",
+        49,
+        31,
+        2.0
+      ]
+    ],
+    "observed_columns": [
+      "iteration",
+      "map",
+      "player_tile",
+      "action",
+      "wood",
+      "sap",
+      "stamina"
+    ],
+    "recording_events": 23777,
+    "receipts": 209,
+    "accepted": 188,
+    "refused": 189,
+    "controls": {
+      "first_two_identical": true,
+      "before_third": null,
+      "after_third": "pickup-debris:Farm:11:58,14:(O)388",
+      "direct_tiles": 14,
+      "via_pickup": [
+        5,
+        11
+      ],
+      "candidate_minutes": 8,
+      "planned_operation": 189,
+      "dispatched": false,
+      "original_crossing_still_rejected": true
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "c9befffcea466061714bc42b200adf29f0b61324f3ed7ca67cde4e15c631fac5"
+}

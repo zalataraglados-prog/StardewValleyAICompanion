@@ -5,6 +5,7 @@ using System.Text.Json;
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
+using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using static StardewAI.Core.Infrastructure.SnapshotValueReader;
 using Product = StardewAI.Core.Training.DailyPlanCompiler.Product;
@@ -105,10 +106,21 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             if (MeasureDrops(origin, product, static (_, _) => false) is not { } original) return null;
             remaining.ExceptWith(original.Tiles);
         }
-        return ReachableDrops(before, (item, col, line) =>
-                tiles.TryGetValue(new(ReadString(item, "qualified_item_id"), ReadInt(item, "item_quality")), out var known)
-                    && known.Contains((col, line)), home)
+        bool Remaining(JsonElement item, int col, int line) =>
+            tiles.TryGetValue(new(ReadString(item, "qualified_item_id"), ReadInt(item, "item_quality")), out var known)
+                && known.Contains((col, line));
+
+        var direct = ReachableDrops(before, Remaining, home)
             .OrderBy(row => row.EstimatedTicks).ThenByDescending(row => row.Quantity).FirstOrDefault();
+        if (direct is not null || ActionQueueCompiler.AdvancesDirectHomeLeg(before, home) is not { } advances ||
+            PlanTileProjection.PlayerTile(before) is not { } startTile ||
+            ActionQueueCompiler.HomewardMinutes(before, map, startTile.X, startTile.Y, out _) is null)
+            return direct;
+
+        // Attraction can end a walk short of the target. Only the ordinary local
+        // pickup budget may cover a detour that still shortens the same home leg.
+        return ReachableDrops(before, (item, x, y) => Remaining(item, x, y) && advances(x, y))
+            .OrderByDescending(row => row.Quantity).ThenByDescending(row => row.EstimatedTicks).FirstOrDefault();
     }
 
     // The accepted personal recipe spends carried items; never treat a lower
