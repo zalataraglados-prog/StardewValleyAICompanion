@@ -3957,3 +3957,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证。** 版本 `eeb44cb2`。[回归用例](../tests/StardewAI.Backend.Tests/HarvestCapacityReplanTests.cs)与相关后端合计 284 项、核心相关 248 项通过。两种执行模式分别核对 9 组离线请求序列。同一株失败请求由两次变一次，仍记录失败。两株可叠时均成功，第二株模拟为银星或金星时，保留第一株的成功和第二株的拒绝。没有在游戏中指定收获品质，也没有据此确认实机混装。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/grab-retry.json) 的 Git 原文（LF）SHA-256 为 `613c6c634e62a7b765716cb8d656a7396d1fe1f7c6250ac223da299f8952deab`。
+
+<a id="stack-work-20261230"></a>
+### 4.215 2026-12-30T16:02:02+08:00 按实际单项存货比较附近可叠放的工作（合入后生效）
+
+**复现。** 春十三第 15、19 轮，背包已满，原定把木材存到远处箱中，计划各需 80、81 分钟。背包已有木材与树液可叠放。用相同状态做[返程复核](#stack-return-20261230)，附近砍树只需 30、50 分钟。普通日程允许最多四项，但这两轮实际只接受了存货，其他动作都要等库存刷新。第 19 轮原排在前面的出货已被过滤，存货仍带原名次。
+
+**修订。** 第 4.205 节以候选上限为一且原始排名为一作为比较前提，在本节场景失效。沿用[日程编译](../src/StardewAI.Core/Training/DailyPlanCompiler.JointCalendar.cs)和[整堆转移核对](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)，只在没有指定任务、余下候选中排首位的腾格存货是唯一获准工作时比较。仍要求工作会补充待存材料，保底掉落按品质能叠入现有库存，工时低于走到箱边的时间，并给回家留足时间。原计划和替代计划都只能有一项工作。此次不放宽返程入口或明确要求的转移，也不预记随机掉落。
+
+<!-- audit_invalidation: scope=one-job-inferred-from-candidate-limit-and-unfiltered-rank; invalidated_at=2026-12-30T16:02:02+08:00; superseded_by=stack-work-20261230; reason=one-accepted-transfer-after-daily-suppression; historical_only=true -->
+
+**验证。** 版本 5cb00f19。用原始帧及此前已完成的动作重建当日过滤，原版五帧的动作、目标格与预计时长均复现。第 15、19 轮改为先砍树，第 12 轮保留 51 分钟的存货，第 10、11 轮的出货不变，其动机另核。这些是队列估时，不能计作游戏中已经节约的时间。[定向对照](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.Stacks.cs)修订前失败 3 项，现 21 项通过。相关核心 340 项、后端 382 项、免游戏 5,721 项通过，组间有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/stack-work.json) 的 Git 原文（LF）SHA-256 为 `95af3f442b147c51972b25be57a5522baa6076b30bd23d929ee9291ce4e243bd`。

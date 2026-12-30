@@ -1,0 +1,229 @@
+{
+  "recorded_at": "2026-12-30T16:02:02+08:00",
+  "proof": {
+    "revision": "5cb00f194389c6a111609232e572757f2612ebbb",
+    "base": "1b87d55d65fcf1592b171cb83ee9e5ae81603ab5",
+    "tests": {
+      "baseline": {
+        "total": 21,
+        "failed": 3,
+        "passed": 18,
+        "executed": 21
+      },
+      "before": {
+        "total": 5,
+        "failed": 0,
+        "passed": 5,
+        "executed": 5
+      },
+      "green": {
+        "total": 340,
+        "failed": 0,
+        "passed": 340,
+        "executed": 340
+      },
+      "after": {
+        "total": 5,
+        "failed": 0,
+        "passed": 5,
+        "executed": 5
+      },
+      "related": {
+        "total": 382,
+        "failed": 0,
+        "passed": 382,
+        "executed": 382
+      },
+      "portable": {
+        "total": 5721,
+        "failed": 0,
+        "passed": 5721,
+        "executed": 5721
+      }
+    },
+    "previously_missed": [
+      "filtered_first",
+      "four_jobs",
+      "multiple_jobs"
+    ],
+    "focused_cases": [
+      "at_chest",
+      "earlier_survives",
+      "exact_room",
+      "filtered_first",
+      "four_jobs",
+      "multiple_jobs",
+      "multiple_overflow",
+      "multiple_required",
+      "multiple_tired",
+      "no_comparison",
+      "other_quality",
+      "overflow",
+      "rank_tie",
+      "required",
+      "second_product",
+      "slow_work",
+      "stackable",
+      "targeted",
+      "tired",
+      "unknown_yield",
+      "unrelated_drop"
+    ],
+    "comparisons": [
+      {
+        "frame": 10,
+        "before": [
+          [
+            "move_to_tile",
+            70,
+            14,
+            27
+          ],
+          [
+            "ship_inventory_item_to_bin",
+            71,
+            14,
+            1
+          ]
+        ],
+        "after": [
+          [
+            "move_to_tile",
+            70,
+            14,
+            27
+          ],
+          [
+            "ship_inventory_item_to_bin",
+            71,
+            14,
+            1
+          ]
+        ]
+      },
+      {
+        "frame": 11,
+        "before": [
+          [
+            "ship_inventory_item_to_bin",
+            71,
+            14,
+            1
+          ]
+        ],
+        "after": [
+          [
+            "ship_inventory_item_to_bin",
+            71,
+            14,
+            1
+          ]
+        ]
+      },
+      {
+        "frame": 12,
+        "before": [
+          [
+            "move_to_tile",
+            52,
+            12,
+            43
+          ],
+          [
+            "transfer_material",
+            53,
+            12,
+            8
+          ]
+        ],
+        "after": [
+          [
+            "move_to_tile",
+            52,
+            12,
+            43
+          ],
+          [
+            "transfer_material",
+            53,
+            12,
+            8
+          ]
+        ]
+      },
+      {
+        "frame": 15,
+        "before": [
+          [
+            "move_to_tile",
+            52,
+            12,
+            72
+          ],
+          [
+            "transfer_material",
+            53,
+            12,
+            8
+          ]
+        ],
+        "after": [
+          [
+            "move_to_tile",
+            54,
+            28,
+            3
+          ],
+          [
+            "clear_obstacle",
+            54,
+            27,
+            27
+          ]
+        ]
+      },
+      {
+        "frame": 19,
+        "before": [
+          [
+            "move_to_tile",
+            52,
+            12,
+            73
+          ],
+          [
+            "transfer_material",
+            53,
+            12,
+            8
+          ]
+        ],
+        "after": [
+          [
+            "move_to_tile",
+            59,
+            22,
+            23
+          ],
+          [
+            "clear_obstacle",
+            60,
+            22,
+            27
+          ]
+        ]
+      }
+    ],
+    "comparison_units": [
+      "action",
+      "tile_x",
+      "tile_y",
+      "planned_minutes"
+    ],
+    "real_source": "06f56640",
+    "queue_only": true,
+    "native_dispatch_verified": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "c4ba9776eefc432c7d3f02ff8ce2153d11aa3eef2ed2edac6e44a55ca27fda17"
+}
