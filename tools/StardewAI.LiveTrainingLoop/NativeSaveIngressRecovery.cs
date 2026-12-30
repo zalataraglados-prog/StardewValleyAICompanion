@@ -12,6 +12,7 @@ public sealed class NativeSaveIngressRecovery
 {
     private string day = string.Empty;
     private bool arrivalOffered;
+    private bool harvestDepartureOffered;
     private bool legReviewed;
     private ((string Map, int X, int Y) Tile, string Save, string Player)? placedChest;
     private string? storageReturnMap;
@@ -35,6 +36,7 @@ public sealed class NativeSaveIngressRecovery
         {
             arrival = null;
             arrivalOffered = false;
+            harvestDepartureOffered = false;
             legReviewed = false;
             offered.Clear();
             emptiedSlots.Clear();
@@ -54,6 +56,13 @@ public sealed class NativeSaveIngressRecovery
             day = currentDay;
             Detour = null;
         }
+    }
+
+    internal bool TakeHarvestDeparture(string currentDay)
+    {
+        if (string.IsNullOrWhiteSpace(currentDay) || day != currentDay || harvestDepartureOffered) return false;
+        harvestDepartureOffered = true;
+        return true;
     }
 
     public void Observe(string currentDay, JsonObject ranking, JsonObject queue, JsonObject? autonomousDeparture = null)

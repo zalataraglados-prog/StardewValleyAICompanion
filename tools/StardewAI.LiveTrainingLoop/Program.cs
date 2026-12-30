@@ -1522,6 +1522,13 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     AppendProgress(options, "native_festival_exit_wait", iteration, lastStateHash,
                         ReadString(dailyPlan.Queue, "queue_id"), ReadString(festivalExit, "reason"));
                 }
+                if (dailyPlan.Ranking["global_primary_budget_recovery"] is JsonObject &&
+                    useDailyPlanDecisionLease && boardPlan is null && previousBoard is null &&
+                    !dailyMaintenancePreemption.ShouldPreempt && mandatoryMenuRecovery is null &&
+                    activeObjectiveContinuation is null && deferredObjectiveContinuationForDailyMaintenance is null &&
+                    deferredObjectiveContinuationForCapacityRecovery is null && !inventoryCapacityRecoveryControlActive &&
+                    cropTeacherManagedOwner.Current is null)
+                    dailyPlan = await ReviewFarmDepartureAsync(http, options, beforeSnapshot, nativeSaveIngress, dailyPlan);
                 if (dailyPlan.Ranking["global_primary_budget_recovery"] is JsonObject recovery)
                 {
                     useDailyPlanDecisionLease = false;

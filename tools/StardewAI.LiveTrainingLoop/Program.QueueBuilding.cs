@@ -82,7 +82,7 @@ static partial class Program
         int? maxCandidatesOverride = null, string? goalIdOverride = null,
         bool priorityStoryEventInterrupt = false, JsonObject? activeObjectiveContinuation = null,
         Func<DailyPlanCompileRequest, DailyPlanCompileRequest>? prepareCompositionRequest = null,
-        string[]? excludedDirectionIds = null, bool homeArrivalReview = false, bool introductionReview = false,
+        string[]? excludedDirectionIds = null, bool homeWorkReview = false, bool introductionReview = false,
         bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
         bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false)
     {
@@ -160,11 +160,11 @@ static partial class Program
         var closing = QueueReplanFilter.IsGlobalBaselineTeacher(options) &&
             candidateOptionIdsOverride is ["recovery.stabilize_day"] &&
             candidateParameters.Any(p => p.Name == "control_plane.native_save_boundary" && p.Value == "true");
-        if (autonomousTeacher || maintenance || closing || homeArrivalReview || managedGlobal || excludedDirectionIds is { Length: > 0 })
+        if (autonomousTeacher || maintenance || closing || homeWorkReview || managedGlobal || excludedDirectionIds is { Length: > 0 })
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
             if (managedGlobal) rerank["protect_production_stock"] = true;
-            if (autonomousTeacher || maintenance || closing || homeArrivalReview) rerank["plan_day_close"] = true;
+            if (autonomousTeacher || maintenance || closing || homeWorkReview) rerank["plan_day_close"] = true;
             if (excludedDirectionIds is { Length: > 0 })
                 rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);
             rankRequest = rerank.ToJsonString(JsonOptions);
@@ -433,7 +433,7 @@ static partial class Program
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
         var compileActionQueue = !managedCloseReview;
-        var plannedWork = (autonomousTeacher || maintenance || homeArrivalReview) && !exclusiveRecovery;
+        var plannedWork = (autonomousTeacher || maintenance || homeWorkReview) && !exclusiveRecovery;
         var homeOnly = QueueReplanFilter.IsGlobalBaselineTeacher(options) && exclusiveRecovery &&
             selectedCandidates.Count > 0 && selectedCandidates.OfType<JsonObject>().All(IsAutonomousHomeAction);
         if (plannedWork || homeOnly)
