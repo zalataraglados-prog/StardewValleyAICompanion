@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-12-30T14:17:06+08:00",
+  "proof": {
+    "revision": "adfada03611a4ae46b4902cc4bcc793884c9092e",
+    "base": "7c328c186264ce8f70be5c1550f27d1fc2258004",
+    "tests": {
+      "before": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "observed": {
+        "total": 2,
+        "failed": 0,
+        "passed": 2,
+        "executed": 2
+      },
+      "target2": {
+        "total": 98,
+        "failed": 0,
+        "passed": 98,
+        "executed": 98
+      },
+      "regression": {
+        "total": 796,
+        "failed": 0,
+        "passed": 796,
+        "executed": 796
+      },
+      "portable": {
+        "total": 5641,
+        "failed": 0,
+        "passed": 5641,
+        "executed": 5641
+      },
+      "allcore": {
+        "total": 8105,
+        "failed": 0,
+        "passed": 8105,
+        "executed": 8105
+      },
+      "timed": {
+        "total": 2,
+        "failed": 0,
+        "passed": 2,
+        "executed": 2
+      }
+    },
+    "new_cases": 19,
+    "comparisons": [
+      {
+        "day": 10,
+        "source_time": 1450,
+        "modeled_time": 1640,
+        "old_quantity": 203,
+        "old_blocked_jobs": 7,
+        "new_quantity": 2,
+        "verified_alternative_seed_ids": [
+          "(O)311",
+          "(O)310",
+          "(O)309"
+        ]
+      },
+      {
+        "day": 11,
+        "source_time": 1530,
+        "modeled_time": 1720,
+        "old_quantity": 203,
+        "old_blocked_jobs": 7,
+        "new_quantity": 2,
+        "verified_alternative_seed_ids": [
+          "(O)311",
+          "(O)310",
+          "(O)309"
+        ]
+      }
+    ],
+    "simulated_arrival_and_transfer": true,
+    "native_deposit_proven": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "827f6dab9f0cc4a16cb99446d3f01f5737ec35434802e512d32999d0cb860c4d"
+}
