@@ -54,7 +54,7 @@ public sealed partial class DailyPlanCompiler
         var distance = System.Math.Abs((long)x - sx) + System.Math.Abs((long)y - sy);
         return distance <= int.MaxValue && ProjectWholeStackDeposit(snapshot, row, (int)distance) is { } player &&
             player.Slots.Any(slot => slot.SlotIndex == row.SlotIndex &&
-                CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory));
+                CandidateOptionAvailabilityEvaluator.CanDepositResource(slot, inventory, snapshot.GameVersion));
     }
 
     // A first chest is already the top-ranked native recipe. Keep it in the

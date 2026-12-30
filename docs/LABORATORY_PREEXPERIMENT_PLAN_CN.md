@@ -3624,3 +3624,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **调整。** [托管记录](../tools/StardewAI.LiveTrainingLoop/CropTeacherManagedSeedOwner.LocalDrops.cs)在连续验收的返家作业上保存每笔的来源和末项。原有的即时拾取及最近一次作业复核优先。[旧掉落复核](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardWorkDrop.cs)对照各轮地面和库存，按配方实耗处理制箱的 50 木材。只选同日、同一角色和地图下连续存在、当前可拾取且位于同门最短回程的目标。每次只提交一项，重新观察后再决定剩余目标。保留原地拾取时限，另按实测路径给整段移动计时。任何旧回执均不能移作新指令的完成凭据。
 
 **核验。** dca8f2bf 用第 175 至 192 轮的实际动作、账本第 213 版和第 192 轮结束帧，重放出农场 (55,14) 的第 11 组木材。到目标 23 格，余下 14 格，共 37 格。拾取含移动预计 1,410 ticks、34 分钟。两次独立编译的 43 项参数一致，排除自动步骤编号和空字段序列化差异后指令相同。后续第 14 组未预排。没有对原局重发动作。见 [回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturnTrail.cs)。定向 36 项、核心 7,923 项、无游戏环境 5,478 项、后端 5,869 项通过，组间有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-return-earlier-drops.json) 的 Git 原文（LF）SHA-256 为 `c0db7d0881d7febf5ea71c3d3e831ffb14e7ed0ccd9e2185875e5b69e8497b28`。实际拾取、进门结算和过夜仍待新局验证，正式训练未授权。
+
+<a id="homebound-craft-input-deposit-20261230"></a>
+### 4.193 2026-12-30T08:43:19+08:00 满包时比较常用配料和同堆掉落（合入后生效）
+
+**春四实跑。** 用第 4.191 节的 1e0393e4 和同一晨档独立重跑。第 61 轮存入 96 木材，随后砍树并拾取。第 64 轮去存 2 木材，抵达时已变成 5。旧转移作废，只验收移动。第 65 轮重新决定，一次整堆操作存入 5 木材，箱内共 101，背包空一格。第 66 轮又砍一棵树，新拾到的帽子占掉空位。两次拾取让树液从 48 增至 49、54。第 69 轮进屋，14:40 睡觉时仍有 201 体力。121 个动作全部取得核验回执，含 6 次浇水和 20 次社交。四个存档文件、春五作物进度、19,445 个录制事件与 79 份快照已核对。该局验证了存箱后能继续工作，过早收工仍存在。
+
+<!-- audit_invalidation: scope=full-bag-automatic-storage-limited-to-building-resources-and-no-pickup-before-homebound-storage; invalidated_at=2026-12-30T08:43:19+08:00; superseded_by=homebound-craft-input-deposit-20261230; reason=versioned-recurring-ingredient-can-free-a-slot-after-verified-same-stack-pickups; historical_only=true -->
+
+**原因和调整。** 第 69 轮背包已满，箱内尚余 32 格。复查原帧，72 项可选作业均因无空位跳过。明确指定存入整堆树液可以排出移动和存放，但自动存物只认建筑材料。沿用[配方用途表](../src/StardewAI.Core/Infrastructure/RecurringCraftInputs.cs)的版本、物品和分类核对。只有满包时，[自动存箱](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherDeposit.cs)才在建筑材料之后考虑至少两种消耗品配方使用的普通堆叠物。要求食用值明确且不为正，排除任务物品、特殊物品、受保护库存和已预留的节点。出门前尚有空位的准备、出售与取物规则不变。
+
+**对照。** 第一版会在第 67 轮直接带 48 份树液离开，已弃用。[返程复核](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)沿用作业回执、背包可堆叠性和往返预算。只有地面物品可并入准备整堆存放的同种、同品质、唯一一堆时才让拾取先行。先派发拾取，下一轮重新计算库存和路线。修正前的两个版本 a0b2b973 和 4632baa6 在第 61 至 69 轮生成相同指令。a7c7e3d8 保留原有 14 条暂不重复的安排，去掉生成的步骤编号后，第 61 至 68 轮指令与对照一致。第 69 轮才改成走到 (52,12)，向 (53,12) 的箱子存入 54 份树液。移动和存放预计分别花 40 和 9 个游戏分钟，另留 52 分钟回家。这是重放生成的指令，尚待原生回执。新增[23 项测试](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.CraftInputs.cs)，含同类材料、品质、预留、堆叠数量和出门准备。定向 68 项、核心 7,946 项、无游戏核心 5,478 项、后端 5,869 项通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-craft-input-deposit.json) 的 Git 原文（LF）SHA-256 为 `2c4bba4db3208ec022699a509c6e6666a6451d69ee1080772043bc234fe2d562`。尚未验证全天安排最优，未授权正式训练。

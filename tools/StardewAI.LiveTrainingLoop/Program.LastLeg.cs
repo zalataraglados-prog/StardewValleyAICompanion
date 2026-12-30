@@ -76,7 +76,7 @@ static partial class Program
 
             // Retain the existing one-frame, verified, affordable pickup before further work.
             if (placement is null && previousDrop is not null && await ReviewFieldWorkDropAsync(http, options, previousDrop, current,
-                work.Plan, work.Queue, work.Ranking) is { } pickup)
+                work.Plan, work.Queue, work.Ranking, row.Kind == "transfer_inventory_item" ? target : null) is { } pickup)
             {
                 work = pickup;
             }
