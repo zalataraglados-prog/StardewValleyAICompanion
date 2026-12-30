@@ -44,10 +44,7 @@ public static partial class QueueReplanFilter
         (accepted || (HasBoolean(offer, "available", true) && HasBoolean(offer, "can_accept", true) &&
             ReadString(offer, "board_action_raw") == "Billboard 3"));
 
-    private static bool IsBoardTrip(JsonObject? objective) =>
-        ReadString(objective, "kind") == "quest" && ReadString(objective, "option_id") == "quest.accept_daily" &&
-        ReadString(objective, "quest_offer_fingerprint") is { Length: 64 } id &&
-        ReadString(objective, "quest_candidate_id") == "daily_quest_offer:" + id;
+    private static bool IsBoardTrip(JsonObject? objective) => StardewAI.Core.Training.DailyObjectiveFilter.IsBoardTrip(objective);
 
     private static bool SameBoardPair(JsonObject open, JsonObject? next) =>
         next is not null && ReadString(open, "option_id") == "executor.interact" &&

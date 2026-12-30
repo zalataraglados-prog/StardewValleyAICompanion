@@ -10,11 +10,7 @@ public static partial class QueueReplanFilter
 
     internal readonly record struct ContactReview(string? Reason, bool Stop = false, bool AllowCorrection = false);
 
-    private static string? GreetingTarget(JsonObject row) =>
-        row["parameters"] is JsonArray parameters
-            ? DailyGreeting.Target(ReadString(row, "option_id"), ReadString(row, "kind"), ReadString(row, "candidate_id"),
-                parameters.OfType<JsonObject>().Select(p => (ReadString(p, "name"), ReadString(p, "value"))))
-            : null;
+    private static string? GreetingTarget(JsonObject row) => DailyObjectiveFilter.GreetingTarget(row);
 
     internal static bool MatchesGreetingSource(SelectedQueueCandidateLock selected, JsonObject objective)
     {
@@ -25,21 +21,8 @@ public static partial class QueueReplanFilter
             ReadCandidateParameter(row, "target_location") == ReadString(objective, "target_location");
     }
 
-    private static bool MatchesSuppression(JsonObject row, JsonObject stop)
-    {
-        if (ReadString(stop, "kind") == DoorGreeting)
-            return ReadString(row, "kind") == "route_connector_tile" &&
-                GreetingTarget(row) == ReadString(stop, "npc_name") &&
-                ReadCandidateParameter(row, "target_location") == ReadString(stop, "target_location");
-        if (MatchesContinuation(row, stop)) return true;
-        // Only a failed, bound walk is shared across the two owners, never
-        // an ordinary release, a completed objective or a paused wait.
-        return stop["failed_greeting"] is JsonValue flag && flag.TryGetValue<bool>(out var failed) && failed &&
-            ReadString(stop, "failed_contact_map") is { Length: > 0 } map && map == ReadString(stop, "target_location") &&
-            (ReadString(stop, "option_id"), ReadString(row, "option_id")) is
-                ("social.talk_npc", "quest.advance") or ("quest.advance", "social.talk_npc") &&
-            GreetingTarget(row) == ReadString(stop, "npc_name");
-    }
+    private static bool MatchesSuppression(JsonObject row, JsonObject stop) =>
+        DailyObjectiveFilter.MatchesSuppression(row, stop);
 
     internal static bool IsGreetingApproach(SelectedQueueCandidateLock candidate)
     {

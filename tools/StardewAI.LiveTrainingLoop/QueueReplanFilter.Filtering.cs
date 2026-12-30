@@ -233,7 +233,7 @@ public static partial class QueueReplanFilter
         return true;
     }
 
-    private const string UnreachableFarmTarget = "unreachable_farm_target";
+    private const string UnreachableFarmTarget = StardewAI.Core.Training.DailyObjectiveFilter.UnreachableFarmTarget;
     internal const int FarmRetryMinutes = 30;
 
     public static bool DeferUnreachableFarmTarget(

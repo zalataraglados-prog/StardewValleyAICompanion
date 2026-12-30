@@ -164,6 +164,8 @@ static partial class Program
         {
             var rerank = JsonNode.Parse(rankRequest)!.AsObject();
             if (managedGlobal) rerank["protect_production_stock"] = true;
+            if ((globalTeacher || managedGlobal) && suppressedObjectiveContinuations.Count > 0)
+                rerank["local_work_suppressions"] = JsonSerializer.SerializeToNode(suppressedObjectiveContinuations, JsonOptions);
             if (autonomousTeacher || maintenance || closing || homeWorkReview) rerank["plan_day_close"] = true;
             if (excludedDirectionIds is { Length: > 0 })
                 rerank["excluded_direction_ids"] = JsonSerializer.SerializeToNode(excludedDirectionIds, JsonOptions);

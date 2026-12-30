@@ -1,0 +1,142 @@
+{
+  "recorded_at": "2026-12-30T16:31:58+08:00",
+  "proof": {
+    "revision": "42dd389a6a02d7f5d1257b43332ebfd338674db5",
+    "base": "7bf8b4fadde069791789d8b128474c326888ce55",
+    "tests": {
+      "baseline": {
+        "total": 7,
+        "failed": 2,
+        "passed": 5,
+        "executed": 7
+      },
+      "integrated": {
+        "total": 7,
+        "failed": 0,
+        "passed": 7,
+        "executed": 7
+      },
+      "related": {
+        "total": 377,
+        "failed": 0,
+        "passed": 377,
+        "executed": 377
+      },
+      "portable": {
+        "total": 5752,
+        "failed": 0,
+        "passed": 5752,
+        "executed": 5752
+      }
+    },
+    "prior_comparisons_passed_failed": {
+      "backend-regression": [
+        574,
+        0
+      ],
+      "core-regression": [
+        1951,
+        0
+      ],
+      "green": [
+        2,
+        0
+      ],
+      "red-assert": [
+        1,
+        1
+      ],
+      "red": [
+        2,
+        0
+      ],
+      "transport": [
+        8,
+        0
+      ]
+    },
+    "paired_actions": [
+      {
+        "frame": 6,
+        "previous": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "after": [
+          "move_to_tile",
+          "transfer_material"
+        ]
+      },
+      {
+        "frame": 10,
+        "previous": [
+          "move_to_tile",
+          "ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ]
+      },
+      {
+        "frame": 11,
+        "previous": [
+          "ship_inventory_item_to_bin"
+        ],
+        "after": [
+          "ship_inventory_item_to_bin"
+        ]
+      },
+      {
+        "frame": 12,
+        "previous": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "after": [
+          "move_to_tile",
+          "transfer_material"
+        ]
+      },
+      {
+        "frame": 15,
+        "previous": [
+          "traverse_connector"
+        ],
+        "after": [
+          "traverse_connector"
+        ]
+      },
+      {
+        "frame": 19,
+        "previous": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ]
+      },
+      {
+        "frame": 25,
+        "previous": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "after": [
+          "move_to_tile",
+          "transfer_material"
+        ]
+      }
+    ],
+    "baseline_explanation": {
+      "10": "One unit of wood proposed even with productive work available after applying same-day exclusions.",
+      "15": "Obsolete test expectation after the travel-window fix. Compared with and without the original direction exclusions. No change in either comparison."
+    },
+    "no_history_control": "Cauliflower shipment remains available at frames 10 and 11.",
+    "formal_training_authorized": false,
+    "new_native_run_accepted": false
+  },
+  "index_digest": "ca9c51e0082a661667dd035eea616ba1039ad1bccbcabb9d99cda1041454d512"
+}

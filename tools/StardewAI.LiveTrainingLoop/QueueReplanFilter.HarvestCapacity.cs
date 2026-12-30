@@ -5,7 +5,7 @@ namespace StardewAI.LiveTrainingLoop;
 
 public static partial class QueueReplanFilter
 {
-    private const string RejectedGrab = "unchanged_full_bag_grab";
+    private const string RejectedGrab = StardewAI.Core.Training.DailyObjectiveFilter.RejectedGrab;
 
     // The preflight used normal quality. A full bag can still reject the
     // actual item. Do not roll quality here or assign the crop any credit.
