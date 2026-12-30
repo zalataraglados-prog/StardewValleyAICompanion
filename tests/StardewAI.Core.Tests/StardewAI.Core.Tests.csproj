@@ -366,6 +366,7 @@
     <Compile Include="GenericMovementClearanceBoundarySourceGuardTests.cs" />
     <Compile Include="GoalConditionedBootstrapDebugExceptionSourceGuardTests.cs" />
     <Compile Include="ExecutorInputLifecycleTests.cs" />
+    <Compile Include="NativeWarpBoundaryTests.cs" />
     <Compile Include="NativeStorageAccessTests.cs" />
     <Compile Include="ShopSaleCompilationTests.cs" />
     <Compile Include="ReservedSlotConsumptionTests.cs" />

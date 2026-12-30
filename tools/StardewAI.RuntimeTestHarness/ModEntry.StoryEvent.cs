@@ -112,16 +112,17 @@ public sealed partial class ModEntry
         var currentEvent = Game1.CurrentEvent;
         if (currentEvent is null || !Game1.eventUp)
         {
-            active.MissingEventTicks++;
+            // eventFinished clears the event before the requested warp lands.
+            // The overall tick budget still bounds this wait.
+            var warp = CurrentWarp;
             var eventSeen = Game1.player.eventsSeen?.Contains(
                 active.NativeEvent.id) == true;
-            if (eventSeen ||
-                (!active.NativeEvent.markEventSeen && !Game1.eventUp))
+            if (warp.CanConfirmExit(eventSeen, active.NativeEvent.markEventSeen, Game1.eventUp))
             {
                 CompleteStoryEventApplied(active, "event_completed");
                 return;
             }
-            if (active.MissingEventTicks > 600)
+            if (!warp.IsPending && ++active.MissingEventTicks > 600)
             {
                 CompleteStoryEventBlocked(
                     active,

@@ -6,6 +6,7 @@ using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using StardewAI.Contracts.Training;
+using StardewAI.RuntimePrimitives;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -25,6 +26,9 @@ namespace StardewAI.RuntimeTestHarness;
 
 public sealed partial class ModEntry : Mod
 {
+    private static NativeWarpBoundary CurrentWarp =>
+        new(Game1.eventOver, Game1.locationRequest is not null, Game1.isWarping);
+
     private void StartTileMove(PendingExecution pending)
     {
         var reasons = ValidateExecutionRequest(pending.Request);
@@ -63,6 +67,22 @@ public sealed partial class ModEntry : Mod
         if (activeTileMove is not null)
         {
             pending.Completion.SetResult(Blocked(pending.Request, "movement_executor_busy"));
+            return;
+        }
+
+        // Read again on the game thread. The map may have changed between
+        // the planning snapshot, the product preflight and this tick.
+        if (Game1.currentLocation is null)
+        {
+            pending.Completion.SetResult(Blocked(pending.Request, "movement_current_location_unavailable"));
+            return;
+        }
+        if (pending.Request.OptionId is "executor.move_to_tile" or "executor.traverse_connector" &&
+            CurrentWarp.MovementBlock(pending.Request.LocationId, Game1.currentLocation.NameOrUniqueName) is { } block)
+        {
+            pending.Completion.SetResult(BlockedWithPrimitive(
+                pending.Request, primitiveKind, "location=" + pending.Request.LocationId,
+                MovementObservedEffect(), block));
             return;
         }
 
