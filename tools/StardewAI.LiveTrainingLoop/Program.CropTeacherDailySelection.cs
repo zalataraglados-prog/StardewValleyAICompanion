@@ -43,6 +43,8 @@ static partial class Program
         var pending = new List<SelectedQueueCandidateLock>();
         foreach (var selected in selection.Lease.Candidates)
         {
+            // The detour only has a quote on the original head; it isn't a standing order.
+            if (selected.GateWork is { } gate && (gate.StateHash != snapshot.StateHash || required.Length > 0)) continue;
             // A changed head needs a new home/clear cost comparison, not
             // a refresh of the old recovery id as another control action.
             if (owner is not null && CropTeacherSharedCandidateSelection.IsHomeRepair(selected) &&

@@ -931,9 +931,22 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 var composed = await ComposeCropTeacherDailyDispatchAsync(http, options, iteration, activeCropTeacherRunPlan,
                     activeCropTeacherRunPlanRequest!, managedOwner, cropTeacherPreparedCommitmentIds, typedSnapshot,
                     cropTeacherManagedOwner.DailySelection);
+                if (cropTeacherManagedOwner.DailySelection?.Lease.Candidates is [{ GateWork: not null }])
+                    socialGateWorkDayKey = currentDayKey;
                 if (composed.ReviewDayClose)
+                {
+                    var compareGateWork = !closingNativeSaveBoundary && previousBoard is null &&
+                        leasedSelectedQueueIndex < 0 && activeObjectiveContinuation is null &&
+                        deferredObjectiveContinuationForDailyMaintenance is null &&
+                        deferredObjectiveContinuationForCapacityRecovery is null &&
+                        !string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != socialGateWorkDayKey &&
+                        currentDayKey != globalNativeSaveRecoveryDayKey &&
+                        !StageOneDailyMaintenancePreemptionPolicy.Evaluate(beforeSnapshot).ShouldPreempt;
                     composed = await ReviewCropTeacherDayCloseAsync(http, options, iteration, managedOwner, typedSnapshot,
-                        cropStep, composed.Selection, suppressedObjectiveContinuations);
+                        cropStep, composed.Selection, suppressedObjectiveContinuations, compareGateWork);
+                    if (composed.Selection?.Lease.Candidates is [{ GateWork: not null }])
+                        socialGateWorkDayKey = currentDayKey;
+                }
                 cropTeacherManagedOwner.DailySelection = composed.Selection;
                 if (composed.ReplanWithoutDispatch)
                 {

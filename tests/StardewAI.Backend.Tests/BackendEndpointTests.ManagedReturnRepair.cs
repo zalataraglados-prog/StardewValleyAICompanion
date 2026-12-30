@@ -98,7 +98,7 @@ public sealed partial class BackendEndpointTests
         var program = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!;
         var method = program.GetMethod("BuildManagedClosePlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         var review = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
-            method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true, null])!;
+            method.Invoke(null, [http, options, frame, step, Array.Empty<JsonObject>(), true, null, true])!;
         if (scenario is not ("approach" or "adjacent"))
         {
             Assert.Null(review);

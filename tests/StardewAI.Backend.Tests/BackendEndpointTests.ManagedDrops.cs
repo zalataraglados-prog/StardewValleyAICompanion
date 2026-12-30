@@ -192,7 +192,7 @@ public sealed partial class BackendEndpointTests
         var method = typeof(LiveTrainingOptions).Assembly.GetType("Program", true)!
             .GetMethod("BuildManagedClosePlanAsync", BindingFlags.NonPublic | BindingFlags.Static)!;
         var review = await (Task<(JsonObject Plan, JsonObject Ranking, SelectedQueueDecisionLease Lease)?>)
-            method.Invoke(null, [http, options, frame, CloseStep(CropTeacherRunStageKinds.RouteHome), Array.Empty<JsonObject>(), false, null])!;
+            method.Invoke(null, [http, options, frame, CloseStep(CropTeacherRunStageKinds.RouteHome), Array.Empty<JsonObject>(), false, null, true])!;
         Assert.NotNull(review);
         var (plan, _, lease) = review.Value;
         Assert.Equal("social.talk_npc", lease.CandidateAt(0).OptionId);
