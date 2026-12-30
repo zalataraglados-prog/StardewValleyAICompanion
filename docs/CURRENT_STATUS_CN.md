@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）。** [第 4.198 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#delivered-quest-mail-20261230) 春五原生过夜并读回春六。春六同帧重放保留出门和六次浇水，离开农场前先走到邮箱，实际开信及进塔待验。
 > **2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）。** [第 4.197 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-nearby-remainder-20261230) 原局进屋前木材、树液又增加，跨图仍拒收。连续 21 步重放保留前两次选择，第三次生成待执行拾取，实际入屋和次晨另验。
 > **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 春五复跑 8:30 剧情本身核验通过，8:40 读完关窗，8:50 回到镇上。原局七个决策点复核未改交互目标。
 > **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 原档 8:30 从公交站进镇后见到开门剧情，8:40 首张纸条已读、巫师来信待投递。该次实跑止于纸条菜单。

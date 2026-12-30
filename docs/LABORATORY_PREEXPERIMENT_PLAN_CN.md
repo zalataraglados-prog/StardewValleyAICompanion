@@ -3685,3 +3685,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **证据。** 原局 209 份原生回执、188 条已接受账本和 23,777 条连续录制事件已复核。版本 `a2abd1e2` 与原补丁的两个文件逐一比对。原局 175 至 195 轮连续重放，前两项选择与修前一致，第 195 轮末从无目标变成选择 (58,14) 木材。28 项回归加原局重放，修前 3 项失败，修后 29 项通过。完整托管重放只产生一笔预计 8 分钟的待执行请求，原拒绝保持，未把请求计作拾取、过夜或次晨验收。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/managed-nearby-remainder.json) 的 Git 原文（LF）SHA-256 为 `7f38aaf3acd40a8dbe44845989c53c367b28674a6b03635a444e7f1ddc288641`。
+
+<a id="delivered-quest-mail-20261230"></a>
+### 4.198 2026-12-30T10:32:23+08:00 出门前按投递顺序处理挡住任务信的通知（合入后生效）
+
+**春五实跑。** 第 4.196 节的读纸条修订在同一局继续运行。全天有 166 笔子动作验证通过，第 33 轮走向阿比盖尔时受阻，第 34 轮对话成功，保留原受阻记录。共与 24 位村民交谈，完成 6 次浇水和 9 次砍树。剩约 5 点体力后回屋，睡眠写盘，次晨 6 株作物均推进一天。连续录制含 29,271 条事件与 139 份快照。春六从核对过的四份文件重新加载。
+
+**漏读原因。** 春六 06:00 浇完水后，队首是没有附件的山体滑坡通知，第二封才是巫师邀请。第 5 轮走向邮箱排在候选首位，编排仍决定离场。原版 1.6.15 的 `Data/mail` 中邀请会立即接任务 1，`Data/Quests` 将其定义为前往巫师塔的地点任务。第 4.149 节原先只处理队首的普通事件任务信，既不处理挡信的通知，也不能识别这封地点任务信。此时已看过纸条，当前路线的塔门仍显示锁定。
+
+**修订。** [信件判定](../src/StardewAI.Core/Training/DailyPlanCompiler.Mail.cs)核对两处投递顺序、当前信件身份、原文摘要和当前站位。只有实际队列里存在对应任务信，才考虑先读其前面无指令、无附件的通知。巫师邀请还需核对纸条、解锁状态及事件 112。到队首后按本次指令重新判断。威利信沿用[原事件目录](../src/StardewAI.Core/OptionRegistry/VanillaBasicQuestEventRouteCatalog.cs)的时间限制。[日程比较](../src/StardewAI.Core/Training/DailyPlanCompiler.JointCalendar.cs)须保留原定访问。玩家选择、重复或矛盾队列、无关通知与单独出货维持原处理。
+
+<!-- audit_invalidation: scope=assume-only-basic-event-mail-at-head-can-advance-a-flexible-visit; invalidated_at=2026-12-30T10:32:23+08:00; superseded_by=delivered-quest-mail-20261230; reason=delivered-location-quest-blocked-by-plain-notice; historical_only=true -->
+
+**验证边界。** 版本 `bd55d1d4` 的[定向回归](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.QueuedMail.cs)首批修前 5 项失败，扩查再发现 2 项边界问题，最终 345 项通过。原局第 1、2、3、5 轮分别用修前、修后代码重放，出门和两批浇水的 4 加 2 个目标顺序一致。第 5 轮改为先走到农场 (68,17)，预计 8 分钟。只编出一条移动命令，实际打开通知、接到邀请任务及进塔分别待实跑验证。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/delivered-quest-mail.json) 的 Git 原文（LF）SHA-256 为 `673fa60819ac99b678fc1a19ca64e18d57df0e4aa0b4a86e4134327cb54ab9ac`。
