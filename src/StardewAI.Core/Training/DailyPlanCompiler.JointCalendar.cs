@@ -135,7 +135,7 @@ namespace StardewAI.Core.Training
                     {
                         var preparedVisit = Schedule(null, prep);
                         if (SingleReservedJob(snapshot, preparedVisit, prep, departure.LocationId) &&
-                            (!releaseSlot || IsFullBagDeposit(snapshot, preparedVisit, prep)))
+                            (!releaseSlot || IsWorkDeposit(snapshot, preparedVisit, prep)))
                             return preparedVisit;
                     }
                 }

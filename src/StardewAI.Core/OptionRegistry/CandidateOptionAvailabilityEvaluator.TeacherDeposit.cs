@@ -14,6 +14,7 @@ namespace StardewAI.Core.OptionRegistry;
 
 public sealed partial class CandidateOptionAvailabilityEvaluator
 {
+    internal const string YieldWorkSlot = "reserve_local_yield_space";
     internal const string EntryWorkSlot = "reserve_entry_work_slot";
 
     internal bool TryOfferStorageDeposit(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
@@ -22,8 +23,9 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (ledger.PreparedMaterialTransfer is not null || DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not int empty)
             return false;
         var prepare = empty > 0;
-        if (prepare && (ReadStateFieldString(snapshot, "player", "location_id") != "Farm" ||
-            EntryGiftCapacity.Preparation(snapshot) is null)) return false;
+        var entry = prepare && ReadStateFieldString(snapshot, "player", "location_id") == "Farm" &&
+            EntryGiftCapacity.Preparation(snapshot) is not null;
+        if (prepare && !entry && empty != 1) return false;
         // Only fill an unbound transfer. A mine supply withdrawal already has its own purpose.
         var index = Array.FindIndex(availability.Options, o =>
             o.OptionId == "inventory.transfer_item" && o.Parameters.Length == 0);
@@ -43,11 +45,30 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             .Select(s => (Slot: s, Kind: DepositKind(snapshot, s, inventory, prepare ? null : snapshot.GameVersion, allowSeed: false)))
             .Where(x => x.Kind.HasValue).OrderBy(x => x.Kind)
             .ThenBy(x => x.Slot.Stack).ThenBy(x => x.Slot.SlotIndex).Select(x => x.Slot).ToArray();
-        if (ordinary.Length == 0) return false;
+        if (entry && ordinary.Length == 0) return false;
         // Preserve the ordinary order unless it would strand a proven minimum
         // yield. Consider sale-protected tree seeds only for that comparison.
         var materials = ordinary;
-        if (!prepare)
+        var yieldSlots = 0;
+        if (!entry && (empty == 1 || ordinary.Length == 0))
+        {
+            // No ordinary full-bag release, or one slot left at the chest.
+            // Prove all remaining stacks can move before offering just the
+            // first. A new snapshot must justify another deposit independently.
+            yieldSlots = 2 - empty;
+            var safe = player.Slots
+                .Select(s => (Slot: s, Kind: DepositKind(snapshot, s, inventory, snapshot.GameVersion)))
+                .Where(s => s.Kind.HasValue && s.Slot.Stack <= s.Slot.MaximumStackSize)
+                .OrderBy(s => s.Kind).ThenBy(s => s.Slot.Stack).ThenBy(s => s.Slot.SlotIndex)
+                .Select(s => s.Slot).ToArray();
+            if (safe.Length < yieldSlots) return false;
+            materials = DailyPlanCompiler.LocalYieldRoom(snapshot, availability)
+                .Where(job => job.Slots == 2)
+                .Select(job => safe.Where(s => !job.Outputs.Contains(s.QualifiedItemId)).Take(yieldSlots).ToArray())
+                .FirstOrDefault(group => group.Length == yieldSlots) ?? Array.Empty<MaterialInventorySlot>();
+            if (materials.Length == 0) return false;
+        }
+        else if (!prepare)
         {
             var keep = DailyPlanCompiler.StacksNeededAfterDeposit(snapshot, availability);
             if (keep.Contains(ordinary[0].SlotIndex))
@@ -72,14 +93,17 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             if (prepare && (ReadStateFieldIntOptional(snapshot, "player", "tile_x") is null ||
                 ReadStateFieldIntOptional(snapshot, "player", "tile_y") is null ||
                 Math.Abs((long)chest.TileX!.Value - x) + Math.Abs((long)chest.TileY!.Value - y) != 1)) continue;
+            MaterialTransferIntent ToChest(MaterialInventorySlot slot) => new()
+            {
+                SourceNodeId = player.NodeId, DestinationNodeId = chest.NodeId,
+                SourceSlotIndex = slot.SlotIndex, QualifiedItemId = slot.QualifiedItemId,
+                Quality = slot.Quality, ExpectedSourceStack = slot.Stack, Quantity = slot.Stack
+            };
+            if (yieldSlots > 1 && (chest.Capacity - chest.Slots.Length < yieldSlots ||
+                materials.Any(s => projector.Project(graph, ToChest(s)).Status != "projected"))) continue;
             foreach (var slot in materials)
             {
-                var intent = new MaterialTransferIntent
-                {
-                    SourceNodeId = player.NodeId, DestinationNodeId = chest.NodeId,
-                    SourceSlotIndex = slot.SlotIndex, QualifiedItemId = slot.QualifiedItemId,
-                    Quality = slot.Quality, ExpectedSourceStack = slot.Stack, Quantity = slot.Stack
-                };
+                var intent = ToChest(slot);
                 if (projector.Project(graph, intent).Status != "projected") continue;
                 var transfer = EvaluateOne(snapshot, new OptionAvailabilityCandidate
                 {
@@ -89,7 +113,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 if (prepare && (!row.Parameters.Any(p => p.Name == "stand_tile_x" && p.Value == x.ToString()) ||
                     !row.Parameters.Any(p => p.Name == "stand_tile_y" && p.Value == y.ToString()))) continue;
                 row.Parameters = row.Parameters.Append(
-                    Parameter(TeacherStorage, prepare ? EntryWorkSlot : "release_inventory_slot")).ToArray();
+                    Parameter(TeacherStorage, entry ? EntryWorkSlot : yieldSlots > 0 ? YieldWorkSlot : "release_inventory_slot")).ToArray();
                 availability.Options[index] = transfer;
                 return true;
             }
