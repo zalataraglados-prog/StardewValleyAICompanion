@@ -1,0 +1,52 @@
+{
+  "recorded_at": "2026-12-30T13:52:36+08:00",
+  "proof": {
+    "revision": "c67972a3ad71c18a0427b7f971536b03b1d1c6e8",
+    "base": "df8ea2d7769b46d97d3135a58da82a5865a27342",
+    "tests": {
+      "counter": {
+        "total": 8,
+        "failed": 3,
+        "passed": 5,
+        "executed": 8
+      },
+      "fixed": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "arrival": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "regression": {
+        "total": 796,
+        "failed": 0,
+        "passed": 796,
+        "executed": 796
+      },
+      "portable": {
+        "total": 5641,
+        "failed": 0,
+        "passed": 5641,
+        "executed": 5641
+      }
+    },
+    "fixture_day": 10,
+    "fixture_hour": 1450,
+    "original_candidates": 13,
+    "local_candidates": 8,
+    "original_rank": 2,
+    "local_rank": 1,
+    "retained_local_jobs": 7,
+    "deposit_quantity": 203,
+    "verified_queue_only": true,
+    "synthetic_arrival": true,
+    "native_transfer_proven": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "4d7d35715a9c48a7671a911f44d827e99851b17eec2055e034f625d3791fe298"
+}

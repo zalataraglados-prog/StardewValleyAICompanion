@@ -15,22 +15,44 @@ static partial class Program
         ExecutableQueueItems(queue).Select(item => ReadString(item, "option_id")).ToArray() is
             ["executor.transfer_material"] or ["executor.move_to_tile", "executor.transfer_material"];
 
-    // The harvest owner already chose its objective. A greeting or another
-    // unrelated opportunity must not consume the only place in this comparison.
-    private static JsonArray HarvestSlotRelease(JsonArray candidates, JsonObject ranking, string map)
+    // A harvest already owns its objective. On the way home, however, keep
+    // earlier eligible jobs and the rest of the work for the time comparison.
+    private static JsonArray LocalWorkQuotes(JsonArray candidates, JsonObject ranking, string map,
+        bool harvestDepositOnly, bool allowCraft)
     {
-        var matches = candidates.OfType<JsonObject>().Where(row =>
+        var quotes = new JsonArray();
+        var transfers = candidates.OfType<JsonObject>().Where(row =>
             ReadString(row, "option_id") == "inventory.transfer_item" &&
             ReadString(row, "kind") == "transfer_inventory_item" &&
             ReadString(row, "location_id") == map).Take(2).ToArray();
-        if (matches is not [var slot]) return new();
-        var only = slot.DeepClone().AsObject();
-        only["rank"] = 1;
-        if (!DailyPlanCompiler.CanQuoteHomeboundWork(only.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!, map))
-            return new();
-        ranking["unscoped_ranked_event_candidates"] = ranking["ranked_event_candidates"]?.DeepClone();
-        ranking["ranked_event_candidates"] = new JsonArray(only.DeepClone());
-        return new JsonArray(only);
+        var scoped = false;
+        foreach (var row in candidates.OfType<JsonObject>())
+        {
+            var deposit = transfers is [var slot] && ReferenceEquals(row, slot);
+            if (harvestDepositOnly && !deposit) continue;
+            var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
+            if (deposit && quotes.Count == 0 && (harvestDepositOnly || candidate.Rank > 1))
+            {
+                // Rank applies to this comparison only. Do not promote a second
+                // stack or reinterpret a placement, craft or withdrawal.
+                var first = row.DeepClone().AsObject();
+                first["rank"] = 1;
+                if (!DailyPlanCompiler.CanQuoteHomeboundWork(
+                        first.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!, map)) continue;
+                quotes.Add(first);
+                scoped = true;
+            }
+            else if (DailyPlanCompiler.CanQuoteHomeboundWork(candidate, map) ||
+                DailyPlanCompiler.CarriedStorageCandidate(candidate, map) ||
+                allowCraft && DailyPlanCompiler.HomeboundStorageCraftCandidate(candidate, map))
+                quotes.Add(row.DeepClone());
+        }
+        if (scoped)
+        {
+            ranking["unscoped_ranked_event_candidates"] = ranking["ranked_event_candidates"]?.DeepClone();
+            ranking["ranked_event_candidates"] = quotes.DeepClone();
+        }
+        return quotes;
     }
 
     // Reuse the single-job comparison, never adopt a return trip or a different goal.
