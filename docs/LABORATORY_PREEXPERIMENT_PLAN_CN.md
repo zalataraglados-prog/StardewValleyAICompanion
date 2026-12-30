@@ -3762,3 +3762,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **跨日。** 春七原局 162 次动作通过，另有 1 次关闭对话受阻。第 59 轮翻页遇到玛鲁二选一，第 61 轮选择答案，游戏接受答案并确认好感变化。作物浇水 6 株、交谈 24 人。首次存箱时木材由 30 增至 31，保留移动，第 83 轮按新数量存入。其后两次各存 17，箱内木材由 222 增至 287。19:20 进屋，存档后 6 株均推进生长。封存 33,823 条事件和 105 份快照。春八在 `5358741c` 读回同一套存档，06:00 位于农舍，识读能力仍在。春八不计作本节修订的实机验证。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/ordinary-door-wait.json) 的 Git 原文（LF）SHA-256 为 `ec151088866ca73f5decb7fe99eeb83fa6d126432e7333cacdfc90e82212ecb1`。
+
+<a id="full-bag-before-visit-20261230"></a>
+### 4.203 2026-12-30T12:40:25+08:00 满包出门前先核对存货与原定拜访（合入后生效）
+
+**原局。** 春七和春八浇完水后均满包。走到公交站才观察到分别有 2 件和 3 件采集物因背包不能接收而被拦。原先存整叠材料已排首位，但[出发前的检查](../src/StardewAI.Core/Training/DailyPlanCompiler.StoragePreparation.cs)只考虑了为工具留格和准备第一个箱子。排入跨图动作后必须重读状态，存货失去机会。
+
+**修订。** 仅在自动安排的普通交友拜访前，比较农场首选的整叠存货和原行程。沿用原有物资图、整叠转移、路线计时和返家预算。检查两端预留、当前任务物品、够交的必需捐赠和桥已列出的可捐槽位。[联合日程](../src/StardewAI.Core/Training/DailyPlanCompiler.JointCalendar.cs)从箱子旁的新位置重算去程。必须仍能按计划拜访同一人。只下发走近箱子和存货，之后重新观察。没有预先读取下一幅地图的掉落，未把腾格记成拾取或钓鱼成功。
+
+<!-- audit_invalidation: scope=skip-existing-chest-full-bag-deposit-before-flexible-visit; invalidated_at=2026-12-30T12:40:25+08:00; superseded_by=full-bag-before-visit-20261230; reason=route-first-displaces-rank-one-slot-release; historical_only=true -->
+
+**三天对照。** 春六背包里 125 份木材足够捐赠，保留原路线。原局第 81 轮第一项实际捐赠后余 26 份。春七存 19 份会与乔迪的时间冲突，保留原路线。春八存 3 份后仍能安排乔迪，先走到箱子再存货，日程分别预留 86 和 8 分钟，离场另计。版本 `88bc8c69` 的[回归](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.VisitDeposit.cs)修前复现两项，扩大后 450 项通过，原局与返程回归 44 项通过，无游戏环境 5,605 项通过。未用春七的冲突结果推断其他时刻也不可行。
+
+**实跑边界。** 春八版本 `5358741c` 未含本修订。通过 155 个动作，交谈 24 人，6 格浇水并推进一天，录制 28,947 个事件、101 份快照。春九核对四个文件后读回，开局有一格空位。新判定仍待实跑，未授权训练。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/full-bag-before-visit.json) 的 Git 原文（LF）SHA-256 为 `88695656244486b06c0932b0b1a18b22aba55c30a92027f6234db204879c78a7`。

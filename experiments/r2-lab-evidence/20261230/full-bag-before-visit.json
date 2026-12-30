@@ -1,0 +1,107 @@
+{
+  "recorded_at": "2026-12-30T12:40:25+08:00",
+  "proof": {
+    "revision": "88bc8c6996fbd3af3d01bf0e91848978d817b6db",
+    "base": "b989df832d11a80c84785297071551a572556091",
+    "tests": {
+      "cases": {
+        "total": 13,
+        "failed": 2,
+        "passed": 11,
+        "executed": 13
+      },
+      "expanded": {
+        "total": 450,
+        "failed": 0,
+        "passed": 450,
+        "executed": 450
+      },
+      "verified": {
+        "total": 44,
+        "failed": 0,
+        "passed": 44,
+        "executed": 44
+      },
+      "portable": {
+        "total": 5605,
+        "failed": 0,
+        "passed": 5605,
+        "executed": 5605
+      }
+    },
+    "replay": [
+      {
+        "day": 6,
+        "iteration": 7,
+        "state": "23b30d1eb9957da9db7f1274ed936db83f81192a5de940c620d6e1b3bc111678",
+        "wood": 125,
+        "original": "visit",
+        "result": "visit",
+        "steps": [
+          [
+            "traverse_connector",
+            42
+          ]
+        ],
+        "visit_still_primary": true,
+        "dispatched": false,
+        "actual_donation_quantity": 99
+      },
+      {
+        "day": 7,
+        "iteration": 5,
+        "state": "0a64d8451948248b4d60dd03e5ba034787540418ed1ef48b4b1bafb62de42029",
+        "wood": 19,
+        "original": "visit",
+        "result": "visit",
+        "steps": [
+          [
+            "traverse_connector",
+            38
+          ]
+        ],
+        "visit_still_primary": true,
+        "dispatched": false,
+        "visit_quote": "projected_social_schedule_conflict",
+        "later_blocked_at_bus_stop": 2
+      },
+      {
+        "day": 8,
+        "iteration": 5,
+        "state": "5bc6c086db2c0157e2a143079e6953d565e9e1300986b30f5b37ce1edeea62c8",
+        "wood": 3,
+        "original": "visit",
+        "result": "deposit",
+        "steps": [
+          [
+            "move_to_tile",
+            86
+          ],
+          [
+            "transfer_material",
+            8
+          ]
+        ],
+        "visit_still_primary": true,
+        "dispatched": false,
+        "visit_quote": "fits_aggregate_budget",
+        "later_blocked_at_bus_stop": 3
+      }
+    ],
+    "prior_live_run": {
+      "revision": "5358741c3ad1b11ef62a0c4d6cdbfa97c47b67f5",
+      "day": 8,
+      "verified": 155,
+      "failed": 0,
+      "visited": 24,
+      "watered": 6,
+      "events": 28947,
+      "snapshots": 101,
+      "spring9_readback": true,
+      "free_slots_at_dawn": 1,
+      "includes_patch": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "925d89ebf05b0d33792cbcd9a20bcba0c0eadcdc76fbaa3d55de371da0e39b96"
+}
