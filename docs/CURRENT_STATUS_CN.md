@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）。** [第 4.196 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-note-control-return-20261230) 春五复跑 8:30 剧情本身核验通过，8:40 读完关窗，8:50 回到镇上。原局七个决策点复核未改交互目标。
 > **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 原档 8:30 从公交站进镇后见到开门剧情，8:40 首张纸条已读、巫师来信待投递。该次实跑止于纸条菜单。
 > **2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）。** [第 4.194 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-restocked-deposit-20261230) 春四实收四堆共 122 木材。第 77 轮新一批 5 木材被当作旧任务。修正后同帧重放改为去存箱，实际存放待验。
 > **2026-12-30T08:43:19+08:00 满包时比较常用配料和同堆掉落（合入后生效）。** [第 4.193 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-craft-input-deposit-20261230) 春四实收 5 木材并又砍一棵树，仍在 14:40 睡觉。新版原帧重放先捡完再安排存 54 树液，待实机验收。

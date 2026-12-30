@@ -1,0 +1,154 @@
+{
+  "recorded_at": "2026-12-30T10:05:27+08:00",
+  "proof": {
+    "revision": "526802a8823da84b0ce8c999834b16eef7e7baed",
+    "base": "d7a16fbec282932bc75dd873fcb54e62906ed56f",
+    "tests": {
+      "latest-probe": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "core": {
+        "total": 7972,
+        "failed": 0,
+        "passed": 7972,
+        "executed": 7972
+      },
+      "portable": {
+        "total": 5527,
+        "failed": 0,
+        "passed": 5527,
+        "executed": 5527
+      },
+      "backend": {
+        "total": 5882,
+        "failed": 0,
+        "passed": 5882,
+        "executed": 5882
+      },
+      "latest-core": {
+        "total": 7972,
+        "failed": 0,
+        "passed": 7972,
+        "executed": 7972
+      },
+      "latest-portable": {
+        "total": 5527,
+        "failed": 0,
+        "passed": 5527,
+        "executed": 5527
+      },
+      "latest-backend": {
+        "total": 5882,
+        "failed": 0,
+        "passed": 5882,
+        "executed": 5882
+      }
+    },
+    "previous": {
+      "revision": "643d45199157fd2d6b9e7e4b9011f6849934a98c",
+      "same_morning": true,
+      "george_verified": true,
+      "at_0830": {
+        "from_map": "BusStop",
+        "arrival": [
+          "Town",
+          0,
+          54
+        ],
+        "event": "611439",
+        "active": true,
+        "connector_verified": true,
+        "story_receipt": "native_dispatch_indeterminate_no_replay",
+        "dispatch_seconds": 90.016086,
+        "following_receipt": "story_event_not_active",
+        "event_seen": true,
+        "door_unlock_received": true
+      },
+      "at_0840": {
+        "note_verified": true,
+        "wizard_letter_pending": true,
+        "wizard_letter_received": false,
+        "open_menu": "JunimoNoteMenu",
+        "stopped_at_attempt": 27,
+        "stop": "blocked_mandatory_menu_recovery_unavailable"
+      },
+      "events": 4892,
+      "snapshots": 49,
+      "unchanged_save_files": 4,
+      "day_complete": false
+    },
+    "observed": {
+      "revision": "6ad904bf5e49039c61c68964980d60171b57ecb1",
+      "same_four_files": true,
+      "entry": [
+        "execution-0022-item-0001.json",
+        830
+      ],
+      "story_verified": [
+        "execution-0022-item-0002.json",
+        830,
+        108.475971
+      ],
+      "first_note_closed": [
+        "execution-0024-item-0001.json",
+        840
+      ],
+      "wizard_letter_pending": true,
+      "subsequent_crossing": [
+        "execution-0024-item-0002.json",
+        850,
+        "Town"
+      ]
+    },
+    "paired_replay": [
+      {
+        "iteration": 8,
+        "selected": "social:talk:Evelyn:route:BusStop:44,22",
+        "commands": 1,
+        "identical": true
+      },
+      {
+        "iteration": 12,
+        "selected": "social:talk:George",
+        "commands": 3,
+        "identical": true
+      },
+      {
+        "iteration": 14,
+        "selected": "community-center-opening-route:JoshHouse",
+        "commands": 1,
+        "identical": true
+      },
+      {
+        "iteration": 21,
+        "selected": "community-center-opening-route:Town",
+        "commands": 1,
+        "identical": true
+      },
+      {
+        "iteration": 22,
+        "selected": "community-center-opening-route:BusStop",
+        "commands": 1,
+        "identical": true
+      },
+      {
+        "iteration": 25,
+        "selected": "community-center-first-note-route:Town",
+        "commands": 1,
+        "identical": true
+      },
+      {
+        "iteration": 26,
+        "selected": "community-center-read-first-note:area=1",
+        "commands": 2,
+        "identical": false
+      }
+    ],
+    "scope": "Live run tests the runtime exit. The subsequent planner metadata is verified on the original seven snapshots.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "62da1752d30498772fef0d1f3c007e071298af075876719c8672b79630a5bd96"
+}
