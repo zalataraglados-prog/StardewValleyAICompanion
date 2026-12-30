@@ -1,0 +1,49 @@
+{
+  "recorded_at": "2026-12-30T14:24:06+08:00",
+  "proof": {
+    "revision": "8bb069f7f9a9d5f975cf8b7201e27bd30d583b31",
+    "base": "5aebeeeca086a3df1b684fc0b5e414e081c26015",
+    "tests": {
+      "before": {
+        "total": 49,
+        "failed": 5,
+        "passed": 44,
+        "executed": 49
+      },
+      "fixed": {
+        "total": 49,
+        "failed": 0,
+        "passed": 49,
+        "executed": 49
+      },
+      "broad": {
+        "total": 830,
+        "failed": 0,
+        "passed": 830,
+        "executed": 830
+      }
+    },
+    "comparisons": [
+      {
+        "day": 11,
+        "clock": 610,
+        "opens": 800,
+        "minutes_to_alternative_map": 93,
+        "alternative_before": "Willy",
+        "alternative_after": "Willy"
+      },
+      {
+        "day": 12,
+        "clock": 610,
+        "opens": 800,
+        "minutes_to_alternative_map": 93,
+        "alternative_before": null,
+        "alternative_after": "Willy"
+      }
+    ],
+    "review_only": true,
+    "actual_alternative_dispatch_on_day12": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "73670a1fb52e0af50e5975ce75490f2a29ee28c17d8237e8c430487351b27028"
+}

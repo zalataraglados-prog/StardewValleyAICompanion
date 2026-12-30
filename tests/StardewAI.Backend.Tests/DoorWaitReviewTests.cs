@@ -8,6 +8,19 @@ namespace StardewAI.Backend.Tests;
 public sealed class DoorWaitReviewTests
 {
     [Theory]
+    [InlineData("daily_delivery", "Clint")]
+    [InlineData("daily_fishing", "Clint")]
+    [InlineData("daily_slay", "Clint")]
+    [InlineData("daily_gather", "Clint")]
+    [InlineData("daily_incomplete", null)]
+    [InlineData("daily_unknown", null)]
+    [InlineData("daily_no_date", null)]
+    [InlineData("daily_not_accepted", null)]
+    [InlineData("daily_destroyed", null)]
+    [InlineData("daily_ended", null)]
+    [InlineData("daily_mismatch", null)]
+    [InlineData("daily_duplicate", null)]
+    [InlineData("daily_with_introductions", null)]
     [InlineData("open", "Clint")]
     [InlineData("active_introductions", null)]
     [InlineData("unreadable_quest", null)]
@@ -28,6 +41,35 @@ public sealed class DoorWaitReviewTests
              "state":{"quests":{"active_quests":{"status":"available","value":[{"runtime_type":"Quest","id":"25","quest_type":1}]}}}}
             """)!.AsObject();
         var log = snapshot["state"]!["quests"]!["active_quests"]!["value"]!.AsArray();
+        if (scenario.StartsWith("daily_", StringComparison.Ordinal))
+        {
+            var (runtime, type) = scenario switch
+            {
+                "daily_delivery" => ("ItemDeliveryQuest", 3),
+                "daily_slay" => ("SlayMonsterQuest", 4),
+                "daily_gather" => ("ResourceCollectionQuest", 10),
+                "daily_unknown" => ("Unknown", 7),
+                "daily_mismatch" => ("FishingQuest", 3),
+                _ => ("FishingQuest", 7)
+            };
+            var daily = new JsonObject
+            {
+                ["id"] = null, ["quest_type"] = type, ["runtime_type"] = runtime,
+                ["daily_quest"] = true, ["accepted"] = scenario != "daily_not_accepted",
+                ["completed"] = scenario == "daily_ended", ["destroy"] = scenario == "daily_destroyed",
+                ["day_quest_accepted"] = 10,
+                ["per_type_fields"] = new JsonObject
+                {
+                    ["available"] = true, ["target_count"] = 2, ["target_npc"] = "Willy",
+                    ["item_id"] = scenario == "daily_incomplete" ? "" : "(O)137", ["monster_name"] = "Bat"
+                }
+            };
+            if (scenario == "daily_no_date") daily.Remove("day_quest_accepted");
+            log.Add(daily);
+            if (scenario == "daily_duplicate") log.Add(daily.DeepClone());
+            if (scenario == "daily_with_introductions")
+                log.Add(new JsonObject { ["id"] = "9", ["quest_type"] = 5, ["runtime_type"] = "SocializeQuest" });
+        }
         if (scenario == "active_introductions") log.Add(new JsonObject { ["id"] = "9", ["quest_type"] = 5, ["runtime_type"] = "SocializeQuest" });
         if (scenario == "unreadable_quest") log.Add(new JsonObject());
 

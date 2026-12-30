@@ -1,3 +1,5 @@
+using System.Text.Json;
+using StardewAI.Contracts.State;
 using System.Text.Json.Nodes;
 using StardewAI.Core.Execution;
 using StardewAI.LiveTrainingLoop;
@@ -72,9 +74,7 @@ static partial class Program
         // Once introductions have left the log, a fresh, independently bound
         // greeting can use an already open door. Only release the old wait.
         // An unreadable log or a pending introduction keeps the stricter rule.
-        if (quests.All(q => q is JsonObject entry && !string.IsNullOrWhiteSpace(ReadString(entry, "id")) &&
-                (int?)entry["quest_type"] is int kind && kind != 5 &&
-                ReadString(entry, "runtime_type") is { Length: > 0 } type && type != "SocializeQuest"))
+        if (OnlyNonIntroductionQuests(quests))
         {
             var id = EffectiveDecisionArtifactTracker.ReadRawQueueItemCandidateId(trip);
             if (arrival >= opens || string.IsNullOrWhiteSpace(id) ||
@@ -108,5 +108,37 @@ static partial class Program
         bool SameEntrance(JsonObject row) =>
             new[] { "connector_kind", "expected_target_location", "expected_arrival_tile_x", "expected_arrival_tile_y" }
                 .All(key => Param(row, key) is { Length: > 0 } v && v == ReadQueueParameterString(trip, key));
+    }
+
+    // Board quests can be active without a native ID. Use the same typed
+    // identity as quest progress, solely to rule out pending introductions.
+    private static bool OnlyNonIntroductionQuests(JsonArray quests)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var node in quests)
+        {
+            if (node is not JsonObject entry ||
+                entry["quest_type"] is not JsonValue number || !number.TryGetValue<int>(out var type) || type == 5 ||
+                entry["runtime_type"] is not JsonValue name || !name.TryGetValue<string>(out var runtime) ||
+                string.IsNullOrWhiteSpace(runtime) || runtime == "SocializeQuest") return false;
+            if (entry["id"] is JsonValue native && native.TryGetValue<string>(out var id) &&
+                !string.IsNullOrWhiteSpace(id))
+            {
+                if (!seen.Add(id)) return false;
+                continue;
+            }
+            if (entry["day_quest_accepted"] is null ||
+                entry["completed"] is null || entry["destroy"] is null) return false;
+            try
+            {
+                if (entry.Deserialize<QuestProgressRef>() is not { DailyQuest: true, Accepted: true } daily ||
+                    QuestLogIdentity.For(daily) is not { } key || !seen.Add(key)) return false;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
