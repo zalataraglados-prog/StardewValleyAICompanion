@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）。** [第 4.195 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#community-center-opening-window-20261230) 按季日、天气、身份、时间和落点选路，逐次过图后重读。春五已触发开门，阅后菜单仍挡住后续行动。
 > **2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）。** [第 4.194 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-restocked-deposit-20261230) 复查已存空的背包格再次装满后能否继续工作。保留过期指令、未完成存放和预留物资的限制。
 > **2026-12-30T08:43:19+08:00 满包时比较常用配料和同堆掉落（合入后生效）。** [第 4.193 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-craft-input-deposit-20261230) 返家存箱已在春四实际腾出一格。补查第二次满包后能否保留地面拾取并继续工作。
 > **2026-12-30T08:10:20+08:00 托管回家前复核沿途未拾取的旧掉落（合入后生效）。** [第 4.192 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-return-earlier-drops-20261230) 第 193 轮旧过图受阻。原帧重放先给出一次经过同一条最短返程的拾取。实机另验入包、过门与次晨读回。

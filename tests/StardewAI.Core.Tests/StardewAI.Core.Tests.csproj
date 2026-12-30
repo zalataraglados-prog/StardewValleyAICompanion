@@ -231,6 +231,7 @@
     <Compile Include="MoneyCropTeacherSupplyTests.Layout.cs" />
     <Compile Include="BushHarvestMainlineTests.cs" />
     <Compile Include="CommunityCenterDonationMainlineTests.cs" />
+    <Compile Include="CommunityCenterOpeningTests.cs" />
     <Compile Include="DonationReservationTests.cs" />
     <Compile Include="RainTotemMainlineTests.cs" />
     <Compile Include="TreasureTotemMainlineTests.cs" />

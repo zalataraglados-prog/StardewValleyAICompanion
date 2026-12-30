@@ -415,6 +415,8 @@ namespace StardewAI.Core.Training
                     : candidate == storagePreparation
                         ? new[] { "fits_aggregate_budget", candidate.Kind == "transfer_inventory_item"
                             ? "in_place_deposit_before_shipping_replan" : "in_place_storage_before_shipping_replan" }
+                    : candidate == localWork && candidate.Kind == "social_talk_current"
+                        ? new[] { "fits_aggregate_budget", "local_greeting_before_timed_entry" }
                     : candidate == localWork && candidate.OptionId == "mail.process_letter"
                         ? new[] { "fits_aggregate_budget", "event_quest_mail_before_visit_replan" }
                     : candidate == localWork && candidate.OptionId == "quest.advance" && goalId == "goal.social.raise_friendships"

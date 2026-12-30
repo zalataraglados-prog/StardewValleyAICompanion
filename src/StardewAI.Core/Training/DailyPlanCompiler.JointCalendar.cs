@@ -54,6 +54,32 @@ namespace StardewAI.Core.Training
                 bundleChoices: choices, plannedLedger: plannedLedger);
 
             var original = Schedule(null);
+            // An opening can displace a visit, but need not strand a person
+            // already in the room. Reprice both from the new stand and keep
+            // the detour only if the very same timed route is still admitted.
+            if (refreshExtras && required.Count == 0 && primary is { Count: > 0 } &&
+                original.GoalId == "goal.world_progress.complete_community_center" &&
+                original.Steps is [{ Kind: "traverse_connector" }] &&
+                original.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var tripAudit] &&
+                primary.Contains(tripAudit.CandidateId) &&
+                rows.Single(r => r.CandidateId == tripAudit.CandidateId) is { } opening &&
+                CandidateParameter(opening, "continuation.lifecycle_stage") == "initial_unlock_pending")
+            {
+                foreach (var greeting in OrderedCandidates(rows).Where(row =>
+                    row.Kind == "social_talk_current" && row.LocationId == opening.LocationId && Untimed(row) &&
+                    row.AllowedNow == true && row.EnergyCost == 0 && !primary.Contains(row.CandidateId) &&
+                    CandidateParameter(row, "expected_talked_to_today_before") == "false" &&
+                    DailyGreeting.Target(row.OptionId, row.Kind, row.CandidateId,
+                        row.Parameters.Select(p => (p.Name, p.Value))) is not null))
+                {
+                    var pair = Schedule(null, greeting);
+                    if (pair.Steps is [.., { Kind: "social_interact" }, { Kind: "traverse_connector" }] &&
+                        pair.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var talk, var trip] &&
+                        talk.CandidateId == greeting.CandidateId && trip.CandidateId == opening.CandidateId)
+                        return pair;
+                }
+            }
+
             if (refreshExtras && required.Count == 0 && primary is { Count: > 0 } &&
                 original.GoalId == "goal.social.raise_friendships" &&
                 original.Steps is [{ Kind: "traverse_connector" }] &&

@@ -34,7 +34,7 @@ namespace StardewAI.Core.OptionRegistry
             SnapshotEnvelope snapshot, string startLocation, string targetLocation, EventCandidate[] routeCandidates,
             Func<JsonElement, bool>? includeEdge = null,
             string? followupParameter = ConnectorRouteExecutionBudgetPolicy.FollowupMinutes,
-            int? serviceCloseExclusive = null)
+            int? serviceCloseExclusive = null, (int X, int Y)? requiredLanding = null)
         {
             var graph = ReadStateFieldValue(snapshot, "locations", "route_graph");
             if (!graph.HasValue ||
@@ -52,7 +52,11 @@ namespace StardewAI.Core.OptionRegistry
                 return Array.Empty<ResolvedRoutePlan>();
 
             var plans = new List<ResolvedRoutePlan>();
-            foreach (var path in resolver.FindShortestPathsByFirstEdge(startLocation, targetLocation, RouteTransferIndex.For(snapshot)))
+            var transfers = RouteTransferIndex.For(snapshot);
+            var paths = requiredLanding is { } landing
+                ? resolver.PathsToLanding(startLocation, targetLocation, landing, transfers)
+                : resolver.FindShortestPathsByFirstEdge(startLocation, targetLocation, transfers);
+            foreach (var path in paths)
             {
                 if (path.Length == 0)
                     continue;
