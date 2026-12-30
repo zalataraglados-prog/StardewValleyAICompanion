@@ -1,0 +1,77 @@
+{
+  "recorded_at": "2026-12-30T08:08:47+08:00",
+  "proof": {
+    "next_day": {
+      "spring_day": 4,
+      "verified": 116,
+      "deposit": 96,
+      "wood_before_walk": 4,
+      "wood_after_walk": 5,
+      "sap_before_walk": 47,
+      "sap_after_walk": 48,
+      "sleep_time": 1440,
+      "energy_rounded": 229.5,
+      "unchanged": [
+        61,
+        62,
+        63,
+        64
+      ],
+      "suppressed": 14,
+      "decision_iteration": 65,
+      "quantity": 5,
+      "game_dispatched": false
+    },
+    "revision": "1e0393e478d1b14977ebfa600ed5d963def7d192",
+    "base": "cdf605e0cadf3a5847d965ce2aa0833fbc39b699",
+    "tests": {
+      "verified": 277,
+      "ready": 5847,
+      "cli": 6,
+      "separate_next_day": 1
+    },
+    "preflight_cli_dependencies_missing": 2,
+    "native": {
+      "source_revision": "1a19718616b948aacc7362dacf9f69480cad8e0b",
+      "spring_day": 3,
+      "events": 20679,
+      "snapshots": 84,
+      "steps": 124,
+      "verified": 123,
+      "blocked_menu_close": 1,
+      "stone_deposit": 2,
+      "wood_before_walk": 87,
+      "wood_at_chest": 93,
+      "wood_inside": 96,
+      "old_transfer_applied": false,
+      "observed_sleep": 1450,
+      "energy_rounded": 233.5,
+      "next_spring_day": 4,
+      "save_files_verified": 4
+    },
+    "replay": {
+      "unchanged_iterations": [
+        69,
+        70,
+        71,
+        72
+      ],
+      "excluded_objectives": 12,
+      "decision_iteration": 73,
+      "old": "executor.traverse_connector",
+      "new": "executor.transfer_material",
+      "target": [
+        53,
+        12
+      ],
+      "source_slot": 9,
+      "item": "(O)388",
+      "quantity": 93,
+      "old_command_reused": false,
+      "same_incoming_state": true,
+      "game_dispatched": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "041fc3bbdd92387866a97eba151468be44c12a1e04abc04a43124657c41bc177"
+}

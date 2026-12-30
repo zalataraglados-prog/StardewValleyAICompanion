@@ -11,6 +11,20 @@ namespace StardewAI.Backend.Tests;
 
 public sealed partial class BackendEndpointTests
 {
+    private static SnapshotEnvelope FullBagOnReturn(SnapshotEnvelope frame, string state)
+    {
+        var bag = MaterialTransferTestFixture.DepositSnapshot(state);
+        var player = frame.State["player"].Deserialize<JsonObject>()!;
+        foreach (var item in bag.State["player"].EnumerateObject())
+            player[item.Name] = item.Value.Deserialize<JsonNode>();
+        if (state != "beside") player["tile_x"]!["value"] = 1;
+        if (state == "unknown") player.Remove("inventory_capacity");
+        frame.State["player"] = JsonSerializer.SerializeToElement(player);
+        frame.State["farm"] = bag.State["farm"];
+        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
+        return frame;
+    }
+
     [Theory]
     [InlineData("ready", true)]
     [InlineData("beside", true)]
@@ -26,17 +40,7 @@ public sealed partial class BackendEndpointTests
     [InlineData("menu", false)]
     public async Task ManagedHarvestCapacityQuotesOnlyAnEligibleWholeStack(string state, bool deposit)
     {
-        var frame = ManagedLastLeg(state is "late" or "menu" ? state : "none");
-        var bag = MaterialTransferTestFixture.DepositSnapshot(state);
-        var player = frame.State["player"].Deserialize<JsonObject>()!;
-        foreach (var item in bag.State["player"].EnumerateObject())
-            player[item.Name] = item.Value.Deserialize<JsonNode>();
-        if (state != "beside") player["tile_x"]!["value"] = 1;
-        if (state == "unknown") player.Remove("inventory_capacity");
-        frame.State["player"] = JsonSerializer.SerializeToElement(player);
-        frame.State["farm"] = bag.State["farm"];
-        frame.StateHash = SnapshotHash.ComputeStateHash(frame.State);
-
+        var frame = FullBagOnReturn(ManagedLastLeg(state is "late" or "menu" ? state : "none"), state);
         using var app = SocialRecoveryApp(new InMemoryStrategyCommitmentRepository());
         using var client = app.CreateClient();
         app.Services.GetRequiredService<StateStore>().Snapshots[frame.StateHash] = frame;

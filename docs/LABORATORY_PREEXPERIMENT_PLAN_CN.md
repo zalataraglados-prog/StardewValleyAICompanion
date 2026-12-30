@@ -3602,3 +3602,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **另一份春 2 晨档。** 以下均用 `1a197186`，与上面的首日分开计。[第 4.187 节](#entry-event-window-20261229)的见面剧情于第 80 轮触发，14:30 取得竹鱼竿。威利已从介绍名单划去，当天普通交谈仍为假，第 81 轮进鱼店交谈后才为真。第 87 轮存两份纤维，空出一格。98 份回执中共 178 步，176 步核验通过。潘妮与玛妮各一次受阻，均在下一轮完成交谈。共问候 24 人，23,573 条事件、116 份快照及四个存档文件已核对，次晨六株生长。
 
 **雨天首钓。** 从这份春 3 晨档取两个独立副本，核对[第 4.186 节](#tutorial-fish-experience-20261229)的抛竿接续。两次均在第 23 轮走到镇上 (75,46)，用抵达后的状态重编原定落点 (71,46)，实际各入包一条鱼，消耗 8 体力。一次是银星太阳鱼，钓鱼经验增加 22。另一次是银星鲶鱼，增加 31。前一局 12:30 还在海滩完成了塞巴斯蒂安的初识，介绍任务结束，出现交友指南。该局在过夜前超时。两次首钓不能推断长期成功率。[验收摘要](../experiments/r2-lab-evidence/20261230/native-home-and-cast.json) 的 Git 原文（LF）SHA-256 为 `79aaa057b7136c4d1c8b72ca29593a05c5b4336685f393ca187d058810b4d6ef`。正式训练未开放。
+
+<a id="homebound-deposit-growth-20261230"></a>
+### 4.191 2026-12-30T08:08:47+08:00 回程存箱遇到整堆增加时重算一次（合入后生效）
+
+**现场。** 第 4.190 节同一春三晨档的完整复跑中，14:30 向旧箱存入 2 石头，空出一格后砍树、拾取，背包再次装满。第 72 轮选中存 87 木材，途中自动拾取使同一堆增长为 93。原指令正确失效，移动得到核验，转移没有完成。旧流程只在任务完成后才再找活干，因此第 73 轮进屋，木材增至 96。14:50 睡觉时约剩 233.5 体力。天亮后已核对四个存档文件和 6 株作物。共 124 步，123 步核验通过。第 44 轮关菜单受阻，随后选答并关闭。原录制保留 20,679 个事件和 84 份快照。
+
+<!-- audit_invalidation: scope=ordinary-homebound-review-requires-completed-terminal-even-after-verified-deposit-approach-and-stack-growth; invalidated_at=2026-12-30T08:08:47+08:00; superseded_by=homebound-deposit-growth-20261230; reason=verified-arrival-can-invalidate-the-selected-whole-stack-amount; historical_only=true -->
+
+**修正。** 保留第 4.178 节的原指令检查。[返家流程](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)只在同一候选的到箱移动已核验、转移明确要求重选时，允许在对应到达状态再做一次[末段决策](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)。重新检查时间、返程、材料预留、权限和背包条件。[同一堆核对](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)要求角色库存、箱子、槽位、物品、品质和站位不变，数量增加，且新队列仅有原地整堆存入一项。没有合法新指令时继续原返家安排。移动本身不能结算转移，托管路线不变。
+
+**复核。** 1e0393e4 用当天 12 条暂不重复的安排和原始回执重放。去除生成的步骤编号后，修订前第 69 至 73 轮均与实测相同。修订后第 69 至 72 轮保持一致，第 73 轮用当时的新状态生成一条从第 9 号槽位存入 (53,12) 的 93 木材指令。未派发到游戏。独立的春四实机中，116 步均核验通过。14:20 存 96 木材后继续砍树。第 64 轮走到同一箱旁，木材 4 → 5、树液 47 → 48，旧流程又进屋，在 14:40 还有约 229.5 体力时睡觉。用春四的 14 条暂不重复安排独立重放，修订前第 61 至 65 轮保持原状，修订后仅第 65 轮改为原地存 5 木材，尚未结算。另见 [13 项回归](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundDeposit.cs)。定向 277 项含 5 项原件重放。首次全量检查有两项缺少命令行程序，构建后该组 6 项和后端全量 5,847 项均通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-deposit-growth.json) 的 Git 原文（LF）SHA-256 为 `2b3b1041f70f6e377df5db1015895aad72232d26b6630957a057064fef3e45c8`。尚待实机核对实收、释放空位及后续作业，未授权正式训练。

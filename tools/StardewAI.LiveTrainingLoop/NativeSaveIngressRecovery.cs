@@ -17,6 +17,8 @@ public sealed class NativeSaveIngressRecovery
     private string? storageReturnMap;
     private readonly HashSet<(string Id, string? PickupState)> offered = new();
     private (string Hash, string Id, string Terminal)? outstanding;
+    private QueueReplanFilter.Deposit? approach;
+    private QueueReplanFilter.Deposit? reprice;
     private string? nextFrame;
     private string? workEvidence;
     private (string Map, int X, int Y)? placement;
@@ -33,6 +35,7 @@ public sealed class NativeSaveIngressRecovery
             arrivalOffered = false;
             legReviewed = false;
             offered.Clear();
+            approach = reprice = null;
             outstanding = null;
             nextFrame = null;
             placement = null;
@@ -110,7 +113,25 @@ public sealed class NativeSaveIngressRecovery
         legReviewed = true;
         nextFrame = null;
         outstanding = null;
+        approach = null;
+        if (!fresh) reprice = null;
         return fresh;
+    }
+
+    internal bool BindReviewedWork(string hash, string id, string terminal, (string Map, int X, int Y)? chest,
+        JsonArray actions)
+    {
+        // ReviewLastLegAsync already checked the current calendar, reservations,
+        // full inventory and return cost. Never allow a second approach or another job.
+        var previous = reprice;
+        reprice = null;
+        if (previous is not null && (actions is not [JsonObject put] ||
+            !previous.GrewTo(QueueReplanFilter.ReadDeposit(put, id, hash)))) return false;
+        if (!BindWork(hash, id, terminal, chest)) return false;
+        approach = actions is [JsonObject walk, JsonObject deposit] &&
+            QueueReplanFilter.IsBoundApproach(walk, deposit, id, "inventory.transfer_item")
+            ? QueueReplanFilter.ReadDeposit(deposit, id, hash) : null;
+        return true;
     }
 
     internal bool BindWork(string hash, string id, string terminal, (string Map, int X, int Y)? chest = null)
@@ -130,15 +151,20 @@ public sealed class NativeSaveIngressRecovery
     {
         if (outstanding is not { } pending) return;
         outstanding = null;
+        var walked = approach;
+        approach = null;
         if ((string?)receipt["source_state_hash"] != pending.Hash || (string?)receipt["selected_candidate_id"] != pending.Id ||
-            (bool?)receipt["selected_queue_decision_complete"] != true || (bool?)receipt["selected_candidate_completed"] != true ||
             (bool?)receipt["queue_progress_verified"] != true || (bool?)receipt["after_snapshot_fresh"] != true ||
             receipt["objective_continuation"] is not null || !QueueReplanFilter.IsTrainingVerifiedExecution(receipt) ||
             (string?)receipt["after_state_hash"] is not { Length: > 0 } after || after == pending.Hash) return;
-        if ((string?)receipt["option_id"] != pending.Terminal ||
-            receipt["step_results"] is not JsonArray { Count: > 0 } steps ||
-            (bool?)steps[^1]?["selected_queue_candidate_completed"] != true ||
-            (string?)steps[^1]?["option_id"] != pending.Terminal) return;
+        if (receipt["step_results"] is not JsonArray { Count: > 0 } steps) return;
+        var completed = (bool?)receipt["selected_queue_decision_complete"] == true &&
+            (bool?)receipt["selected_candidate_completed"] == true &&
+            (string?)receipt["option_id"] == pending.Terminal &&
+            (bool?)steps[^1]?["selected_queue_candidate_completed"] == true &&
+            (string?)steps[^1]?["option_id"] == pending.Terminal;
+        if (!completed && (walked is null || pending.Terminal != "executor.transfer_material" ||
+            steps is not [JsonObject move] || !NeedsDepositReview(receipt, move, after))) return;
         var state = pending.Hash;
         foreach (var node in steps)
         {
@@ -149,9 +175,22 @@ public sealed class NativeSaveIngressRecovery
             state = next;
         }
         if (state != after) return;
+        reprice = completed ? null : walked;
         nextFrame = after;
         workEvidence = recordedAfterPath;
     }
+
+    private static bool NeedsDepositReview(JsonObject receipt, JsonObject move, string after) =>
+        (string?)receipt["option_id"] == "executor.move_to_tile" &&
+        (bool?)receipt["selected_queue_decision_complete"] == false &&
+        (bool?)receipt["selected_candidate_completed"] == false &&
+        (string?)move["option_id"] == "executor.move_to_tile" &&
+        (string?)move["status"] == "applied" &&
+        (bool?)move["selected_queue_candidate_completed"] == false &&
+        (bool?)move["selected_queue_redecision_required"] == true &&
+        (bool?)move["selected_queue_lock_preserved"] == true &&
+        (string?)move["queue_replan_source_state_hash"] == after &&
+        (string?)move["queue_replan_stop_reason"] == "selected_transfer_could_not_rebind";
 
     // Only compare a verified after-frame to its own receipt. The existing
     // movement boundary validates terrain and executor-owned pause changes
