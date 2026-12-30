@@ -4089,3 +4089,12 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=managed-initial-owned-seed-total-from-single-site-only; invalidated_at=2026-12-30T22:51:02+08:00; superseded_by=crop-quote-20261230; reason=one-affordable-site-does-not-establish-capacity-for-all-selected-sites; historical_only=true -->
 
 **验证。** d254a231 对照春十三晨档，270 体力的八格日程不变。另在副本修改体力并核对布局、账本，直接调用签发入口时 1 体力拒绝、5 体力由八格降为两格，显式上限九格时 19 体力由九格降为七格。五份调度对照在需要时仅排除同一出货续项，低体力和晚间样本还指定了邻近站位。5 体力或 18:50 时均已预留两包种子，选定 (71,16)、(71,17)，首条请求均为移动至 (70,16)。另两份 1、4 体力样本没有发起农务交接。请求在进入游戏前截获，不能当作播种完成。相关后端 1,821 项（含[九项专项](../tests/StardewAI.Backend.Tests/CropTeacherRuntimeInstallationTests.PlantingBudget.cs)）和核心 66 项通过。[验收摘要](../experiments/r2-lab-evidence/20261230/crop-quote.json) 的 Git 原文（LF）SHA-256 为 `99bf4a17a3ce02a904038e764e897b952eb280c355b0a2d64a2481448b962a1d`。
+
+<a id="planting-route-20261230"></a>
+#### 4.225.1 2026-12-30T23:08:52+08:00 开田预算只采用可达路线（合入后生效）
+
+**修正。** [路线评估](../src/StardewAI.Core/Infrastructure/CropMaintenanceCapacityEvaluator.cs)在任一工作位置不可达时返回失败，移动量仍为初值零。第 4.225 节的首版只看合计消耗，可能把这类路线当成不用走动。[开工决策](../experiments/StardewAI.GoalConditionedBootstrap/MoneyRevenueCropProductionTeacherDecisionBuilder.cs)现先检查全部工作位置可达，再比较时间和体力。失败则沿用原有缩量复算。连第一格也不可达时不签发。清障后需以届时可核验的路线为准。
+
+<!-- audit_invalidation: scope=initial-planting-quote-without-complete-route; invalidated_at=2026-12-30T23:08:52+08:00; superseded_by=planting-route-20261230; reason=failed-route-leaves-movement-at-zero; historical_only=true -->
+
+**验证。** [两组对照](../tests/StardewAI.Backend.Tests/CropTeacherRuntimeInstallationTests.PlantingBudget.cs)在原版均失败。18:50 首格无相邻站位仍会签发，早晨存在隔断仍承诺八格。d1837f0a 复验，前者不产生收据，后者缩量且只保留可达侧的工作。后端 1,823 项、核心 66 项通过。另核对四组种植数量和五组派发，原开田预算样本结果不变。仍只验至首条请求，未进行这几组的实机播种。[验收摘要](../experiments/r2-lab-evidence/20261230/planting-route.json) 的 Git 原文（LF）SHA-256 为 `a1685f9e6e8ccfc2cee33fe01f240ea65620d00a81b039eb15324808f1802db5`。

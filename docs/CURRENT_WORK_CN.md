@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-30T23:08:52+08:00 开田预算只采用可达路线（合入后生效）。** [第 4.225.1 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#planting-route-20261230) 首批布局走不通时缩小数量重算，首格无法到达时拒绝。
 > **2026-12-30T22:51:02+08:00 按开工当天的体力和时间缩减种植数量（合入后生效）。** [第 4.225 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#crop-quote-20261230) 托管首次开田按实际选中的地块报价，保留原先单批上限。
 > **2026-12-30T19:42:55+08:00 并发录制由写入端统一编号（合入后生效）。** [第 4.224 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#demo-order-20261230) 按文件写入顺序编号，另保留原始采集时间。
 > **2026-12-30T19:25:11+08:00 按已完成的工作重新比较出发时间（合入后生效）。** [第 4.223 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#social-reprice-20261230) 等候较长时，已完成工作且游戏时间推进才可在下一轮重新比较。
