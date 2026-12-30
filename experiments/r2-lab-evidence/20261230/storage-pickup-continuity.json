@@ -1,0 +1,85 @@
+{
+  "recorded_at": "2026-12-30T12:05:04+08:00",
+  "proof": {
+    "revision": "ce4e70f7f1efdf9f0b34392c1b97c4303aea5055",
+    "base": "060d2320cd51ac3a78a3a0ee858cd72af057739a",
+    "tests": {
+      "core": {
+        "total": 8032,
+        "failed": 0,
+        "passed": 8032,
+        "executed": 8032
+      },
+      "portable": {
+        "total": 5587,
+        "failed": 0,
+        "passed": 5587,
+        "executed": 5587
+      }
+    },
+    "identical_change_tests": {
+      "unitRed": {
+        "total": 39,
+        "passed": 34,
+        "failed": 5
+      },
+      "chainGreen": {
+        "total": 40,
+        "passed": 40,
+        "failed": 0
+      },
+      "Core": {
+        "total": 678,
+        "passed": 678,
+        "failed": 0
+      },
+      "Backend": {
+        "total": 1163,
+        "passed": 1163,
+        "failed": 0
+      }
+    },
+    "reported_replay": {
+      "original": "40bf1827a229e9d257e9018056dd82722df01205",
+      "prior_replayed": 192,
+      "restored": [
+        193,
+        194
+      ],
+      "pickup": [
+        55,
+        14
+      ],
+      "pending_sequence": 188,
+      "queue": [
+        "executor.pickup_debris"
+      ],
+      "door_refused": 195,
+      "bag_gain_before_exit": {
+        "wood": 22,
+        "sap": 12
+      },
+      "last_inventory_tick": 69857,
+      "location_tick": 70049,
+      "removed_without_quantity": 20
+    },
+    "cross_check": {
+      "original": "64fdbf176ef9b5d5e4041b8f000d3e1c4c1166b7",
+      "preserved": [
+        194,
+        195
+      ],
+      "short_detour": [
+        58,
+        14
+      ],
+      "minutes": 8,
+      "pending_sequence": 189,
+      "door_refused": 196,
+      "tests_passed": 2
+    },
+    "dispatched": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "63e919feaf226e45e26438745f66ee96acb9497e550da1df2ece5ddb25a60fb6"
+}

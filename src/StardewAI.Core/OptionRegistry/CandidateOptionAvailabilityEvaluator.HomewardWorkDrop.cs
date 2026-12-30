@@ -85,8 +85,13 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 var gained = end.NearbyWithInventory + spent - start.NearbyWithInventory;
                 var growth = end.Total + spent - start.Total;
                 if (gained < 0 || (made > 0 ? growth < made : growth != 0) ||
-                    picked == key && gained == 0 ||
-                    storage && (gained != 0 || !start.Tiles.SetEquals(end.Tiles)))
+                    picked == key && gained == 0)
+                    return null;
+
+                // Crafting and placement can attract drops but cannot create them.
+                // After accounting for the recipe, only shrinking piles may survive
+                // at their original tiles, regardless of group index compaction.
+                if (storage && end.UnitsByTile.Any(pair => pair.Value > start.UnitsByTile.GetValueOrDefault(pair.Key)))
                     return null;
 
                 // Intersect on every step: an old index or a later reappearance
