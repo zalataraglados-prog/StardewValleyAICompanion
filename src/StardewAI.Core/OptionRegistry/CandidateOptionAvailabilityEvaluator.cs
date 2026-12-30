@@ -102,7 +102,8 @@ namespace StardewAI.Core.OptionRegistry
             StrategyCommitmentRead? commitmentRead = null,
             bool prepareLocalPlanting = false,
             bool planDayClose = false,
-            bool prepareCurrentContacts = false)
+            bool prepareCurrentContacts = false,
+            bool prepareLocalHarvest = false)
         {
             if (RequiresExclusiveRecovery(snapshot, planDayClose))
             {
@@ -140,9 +141,9 @@ namespace StardewAI.Core.OptionRegistry
                 availability.TeacherTradeReplacementGold = trade?.ReplacementGold ?? new(StringComparer.Ordinal);
             if (prepareStorage && commitmentLedger is not null && storage is not null)
                 AddTeacherStorageSupport(snapshot, commitmentLedger, availability, storage);
-            if (prepareLocalPlanting && commitmentLedger is not null &&
+            if ((prepareLocalPlanting || prepareLocalHarvest) && commitmentLedger is not null &&
                 (commitmentRead?.Matches(snapshot, commitmentLedger) ?? (commitmentLedger.SourceStateHash == snapshot.StateHash)))
-                AddLocalPlanting(snapshot, commitmentLedger, availability);
+                AddLocalCropWork(snapshot, commitmentLedger, availability, prepareLocalPlanting, prepareLocalHarvest);
             return availability;
         }
 

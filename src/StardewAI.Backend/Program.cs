@@ -866,7 +866,8 @@ app.MapPost("/api/v1/planner/baseline/rank-options", async (BaselinePredictionRe
                 protectProductionStock: prepareTeacherSupport || baselineTeacher && request.ProtectProductionStock,
                 commitmentRead: commitmentRead,
                 prepareLocalPlanting: prepareTeacherSupport, planDayClose: planDayClose,
-                prepareCurrentContacts: prepareTeacherSupport && planDayClose);
+                prepareCurrentContacts: prepareTeacherSupport && planDayClose,
+                prepareLocalHarvest: prepareTeacherSupport && planDayClose);
     var rankedCandidates = request.IncludeBlockedOptions
         ? availability.Options.Select(option => option.OptionId).ToArray()
         : availability.Options.Where(option => option.Available)
