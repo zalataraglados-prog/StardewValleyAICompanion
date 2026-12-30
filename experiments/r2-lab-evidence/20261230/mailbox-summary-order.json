@@ -1,0 +1,61 @@
+{
+  "recorded_at": "2026-12-30T12:27:23+08:00",
+  "proof": {
+    "revision": "03a9659eb6d163039ec258317fb10e1e3f67daa0",
+    "base": "a64a0728d2a5726816e59a1bc302fb30b25f87ae",
+    "tests": {
+      "red": {
+        "total": 30,
+        "failed": 2,
+        "passed": 28,
+        "executed": 30
+      },
+      "green": {
+        "total": 172,
+        "failed": 0,
+        "passed": 172,
+        "executed": 172
+      },
+      "again": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "portable": {
+        "total": 5557,
+        "failed": 0,
+        "passed": 5557,
+        "executed": 5557
+      }
+    },
+    "queue_order": "mailbox_processing.queue_mail_ids_native_order",
+    "summary": "quests.mailbox",
+    "match": "equal unique nonempty identities, ordinal",
+    "unchanged_spring6_replays": [
+      {
+        "iteration": 1,
+        "id": "social:talk:Jodi:route:FarmHouse:3,12",
+        "state": "b47c7e1f5fe7234c02750bce71c82ba416a1a731f1af8d4a1fe8c2317ead1b90"
+      },
+      {
+        "iteration": 2,
+        "id": "water:Farm:70,17",
+        "state": "1326b5f6eebfb565cc78b1718228be791d62c2ed981b6bf235010e62da42a889"
+      },
+      {
+        "iteration": 3,
+        "id": "water:Farm:72,18",
+        "state": "f05fe518efdd4ca9c224f9f920e5695bdbc8ac06f342b832fa87c4ff0cd0be29"
+      },
+      {
+        "iteration": 5,
+        "id": "mail.process_letter:approach:landslideDone",
+        "state": "460bceacc3f3fc5322c2778caeacb324a3abca2f738f43543da8476360fd35eb"
+      }
+    ],
+    "dispatched": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "d968868c7e8fb6b9fc77be3ca109fd8ea9726edc56e72de82d1872b6e52f7488"
+}
