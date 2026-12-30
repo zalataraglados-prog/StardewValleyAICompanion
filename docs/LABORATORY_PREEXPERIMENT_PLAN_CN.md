@@ -3777,3 +3777,11 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实跑边界。** 春八版本 `5358741c` 未含本修订。通过 155 个动作，交谈 24 人，6 格浇水并推进一天，录制 28,947 个事件、101 份快照。春九核对四个文件后读回，开局有一格空位。新判定仍待实跑，未授权训练。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/full-bag-before-visit.json) 的 Git 原文（LF）SHA-256 为 `88695656244486b06c0932b0b1a18b22aba55c30a92027f6234db204879c78a7`。
+
+<a id="special-order-deposit-20261230"></a>
+
+**2026-12-30T12:56:10+08:00 补正特别订单。** 第 4.203 节提到的任务物品，初版只查普通任务和预留。特别订单记录在独立清单中，即使没有预留，也可能需要背包里的材料。版本 `786fa754` 在[挑选存货和复核整叠材料](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherDeposit.cs)时按实际物品标签逐项检查未完成的捐赠、送货、出货要求，沿用[现有匹配器](../src/StardewAI.Core/OptionRegistry/QuestContextTagMatcher.cs)。无法确认相关标签时保留材料。已经完成、数量已足或标签不匹配的目标不阻止存货。
+
+<!-- audit_invalidation: scope=ordinary-quests-and-reservations-sufficient-for-visit-deposit; invalidated_at=2026-12-30T12:56:10+08:00; superseded_by=special-order-deposit-20261230; reason=special-orders-bind-carried-stack-by-context-tags; historical_only=true -->
+
+**补测范围。** 修前捐赠、送货、缺少标签依据三项复现。修后定向 509 项、原帧与返程 44 项、无游戏环境 5,614 项通过，三天的原帧结果不变。特别订单用构造案例检查，未拿春季实跑代替。春九另行核实第 4.202 节的改访，先在海滩与威利交谈，随后在 8:50 与伊芙琳交谈，各增加 20 点好感。[补测摘要](../experiments/r2-lab-evidence/20261230/special-order-deposit.json) 的 Git 原文（LF）SHA-256 为 `fe94b648fdb871f2f258fb750621296fa813627ce12f0b3a0473478fc47430b6`。

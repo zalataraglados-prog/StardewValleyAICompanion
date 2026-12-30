@@ -2,6 +2,7 @@
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
 > **2026-12-30T12:40:25+08:00 满包出门前先核对存货与原定拜访（合入后生效）。** [第 4.203 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#full-bag-before-visit-20261230) 春八原生过夜后春九读回。新判定在春六、七保留拜访，在春八原帧先存木材，尚待对应场景实跑。
+> [2026-12-30T12:56:10+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#special-order-deposit-20261230) 按物品标签保留特别订单所需的随身材料，补记春九改访实跑。
 > **2026-12-30T12:10:01+08:00 普通问候到门太早时，重新比较已开门的目标（合入后生效）。** [第 4.202 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#ordinary-door-wait-20261230) 春七在酒吧外空等 120 分钟。修后门口复查放弃旧等待，可重排去见阿比盖尔。尚未实跑这条替代路线。
 > **2026-12-30T12:05:04+08:00 做箱子和放箱子时自动拾取后继续核对剩余掉落（合入后生效）。** [第 4.201 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#storage-pickup-continuity-20261230) 两次自动拾取后找回原来消失的补捡选择。原过门拒收仍生效，实机入屋及次晨待验。
 > **2026-12-30T11:50:49+08:00 剧情退场落地后再确认，移动起步前核对地图（合入后生效）。** [第 4.200 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#event-exit-warp-20261230) 278 条原生命令重放只拦下塔内旧目标。春六 206 次通过、1 次阻塞，保留原回执。
