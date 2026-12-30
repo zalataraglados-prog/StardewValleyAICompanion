@@ -141,7 +141,10 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
             nativeBlocked,
             ReadRequiredBool(value, "watering_can_refill_source"),
             effectiveStandable,
-            CurrentClearanceExecutable(value, status, resourceClumps));
+            CurrentClearanceExecutable(value, status, resourceClumps),
+            value.TryGetProperty("hoe_energy_cost", out var cost) &&
+                cost.ValueKind == JsonValueKind.Number && cost.TryGetDouble(out var energy) &&
+                double.IsFinite(energy) && energy >= 0 ? energy : null);
     }
 
     private static bool CurrentClearanceExecutable(
@@ -435,7 +438,8 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
         bool NativeBlockedWithoutCharacters,
         bool WateringCanRefillSource,
         bool WateringRefillApproachStandable,
-        bool ClearanceCurrentlyExecutable);
+        bool ClearanceCurrentlyExecutable,
+        double? HoeEnergy);
 
     private readonly record struct RouteCost(
         int ClearanceCount,

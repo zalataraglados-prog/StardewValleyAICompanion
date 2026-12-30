@@ -56,7 +56,8 @@ static partial class Program
                 teacherDispatchDirectory,
                 decisionId,
                 DateTimeOffset.UtcNow.ToString("O"),
-                baseStrategyLedgerPath: baseLedger.Path);
+                baseStrategyLedgerPath: baseLedger.Path,
+                limitInitialPlantingDay: options.UseManagedCropTeacher && artifactKind == "initial");
         var runPlanRequest = JsonSerializer.Deserialize<
                 MoneyRevenueCropNativeProductionRunPlanRequest>(
                     await File.ReadAllTextAsync(

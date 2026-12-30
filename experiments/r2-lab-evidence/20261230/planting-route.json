@@ -1,0 +1,135 @@
+{
+  "recorded_at": "2026-12-30T23:08:52+08:00",
+  "proof": {
+    "revision": "d1837f0abee7252b5dea47bedef5e3d4c80c139d",
+    "base": "277d9e8ef5903c83a317d3792c2c15060fd123f7",
+    "tests": {
+      "red": {
+        "passed": 7,
+        "total": 9,
+        "failed": 2,
+        "executed": 9
+      },
+      "green": {
+        "passed": 9,
+        "total": 9,
+        "failed": 0,
+        "executed": 9
+      },
+      "revised": {
+        "passed": 4,
+        "total": 4,
+        "failed": 0,
+        "executed": 4
+      },
+      "broad": {
+        "passed": 1823,
+        "total": 1823,
+        "failed": 0,
+        "executed": 1823
+      },
+      "core": {
+        "passed": 66,
+        "total": 66,
+        "failed": 0,
+        "executed": 66
+      },
+      "endpoint": {
+        "passed": 1,
+        "total": 1,
+        "failed": 0,
+        "executed": 1
+      }
+    },
+    "route_controls": {
+      "original_unreachable_first_issued": true,
+      "original_partial_sites": 8,
+      "corrected_unreachable_first_issued": false,
+      "corrected_partial_sites": "1 to 7, work stands confined to the reachable side"
+    },
+    "direct_replays": [
+      {
+        "energy": 1,
+        "cap": 8,
+        "sites": 0
+      },
+      {
+        "energy": 5,
+        "cap": 8,
+        "sites": 2
+      },
+      {
+        "energy": 19,
+        "cap": 9,
+        "sites": 7
+      },
+      {
+        "energy": 270,
+        "cap": 8,
+        "sites": 8
+      }
+    ],
+    "controlled_handoff_replays": [
+      {
+        "input": "8-5-600-69",
+        "sites": 2,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 2,
+        "move_target": [
+          70,
+          16
+        ]
+      },
+      {
+        "input": "8-270-1850-69",
+        "sites": 2,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 2,
+        "move_target": [
+          70,
+          16
+        ]
+      },
+      {
+        "input": "8-4-600-69",
+        "sites": 0,
+        "offer": false,
+        "phase": "no_autonomous_handoff",
+        "native_execution": false
+      },
+      {
+        "input": "8-1-600",
+        "sites": 0,
+        "offer": false,
+        "phase": "no_autonomous_handoff",
+        "native_execution": false
+      },
+      {
+        "input": "8-270-600",
+        "sites": 8,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 8,
+        "move_target": [
+          69,
+          17
+        ]
+      }
+    ],
+    "conditions": "Copy of spring 13. Case names encode maximum sites, energy, HHMM and optional player X override. Suppress only the matching same-day shipping continuation where needed. The two-site cases reach the first move request. No executor request sent to a game.",
+    "managed_initial_only": true,
+    "default_limit": 8,
+    "per_batch_max": 8,
+    "original_request_reconstruction_unchanged": true,
+    "formal_training_authorized": false
+  },
+  "index_digest": "aad8fb4c92e2746328d39628bf7793aca7f31eee23cdefa45c8bba7bf0b39896"
+}

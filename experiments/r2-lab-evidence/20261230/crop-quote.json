@@ -1,0 +1,137 @@
+{
+  "recorded_at": "2026-12-30T22:51:02+08:00",
+  "proof": {
+    "revision": "d254a2312ac35c5604df476a587916d00c105f3c",
+    "base": "26ae9dbb9bf99291259f9ccaeed5912069ebbe85",
+    "tests": {
+      "baseline": {
+        "passed": 4,
+        "total": 4,
+        "failed": 0,
+        "executed": 4
+      },
+      "score": {
+        "passed": 1,
+        "total": 1,
+        "failed": 0,
+        "executed": 1
+      },
+      "revised": {
+        "passed": 4,
+        "total": 4,
+        "failed": 0,
+        "executed": 4
+      },
+      "broad": {
+        "passed": 1821,
+        "total": 1821,
+        "failed": 0,
+        "executed": 1821
+      },
+      "core": {
+        "passed": 66,
+        "total": 66,
+        "failed": 0,
+        "executed": 66
+      },
+      "endpoint": {
+        "passed": 1,
+        "total": 1,
+        "failed": 0,
+        "executed": 1
+      }
+    },
+    "direct_replays": [
+      {
+        "energy": 1,
+        "cap": 8,
+        "before": 8,
+        "after": 0,
+        "controlled": true
+      },
+      {
+        "energy": 5,
+        "cap": 8,
+        "before": 8,
+        "after": 2,
+        "controlled": true
+      },
+      {
+        "energy": 19,
+        "cap": 9,
+        "before": 9,
+        "after": 7,
+        "controlled": true
+      },
+      {
+        "energy": 270,
+        "cap": 8,
+        "before": 8,
+        "after": 8,
+        "controlled": false
+      }
+    ],
+    "controlled_handoff_replays": [
+      {
+        "input": "8-5-600-69",
+        "sites": 2,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 2,
+        "move_target": [
+          70,
+          16
+        ]
+      },
+      {
+        "input": "8-270-1850-69",
+        "sites": 2,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 2,
+        "move_target": [
+          70,
+          16
+        ]
+      },
+      {
+        "input": "8-4-600-69",
+        "sites": 0,
+        "offer": false,
+        "phase": "no_autonomous_handoff",
+        "native_execution": false
+      },
+      {
+        "input": "8-1-600",
+        "sites": 0,
+        "offer": false,
+        "phase": "no_autonomous_handoff",
+        "native_execution": false
+      },
+      {
+        "input": "8-270-600",
+        "sites": 8,
+        "offer": true,
+        "phase": "executor_boundary",
+        "native_execution": false,
+        "first_request": "executor.move_to_tile",
+        "reserved_seed_units": 8,
+        "move_target": [
+          69,
+          17
+        ]
+      }
+    ],
+    "conditions": "Copy of spring 13. Case names encode maximum sites, energy, HHMM and optional player X override. Suppress only the matching same-day shipping continuation where needed. The two-site cases reach the first move request. No executor request sent to a game.",
+    "managed_initial_only": true,
+    "default_limit": 8,
+    "per_batch_max": 8,
+    "original_request_reconstruction_unchanged": true,
+    "formal_training_authorized": false
+  },
+  "index_digest": "478c5f8679c58fea0bec6c8279fdbe9a6bd6a33dbdb04959bc1ab5eb6a3f34c8"
+}
