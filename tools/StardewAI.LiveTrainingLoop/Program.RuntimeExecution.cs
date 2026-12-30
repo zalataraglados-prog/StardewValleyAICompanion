@@ -600,6 +600,15 @@ static partial class Program
                 failedSemanticKeys.Add(itemSemanticKey);
 
             var executionStatus = ReadString(execution, "status");
+            if (executionStatus == "blocked" && executionRequest.OptionId == "executor.harvest_crop" &&
+                selectedQueueDecision is not null && activeObjectiveContinuation is null &&
+                QueueReplanFilter.IsGlobalBaselineTeacher(options) && !options.UseOwnedSupportingQueueBoundary &&
+                !options.UseTeacherPreferenceQueue && !options.UsePrecompiledQueue &&
+                string.IsNullOrWhiteSpace(options.ExecutorOptionId) &&
+                QueueReplanFilter.DeferRejectedGrab(suppressedObjectiveContinuations,
+                    selectedQueueDecision.CandidateAt(selectedQueueIndex), executionRequest, execution,
+                    beforeStepSnapshot, currentBeforeSnapshot))
+                execution["selected_queue_redecision_required"] = true;
             if (scheduledWalk is not null)
             {
                 // The quoted contact and suffix still describe the old stand.

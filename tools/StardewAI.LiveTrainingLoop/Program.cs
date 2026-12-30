@@ -647,6 +647,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             }
         }
         QueueReplanFilter.ExpireFarmDeferrals(suppressedObjectiveContinuations, ReadInGameTime(beforeSnapshot));
+        QueueReplanFilter.RecheckRejectedGrabs(suppressedObjectiveContinuations, beforeSnapshot);
         var snapshotJson = beforeSnapshot.ToJsonString(JsonlOptions);
         var snapshotPath = Path.Combine(options.SnapshotDir, "before-snapshot-" + iteration.ToString("D4") + ".json");
         await ContentAddressedJsonArtifactStore.WriteAsync(
