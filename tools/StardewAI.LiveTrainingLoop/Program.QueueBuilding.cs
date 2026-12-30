@@ -602,7 +602,8 @@ static partial class Program
     {
         var effectiveContinuation = objectiveContinuation ??
             selectedCandidate.ObjectiveContinuation;
-        var requestParameters = effectiveContinuation is null || selectedCandidate.ExactLocalContact
+        var requestParameters = effectiveContinuation is null || selectedCandidate.ExactLocalContact ||
+            sharedCropSelection && ReadString(effectiveContinuation, "kind") == QueueReplanFilter.ManagedTransfer
             ? JsonNode.Parse(
                 selectedCandidate.RankedCandidate["parameters"]?.ToJsonString() ?? "[]")?.AsArray() ??
                 new JsonArray()

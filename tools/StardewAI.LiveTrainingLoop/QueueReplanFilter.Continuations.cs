@@ -18,6 +18,7 @@ public static partial class QueueReplanFilter
     public static JsonObject? ReadObjectiveContinuation(JsonObject? queueItem)
     {
         var optionId = ReadParameter(queueItem, "continuation.option_id");
+        if (optionId == TransferOption) return ReadManagedTransferCursor(queueItem);
         var masterAnglerTarget = ReadParameter(
             queueItem,
             "continuation.master_angler_target_qualified_item_id");

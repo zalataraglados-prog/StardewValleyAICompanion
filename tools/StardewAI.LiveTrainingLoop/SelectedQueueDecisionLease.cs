@@ -186,19 +186,26 @@ public sealed class SelectedQueueDecisionLease
             throw new InvalidDataException("Daily decision steps lost their selected candidate annotations.");
         var lease = Create(new JsonObject { ["state_hash"] = plan.StateHash, ["items"] = items }, ranking);
         SelectedQueueCandidateLock[]? bound = null;
-        // Local contacts need the same typed cursor as an incoming route when
+        // Local interactions need a typed cursor like an incoming route when
         // the managed owner yields just the approach. Never infer one for a walk alone.
         for (var i = 1; i < plan.Steps.Length; i++)
         {
-            if (plan.Steps[i - 1].Kind != "move_to_tile" ||
-                plan.Steps[i].Kind is not ("social_interact" or "quest_npc_interact")) continue;
+            if (plan.Steps[i].Kind is not ("social_interact" or "quest_npc_interact" or "transfer_material")) continue;
+            var transfer = plan.Steps[i].Kind == "transfer_material";
+            var previous = plan.Steps[i - 1];
             var index = QueueReplanFilter.ReadAcceptedCandidateIndex(items[i]!.AsObject());
-            if (index != QueueReplanFilter.ReadAcceptedCandidateIndex(items[i - 1]!.AsObject()) ||
+            var sameChoice = index == QueueReplanFilter.ReadAcceptedCandidateIndex(items[i - 1]!.AsObject());
+            // SharesTransferStand can omit the next choice's walk, never its separate stack identity.
+            var sharedStand = transfer && !sameChoice && previous.Kind == "transfer_material";
+            if (!sharedStand && (previous.Kind != "move_to_tile" || !sameChoice) ||
                 lease.CandidateAt(index).ObjectiveContinuation is not null) continue;
-            var objective = QueueReplanFilter.LocalContactObjective(items[i]!.AsObject(), lease.CandidateAt(index).OptionId);
+            var objective = transfer
+                ? QueueReplanFilter.ManagedTransferObjective(lease.CandidateAt(index).RankedCandidate,
+                    sharedStand ? null : previous, plan.Steps[i])
+                : QueueReplanFilter.LocalContactObjective(items[i]!.AsObject(), lease.CandidateAt(index).OptionId);
             if (objective is null) continue;
             bound ??= lease.Candidates.ToArray();
-            bound[index] = bound[index] with { ObjectiveContinuation = objective, ExactLocalContact = true };
+            bound[index] = bound[index] with { ObjectiveContinuation = objective, ExactLocalContact = !transfer };
         }
         return bound is null ? lease : new SelectedQueueDecisionLease(bound);
     }

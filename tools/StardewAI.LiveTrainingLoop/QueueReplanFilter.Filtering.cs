@@ -432,6 +432,9 @@ public static partial class QueueReplanFilter
         }
 
         var continuationKind = ReadString(continuation, "kind");
+        if (continuationKind == ManagedTransfer)
+            return optionId == "executor.transfer_material" &&
+                JsonNode.DeepEquals(continuation, ReadObjectiveContinuation(queueItem));
         if (string.Equals(continuationKind, "mail", StringComparison.Ordinal))
         {
             if (!string.Equals(

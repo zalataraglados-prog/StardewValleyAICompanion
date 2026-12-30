@@ -189,12 +189,13 @@ static partial class Program
     {
         var source = ReadString(contact, "source_action_id");
         var location = ReadQueueParameterString(contact, "target_location");
+        var transfer = ReadString(contact, "option_id") == "executor.transfer_material";
         if (plan["steps"] is not JsonArray { Count: 1 or 2 } steps || steps[^1] is not JsonObject terminal ||
             string.IsNullOrWhiteSpace(source) || ReadString(terminal, "step_id") != source ||
             "executor." + ReadString(terminal, "kind") != ReadString(contact, "option_id") ||
             ReadString(terminal, "target_location") != location ||
-            (int?)terminal["target_tile_x"] != ReadQueueParameterInt(contact, "npc_tile_x") ||
-            (int?)terminal["target_tile_y"] != ReadQueueParameterInt(contact, "npc_tile_y"))
+            (int?)terminal["target_tile_x"] != ReadQueueParameterInt(contact, transfer ? "target_tile_x" : "npc_tile_x") ||
+            (int?)terminal["target_tile_y"] != ReadQueueParameterInt(contact, transfer ? "target_tile_y" : "npc_tile_y"))
             return null;
         if (steps.Count == 1) return terminal;
         if (steps[0] is not JsonObject move || ReadString(move, "kind") != "move_to_tile" ||
@@ -212,7 +213,8 @@ static partial class Program
         SnapshotEnvelope snapshot, JsonObject plan, JsonObject step, JsonObject original, JsonObject objective, JsonObject current)
     {
         var move = ReadString(original, "option_id") == "executor.move_to_tile";
-        plan["plan_id"] = ReadString(plan, "plan_id") + (move ? ":approach" : ":contact");
+        var transfer = ReadString(objective, "kind") == QueueReplanFilter.ManagedTransfer;
+        plan["plan_id"] = ReadString(plan, "plan_id") + (move ? ":approach" : transfer ? ":transfer" : ":contact");
         var parameters = step["parameters"]!.AsArray();
         foreach (var field in ContinuationRequestParameters(objective))
         {
@@ -228,9 +230,11 @@ static partial class Program
             prefix["items"] is not JsonArray { Count: 1 } || ExecutableQueueItems(prefix) is not [var only] ||
             ReadString(only, "option_id") != ReadString(original, "option_id") ||
             ReadString(only, "source_action_id") != ReadString(original, "source_action_id") ||
-            !move && !QueueReplanFilter.MatchesApproachedContact(original, [only], current, false) ||
+            !move && !(transfer ? QueueReplanFilter.MatchesBoundArrival(original, [only],
+                ReadString(objective, "transfer_candidate_id"), snapshot.StateHash, "inventory.transfer_item")
+                : QueueReplanFilter.MatchesApproachedContact(original, [only], current, false)) ||
             !JsonNode.DeepEquals(QueueReplanFilter.ReadObjectiveContinuation(only), objective))
-            throw new InvalidDataException("Recompiled step lost its selected contact or exact typed continuation.");
+            throw new InvalidDataException("Recompiled step lost its selected interaction or exact typed continuation.");
         return prefix;
     }
 }

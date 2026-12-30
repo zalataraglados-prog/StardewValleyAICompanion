@@ -1,0 +1,138 @@
+{
+  "recorded_at": "2026-12-30T17:52:54+08:00",
+  "proof": {
+    "revision": "d4b1d0ca94f246a24e236526f8c173b82ff073ff",
+    "base": "382b29c4ce41afe46f8b47f304435816d5e4be36",
+    "tests": {
+      "receipt": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "receipt-after": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "related": {
+        "total": 547,
+        "failed": 0,
+        "passed": 547,
+        "executed": 547
+      },
+      "core": {
+        "total": 134,
+        "failed": 0,
+        "passed": 134,
+        "executed": 134
+      },
+      "fresh-arrival": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      }
+    },
+    "historical_receipts": [
+      {
+        "phase": "receipt",
+        "frame": 14,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 15,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 16,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 17,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 18,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 19,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 20,
+        "rejected": false
+      },
+      {
+        "phase": "receipt",
+        "frame": 21,
+        "rejected": true
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 14,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 15,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 16,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 17,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 18,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 19,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 20,
+        "rejected": false
+      },
+      {
+        "phase": "receipt-after",
+        "frame": 21,
+        "rejected": true
+      }
+    ],
+    "ledger_revision": 19,
+    "departure": [
+      "executor.move_to_tile"
+    ],
+    "arrival": [
+      "executor.transfer_material"
+    ],
+    "stack": {
+      "item": "(O)309",
+      "slot": 9,
+      "quantity": 2
+    },
+    "stale_dispatch_ready": false,
+    "rebound_dispatch_ready": true,
+    "scope": "Offline managed ordinary transfer replay. No applied deposit or saved day inferred.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "6f769518fac9f3474abfbd815ed05e5b9b5dd420d92f8a55d68263415e620996"
+}
