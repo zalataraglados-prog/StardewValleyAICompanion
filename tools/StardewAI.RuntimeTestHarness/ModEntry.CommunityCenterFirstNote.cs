@@ -221,7 +221,8 @@ public sealed partial class ModEntry
         StopAllMovement();
         if (!active.OpenIssued)
         {
-            if (active.CommunityCenter.bundleMutexes[1].IsLocked() ||
+            if (Game1.activeClickableMenu is not null ||
+                active.CommunityCenter.bundleMutexes[1].IsLocked() ||
                 Game1.player.hasOrWillReceiveMail("seenJunimoNote"))
             {
                 CompleteCommunityCenterFirstNoteBlocked(
@@ -244,23 +245,45 @@ public sealed partial class ModEntry
             return;
         }
 
-        if (active.CheckActionHandled &&
-            Game1.activeClickableMenu is JunimoNoteMenu menu &&
-            menu.whichArea == 1 &&
-            Game1.player.mailReceived.Contains("seenJunimoNote") &&
-            HasPendingCommunityCenterMail(Game1.player, "wizardJunimoNote"))
+        // Reading sets both mail flags while the note still owns the menu and area lock.
+        // Wait for the native exit callback before handing control to the next action.
+        var readConfirmed = Game1.player.mailReceived.Contains("seenJunimoNote") &&
+            HasPendingCommunityCenterMail(Game1.player, "wizardJunimoNote");
+        if (active.ExitIssued)
         {
-            CompleteCommunityCenterFirstNote(active);
+            if (Game1.activeClickableMenu is null &&
+                !active.CommunityCenter.bundleMutexes[1].IsLockHeld() &&
+                !Game1.freezeControls && !Game1.isViewportOnCustomPath() && readConfirmed)
+            {
+                CompleteCommunityCenterFirstNote(active);
+            }
             return;
         }
-        if ((Game1.activeClickableMenu is not null &&
-            Game1.activeClickableMenu is not JunimoNoteMenu) ||
-            ++active.OpenWaitTicks > 240)
+        if (!active.CheckActionHandled || ++active.OpenWaitTicks > 240)
         {
             CompleteCommunityCenterFirstNoteBlocked(
                 active,
                 "community_center_first_note_native_menu_open_failed");
+            return;
         }
+        if (Game1.activeClickableMenu is null && active.NoteMenu is null)
+            return;
+        if (Game1.activeClickableMenu is not JunimoNoteMenu menu ||
+            menu.whichArea != 1 || menu.fromGameMenu || menu.fromThisMenu ||
+            menu.specificBundlePage || menu.menuToReturnTo is not null ||
+            !active.CommunityCenter.bundleMutexes[1].IsLockHeld() ||
+            active.NoteMenu is not null && !ReferenceEquals(menu, active.NoteMenu))
+        {
+            CompleteCommunityCenterFirstNoteBlocked(
+                active,
+                "community_center_first_note_menu_changed");
+            return;
+        }
+        active.NoteMenu = menu;
+        if (!readConfirmed || !menu.readyToClose())
+            return;
+        active.ExitIssued = true;
+        menu.exitThisMenu();
     }
 
     private void CompleteCommunityCenterFirstNote(
@@ -291,7 +314,8 @@ public sealed partial class ModEntry
             {
                 "CommunityCenter.checkAction_handled",
                 "JunimoNoteMenu.setUpMenu_seenJunimoNote_received",
-                "JunimoNoteMenu.setUpMenu_wizardJunimoNote_scheduled"
+                "JunimoNoteMenu.setUpMenu_wizardJunimoNote_scheduled",
+                "JunimoNoteMenu.exitThisMenu_completed"
             },
             RequestedEffect = InteractRequestedEffect(request),
             ObservedEffect = InteractObservedEffect() +
@@ -328,11 +352,6 @@ public sealed partial class ModEntry
         string reason)
     {
         StopAllMovement();
-        if (Game1.activeClickableMenu is JunimoNoteMenu menu &&
-            menu.whichArea == 1)
-        {
-            menu.exitThisMenu();
-        }
         activeCommunityCenterFirstNote = null;
         CompleteCommunityCenterFirstNoteBlocked(active.Pending, reason);
     }
@@ -405,6 +424,8 @@ public sealed partial class ModEntry
         public int StuckTicks { get; set; }
         public Point LastObservedTile { get; set; }
         public bool OpenIssued { get; set; }
+        public JunimoNoteMenu? NoteMenu { get; set; }
+        public bool ExitIssued { get; set; }
         public bool CheckActionHandled { get; set; }
         public int OpenWaitTicks { get; set; }
     }

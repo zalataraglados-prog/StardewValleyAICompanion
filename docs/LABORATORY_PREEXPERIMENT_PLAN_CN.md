@@ -3659,3 +3659,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实跑到哪一步。** 同一早晨存档下，实跑第 22 轮从公交站抵达镇西口，8:30 确认事件触发。剧情动作在约 90 秒后返回结果不明，后一次推进返回事件已结束。新快照确认已看过事件且已解锁门。两笔受阻回执照原样保留。8:40 交互已核实首次阅读与巫师来信待投递，第 27 轮仍被纸条菜单挡住。未验证收到信、读懂文字或次日存档，未把这次记录纳入训练。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/community-center-opening-window.json) 的 Git 原文（LF）SHA-256 为 `70c56ffd11f7c7e9d72775d702871775e564fdd6f1e0f95662da228dc3756726`。
+
+<a id="first-note-control-return-20261230"></a>
+### 4.196 2026-12-30T10:05:27+08:00 读完首张纸条后恢复行动（合入后生效）
+
+**症状。** 第 4.195 节记录的停点可复现。首次阅读会在窗口仍打开时登记已读并安排巫师来信。原交互此时已报告成功，下一步无法离开，通用菜单恢复也没有接管这张纸条。旧记录保留，不能据此认定已收到信或已经能读祝尼魔文字。
+
+<!-- audit_invalidation: scope=first-note-open-menu-as-terminal; invalidated_at=2026-12-30T10:05:27+08:00; superseded_by=first-note-control-return-20261230; reason=opening and reading the first note does not restore control; historical_only=true -->
+
+**处理。** [首次阅读执行器](../tools/StardewAI.RuntimeTestHarness/ModEntry.CommunityCenterFirstNote.cs) 只退出原生交互打开、可安全关闭且仍由当前玩家持锁的工艺室纸条窗口。下一拍核对界面已退出、锁已释放、已读和待投递仍成立。保留通用菜单权限，未直接写入任务、信件或事件。[候选结果](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.CommunityCenter.cs) 和日程约束同步标明阅读后应当关窗。
+
+**同档结果。** 版本 `6ad904bf` 取上次相同四文件。隔离运行的原生请求时限从 90 秒恢复到执行器默认值。8:30 剧情动作约 108.48 秒后核验通过，8:40 读纸条并退出，8:50 同一队列跨图回镇。版本 `526802a8` 另校正计划预期，在原始七帧重放十条命令。六帧一致，第 26 轮仅更新纸条预期与对应约束。两版各自通过核心 7,972 项、无游戏环境 5,527 项和后端 5,882 项。此处验到回镇，未将待投递计作收到信，未据此授权训练。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/first-note-control-return.json) 的 Git 原文（LF）SHA-256 为 `27ccc7c865363b11f76bf21631c4f8e2ee4eebbb11e7ca0e80cceb78a50df937`。

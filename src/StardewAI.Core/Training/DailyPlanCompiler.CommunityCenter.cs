@@ -28,7 +28,7 @@ public sealed partial class DailyPlanCompiler
                 SafetyConstraints = new[]
                 {
                     "native_CommunityCenter_checkAction_only",
-                    "native_JunimoNoteMenu_setUpMenu_only",
+                    "native_JunimoNoteMenu_setUpMenu_then_exit_owned_menu",
                     "no_direct_mail_quest_bundle_or_event_mutation"
                 },
                 FailurePolicy = new[]

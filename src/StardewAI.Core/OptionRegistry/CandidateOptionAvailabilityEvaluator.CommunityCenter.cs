@@ -333,7 +333,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 LocationId = "CommunityCenter",
                 TileX = interactionX,
                 TileY = interactionY,
-                ExpectedEffect = "world_progress.community_center.lifecycle.first_junimo_note_seen=true;wizardJunimoNote=received_or_pending;menus.active_menu.type=JunimoNoteMenu",
+                ExpectedEffect = "world_progress.community_center.lifecycle.first_junimo_note_seen=true;wizardJunimoNote=received_or_pending;menus.active_menu.is_open=false",
                 EstimatedTicks = Math.Max(90, distance * 60 + 30),
                 EnergyCost = 0,
                 AvailabilityClass = "transparent_native_community_center_first_note",

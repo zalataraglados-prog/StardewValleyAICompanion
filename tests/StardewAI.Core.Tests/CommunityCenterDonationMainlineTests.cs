@@ -158,6 +158,8 @@ public sealed class CommunityCenterDonationMainlineTests
 
         Assert.True(candidate.Available, string.Join(";", candidate.BlockReasons));
         Assert.Equal("read_first_junimo_note", candidate.Kind);
+        Assert.Contains("menus.active_menu.is_open=false", candidate.ExpectedEffect, StringComparison.Ordinal);
+        Assert.DoesNotContain("type=JunimoNoteMenu", candidate.ExpectedEffect, StringComparison.Ordinal);
         Assert.Equal(10, candidate.TileX);
         Assert.Equal(10, candidate.TileY);
         AssertParameter(candidate.Parameters, "stand_tile_x", "9");
@@ -174,6 +176,8 @@ public sealed class CommunityCenterDonationMainlineTests
             snapshot.StateHash);
         var step = Assert.Single(plan.Steps);
         Assert.Equal("interact", step.Kind);
+        Assert.Equal(candidate.ExpectedEffect, Assert.Single(step.ExpectedEffects));
+        Assert.Contains("native_JunimoNoteMenu_setUpMenu_then_exit_owned_menu", step.SafetyConstraints);
         Assert.Contains(
             "native_CommunityCenter_checkAction_only",
             step.SafetyConstraints);
@@ -185,6 +189,7 @@ public sealed class CommunityCenterDonationMainlineTests
             string.Join(";", item.BlockingReasons));
         Assert.Equal("executor.interact", item.OptionId);
         Assert.Empty(item.BlockingReasons);
+        AssertParameter(item.NormalizedCommand.Parameters, "expected_effect", candidate.ExpectedEffect);
         AssertParameter(
             item.NormalizedCommand.Parameters,
             "expected_action_type",
@@ -205,6 +210,26 @@ public sealed class CommunityCenterDonationMainlineTests
         Assert.Contains("wizardJunimoNote", source, StringComparison.Ordinal);
         Assert.DoesNotContain("mailReceived.Add", source, StringComparison.Ordinal);
         Assert.DoesNotContain("mailForTomorrow.Add", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FirstJunimoNoteReturnsControlOnlyAfterOwnedMenuExit()
+    {
+        var source = File.ReadAllText(FindRepositoryFile(
+            "tools",
+            "StardewAI.RuntimeTestHarness",
+            "ModEntry.CommunityCenterFirstNote.cs"));
+        var tick = source[source.IndexOf("private void TickCommunityCenterFirstNote()", StringComparison.Ordinal)
+            ..source.IndexOf("private void CompleteCommunityCenterFirstNote(", StringComparison.Ordinal)];
+        var exit = tick.IndexOf("if (active.ExitIssued)", StringComparison.Ordinal);
+        var complete = tick.IndexOf("CompleteCommunityCenterFirstNote(active);", StringComparison.Ordinal);
+        Assert.True(exit >= 0 && complete > exit);
+        Assert.Contains("Game1.activeClickableMenu is null", tick[exit..complete], StringComparison.Ordinal);
+        Assert.Contains("!active.CommunityCenter.bundleMutexes[1].IsLockHeld()", tick[exit..complete], StringComparison.Ordinal);
+        Assert.Contains("ReferenceEquals(menu, active.NoteMenu)", tick, StringComparison.Ordinal);
+        Assert.Contains("menu.readyToClose()", tick, StringComparison.Ordinal);
+        Assert.Contains("menu.exitThisMenu();", tick, StringComparison.Ordinal);
+        Assert.DoesNotContain("Game1.activeClickableMenu = ", source, StringComparison.Ordinal);
     }
 
     [Fact]
