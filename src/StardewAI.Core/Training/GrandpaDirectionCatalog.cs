@@ -94,9 +94,9 @@ namespace StardewAI.Core.Training
                 "goal.world_progress.complete_community_center",
                 "world_progress",
                 "grandpa.direct.complete_community_center",
-                new[] { "community_center.donate_bundle_items" },
+                new[] { "community_center.donate_bundle_items", "quest.advance" },
                 new[] { "donate_community_center_item", "route_connector_tile", "read_first_junimo_note", "pay_community_center_vault_bundle" },
-                "Cannot bind Community Center donation candidates because route or exact bundle evidence is unavailable.",
+                "Cannot bind Community Center work without a verified unlock, route or exact bundle evidence.",
                 new[] { "world_progress.community_center.route_state", "world_progress.community_center.bundle_rows", "player.inventory", "locations.collision_grid", "menus.active_menu" },
                 true),
             CreateDirect(
