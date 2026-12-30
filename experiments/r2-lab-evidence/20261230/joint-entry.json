@@ -1,0 +1,64 @@
+{
+  "recorded_at": "2026-12-30T13:42:04+08:00",
+  "proof": {
+    "revision": "a3b77880904959029c10953b438633066d60053f",
+    "base": "dfdcf456783deda6a46ed2de261191bccbd419a1",
+    "tests": {
+      "counter": {
+        "total": 3,
+        "failed": 2,
+        "passed": 1,
+        "executed": 3
+      },
+      "fixed": {
+        "total": 6,
+        "failed": 0,
+        "passed": 6,
+        "executed": 6
+      },
+      "expanded": {
+        "total": 1876,
+        "failed": 0,
+        "passed": 1876,
+        "executed": 1876
+      }
+    },
+    "isolated_controls": {
+      "Original": [
+        1,
+        2
+      ],
+      "Patched": [
+        53,
+        0
+      ],
+      "Standard": [
+        8,
+        0
+      ]
+    },
+    "intercepted_purchase_requests": [
+      [
+        "original",
+        0
+      ],
+      [
+        "original",
+        1
+      ],
+      [
+        "original",
+        2
+      ],
+      [
+        "patched",
+        2
+      ]
+    ],
+    "joint_entry_only": true,
+    "existing_owner_migration": false,
+    "live_product_dispatch": false,
+    "formal_training_authorized": false
+  },
+  "index_digest": "77b75e02e83e23baddf305e5462f5f941fd0b9ff975efc0b7a6e738b88e049d3"
+}
