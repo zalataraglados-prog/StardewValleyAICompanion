@@ -1,0 +1,114 @@
+{
+  "recorded_at": "2026-12-30T15:52:14+08:00",
+  "proof": {
+    "revision": "42b09f1847f8e0b653a3928431c1e73bb3c1a77b",
+    "base": "4b3ad2e6a7543192dd1c9e9a32eb59f9fe849ff8",
+    "tests": {
+      "red": {
+        "total": 22,
+        "failed": 4,
+        "passed": 18,
+        "executed": 22
+      },
+      "focus": {
+        "total": 227,
+        "failed": 1,
+        "passed": 226,
+        "executed": 227
+      },
+      "deep": {
+        "total": 228,
+        "failed": 0,
+        "passed": 228,
+        "executed": 228
+      },
+      "related": {
+        "total": 382,
+        "failed": 0,
+        "passed": 382,
+        "executed": 382
+      },
+      "portable": {
+        "total": 5711,
+        "failed": 0,
+        "passed": 5711,
+        "executed": 5711
+      }
+    },
+    "initial_regressions": [
+      "merge_and_one_new",
+      "merge_both",
+      "merge_later",
+      "shared_room"
+    ],
+    "fixture_correction": "An empty second chest can accept two compatible piles in its single empty slot. Keep that positive control and give both chests insufficient merge room in the negative case.",
+    "final_cases": [
+      "another_map",
+      "blocked",
+      "competing_far",
+      "competing_piles",
+      "donate_second",
+      "enough",
+      "full",
+      "full_walk",
+      "locked",
+      "merge_and_one_new",
+      "merge_both",
+      "merge_later",
+      "merge_later_locked",
+      "merge_later_quality",
+      "merge_later_short",
+      "no_second_walk",
+      "one_stack_only",
+      "remaining",
+      "reserved",
+      "shared_room",
+      "small_chest",
+      "unknown",
+      "unknown_commitments"
+    ],
+    "separate_native_observation": {
+      "revision": "06f566404d75554a452a87c5043782c15782268d",
+      "verified": {
+        "executor.traverse_connector": 4,
+        "executor.harvest_crop": 6,
+        "executor.move_to_tile": 21,
+        "executor.ship_inventory_item_to_bin": 3,
+        "executor.interact": 3,
+        "executor.wait_ticks": 10,
+        "executor.close_menu": 3,
+        "executor.transfer_material": 9,
+        "executor.clear_obstacle": 10,
+        "executor.pickup_debris": 7,
+        "executor.sleep": 1
+      },
+      "sold": [
+        [
+          "190",
+          1,
+          175
+        ],
+        [
+          "388",
+          1,
+          2
+        ],
+        [
+          "92",
+          1,
+          2
+        ]
+      ],
+      "money": [
+        20,
+        20,
+        199
+      ],
+      "talks": 0,
+      "all_day_accepted": false,
+      "new_chest_cases_exercised_in_game": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "826eabb5bd737ad4df9185ce41b7c50e232c630ab4772b6808e230c65f65d040"
+}

@@ -3922,6 +3922,15 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 
 **修订。** [容量核算](../src/StardewAI.Core/Training/DailyPlanCompiler.DepositRoom.cs)按同一项工作判断，不能拼两项无关工作。复用[整堆存放](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherDeposit.cs)、任务和献祭保留、箱子权限与转移检查。首批若缺两格，先核实有两堆可移且箱内有足够空位。每次只派发一堆。只差一格时须已在箱旁，重新核对库存和可用工作。保留已有普通材料处理逻辑，未更改出货授权。此处只判断最低产物需要的空间，未承诺能捡完。
 
+<a id="yield-capacity-merge-20261230"></a>
+**2026-12-30T15:52:14+08:00 按箱内可合堆数量复核。** 本节“有足够空位”的判断失效。一个箱子即使没有空格，也可能放得下整摞物品。原先先选两颗橡子，放不下便遗漏后面能合堆的六个松果。版本 `42b09f18` 对每个可用箱按原顺序核算整摞转移。缺两格时，同一份堆叠余量或空格只能用一次。两摞同类物品也可以共用一个足够大的空格。仍按一次一摞派发，之后重新读库存。
+
+<!-- audit_invalidation: scope=truncate-before-chest-compatibility; invalidated_at=2026-12-30T15:52:14+08:00; superseded_by=yield-capacity-merge-20261230; reason=existing-stacks-may-accept-a-later-whole-pile; historical_only=true -->
+
+初测 22 项有 4 项复现遗漏。测试中远处空箱可以接收两摞同类物品，保留这条正例，另设两箱都装不下的反例。最终 23 项均通过，包含在收纳与转移 228 项内。后端相关 382 项、免游戏 5,711 项通过，组间有重叠。[补验摘要](../experiments/r2-lab-evidence/20261230/yield-capacity-merge.json) 的 Git 原文（LF）SHA-256 为 `961627986274095a72128393dd32450591e2b92c8e84f1fb312a582b94311c79`。
+
+**春十三结算补录。** 下文 `06f56640` 的独立实机记录共 77 次动作，未覆盖这次新增合堆情形。15:40 入睡，花椰菜 175 金、木材与树液各 2 金，次晨新档余额由 20 增至 199 金，保留 5 株花椰菜。未完成招呼。收款仅能证明结算，材料出货选择及人物离场前能否抵达仍需复核。
+
 <!-- audit_invalidation: scope=one-slot-is-enough-for-local-work; invalidated_at=2026-12-30T15:34:18+08:00; superseded_by=yield-capacity-20261230; reason=one-job-can-need-two-new-stacks; historical_only=true -->
 
 **对照。** 版本 `06f56640`。从同一农场帧重放，并按转移投影比较三种树种的全部存放组合。另在相同 08:30 和同一站位重复，合计 16 组前后对照。原先零格或一格都返家，修订后先存货，两格或三格仍去砍树。[专项](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.YieldRoom.cs)新增 14 项，原实现失败 3 项，修订后存货相关 112 项、后端 384 项、免游戏 5,702 项、核心 8,147 项通过，各组有重叠。
