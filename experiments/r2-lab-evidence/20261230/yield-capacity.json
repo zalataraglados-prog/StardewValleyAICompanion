@@ -1,0 +1,283 @@
+{
+  "recorded_at": "2026-12-30T15:34:18+08:00",
+  "proof": {
+    "base": "edae3b14818be699026f0423d10e8f8bec85d981",
+    "revision": "06f566404d75554a452a87c5043782c15782268d",
+    "tests": {
+      "corrected": {
+        "total": 14,
+        "failed": 3,
+        "passed": 11,
+        "executed": 14
+      },
+      "focus": {
+        "total": 112,
+        "failed": 0,
+        "passed": 112,
+        "executed": 112
+      },
+      "fixed_before": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "varying_before": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "fixed_after": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "varying_after": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "related": {
+        "total": 384,
+        "failed": 0,
+        "passed": 384,
+        "executed": 384
+      },
+      "core": {
+        "total": 8147,
+        "failed": 0,
+        "passed": 8147,
+        "executed": 8147
+      },
+      "portable": {
+        "total": 5702,
+        "failed": 0,
+        "passed": 5702,
+        "executed": 5702
+      }
+    },
+    "comparisons": [
+      {
+        "clock": "varying",
+        "empty": 0,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "move_to_tile",
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "varying",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "varying",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "varying",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "varying",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "varying",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "varying",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "varying",
+        "empty": 3,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "fixed",
+        "empty": 0,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "fixed",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "fixed",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "fixed",
+        "empty": 1,
+        "before": [
+          "traverse_connector"
+        ],
+        "after": [
+          "transfer_material"
+        ],
+        "reserve": 52
+      },
+      {
+        "clock": "fixed",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "fixed",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "fixed",
+        "empty": 2,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      },
+      {
+        "clock": "fixed",
+        "empty": 3,
+        "before": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "after": [
+          "move_to_tile",
+          "clear_obstacle"
+        ],
+        "reserve": 53
+      }
+    ],
+    "scope": "single native spring 13 return frame plus projected deposits and matched position/clock controls",
+    "training_authorized": false,
+    "room_required": 2,
+    "home_control_when_zero_or_one": true,
+    "field_readback": {
+      "spring_day": 13,
+      "deposit_counts": [
+        2,
+        6
+      ],
+      "empty_slots": [
+        0,
+        1,
+        2
+      ],
+      "verified_tree_removed": true,
+      "wood_on_removal": 0,
+      "wood_after_pickup": 2,
+      "wood_on_next_walk": 14,
+      "sap_on_next_walk": 6,
+      "extra_maple_seeds": 2,
+      "clock_on_next_walk": 620,
+      "scope": "ends on approach before the next shipment, no claim of full yield or later settlement"
+    }
+  },
+  "index_digest": "9307d3cff84b0b59659e72eee0fdcec0d55bd543e5bba24be9e72034cb953292"
+}
