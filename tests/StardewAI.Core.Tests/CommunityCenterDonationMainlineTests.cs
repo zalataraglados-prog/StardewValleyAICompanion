@@ -158,6 +158,8 @@ public sealed class CommunityCenterDonationMainlineTests
 
         Assert.True(candidate.Available, string.Join(";", candidate.BlockReasons));
         Assert.Equal("read_first_junimo_note", candidate.Kind);
+        Assert.Contains("menus.active_menu.is_open=false", candidate.ExpectedEffect, StringComparison.Ordinal);
+        Assert.DoesNotContain("type=JunimoNoteMenu", candidate.ExpectedEffect, StringComparison.Ordinal);
         Assert.Equal(10, candidate.TileX);
         Assert.Equal(10, candidate.TileY);
         AssertParameter(candidate.Parameters, "stand_tile_x", "9");
@@ -174,6 +176,8 @@ public sealed class CommunityCenterDonationMainlineTests
             snapshot.StateHash);
         var step = Assert.Single(plan.Steps);
         Assert.Equal("interact", step.Kind);
+        Assert.Equal(candidate.ExpectedEffect, Assert.Single(step.ExpectedEffects));
+        Assert.Contains("native_JunimoNoteMenu_setUpMenu_then_exit_owned_menu", step.SafetyConstraints);
         Assert.Contains(
             "native_CommunityCenter_checkAction_only",
             step.SafetyConstraints);
@@ -185,6 +189,7 @@ public sealed class CommunityCenterDonationMainlineTests
             string.Join(";", item.BlockingReasons));
         Assert.Equal("executor.interact", item.OptionId);
         Assert.Empty(item.BlockingReasons);
+        AssertParameter(item.NormalizedCommand.Parameters, "expected_effect", candidate.ExpectedEffect);
         AssertParameter(
             item.NormalizedCommand.Parameters,
             "expected_action_type",
