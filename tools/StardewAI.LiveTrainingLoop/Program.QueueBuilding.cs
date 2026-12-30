@@ -476,8 +476,10 @@ static partial class Program
             var alternative = await BuildQueueFromDailyPlanExcludingDirectionsAsync(
                 http, options, stateHash, suppressedObjectiveContinuations,
                 excludedDirectionIds: nextExcluded, managedCloseReview: managedCloseReview,
+                // Keep an exhausted sale pending across unsuccessful directions on this same snapshot.
                 reviewSuppressedIncome: globalTeacher && !managedCloseReview && !homeWorkReview &&
-                    allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money");
+                    (reviewSuppressedIncome ||
+                     allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money"));
             var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
             if (audit is null)
             {
