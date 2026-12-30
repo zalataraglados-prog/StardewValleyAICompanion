@@ -3700,3 +3700,20 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证边界。** 版本 `bd55d1d4` 的[定向回归](../tests/StardewAI.Core.Tests/DailyPlanRouteOriginTests.QueuedMail.cs)首批修前 5 项失败，扩查再发现 2 项边界问题，最终 345 项通过。原局第 1、2、3、5 轮分别用修前、修后代码重放，出门和两批浇水的 4 加 2 个目标顺序一致。第 5 轮改为先走到农场 (68,17)，预计 8 分钟。只编出一条移动命令，实际打开通知、接到邀请任务及进塔分别待实跑验证。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/delivered-quest-mail.json) 的 Git 原文（LF）SHA-256 为 `673fa60819ac99b678fc1a19ca64e18d57df0e4aa0b4a86e4134327cb54ab9ac`。
+
+<a id="wizard-visit-route-20261230"></a>
+### 4.199 2026-12-30T11:24:29+08:00 从巫师邀请接到社区中心的识读任务（合入后生效）
+
+**春六的实际结果。** 对照同一份晨档，第 4.198 节的版本 `bd55d1d4` 先浇完 6 格作物，第 5、6 轮依次处理山体滑坡通知和巫师邀请，两个窗口均已关闭。任务日志出现前往巫师塔的任务 1，塔门从锁定变为允许进入。第 7 轮从农场直接往森林的路仍被地形挡住，保留经公交站绕行。
+
+**为什么又去找村民。** 第 10 轮在公交站，日程已能找到去塔的三段路线。社区中心方向只接收捐献选项，筛掉了原版地点任务，于是选了去找伊芙琳。两条路线都先进入镇上，单看第一次换图无法判断去向。
+
+**修改范围。** [识读前置](../src/StardewAI.Core/Training/JunimoTextUnlock.cs)共用纸条、信件、社区中心进度和事件 112 的校验。[方向绑定](../src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.Preparation.cs)只接收任务 1 的巫师塔地点路线，从当前日志和通行图重新生成候选，逐段比对。普通任务显式携带一个空的任务键，遗漏、重复和替换都拒收。Joja 路线、其他任务、已触发或已完成的事件不借此推进。
+
+<!-- audit_invalidation: scope=community-center-preparation-limited-to-donation-option-after-wizard-letter; invalidated_at=2026-12-30T11:24:29+08:00; superseded_by=wizard-visit-route-20261230; reason=active-vanilla-location-quest-rejected-despite-verified-route; historical_only=true -->
+
+**验证边界。** `6e5ee6a6` 的[专项用例](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.Tower.cs)修前唯一失败的是有效邀请，修后 17 项均通过。定向回归 518 项通过。核心、无游戏环境和后端分别通过 8,015、5,570、5,888 项，各套件有重叠。前 6 个决策点除步骤编号外命令一致。使用不同时间的原生快照独立重算，第 10 轮从公交站进镇，第 11、21 轮在镇上都选森林，第 49 轮在森林选塔门。每次只编译一段，未派发这些重放命令。新版任务路线仍待独立实跑，不计入三年满分结果。
+
+**原局后续。** `bd55d1d4` 第 77 轮因找巫师交谈，14:40 进塔。事件 112 的回执通过，已看过剧情和识读标记都为真，阶段切到可捐献。下一条移动仍指向塔内 (3,18)，执行前已相隔 46 个游戏刻，回执报告受阻，随后读到角色位于森林。第 78 轮重新进塔并与巫师交谈成功。第 80、81 轮，两笔捐献回执通过。收集包 13 接收 1 份野山葵，收集包 17 接收 99 份木材，木材库存从 125 降到 26。按配料记录，未宣称整包完成。保留该笔移动受阻，存档持续性另验。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/wizard-visit-route.json) 的 Git 原文（LF）SHA-256 为 `56da2ea10710d860cd966eacb07bb853996bd407d6b3a2b19b5d8524922d94ee`。
