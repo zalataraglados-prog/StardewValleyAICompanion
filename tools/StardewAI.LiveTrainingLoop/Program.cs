@@ -221,7 +221,7 @@ ManagedCropGlobalContinuation? pendingManagedGlobalSave = null;
 var nativeSaveBoundaryInitialDayKey = string.Empty;
 var nativeSaveBoundaryCurrentDayKey = string.Empty;
 var globalNativeSaveRecoveryDayKey = string.Empty;
-var socialGateWorkDayKey = string.Empty;
+var socialGateWork = new SocialGateWorkReview();
 var nativeSaveIngress = new NativeSaveIngressRecovery();
 var goldenWalnutSourceMilestone =
     new GoldenWalnutFreshSaveMilestoneAssessment(
@@ -931,21 +931,22 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 var composed = await ComposeCropTeacherDailyDispatchAsync(http, options, iteration, activeCropTeacherRunPlan,
                     activeCropTeacherRunPlanRequest!, managedOwner, cropTeacherPreparedCommitmentIds, typedSnapshot,
                     cropTeacherManagedOwner.DailySelection);
-                if (cropTeacherManagedOwner.DailySelection?.Lease.Candidates is [{ GateWork: not null }])
-                    socialGateWorkDayKey = currentDayKey;
+                if (cropTeacherManagedOwner.DailySelection?.Lease.Candidates is [{ GateWork: { } retainedGate } retained])
+                    socialGateWork.Restore(currentDayKey, retainedGate.StateHash, retained.CandidateId);
                 if (composed.ReviewDayClose)
                 {
                     var compareGateWork = !closingNativeSaveBoundary && previousBoard is null &&
                         leasedSelectedQueueIndex < 0 && activeObjectiveContinuation is null &&
                         deferredObjectiveContinuationForDailyMaintenance is null &&
                         deferredObjectiveContinuationForCapacityRecovery is null &&
-                        !string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != socialGateWorkDayKey &&
+                        socialGateWork.CanCompare(currentDayKey, iteration, beforeSnapshot,
+                            SnapshotGameClockBudgetReader.CurrentTime(typedSnapshot) ?? 0, typedSnapshot.StateHash) &&
                         currentDayKey != globalNativeSaveRecoveryDayKey &&
                         !StageOneDailyMaintenancePreemptionPolicy.Evaluate(beforeSnapshot).ShouldPreempt;
                     composed = await ReviewCropTeacherDayCloseAsync(http, options, iteration, managedOwner, typedSnapshot,
                         cropStep, composed.Selection, suppressedObjectiveContinuations, compareGateWork);
-                    if (composed.Selection?.Lease.Candidates is [{ GateWork: not null }])
-                        socialGateWorkDayKey = currentDayKey;
+                    if (composed.Selection?.Lease.Candidates is [{ GateWork: { } gate, CandidateId: var job }])
+                        socialGateWork.Select(currentDayKey, iteration, gate.StateHash, job, managed: true);
                 }
                 cropTeacherManagedOwner.DailySelection = composed.Selection;
                 if (composed.ReplanWithoutDispatch)
@@ -1508,7 +1509,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     deferredObjectiveContinuationForDailyMaintenance is null &&
                     deferredObjectiveContinuationForCapacityRecovery is null && !inventoryCapacityRecoveryControlActive &&
                     !HasPriorityStoryEventInterrupt(beforeSnapshot) && cropTeacherManagedOwner.Current is null &&
-                    !string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != socialGateWorkDayKey &&
+                    socialGateWork.CanCompare(currentDayKey, iteration, beforeSnapshot, ReadInGameTime(beforeSnapshot)) &&
                     currentDayKey != globalNativeSaveRecoveryDayKey && QueueReplanFilter.IsGlobalBaselineTeacher(options);
                 var dailyPlan = boardPlan ?? (compareGateWork
                     ? await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, lastStateHash,
@@ -1580,12 +1581,11 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 await File.WriteAllTextAsync(rankingPath, dailyPlan.Ranking.ToJsonString(JsonOptions), Encoding.UTF8);
                 dailyPlanRanking = dailyPlan.Ranking;
                 queue = dailyPlan.Queue;
-                // Spend the comparison once, not the social objective. Even a
-                // failed local attempt must not postpone the trip again today.
                 if (dailyPlan.Plan["candidate_audit"] is JsonArray candidates &&
-                    candidates.OfType<JsonObject>().Any(row => ReadString(row, "decision") == "accepted" &&
-                        row["reasons"] is JsonArray reasons && reasons.Any(r => r?.ToString() == DailyPlanCompiler.SocialGateWork)))
-                    socialGateWorkDayKey = currentDayKey;
+                    candidates.OfType<JsonObject>().FirstOrDefault(row => ReadString(row, "decision") == "accepted" &&
+                        row["reasons"] is JsonArray reasons && reasons.Any(r => r?.ToString() == DailyPlanCompiler.SocialGateWork)) is { } job)
+                    socialGateWork.Select(currentDayKey, iteration, ReadString(dailyPlan.Plan, "state_hash"),
+                        ReadString(job, "candidate_id"), managed: false);
                 decisionModelPlanPath = modelPlanPath;
                 decisionRankingPath = rankingPath;
                 if (PlanningHandoffCapture
@@ -1923,6 +1923,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
             if (ownedInterruptSelectionForExecution is null) cropTeacherManagedOwner.DailySelection = completedSelection;
             await RecordCropTeacherSharedOutcomeAsync(options, iteration, cropTeacherManagedOwner.Current!,
                 sharedSourceOperationForExecution, completedSelection, execution).ConfigureAwait(false);
+            if (ownedInterruptSelectionForExecution is null && completedSelection.CompletedForeignCandidateIds.Contains(selectedCandidateId))
+                socialGateWork.Observe(iteration, beforeSnapshot, ReadInGameTime(beforeSnapshot), queue, execution, managed: true);
             AppendProgress(options, ownedInterruptSelectionForExecution is null ? "crop_teacher_joint_daily_other_goal_returned" :
                 ownedInterruptSelectionForExecution.Lease.CandidateAt(0).OptionId == "recovery.stabilize_day"
                     ? "crop_teacher_owned_contact_close_returned" :
@@ -1932,6 +1934,8 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     ? "crop_teacher_owned_tool_supply_returned" : "crop_teacher_owned_capacity_interrupt_returned", iteration, lastStateHash, lastQueueId,
                 "shared_source_return_verified=true crop_production_credit=false policy_reranked=false");
         }
+        else if (useDailyPlanDecisionLease && !resumedSelectedQueueDecision)
+            socialGateWork.Observe(iteration, beforeSnapshot, ReadInGameTime(beforeSnapshot), queue, execution, managed: false);
         if (cropSeedSupportForExecution is not null && cropManagedOperationForExecution is null)
             await cropSeedSupportForExecution.CompleteAsync(queuePath, ReadString(execution, "execution_path"),
                 ReadString(execution, "after_snapshot_path"), selectedCandidateId);

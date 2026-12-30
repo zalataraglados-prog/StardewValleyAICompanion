@@ -1,0 +1,58 @@
+{
+  "recorded_at": "2026-12-30T19:25:11+08:00",
+  "proof": {
+    "revision": "331d8ba2ef98a5e939722696255b1c6567eb7836",
+    "base": "6a096aee93bba3e8ab710cf5b44dafc176b3b561",
+    "tests": {
+      "complete": {
+        "total": 734,
+        "failed": 0,
+        "passed": 734,
+        "executed": 734
+      },
+      "core": {
+        "total": 682,
+        "failed": 0,
+        "passed": 682,
+        "executed": 682
+      },
+      "boundary": {
+        "total": 25,
+        "failed": 0,
+        "passed": 25,
+        "executed": 25
+      }
+    },
+    "overlap": 24,
+    "source": "01ca13de",
+    "accepted_work": "chop-wild-tree:Farm:54,27",
+    "next_iteration": {
+      "time": 650,
+      "ledger_revision": 27,
+      "selected": {
+        "open": "chop-wild-tree:Farm:60,22",
+        "ordinary": "chop-wild-tree:Farm:60,22",
+        "actual": "social:gift:Willy:slot:10:(O)190:route:Farm:80,15",
+        "refresh": "social:gift:Willy:slot:10:(O)190:route:Farm:80,15"
+      },
+      "estimate_minutes": 49,
+      "estimated_energy": 26,
+      "latest_start": [
+        631,
+        653
+      ],
+      "status": "pending",
+      "executed": false
+    },
+    "same_tick_refresh": {
+      "after": "23ed99b63f5b59321d3b3cbac3b29eb6688f41703ac3cfe7b32509f118c6c21d",
+      "observed": "ed951876d6d2ed98c5ac42681e0b32c1ecafd9e3e49744bab5341785decffac6",
+      "ledger": "23ed99b63f5b59321d3b3cbac3b29eb6688f41703ac3cfe7b32509f118c6c21d",
+      "clock": 650,
+      "allowed": true
+    },
+    "scope": "One recorded managed completion. Offline ordinary and managed comparisons on matching inputs. A refreshed observation with the prior ledger does not inherit the work quote.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "8a57066f9068cc69054092ca940ee82e398debda4d5070c9912e15fba27586da"
+}

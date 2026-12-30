@@ -4052,3 +4052,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=only-review-recent-work-drops-on-last-home-leg; invalidated_at=2026-12-30T19:06:20+08:00; superseded_by=exit-pick-20261230; reason=automatic-collection-can-precede-the-first-map-change; historical_only=true -->
 
 **验证。** ef2ee0bb 对两份原始现场做三组重放，首笔分别为 1 加 35 格、3 加 33 格，直接走向出口均为 36 格。三组均只编出一条拾取指令，原来的跨图回执仍被拒绝。两项测试最初沿用了上一个接口的参数，补验两种比较开关后，后端 710 项含[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedDepartureDrops.cs) 13 项、核心 682 项全部通过。拾取入包和后续过图仍需实机复核。[验收摘要](../experiments/r2-lab-evidence/20261230/exit-pick.json) 的 Git 原文（LF）SHA-256 为 `7d3d89b42c9b57298e65c0a11876929fa764f9de0667023488e1c6020719613f`。
+
+<a id="social-reprice-20261230"></a>
+### 4.223 2026-12-30T19:25:11+08:00 按已完成的工作重新比较出发时间（合入后生效）
+
+**原因。** 第 4.222 节的春十三实测中，第一棵树已经砍完，时间从 06:40 到了 06:50。原规则为防止不断拖延出发，选中第一项就用完当天的比较机会。即使可用时间还很长，也没有机会重新核算。
+
+**修订。** [普通和托管入口](../tools/StardewAI.LiveTrainingLoop/Program.cs)共享[进展检查](../tools/StardewAI.LiveTrainingLoop/SocialGateWorkReview.cs)。仅在所选工作完整执行、游戏时间推进、玩家和日期一致时，紧接的一轮才能重新比较。托管工作还要与已验收的结果一致。走到位置但没有干完、发生重试、跨过一轮或复用旧状态，都不恢复机会。再安排工作仍需重新核算原行程和返家的时间、体力及空间。
+
+<!-- audit_invalidation: scope=4.221-one-local-comparison-per-game-day; invalidated_at=2026-12-30T19:25:11+08:00; superseded_by=social-reprice-20261230; reason=completed-work-can-leave-another-safe-window-before-a-distant-opening; historical_only=true -->
+
+**同一游戏帧的两次读取。** 原件中的地形速度与机器缓存发生刷新，指纹不同。普通日程复用[现有状态核对](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)验证刚完成的工作。即使通过这项核对，下一笔工作的资源账本仍须与规划状态相符。实测把新读取交给旧账本时，仍保留原送礼行程。
+
+**验证。** 331d8ba2 用原始回执与对应的第 27 版账本重放，关闭比较时直接出发，允许比较时普通与托管日程均选中另一棵树，预计 49 分钟、26 体力。重新编译后保留走位和砍树各自的最晚开始时间。后端 734 项含[专项](../tests/StardewAI.Backend.Tests/SocialGateWorkReviewTests.cs) 24 项、核心 682 项通过。另跑的 25 项中有 24 项为同一专项，另 1 项为现场对照。尚不能认定第二项工作已执行、送礼成功或已消除等待。[验收摘要](../experiments/r2-lab-evidence/20261230/social-reprice.json) 的 Git 原文（LF）SHA-256 为 `e8092f91f48ae86a6148287af74b4cbb612099959cd6c9af19486ab0b4c91e8f`。
