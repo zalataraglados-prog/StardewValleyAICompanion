@@ -1,5 +1,10 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-31T04:01:55+08:00｜共用套件尚未整体验收（合入后生效）。** [现有记录](TEACHER_REPAIR_REVIEW_20261231_CN.md#repairs)分属不同版本，模拟、队列与实机结果分开计算。当前继续暂停。[套件通过后](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)，Teacher 验自主决策与 21/21，[千问小模型](LABORATORY_PREEXPERIMENT_PLAN_CN.md#qwen-self-study-20261231)可独立验证自强化。两条路线都未因本次修订取得正式训练资格。
+
+<!-- audit_invalidation: scope=旧进度中先评 Teacher 后验证实机的优先级; invalidated_at=2026-12-31T04:01:55+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231; reason=先验证公共规则、执行与结果，两条路线分别考核; historical_only=true -->
+> **2026-12-31T04:01:55+08:00 局部更新。** 保留下方各版技术结论，施工顺序由本条接替。
+
 > **2026-12-31T01:40:43+08:00｜纠错工作流补记（合入后生效）。** [来源复核](skill-experience-source-audit.md#xp-review-20261231)修正“没有遗漏机制”的旧结论。21 个练级入口中 18 个在现有专项表里有可比的单项样本，不能当作 18 个已验收。新流程已用旧记录核对范围，尚未执行生产修复、同版连续验证或训练。[近期交付与二月风险](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)沿用原目标。
 
 <a id="teacher-status-20261231"></a>

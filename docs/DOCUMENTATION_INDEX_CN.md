@@ -7,6 +7,7 @@
 | 要查什么 | 先看这里 |
 | --- | --- |
 | 今天的状态、当前在制项和接手位置 | [当前状态](CURRENT_STATUS_CN.md) · [当前工作](CURRENT_WORK_CN.md)，以有时间戳且有效的接续条目为准 |
+| 两种引擎共用什么，何时各自开始 | [套件验收与执行顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231) · [千问小模型自强化](LABORATORY_PREEXPERIMENT_PLAN_CN.md#qwen-self-study-20261231) |
 | Teacher 到底修了什么、还差什么 | [八次同档实跑与修复复盘](TEACHER_REPAIR_REVIEW_20261231_CN.md) · [16 项清单](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings) · [修复与验证顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231) |
 | 接手玩法纠错、复核同类、写 PR | [玩法纠错与交接](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review) · [下一次交付与风险](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231) · [练级示例](skill-experience-source-audit.md#xp-review-20261231) · [任务入口](../AGENTS.md) · [PR 模板](../.github/pull_request_template.md) |
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
@@ -23,6 +24,8 @@
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
 
 ## 关键时间关系
+
+- **2026-12-31T04:01:55+08:00 共用套件优先（合入后生效）。** [现行计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)取代原五步排期。跨图、录制和恢复提前独立验收，Teacher 与千问分别考核。原案例、暂停及正式训练条件保留。
 
 - **2026-12-31T01:40:43+08:00 玩法纠错接入任务与交付（合入后生效）。** [交接规范](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)落实原研究方法。[练级来源审计](skill-experience-source-audit.md#xp-review-20261231)撤回未遗漏机制的结论，保留已核实的单项结果。[实验室计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)细化已有五步的交付和重估时机，不改变产品目标或训练准入。
 

@@ -1,5 +1,10 @@
 # StardewAI 当前工作
 
+> **2026-12-31T04:01:55+08:00｜先核对套件，继续暂停（合入后生效）。** 恢复后先对照[完整问题清单](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings)核实已有交付和独立复核范围，优先接验 C01–C04 钓鱼与采矿、D01 动物照料，复用 A、B 组已有对照。接着查 478 份计划的决策输入，再验执行、跨图拾取、录制和次晨读档。按[现行计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)验完再分两路。
+
+<!-- audit_invalidation: scope=下方旧接手顺序和先做 Teacher 排名的安排; invalidated_at=2026-12-31T04:01:55+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231; reason=两种引擎都需要可信的选择和结果; historical_only=true -->
+> **2026-12-31T04:01:55+08:00 顺序更新。** 旧进度与复现方法保留，后续排期以上述计划为准。
+
 > **2026-12-31T01:40:43+08:00｜接手先核对一个游戏结果（合入后生效）。** 仍暂停。接 [#774 初版](TEACHER_REPAIR_REVIEW_20261231_CN.md)的原晨档和代码版本，先按[首批交付](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)查春二第 5 轮。第 6、8 轮是另两次有实际经验读数的对照，不能换作第 5 轮的结果。按[分工与验收](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)记录同一机制的遗漏、误放及修复后的第一个差异。任务结束由统筹者说明游戏实际改善，局部测试不能代替整日验收。
 
 <a id="teacher-restart-20261231"></a>
