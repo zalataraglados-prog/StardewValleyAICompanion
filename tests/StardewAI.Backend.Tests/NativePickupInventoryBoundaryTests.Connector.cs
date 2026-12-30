@@ -125,6 +125,70 @@ public sealed partial class NativePickupInventoryBoundaryTests
             NativeOutputObservationBoundary.ReadConnectorPickups(f.Request, result, f.Before, f.After));
     }
 
+    [Theory]
+    [InlineData("expired", true)]
+    [InlineData("still-present", true)]
+    [InlineData("collectible-kind", false)]
+    [InlineData("essential", false)]
+    [InlineData("item", false)]
+    [InlineData("missing-id-field", false)]
+    [InlineData("changed-origin", false)]
+    [InlineData("claimed-as-item", false)]
+    [InlineData("lost-resource", false)]
+    [InlineData("foreign-tail", false)]
+    public void ConnectorKeepsTransientChunksSeparateFromCollectedGoods(string scenario, bool valid)
+    {
+        var f = ConnectorStock();
+        var receipt = f.Receipt;
+        var effect = new ActionOriginObservedDebris
+        {
+            DebrisId = Guid.NewGuid().ToString("N"), RuntimeType = "StardewValley.Debris",
+            DebrisType = "CHUNKS", ChunkType = scenario == "collectible-kind" ? 8 : 12,
+            ChunkIds = [Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N")]
+        };
+        receipt.BeforeDebris = [.. receipt.BeforeDebris, effect];
+        var source = new JsonObject
+        {
+            ["debris_index"] = 1, ["debris_type"] = effect.DebrisType, ["chunk_type"] = effect.ChunkType,
+            ["item_id"] = null, ["qualified_item_id"] = null, ["item_quality"] = 0,
+            ["item"] = null, ["is_essential_item"] = false, ["chunk_count"] = effect.ChunkIds.Length
+        };
+        switch (scenario)
+        {
+            case "essential": source["is_essential_item"] = true; break;
+            case "item": source["item"] = new JsonObject { ["stack"] = 1 }; break;
+            case "missing-id-field": source.Remove("qualified_item_id"); break;
+            case "changed-origin": source["chunk_type"] = 8; break;
+            case "claimed-as-item":
+                var call = receipt.Collections[0];
+                call.DebrisId = effect.DebrisId;
+                call.DebrisBefore = CloneWatering(effect);
+                call.ChunkId = effect.ChunkIds[0];
+                break;
+            case "lost-resource": receipt.AfterDebris = []; break;
+            case "still-present":
+            case "foreign-tail":
+                var end = CloneWatering(effect);
+                if (scenario == "foreign-tail") end.ChunkIds[0] = Guid.NewGuid().ToString("N");
+                receipt.AfterDebris = [.. receipt.AfterDebris, end];
+                break;
+        }
+        receipt.ConnectorOriginRemainingGroups = receipt.AfterDebris.Length;
+        Edit(f.Before, "current_location", "debris", rows => rows.AsArray().Add(source));
+        Rebind(f);
+        receipt.ConnectorArrivalStateHash = f.After.StateHash;
+        NativePickupResourceSummary Read() => NativeOutputObservationBoundary.ReadConnectorPickups(
+            f.Request, ConnectorResult(f), f.Before, f.After);
+        if (!valid)
+        {
+            Assert.Throws<InvalidDataException>(() => Read());
+            return;
+        }
+        var proof = Read();
+        Assert.Equal(6, proof.Inventory.Evidence.ObservedPickupUnits);
+        Assert.False(proof.ResourceCreditAuthorized);
+    }
+
     private static TrainingExecutionResult ConnectorResult(PickupFixture f) => new()
     {
         RunId = f.Request.RunId, QueueId = f.Request.QueueId, QueueItemId = f.Request.QueueItemId,

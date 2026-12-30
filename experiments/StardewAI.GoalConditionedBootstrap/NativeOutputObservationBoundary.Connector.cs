@@ -1,3 +1,4 @@
+using System.Text.Json;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Training;
 
@@ -45,6 +46,15 @@ public static partial class NativeOutputObservationBoundary
                 selected == payload.SelectedSlotIndex, "connector map or selected slot differs from its native endpoint");
     }
 
+    // Debris.updateChunks expires cosmetic CHUNKS; subtype 8 instead follows a player.
+    // These groups never fund an admission, even if another item is collected in the same hop.
+    private static bool IsTransientChunk(JsonElement source, ActionOriginObservedDebris group) =>
+        group is { DebrisType: "CHUNKS", ChunkType: >= 0 and not 8, RawItemId: "", ItemQuality: 0, HeldItem: null } &&
+        source.TryGetProperty("item_id", out var id) && id.ValueKind == JsonValueKind.Null &&
+        source.TryGetProperty("qualified_item_id", out var qualified) && qualified.ValueKind == JsonValueKind.Null &&
+        source.TryGetProperty("item", out var item) && item.ValueKind == JsonValueKind.Null &&
+        source.TryGetProperty("is_essential_item", out var essential) && essential.ValueKind == JsonValueKind.False;
+
     private static void VerifyOriginResidual(SnapshotEnvelope before, ActionOriginObservationReceipt receipt)
     {
         var source = NativeExecutionSourceSupport.Value(before, "current_location", "debris");
@@ -53,21 +63,25 @@ public static partial class NativeOutputObservationBoundary
         var remaining = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var original = new Dictionary<string, ActionOriginObservedDebris>(StringComparer.Ordinal);
         var identities = new HashSet<Guid>();
+        var transient = new HashSet<string>(StringComparer.Ordinal);
         for (int i = 0; i < receipt.BeforeDebris.Length; i++)
         {
             var group = receipt.BeforeDebris[i];
             var raw = source[i];
+            var effect = IsTransientChunk(raw, group);
             Require(raw.GetProperty("debris_index").GetInt32() == i &&
                 raw.GetProperty("debris_type").GetString() == group.DebrisType &&
                 raw.GetProperty("chunk_type").GetInt32() == group.ChunkType &&
-                raw.GetProperty("item_id").GetString() == group.RawItemId &&
-                raw.GetProperty("qualified_item_id").GetString() == group.RawItemId &&
                 raw.GetProperty("item_quality").GetInt32() == group.ItemQuality &&
                 raw.GetProperty("chunk_count").GetInt32() == group.ChunkIds.Length &&
-                group is { HeldItem: null, DebrisType: "OBJECT" or "RESOURCE" } && group.RawItemId.StartsWith("(O)", StringComparison.Ordinal) &&
+                (effect || group is { HeldItem: null, DebrisType: "OBJECT" or "RESOURCE", RawItemId: not null } &&
+                    group.RawItemId.StartsWith("(O)", StringComparison.Ordinal) &&
+                    raw.GetProperty("item_id").GetString() == group.RawItemId &&
+                    raw.GetProperty("qualified_item_id").GetString() == group.RawItemId) &&
                 group.ChunkIds.Length > 0 && identities.Add(Guid.ParseExact(group.DebrisId, "N")) &&
                 group.ChunkIds.All(id => identities.Add(Guid.ParseExact(id, "N"))),
                 "connector origin group is ambiguous or differs from its source projection");
+            if (effect) transient.Add(group.DebrisId);
             original.Add(group.DebrisId, group);
             remaining.Add(group.DebrisId, group.ChunkIds.ToHashSet(StringComparer.Ordinal));
         }
@@ -84,6 +98,7 @@ public static partial class NativeOutputObservationBoundary
         foreach (var call in receipt.Collections)
         {
             var row = call.DebrisBefore!;
+            Require(!transient.Contains(row.DebrisId), "connector cannot collect a cosmetic chunk");
             var chunks = Match(row);
             Require(call.NativeReturn == true && call.BeforeGameTick == call.AfterGameTick &&
                 call.ChunkId is not null && chunks.Remove(call.ChunkId) &&
@@ -98,6 +113,6 @@ public static partial class NativeOutputObservationBoundary
             Require(chunks.Count > 0, "connector tail retained an exhausted group");
             remaining.Remove(tail.DebrisId);
         }
-        Require(remaining.Values.All(chunks => chunks.Count == 0), "connector lost uncollected debris in the origin");
+        Require(remaining.All(pair => pair.Value.Count == 0 || transient.Contains(pair.Key)), "connector lost uncollected debris in the origin");
     }
 }
