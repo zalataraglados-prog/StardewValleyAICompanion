@@ -101,7 +101,7 @@ namespace StardewAI.Core.Training
 
                 // Use the same outbound journey and its closing window for the comparison.
                 // The second action is only a quote. Dispatch one job and reobserve.
-                var prep = LocalQuestLetter(snapshot, rows, currentTime) ??
+                var prep = LocalQuestLetter(snapshot, rows, currentTime, beforeVisit: true) ??
                     FirstStorageBeforeVisit(snapshot, rows, departure, empty, plannedLedger, currentRead);
                 if (prep is not null && !primary.Contains(prep.CandidateId))
                 {

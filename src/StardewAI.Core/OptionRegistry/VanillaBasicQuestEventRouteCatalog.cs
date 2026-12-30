@@ -63,6 +63,9 @@ namespace StardewAI.Core.OptionRegistry
             }
         };
 
+        public static bool CanStartFromMail(string mailId, int clock) =>
+            Array.Exists(Rows, row => row.RequiredMailId == mailId && clock <= row.EndTimeInclusive);
+
         public static bool HasEntryGift(string? target) =>
             Array.Exists(Rows, row => row.RequiredEntrySlots > 0 && row.TargetLocation == target);
 
