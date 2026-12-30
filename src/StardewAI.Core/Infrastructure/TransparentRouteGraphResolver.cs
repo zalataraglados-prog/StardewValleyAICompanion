@@ -137,6 +137,26 @@ namespace StardewAI.Core.Infrastructure
             return paths.ToArray();
         }
 
+        // An event may require a specific landing, not just being on the map.
+        // The last edge can return to the origin via a different entrance.
+        internal IEnumerable<TransparentRouteEdge[]> PathsToLanding(
+            string start, string target, (int X, int Y) landing, RouteTransferIndex? transfers)
+        {
+            var entries = GetIncomingEdges(target)
+                .Where(e => e.Kind == "warp" && e.TargetX == landing.X && e.TargetY == landing.Y &&
+                    e.FromX.HasValue && e.FromY.HasValue && e.FromLocation != target)
+                .GroupBy(e => e.FromLocation, StringComparer.OrdinalIgnoreCase);
+            foreach (var group in entries)
+            foreach (var prefix in FindShortestPathsByFirstEdge(start, group.Key, transfers))
+            {
+                if (prefix.Any(e => !e.UsesProjectedWalk || !e.TargetX.HasValue || !e.TargetY.HasValue)) continue;
+                var region = prefix.Length == 0 ? 0 : transfers?.Arrival(prefix[^1]) ?? 0;
+                foreach (var entry in group)
+                    if (transfers?.Allows(region, entry) != false)
+                        yield return [.. prefix, entry];
+            }
+        }
+
         public IReadOnlyList<TransparentRouteEdge> GetOutgoingEdges(
             string location) =>
             adjacency.TryGetValue(location, out var edges)

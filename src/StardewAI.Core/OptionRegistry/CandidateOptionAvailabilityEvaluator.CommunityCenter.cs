@@ -29,6 +29,8 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         var rowCountExact = ReadInt(progressRow, "bundle_data_row_count") == ReadInt(progressRow, "projected_bundle_row_count") &&
             ReadInt(progressRow, "unavailable_bundle_row_count") == 0;
         var currentLocation = ReadStateFieldString(snapshot, "player", "location_id");
+        if (CommunityCenterOpening(snapshot, progressRow, currentLocation, routeState) is { } opening)
+            return [opening];
         var remoteNotes = rowCountExact && ReadBool(progressRow, "community_center_is_current_location") == false
             ? RemoteCommunityCenterNotes(progressRow, bundles)
             : null;
