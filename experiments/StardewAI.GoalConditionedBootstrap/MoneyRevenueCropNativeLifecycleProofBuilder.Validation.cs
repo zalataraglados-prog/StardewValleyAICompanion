@@ -245,7 +245,13 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
     private static void ValidateSupportingRoutes(
         int totalDay,
         List<LoadedTransition> transitions,
-        string targetLocation)
+        string targetLocation) => ValidateSupportingRouteCore(totalDay, transitions, targetLocation, null);
+
+    private static void ValidateSupportingRouteCore(
+        int totalDay,
+        List<LoadedTransition> transitions,
+        string targetLocation,
+        Action<StardewAI.Core.Infrastructure.VerifiedNativeActionFrame>? retainPickup)
     {
         foreach (var transition in transitions)
         {
@@ -281,7 +287,9 @@ public static partial class MoneyRevenueCropNativeLifecycleProofBuilder
                     control && FullShipmentRecoverySettlementBoundaryProjector.MatchesControlQuestStand(
                         transition.Before, transition.After, transition.Receipt.StepResults, beforeBoundary!, afterBoundary!) ||
                     FullShipmentRecoverySettlementBoundaryProjector.MatchesRouteServiceVisit(
-                        transition.Before, transition.After, transition.Receipt.StepResults),
+                        transition.Before, transition.After, transition.Receipt.StepResults) ||
+                    retainPickup is not null && optionIds is ["executor.traverse_connector"] &&
+                        VerifyConnectorCollection(transition, targetLocation, retainPickup),
                 "Money Revenue crop supporting route changed persistent resources on day " +
                 totalDay + " for queue " + transition.QueuePath +
                 " (receipt " + transition.ReceiptPath + "). " +

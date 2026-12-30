@@ -28,15 +28,17 @@ internal static partial class CropSeedResourceBoundary
     }
 
     private static void VerifyObservedPickupCore(SnapshotEnvelope before, SnapshotEnvelope after,
-        NativePickupInventorySummary pickup, SnapshotEnvelope? verifiedInvariantView)
+        NativePickupInventorySummary pickup, SnapshotEnvelope? verifiedInvariantView, bool connector = false)
     {
-        var (priorPlayer, player) = VerifyPickupGraph(before, after, pickup);
+        var (priorPlayer, player) = VerifyPickupGraph(before, after, pickup, connector);
         var inventoryEnvelope = Field(before, "player", "inventory")!;
         inventoryEnvelope["value"] = Value(Field(after, "player", "inventory")!).DeepClone();
         EqualField(inventoryEnvelope, Field(after, "player", "inventory"), "pickup inventory envelope");
         VerifyCapacity(before, after, priorPlayer, player);
-        foreach (var name in new[] { "money", "shop_currency_balances", "multiplayer_wallet", "seed_inventory" })
+        foreach (var name in new[] { "money", "shop_currency_balances", "multiplayer_wallet" })
             SameField(before, after, "player", name, required: name is "money" or "shop_currency_balances");
+        if (connector) VerifyConnectorSeeds(before, after, pickup);
+        else SameField(before, after, "player", "seed_inventory", required: false);
         VerifyPickupPersistentState(before, after, verifiedInvariantView);
     }
 

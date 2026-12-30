@@ -35,7 +35,9 @@ static partial class Program
         var queue = JsonNode.Parse(ContentAddressedJsonArtifactReader.ReadAllText(start.QueuePath))!.AsObject();
         RequireSelectedRefillToolObservation(options, operation.Record, queue);
         // Compiler-internal candidates do not end this owner's frozen root queue.
-        var executionOptions = options.WithOwnedSupportingQueueBoundary();
+        var observePickups = kind == CropTeacherSupportingOperationKind.Route &&
+            NativeConnectorExecutionObservation.CanObserve(options, before, queue);
+        var executionOptions = options.WithOwnedSupportingQueueBoundary(observePickups);
         if (tilling) executionOptions = executionOptions.WithSelectedTillingResources();
         if (watering && operation.WateringStart!.UsesObservedWateringResources)
             executionOptions = executionOptions.WithSelectedWateringResources();

@@ -9,6 +9,9 @@ namespace StardewAI.RuntimePrimitives
         public static string? Rejection(string? scope, string executionMode, string optionId, IEnumerable<string> identities)
             => RejectionCore(scope, executionMode, optionId == "executor.move_to_tile" || optionId == "executor.clear_obstacle", identities);
 
+        public static string? ConnectorRejection(string? scope, string executionMode, string optionId, IEnumerable<string> identities)
+            => RejectionCore(scope, executionMode, optionId == "executor.traverse_connector", identities);
+
         public static string? TillingRejection(string? scope, string executionMode, string optionId, IEnumerable<string> identities)
             => RejectionCore(scope, executionMode, optionId == "executor.till_soil", identities);
 

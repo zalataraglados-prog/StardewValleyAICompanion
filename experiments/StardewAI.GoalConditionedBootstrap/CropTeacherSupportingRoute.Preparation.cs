@@ -1,6 +1,7 @@
 using StardewAI.Contracts.Execution;
 using StardewAI.Contracts.Plans;
 using StardewAI.Contracts.Strategy;
+using StardewAI.Contracts.Training;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using StardewAI.Core.Training;
@@ -11,8 +12,6 @@ public sealed partial class CropTeacherSupportingRoute
 {
     public sealed partial class Preparation : ICropTeacherSupportingPreparation
     {
-        private static readonly HashSet<string> NeutralIngressConnectorKinds = new(new[]
-        { "warp", "door", "building_door", "action_warp", "touch_action_warp", "locked_door_warp", "magic_warp" }, StringComparer.Ordinal);
         private readonly string runRequestPath;
         private readonly string ledgerPath;
         private readonly string[] commitmentIds;
@@ -90,7 +89,7 @@ public sealed partial class CropTeacherSupportingRoute
             }
             Require(Parameter("cross_location_move_target") == FinalTargetLocation && Parameter("fresh_snapshot_replan_required") == "true",
                 "Owned crop route lost its final target or original one-connector replan boundary.");
-            Require(NeutralIngressConnectorKinds.Contains(Parameter("connector_kind")),
+            Require(NativeConnectorPickupContract.IsNeutral(Parameter("connector_kind")),
                 "Owned neutral crop ingress cannot dispatch a carrier without its separate resource/cost settlement scope.");
             ExpectedHopTargetLocation = Parameter("expected_target_location");
             var candidates = command.Parameters.Where(row => row.Name == "precondition" && row.Value.StartsWith("candidate_id:", StringComparison.Ordinal))

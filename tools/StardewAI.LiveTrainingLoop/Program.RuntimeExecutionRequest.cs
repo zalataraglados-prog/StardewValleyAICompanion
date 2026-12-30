@@ -1621,6 +1621,11 @@ static partial class Program
         ApplyTextSignEditingRequestFields(
             executionRequest,
             item);
+        if (options.ObserveOwnedConnectorPickups)
+        {
+            NativeConnectorExecutionObservation.Apply(options, executionRequest);
+            return executionRequest;
+        }
         if (options.ObserveSelectedWateringResources)
         {
             NativeWateringExecutionObservation.Apply(options, executionRequest);

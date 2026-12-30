@@ -6,10 +6,14 @@ public sealed partial class LiveTrainingOptions
     public bool UseManagedCropTeacher { get; set; }
     internal bool UseOwnedSupportingQueueBoundary { get; private set; }
 
-    internal LiveTrainingOptions WithOwnedSupportingQueueBoundary()
+    internal bool ObserveOwnedConnectorPickups { get; private set; }
+
+    internal LiveTrainingOptions WithOwnedSupportingQueueBoundary(bool observeConnectorPickups = false)
     {
         var copy = (LiveTrainingOptions)MemberwiseClone();
         copy.UseOwnedSupportingQueueBoundary = true;
+        copy.ObserveOwnedConnectorPickups = observeConnectorPickups;
+        if (observeConnectorPickups) copy.ExecutionSnapshotProfile = "full";
         return copy;
     }
 

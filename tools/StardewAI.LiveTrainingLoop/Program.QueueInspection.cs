@@ -112,9 +112,13 @@ static partial class Program
         var productAfterHash = ReadString(execution, "product_after_state_hash");
         var productAfterTick = ReadLong(execution, "product_after_game_tick");
         var observation = execution["action_origin_observation"] as JsonObject;
+        // A neutral owned hop still needs the exact product frame even if observation
+        // failed. Only the route verifier can admit a delta, with both anchors.
+        var connector = options.ObserveOwnedConnectorPickups && options.UseProductExecutor &&
+            ReadString(execution, "option_id") == "executor.traverse_connector";
         if (requiresObservationAnchor &&
-            (observation?["status"] is not JsonValue observedStatus || !observedStatus.TryGetValue<string>(out var status) || status != "observed" ||
-             observation["after_game_tick"] is not JsonValue receiptTick || !receiptTick.TryGetValue<long>(out var observedAfterTick) || observedAfterTick != productAfterTick ||
+            (!connector && (observation?["status"] is not JsonValue observedStatus || !observedStatus.TryGetValue<string>(out var status) || status != "observed" ||
+             observation["after_game_tick"] is not JsonValue receiptTick || !receiptTick.TryGetValue<long>(out var observedAfterTick) || observedAfterTick != productAfterTick) ||
              string.IsNullOrWhiteSpace(productAfterHash) || productAfterTick < beforeTick))
             throw new InvalidDataException("Explicit native output snapshot anchor is unavailable; no later-frame fallback is permitted.");
         var initial = await ReadExecutionSnapshotAsync(

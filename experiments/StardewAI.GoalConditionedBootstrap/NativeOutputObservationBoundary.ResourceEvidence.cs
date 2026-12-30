@@ -34,6 +34,12 @@ public static partial class NativeOutputObservationBoundary
         ActionOriginObservationReceipt receipt, SnapshotEnvelope before, SnapshotEnvelope after, string locationId)
     {
         var observation = NativeOutputObservationSnapshotBoundary.Read(request, receipt, before, after, locationId);
+        return ResourceEvidence(request, receipt, before, locationId, observation);
+    }
+
+    private static NativeOutputResourceEvidence ResourceEvidence(TrainingExecutionRequest request,
+        ActionOriginObservationReceipt receipt, SnapshotEnvelope before, string locationId, NativeOutputObservationSummary observation)
+    {
         var tools = request.ActionOriginToolInputs
             ? NativeClearanceToolObservationBoundary.ReadValidated(request, receipt, observation, locationId,
                 before.PlayerId.Value ?? throw new InvalidDataException("Native resource evidence actor is unavailable."))

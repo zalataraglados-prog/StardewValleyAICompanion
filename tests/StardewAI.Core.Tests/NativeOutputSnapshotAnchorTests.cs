@@ -101,6 +101,30 @@ public sealed class NativeOutputSnapshotAnchorTests
         Assert.True(restored.ActionOriginSnapshotAnchor);
     }
 
+    [Theory]
+    [InlineData("warp", true)]
+    [InlineData("door", true)]
+    [InlineData("bus", false)]
+    public void ConnectorAnchorNeedsExplicitNeutralHopAndOriginalPayload(string kind, bool neutral)
+    {
+        var request = Request();
+        request.OptionId = request.SourcePlanningOptionId = "executor.traverse_connector";
+        request.ConnectorKind = kind;
+        request.LocationId = "Town";
+        request.ExpectedTargetLocation = "BusStop";
+        request.ActionOriginToolInputs = request.ActionOriginInventoryPayload = true;
+        NativeOutputSnapshotAnchor Capture() => NativeOutputSnapshotAnchor.Read(Anchor().ToJsonString(), request, 100, "farm", "actor");
+        Assert.Throws<InvalidDataException>(Capture);
+        request.ActionOriginConnectorPickups = true;
+        if (neutral) Assert.Equal(100, Capture().GameTick);
+        else Assert.Throws<InvalidDataException>(Capture);
+        request.ActionOriginInventoryPayload = false;
+        Assert.Throws<InvalidDataException>(Capture);
+        request.ActionOriginInventoryPayload = true;
+        request.ExpectedTargetLocation = request.LocationId;
+        Assert.Throws<InvalidDataException>(Capture);
+    }
+
     [Fact]
     public void TillingAnchorRequiresExplicitCompleteContractWithoutExpandingLegacyScope()
     {

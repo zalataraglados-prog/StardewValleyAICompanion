@@ -40,7 +40,8 @@ public static partial class NativeOutputObservationBoundary
         var before = ReadInventoryPayloadState(receipt.InventoryPayloadBefore, receipt.BeforeGameTick, actorId,
             locationId, receipt.InventoryBefore, types, ref payloadCharacters, beforeXml);
         var after = ReadInventoryPayloadState(receipt.InventoryPayloadAfter, receipt.AfterGameTick, actorId,
-            locationId, receipt.InventoryAfter, types, ref payloadCharacters, afterXml);
+            request.ActionOriginConnectorPickups ? request.ExpectedTargetLocation : locationId,
+            receipt.InventoryAfter, types, ref payloadCharacters, afterXml);
         return new(original.ScopeId, original.CaptureSessionId, before, after);
     }
 

@@ -11,6 +11,8 @@ public sealed partial class ModEntry
     private bool nativeObservationPatchesFailed;
 
     private static string? ObservationRequestRejection(TrainingExecutionRequest request) =>
+        request.ActionOriginConnectorPickups && !NativeConnectorPickupContract.IsCompleteRequest(request)
+            ? "connector_observation_requires_original_neutral_hop_and_inventory" :
         request.ActionOriginWateringResources && !NativeWateringObservationContract.IsCompleteRequest(request)
             ? "watering_observation_requires_original_water_and_complete_witness_tiers" :
         request.ActionOriginTillingResources && !NativeTillingObservationContract.IsCompleteRequest(request)
@@ -21,7 +23,10 @@ public sealed partial class ModEntry
         request.ActionOriginInventoryPayload && !request.ActionOriginToolInputs ? "inventory_payload_requires_tool_inputs" :
         request.ActionOriginToolInputs && !request.ActionOriginSnapshotAnchor ? "tool_inputs_require_snapshot_anchor" :
         request.ActionOriginSnapshotAnchor && request.ActionOriginObservationScopeId is null ? "snapshot_anchor_requires_native_observation" :
-        request.ActionOriginObservationScopeId is null ? null : request.ActionOriginWateringResources
+        request.ActionOriginObservationScopeId is null ? null : request.ActionOriginConnectorPickups
+            ? NativeObservationScopePolicy.ConnectorRejection(request.ActionOriginObservationScopeId, request.ExecutionMode, request.OptionId,
+                new[] { request.RunId, request.QueueId, request.QueueItemId, request.RequestNonce, request.BeforeStateHash, request.SaveIsolationPath })
+            : request.ActionOriginWateringResources
             ? NativeObservationScopePolicy.WateringRejection(request.ActionOriginObservationScopeId, request.ExecutionMode, request.OptionId,
                 new[] { request.RunId, request.QueueId, request.QueueItemId, request.RequestNonce, request.BeforeStateHash, request.SaveIsolationPath })
             : request.ActionOriginTillingResources
@@ -118,6 +123,8 @@ public sealed partial class ModEntry
                         throw new InvalidOperationException("Snapshot anchor and final observation do not share a complete native tick.");
                     pending.Completion.Task.Result.ProductAfterStateHash = anchor.StateHash;
                     pending.Completion.Task.Result.ProductAfterGameTick = anchor.GameTick;
+                    if (pending.Request.ActionOriginConnectorPickups)
+                        receipt.ConnectorArrivalStateHash = anchor.StateHash;
                 }
                 pending.Completion.Task.Result.ActionOriginObservation = receipt;
             }

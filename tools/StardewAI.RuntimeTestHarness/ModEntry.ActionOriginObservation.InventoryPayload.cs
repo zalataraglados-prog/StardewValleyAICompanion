@@ -17,12 +17,12 @@ public sealed partial class ModEntry
             if (request.ActionOriginWateringResources) wateringMetadataBefore = CaptureWateringToolMetadata();
         }
 
-        private ActionOriginInventoryPayload? CaptureInventoryPayload()
+        private ActionOriginInventoryPayload? CaptureInventoryPayload(bool arrived = false)
         {
             try
             {
                 if (!active || !ReferenceEquals(current, this) || Environment.CurrentManagedThreadId != threadId ||
-                    !ReferenceEquals(Game1.player, farmer) || !ReferenceEquals(farmer.currentLocation, capture.Location) ||
+                    !ReferenceEquals(Game1.player, farmer) || !(arrived ? AtConnectorDestination() : ReferenceEquals(farmer.currentLocation, capture.Location)) ||
                     farmer.Items.Count > MaximumDebrisRows)
                     throw new InvalidOperationException("Inventory payload lacks the original bounded native scope.");
                 var tick = (long)Game1.ticks;
@@ -81,7 +81,7 @@ public sealed partial class ModEntry
                 {
                     SchemaVersion = "native_inventory_payload.v1", PayloadKind = "persisted_xml",
                     ActorId = farmer.UniqueMultiplayerID.ToString(CultureInfo.InvariantCulture),
-                    LocationId = capture.Location.NameOrUniqueName, GameTick = tick, SelectionObserved = true,
+                    LocationId = farmer.currentLocation.NameOrUniqueName, GameTick = tick, SelectionObserved = true,
                     SelectedSlotIndex = selected, SelectedItemReferenceId = selected < 0 ? null : slots[selected].ItemReferenceId,
                     CurrentToolReferenceId = (selection is null ? farmer.CurrentTool : selection.CurrentTool) is { } tool ? ReferenceIds.For(tool) : null,
                     SelectionTransientState = selection is null ? null : ReadSelectionTransientPayload(selection),

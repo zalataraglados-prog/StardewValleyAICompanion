@@ -9,6 +9,10 @@ public static class NativeOutputObservationSnapshotBoundary
 {
     public static NativeOutputObservationSummary Read(TrainingExecutionRequest request,
         ActionOriginObservationReceipt receipt, SnapshotEnvelope before, SnapshotEnvelope after, string locationId)
+        => ReadEndpoints(request, receipt, before, after, locationId, locationId);
+
+    internal static NativeOutputObservationSummary ReadEndpoints(TrainingExecutionRequest request,
+        ActionOriginObservationReceipt receipt, SnapshotEnvelope before, SnapshotEnvelope after, string locationId, string destination)
     {
         NativeExecutionSourceSupport.ValidateSnapshot(before);
         NativeExecutionSourceSupport.ValidateSnapshot(after);
@@ -16,7 +20,8 @@ public static class NativeOutputObservationSnapshotBoundary
                 NativeExecutionSourceSupport.Identity(before.PlayerId) == NativeExecutionSourceSupport.Identity(after.PlayerId) &&
                 before.GameVersion == after.GameVersion && before.StateHash == request.BeforeStateHash &&
                 before.GameTick <= after.GameTick && NativeExecutionSourceSupport.TotalDay(before) == NativeExecutionSourceSupport.TotalDay(after) &&
-                Location(before) == locationId && Location(after) == locationId,
+                Location(before) == locationId && Location(after) == destination &&
+                (!request.ActionOriginConnectorPickups || request.LocationId == locationId && request.ExpectedTargetLocation == destination),
             "original snapshot identity/day/location changed");
         var summary = NativeOutputObservationBoundary.Read(request, receipt, before.GameTick, after.GameTick, locationId);
         var first = Inventory(before);

@@ -8,7 +8,7 @@ namespace StardewAI.GoalConditionedBootstrap;
 internal static partial class CropSeedResourceBoundary
 {
     private static (MaterialInventoryNode Before, MaterialInventoryNode After) VerifyPickupGraph(
-        SnapshotEnvelope before, SnapshotEnvelope after, NativePickupInventorySummary pickup)
+        SnapshotEnvelope before, SnapshotEnvelope after, NativePickupInventorySummary pickup, bool connector = false)
     {
         var (first, next, priorPlayer, player) = ReadStockGraphs(before, after);
         var priorSlots = PickupGraphSlots(before, pickup.Payload.Before, priorPlayer);
@@ -16,6 +16,20 @@ internal static partial class CropSeedResourceBoundary
         var envelope = Field(before, "farm", "material_inventory_graph")!;
         var expected = Value(envelope).AsObject();
         var rawPlayer = Unique(Array(expected["inventory_nodes"], "pickup nodes"), "node_id", priorPlayer.NodeId);
+        if (connector)
+        {
+            // ReadStockGraphs checks the actor's node against each frame. Only the
+            // location echoes of pre-existing access points follow this exact hop.
+            rawPlayer["location_id"] = player.LocationId;
+            foreach (var access in Array(expected["access_points"], "pickup access points"))
+            {
+                var location = access!["location_id"]?.GetValue<string>();
+                Require(!string.IsNullOrWhiteSpace(location) &&
+                    access["location_is_current"]?.GetValue<bool>() == (location == priorPlayer.LocationId),
+                    "Connector pickup original storage access location is inconsistent.");
+                access["location_is_current"] = location == player.LocationId;
+            }
+        }
         var slots = Array(rawPlayer["slots"], "pickup player slots");
         var projected = new JsonArray();
         foreach (var row in nextSlots.OrderBy(row => row.Key))
