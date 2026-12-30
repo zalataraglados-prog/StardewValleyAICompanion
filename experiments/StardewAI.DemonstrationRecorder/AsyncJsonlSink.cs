@@ -4,7 +4,7 @@ namespace StardewAI.DemonstrationRecorder;
 
 internal sealed class AsyncJsonlSink
 {
-    private readonly Channel<string> channel = Channel.CreateUnbounded<string>(
+    private readonly Channel<Func<long, string>> channel = Channel.CreateUnbounded<Func<long, string>>(
         new UnboundedChannelOptions
         {
             SingleReader = true,
@@ -18,9 +18,9 @@ internal sealed class AsyncJsonlSink
         writerTask = WriteLoopAsync(path);
     }
 
-    public void Enqueue(string line)
+    public void Enqueue(Func<long, string> format)
     {
-        if (!channel.Writer.TryWrite(line))
+        if (!channel.Writer.TryWrite(format))
             throw new InvalidOperationException("Demonstration event channel is closed.");
     }
 
@@ -41,9 +41,11 @@ internal sealed class AsyncJsonlSink
             FileOptions.Asynchronous | FileOptions.SequentialScan);
         await using var writer = new StreamWriter(stream);
         var pending = 0;
-        await foreach (var line in channel.Reader.ReadAllAsync().ConfigureAwait(false))
+        // Only the single reader knows the order in which events will reach the file.
+        long sequence = 0;
+        await foreach (var format in channel.Reader.ReadAllAsync().ConfigureAwait(false))
         {
-            await writer.WriteLineAsync(line).ConfigureAwait(false);
+            await writer.WriteLineAsync(format(++sequence)).ConfigureAwait(false);
             pending++;
             if (pending >= 64)
             {

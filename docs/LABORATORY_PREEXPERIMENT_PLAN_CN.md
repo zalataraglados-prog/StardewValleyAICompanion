@@ -4065,3 +4065,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **同一游戏帧的两次读取。** 原件中的地形速度与机器缓存发生刷新，指纹不同。普通日程复用[现有状态核对](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)验证刚完成的工作。即使通过这项核对，下一笔工作的资源账本仍须与规划状态相符。实测把新读取交给旧账本时，仍保留原送礼行程。
 
 **验证。** 331d8ba2 用原始回执与对应的第 27 版账本重放，关闭比较时直接出发，允许比较时普通与托管日程均选中另一棵树，预计 49 分钟、26 体力。重新编译后保留走位和砍树各自的最晚开始时间。后端 734 项含[专项](../tests/StardewAI.Backend.Tests/SocialGateWorkReviewTests.cs) 24 项、核心 682 项通过。另跑的 25 项中有 24 项为同一专项，另 1 项为现场对照。尚不能认定第二项工作已执行、送礼成功或已消除等待。[验收摘要](../experiments/r2-lab-evidence/20261230/social-reprice.json) 的 Git 原文（LF）SHA-256 为 `e8092f91f48ae86a6148287af74b4cbb612099959cd6c9af19486ab0b4c91e8f`。
+
+<a id="demo-order-20261230"></a>
+### 4.224 2026-12-30T19:42:55+08:00 并发录制由写入端统一编号（合入后生效）
+
+**现场。** 春十三从同一晨档复测第 4.222 节版本 `6a096aee`。前 66 个动作与上轮一致。第 40 至 42 轮在公交站先后拾取 17 木材和 1 树液，三笔均通过。第 43 轮走回农场时背包又多了 1 树液、1 枫树种子。录制中，离开公交站前树液由背包 22、地面 8 变为 23、7，枫树种子由 17、2 变为 18、1。正式回执的到达帧只有农场掉落，无法核对公交站余量。第 37 笔继续拒绝。这轮没有使用第 4.223 节的重新比较逻辑。
+
+**录制问题。** 4,230 条事件中，第 3,485 号快照先于第 3,484 号输入写入。原实现给两个生产线程依次编号，后领取编号的线程可能先完成序列化并入队。序列化失败还会消耗编号。原件保留原顺序并隔离，仅用于诊断。
+
+<!-- audit_invalidation: scope=producer-side-numbering-as-file-order; invalidated_at=2026-12-30T19:42:55+08:00; superseded_by=demo-order-20261230; reason=concurrent-input-and-snapshot-producers-can-publish-out-of-order; historical_only=true -->
+
+**调整。** [采集端](../experiments/StardewAI.DemonstrationRecorder/RecordingSession.cs)在入队前固定事件内容和采集时间。[单一写入线程](../experiments/StardewAI.DemonstrationRecorder/AsyncJsonlSink.cs)按出队顺序连续编号。事件编号只代表文件顺序，判断游戏先后仍需核对游戏时点。结束记录和清单仍须等待快照任务和队列写完。
+
+**验证。** 5d12e933 的[三项复现](../tests/StardewAI.Backend.Tests/RecorderEventOrderTests.cs)在旧版均失败，修复后和其余录制测试共 35 项通过。录制模组编译通过。用编译出的程序集按原文件顺序离线重写 4,230 条事件，逐条核对类型、内容、目标和格式，校验新文件编号与清单哈希。未修订旧录制，未通过本日验收，未准入训练。并发实机复核与过图凭据仍待完成。[验收摘要](../experiments/r2-lab-evidence/20261230/demo-order.json) 的 Git 原文（LF）SHA-256 为 `3e12fa81dc700f42789ecf1e3fa1e4362656dd91f4c039fcb73b9e2a3b4efaf1`。

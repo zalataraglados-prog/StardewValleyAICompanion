@@ -1,0 +1,182 @@
+{
+  "recorded_at": "2026-12-30T19:42:55+08:00",
+  "proof": {
+    "revision": "5d12e933cf990ad3976260c2e500830cbff245b8",
+    "base": "cd2ffcea9f26c777d4e9b254f3e6ef61be7b260f",
+    "tests": {
+      "control": {
+        "total": 3,
+        "passed": 0,
+        "failed": 3,
+        "executed": 3
+      },
+      "order": {
+        "total": 3,
+        "passed": 3,
+        "failed": 0,
+        "executed": 3
+      },
+      "recorders": {
+        "total": 35,
+        "passed": 35,
+        "failed": 0,
+        "executed": 35
+      },
+      "backend": {
+        "total": 35,
+        "passed": 35,
+        "failed": 0,
+        "executed": 35
+      }
+    },
+    "unique_fixed_tests": 35,
+    "recorder_build": "net6.0",
+    "diagnostic_rewrite": {
+      "runtime": "8.0.31",
+      "events": 4230,
+      "snapshot_events": 28,
+      "checked": [
+        "type",
+        "payload",
+        "goal",
+        "schema",
+        "contiguous_output_sequence",
+        "output_manifest_digest"
+      ],
+      "preserves_input_file_order": true,
+      "original_repaired": false,
+      "live_retest": false
+    },
+    "observed": {
+      "revision": "6a096aee93bba3e8ab710cf5b44dafc176b3b561",
+      "spring_day": 13,
+      "actions": 70,
+      "consistent_prefix_actions": 66,
+      "accepted": 36,
+      "pending": 37,
+      "swapped_event_numbers": [
+        3485,
+        3484
+      ],
+      "recording_quarantined": true,
+      "accepted_pickups": [
+        {
+          "iteration": 39,
+          "wood": [
+            66,
+            29
+          ],
+          "sap": [
+            21,
+            9
+          ]
+        },
+        {
+          "iteration": 40,
+          "wood": [
+            71,
+            24
+          ],
+          "sap": [
+            21,
+            9
+          ]
+        },
+        {
+          "iteration": 41,
+          "wood": [
+            79,
+            16
+          ],
+          "sap": [
+            22,
+            8
+          ]
+        },
+        {
+          "iteration": 42,
+          "wood": [
+            83,
+            12
+          ],
+          "sap": [
+            22,
+            8
+          ]
+        }
+      ],
+      "departure_diagnostic": [
+        {
+          "tick": 10595,
+          "location": "BusStop",
+          "tile": [
+            20,
+            4
+          ],
+          "counts": {
+            "388": [
+              83,
+              12
+            ],
+            "92": [
+              22,
+              8
+            ],
+            "310": [
+              17,
+              2
+            ]
+          }
+        },
+        {
+          "tick": 10623,
+          "location": "BusStop",
+          "tile": [
+            19,
+            5
+          ],
+          "counts": {
+            "388": [
+              83,
+              12
+            ],
+            "92": [
+              23,
+              7
+            ],
+            "310": [
+              18,
+              1
+            ]
+          }
+        },
+        {
+          "tick": 11064,
+          "location": "Farm",
+          "tile": [
+            78,
+            17
+          ],
+          "counts": {
+            "388": [
+              83,
+              30
+            ],
+            "92": [
+              23,
+              12
+            ],
+            "310": [
+              18,
+              1
+            ]
+          }
+        }
+      ],
+      "crossing_accepted": false,
+      "verified_next_day": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "2fcdba9cde7fa39402f3ec6862059add529aa9f70dbb0c492fb11ea2d4ec895c"
+}
