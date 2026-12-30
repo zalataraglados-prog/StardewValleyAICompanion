@@ -4015,3 +4015,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=always-depart-on-first-feasible-social-leg-during-a-known-wait; invalidated_at=2026-12-30T17:23:26+08:00; superseded_by=social-gate-20261230; reason=reprice-useful-local-work-before-a-known-later-gate; historical_only=true -->
 
 **验证。** 0a9d8323 在两份原帧重放中均由直接出发改为先做本地工作，关闭比较仍走原路线。较早记录按原排除项重算时本来就选本地工作，结果不变。两份在途记录都是 07:30，原选择、谈话、赠礼共六组仍因日程冲突被拒。基线 2/4，修订后 4/4。后端相关 395 项通过，含连续改选后仍保留农务复核的对照。免游戏 5,793 项通过，含[专项](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.SocialGate.cs) 18 项。未实跑本次调整后的行程，未将工作、会面或收益计作完成。[验收摘要](../experiments/r2-lab-evidence/20261230/social-gate.json) 的 Git 原文（LF）SHA-256 为 `a04d657a8a31585f852766efb421d3456bd1cb565974507bf0cf98bd93b5b46e`。
+
+<a id="managed-transfer-20261230"></a>
+### 4.220 2026-12-30T17:52:54+08:00 到箱旁重新核对物品再转移（合入后生效）
+
+**现场。** 春十三，角色从农场走到箱子旁。原队列把两颗橡子的转移也按出发时的状态编好了。走动后状态已经改变，执行器拒绝这笔转移。此时只有走位回执，不能把到达算作入箱，也不能在拒绝记录里补写一次执行。
+
+**调整。** [选择记录](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.ManagedTransfer.cs)保留来源、去向、原槽位、物品、品质、堆数、转移数量和站位。[托管执行](../tools/StardewAI.LiveTrainingLoop/Program.CropTeacherManagedTransfer.cs)先只派发走位，到位后从新状态核对原选择并重新编译。站位或物品已变化时停止沿用这笔选择。共用站位的两笔存取各自核对。需要专门授权的转移仍走原流程。尚未派发时可因条件变化重新选择，已派发的动作仍须有完整执行证据。
+
+<!-- audit_invalidation: scope=dispatch-ordinary-managed-transfer-using-pre-walk-state; invalidated_at=2026-12-30T17:52:54+08:00; superseded_by=managed-transfer-20261230; reason=arrival-changes-the-snapshot-used-by-the-dispatch-guard; historical_only=true -->
+
+**验证。** d4b1d0ca 使用现场第 19 版账本及出发、到达两帧重放，出发只有走位，到达只生成原槽的两颗橡子转移。旧指令被拒，新指令通过派发前检查。原七份通过的回执和一份被拒回执在修改前后判定一致。后端 547 项、核心 134 项通过，后端包含[专项](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedTransferArrival.cs) 14 项。本次只证明指令准备和拒绝判定，未据此认定入箱、跨日或训练准入。[验收摘要](../experiments/r2-lab-evidence/20261230/managed-transfer.json) 的 Git 原文（LF）SHA-256 为 `2be1515d6c0966d9b8824a0baa5cac9786e8836a6551f187db5527f96d064816`。
