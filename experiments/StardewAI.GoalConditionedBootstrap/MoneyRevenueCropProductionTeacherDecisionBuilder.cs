@@ -219,6 +219,9 @@ public static partial class MoneyRevenueCropProductionTeacherDecisionBuilder
         var targets = tiles.Select(t => new CropMaintenanceTileTarget(
             t.TileX, t.TileY, true, crop.RequiredWateringActionCount > 0, false, false)).ToArray();
         var budget = CropMaintenanceCapacityEvaluator.Evaluate(snapshot, "Farm", targets);
+        // A failed route leaves movement at zero, including travel to any reachable subset.
+        if (!budget.AllTargetsReachable)
+            return false;
         // Daily capacity prices conservative watering and one shared route.
         // Add only the extra hoe uses on selected unprepared ground. This is
         // a necessary budget check, not proof of clearing or a free refill.

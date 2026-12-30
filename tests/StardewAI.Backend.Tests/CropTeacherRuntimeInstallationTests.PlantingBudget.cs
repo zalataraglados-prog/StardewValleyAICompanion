@@ -80,7 +80,42 @@ public sealed partial class CropTeacherRuntimeInstallationTests
             .Where(b => b.OptionId == "executor.plant_seed").Sum(b => b.Tiles.Length));
     }
 
-    private static void SetPlantingDay(MoneyCropTeacherFixture fixture, int energy, int time)
+    [Fact]
+    public void FreshDispatchCannotQuoteZeroTravelForAnUnreachableFirstSite()
+    {
+        using var fixture = new MoneyCropTeacherFixture("474", 9);
+        // The first prepared tile is (0,0). Both adjacent work stands are blocked.
+        SetPlantingDay(fixture, 270, 1850, (1, 0), (0, 1));
+        using var files = new Files();
+        var root = Directory.CreateDirectory(files.Root).FullName;
+        var capture = MoneyCropTeacherCaptureFixture.Save(fixture, Path.Combine(root, "capture.json"));
+        var output = Path.Combine(root, "dispatch");
+        var error = Assert.Throws<InvalidDataException>(() => MoneyRevenueCropTeacherDispatchBuilder.Build(
+            capture, output, "no-route", "2026-11-07T00:00:00Z", limitInitialPlantingDay: true));
+        Assert.Contains("planting-day", error.Message);
+        Assert.False(File.Exists(Path.Combine(output, "decision-receipt.json")));
+    }
+
+    [Fact]
+    public void FreshDispatchRetriesWithOnlyReachableWorkStands()
+    {
+        using var fixture = new MoneyCropTeacherFixture("474", 9);
+        // The actor can walk in column 0, but cannot cross column 1 to work column 2.
+        SetPlantingDay(fixture, 270, 600, (1, 0), (1, 1), (1, 2));
+        using var files = new Files();
+        var root = Directory.CreateDirectory(files.Root).FullName;
+        var capture = MoneyCropTeacherCaptureFixture.Save(fixture, Path.Combine(root, "capture.json"));
+        var output = Path.Combine(root, "dispatch");
+        MoneyRevenueCropTeacherDispatchBuilder.Build(capture, output,
+            "partial-route", "2026-11-07T00:00:00Z", limitInitialPlantingDay: true);
+        var request = Path.Combine(output, "teacher-request.json");
+        var selected = Assert.Single(MoneyRevenueCropProductionTeacherDecisionBuilder.Build(request).Commitments);
+        Assert.InRange(selected.TileCount, 1, 7);
+        Assert.All(selected.Tiles, t => Assert.InRange(t.TileX, 0, 1));
+    }
+
+    private static void SetPlantingDay(MoneyCropTeacherFixture fixture, int energy, int time,
+        params (int X, int Y)[] blocked)
     {
         var source = fixture.SourceSnapshot;
         var layout = JsonSerializer.Deserialize<SnapshotEnvelope>(File.ReadAllText(fixture.LayoutPath), JsonOptions)!;
@@ -98,6 +133,8 @@ public sealed partial class CropTeacherRuntimeInstallationTests
         var grid = locations["collision_grid"]!["value"]!;
         grid["location_id"] = "Farm";
         grid["height"] = 3;
+        grid["notable_tiles"] = JsonSerializer.SerializeToNode(blocked.Select(t =>
+            new { tile_x = t.X, tile_y = t.Y, collision_blocked = true }));
         var exits = locations["route_connectors"]!["value"]!;
         exits["location_id"] = "Farm";
         var door = exits["connectors"]![0]!;
