@@ -152,10 +152,7 @@ public sealed partial class DailyPlanCompiler
             direct.Steps is not [{ Kind: "traverse_connector", EstimatedMinutes: > 0 } exit] ||
             pair.Steps is not [_, .., { Kind: "traverse_connector", EstimatedMinutes: > 0 } next]) return false;
 
-        static int? Reserve(SmallModelPlanStep step) =>
-            step.Parameters.Where(p => p.Name == PlannedDayClose.ReserveParameter).ToArray() is [var p] &&
-            int.TryParse(p.Value, out var minutes) && minutes > 0 ? minutes : null;
-        if (Reserve(exit) is not int original || Reserve(next) is not int alternative) return false;
+        if (CloseReserve(exit) is not int original || CloseReserve(next) is not int alternative) return false;
         if (prep.OptionId == "inventory.transfer_item")
             return prep.Kind == "transfer_inventory_item" && CandidateParameter(prep,
                     CandidateOptionAvailabilityEvaluator.TeacherStorage) == CandidateOptionAvailabilityEvaluator.EntryWorkSlot &&

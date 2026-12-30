@@ -1,0 +1,84 @@
+{
+  "recorded_at": "2026-12-29T23:00:34+08:00",
+  "proof": {
+    "revision": "1a19718616b948aacc7362dacf9f69480cad8e0b",
+    "base": "b87d8ff8f8adc8e0bcff37e4b84506e3d1bc29e8",
+    "tests": {
+      "fresh-green": 3,
+      "event-focus": 778,
+      "event-core": 7919,
+      "event-portable": 5478,
+      "event-target": 439,
+      "event-backend": 5807
+    },
+    "prior_day": {
+      "revision": "591c713a8377f815d89a563e96c98f239e7d76ac",
+      "executions": 100,
+      "steps": 183,
+      "verified": 181,
+      "contacts": 26,
+      "next_attempt_verified": [
+        [
+          24,
+          25
+        ],
+        [
+          59,
+          60
+        ]
+      ],
+      "event_observed": false,
+      "wake_day": 3,
+      "weather": "rain",
+      "crops_progressed": 6,
+      "events": 26485,
+      "snapshots": 106
+    },
+    "earlier_native_event": {
+      "revision": "3dfecb08132b26e029703999557ff1dd30a11066",
+      "iteration": 14,
+      "event_id": "739330",
+      "after_story": {
+        "removed_from_who_to_greet": true,
+        "quest_13_removed": true,
+        "rod_received": true,
+        "talked_today": false
+      },
+      "after_separate_interaction": {
+        "talked_today": true
+      }
+    },
+    "replay": {
+      "prior": {
+        "total": 3,
+        "failed": 1,
+        "passed": 2,
+        "executed": 3
+      },
+      "unchanged_first_choice": [
+        77,
+        78
+      ],
+      "iteration": 80,
+      "state_hash": "114c5e51a78e408f3dc2a8e73a67e8070071083785986c8b7cfca6f77d19eb25",
+      "time": 1420,
+      "empty_slots": 1,
+      "prior_visit": {
+        "id": "social:talk:Linus:route:Town:79,-1",
+        "minutes": 212,
+        "return_minutes": 113
+      },
+      "event": {
+        "id": "quest:13:Quest:bound:route:Town:53,110:warp:to=Beach:arrival=38,0",
+        "minutes": 99,
+        "return_minutes": 139
+      },
+      "same_primary_ids": true,
+      "only_connector": true,
+      "confirmed_again_after_rebinding": true,
+      "live_completion_on_new_revision": false
+    },
+    "formal_product_training_authorized": false
+  },
+  "index_digest": "d6343e327c73a74fb4cd14466ccfbf5d70bf549efb0e2257cd04399e89e4526a"
+}

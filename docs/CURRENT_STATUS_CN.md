@@ -1,6 +1,7 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
+> **2026-12-29T23:00:34+08:00 错过店内拜访后复核同路的见面剧情（合入后生效）。** [第 4.187 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#entry-event-window-20261229) 春 2 原局 183 步中 181 步通过，两处接触中断均在下一轮补上。领竿改线重放 3 项通过，未计为新局已得竿。
 > **2026-12-29T22:28:57+08:00 首钓经验与抵达钓位后的抛竿（合入后生效）。** [第 4.186 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#tutorial-fish-experience-20261229) 春 2 原局在森林、镇上均发生抵达后使用旧帧的拒绝，镇上下一轮成功。选线重放 8 项、到达重放 4 项通过。新局沿另一条路线入镇，尚未实证修后抛竿。
 > **2026-12-29T21:55:33+08:00 春 2 先存箱再领竿的实跑结果（合入后生效）。** [第 4.185 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-native-20261229) 同一局完成备料、制箱、摆放、存入和领竿。领竿后剩一格。未据此认定钓获或全局目标通过。
 > **2026-12-29T21:42:35+08:00 领工具前的首箱准备与可选拜访一起算（合入后生效）。** [第 4.184 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#first-storage-tool-trip-20261229) 同一晨档两局共 8 帧，原选择与重编 6 项不符，修后全部通过。首箱连贯实跑待验。

@@ -61,6 +61,18 @@ namespace StardewAI.Core.Training
                 primary.Contains(visit.CandidateId) && rows.Where(r => r.CandidateId == visit.CandidateId).Take(2).ToArray()
                     is [{ OptionId: "social.talk_npc", TimelineStatus: "ready_now" } departure])
             {
+                // A missed shop visit need not rule out an earlier introduction on the same path.
+                if (original.CandidateAudit is [{ Decision: "skipped", Reasons: ["aggregate_route_gate_window_missed"] } missed, ..] &&
+                    primary.Contains(missed.CandidateId) &&
+                    EntryGiftCapacity.AvailableIntroduction(snapshot) is { } route &&
+                    EntryBeforeVisit(rows, missed.CandidateId, departure, route) is { } entry &&
+                    !primary.Contains(entry.CandidateId))
+                {
+                    var trip = Schedule(null, entry);
+                    if (SingleReservedJob(snapshot, trip, entry, departure.LocationId) &&
+                        FitsEntryWindow(original, trip, route, currentTime)) return trip;
+                }
+
                 // Use the same outbound journey and its closing window for the comparison.
                 // The second action is only a quote. Dispatch one job and reobserve.
                 var prep = LocalQuestLetter(snapshot, rows, currentTime) ??

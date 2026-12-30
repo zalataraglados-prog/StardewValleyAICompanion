@@ -16,6 +16,8 @@ namespace StardewAI.Core.OptionRegistry
 
         public int RequiredEntrySlots { get; init; }
 
+        public string IntroducesNpc { get; init; } = string.Empty;
+
         // Optional planning room for using the reward. Never an entry requirement.
         public int WorkingSlotsAfterEntry { get; init; }
 
@@ -49,6 +51,8 @@ namespace StardewAI.Core.OptionRegistry
                 RequiredMailId = "spring_2_1",
                 // The locked script runs "awardFestivalPrize rod" on entry.
                 RequiredEntrySlots = 1,
+                // Event 739330 removes Willy from whoToGreet without spending his daily talk.
+                IntroducesNpc = "Willy",
                 WorkingSlotsAfterEntry = 1, // one open slot for a fishing attempt
                 StartTimeInclusive = 600,
                 EndTimeInclusive = 1710,

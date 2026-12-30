@@ -246,6 +246,73 @@ public sealed partial class TeacherProductionTradeTests
             firstStorageTrip: test != "no_tool_trip"));
     }
 
+    [Theory]
+    [InlineData("entry", true)]
+    [InlineData("no_intro", false)]
+    [InlineData("other_intro", false)]
+    [InlineData("other_hop", false)]
+    [InlineData("other_entry", false)]
+    [InlineData("later_entry", false)]
+    [InlineData("wrong_script", false)]
+    [InlineData("not_next", false)]
+    [InlineData("duplicate", false)]
+    [InlineData("unavailable", false)]
+    [InlineData("known", false)]
+    [InlineData("new_fallback", false)]
+    [InlineData("timed", false)]
+    public void EntryUsesOnlyTheHigherRankedIntroductionOnTheMissedHop(string test, bool expected)
+    {
+        Assert.True(VanillaBasicQuestEventRouteCatalog.TryGet("13", "Quest", out var route));
+        var fallback = StorageVisit("Sam", 8, false, 12, test);
+        static void Set(PolicyEventCandidatePrediction r, string key, string value) =>
+            r.Parameters.Single(p => p.Name == key).Value = value;
+        if (test == "new_fallback") Set(fallback, "friendship_row_exists_before", "false");
+        PolicyEventCandidatePrediction Person(string npc, int rank)
+        {
+            var row = StorageVisit(npc, rank, false, 12, "direct");
+            Set(row, "expected_target_location", "Beach");
+            Set(row, "target_location", "FishShop");
+            Set(row, "continuation.target_location", "FishShop");
+            Set(row, "friendship_row_exists_before", test == "known" ? "true" : "false");
+            return row;
+        }
+
+        var visit = Person("Willy", 7);
+        var intro = Person(test == "other_intro" ? "Alex" : "Willy", 6);
+        intro.CandidateId = "quest:9:SocializeQuest:bound:" + intro.CandidateId;
+        intro.OptionId = "quest.advance";
+        Set(intro, "continuation.option_id", "quest.advance");
+        intro.Parameters = [..intro.Parameters, new() { Name = "quest_candidate_id", Value = "quest:9:SocializeQuest" },
+            new() { Name = "continuation.quest_candidate_id", Value = "quest:9:SocializeQuest" },
+            new() { Name = "quest_family", Value = "ordinary_quest" }, new() { Name = "quest_id", Value = "9" },
+            new() { Name = "quest_runtime_type", Value = "SocializeQuest" },
+            new() { Name = "quest_next_action", Value = "greet_npcs" }, new() { Name = "quest_interaction_kind", Value = "report" }];
+        if (test == "other_hop") intro.TileX = 13;
+
+        var entry = DailyPlanPrimaryGoalTests.Connector("quest:13:Quest:bound:route:Farm:12,1:warp:to=Beach:arrival=64,15",
+            "quest.advance", test == "later_entry" ? 9 : 2);
+        entry.Available = test != "unavailable";
+        entry.LocationId = visit.LocationId;
+        entry.TileX = test == "other_entry" ? 11 : visit.TileX;
+        entry.TileY = visit.TileY;
+        Set(entry, "expected_target_location", "Beach");
+        entry.Parameters = [..entry.Parameters, new() { Name = "quest_id", Value = "13" },
+            new() { Name = "quest_runtime_type", Value = "Quest" }, new() { Name = "quest_family", Value = "ordinary_quest" },
+            new() { Name = "quest_candidate_id", Value = "quest:13:Quest" },
+            new() { Name = "quest_next_action", Value = "trigger_location_event" },
+            new() { Name = "quest_target_location", Value = "Beach" },
+            new() { Name = "quest_route_remaining_connector_count", Value = test == "not_next" ? "2" : "1" },
+            new() { Name = "quest_event_id", Value = route.EventId },
+            new() { Name = "quest_event_required_mail_id", Value = route.RequiredMailId },
+            new() { Name = "quest_event_script_sha256", Value = test == "wrong_script" ? "other" : route.ScriptSha256 },
+            new() { Name = "quest_event_start_time_inclusive", Value = "600" },
+            new() { Name = "quest_event_end_time_inclusive", Value = "1710" }];
+        PolicyEventCandidatePrediction[] rows = [entry, visit, fallback];
+        if (test != "no_intro") rows = [..rows, intro];
+        if (test == "duplicate") rows = [..rows, entry];
+        Assert.Same(expected ? entry : null, DailyPlanCompiler.EntryBeforeVisit(rows, visit.CandidateId, fallback, route));
+    }
+
     private static PolicyEventCandidatePrediction StorageVisit(string npc, int rank, bool limited, int exitX, string test)
     {
         var visit = DailyPlanPrimaryGoalTests.Connector($"social:talk:{npc}:route:Farm:{exitX},1", "social.talk_npc", rank);

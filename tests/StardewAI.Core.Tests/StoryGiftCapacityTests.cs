@@ -4,6 +4,8 @@ using StardewAI.Contracts.State;
 using StardewAI.Core.Execution;
 using StardewAI.Core.Infrastructure;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.Training;
+using StardewAI.Core.Training;
 
 namespace StardewAI.Core.Tests;
 
@@ -99,6 +101,42 @@ public sealed class StoryGiftCapacityTests
 
         Assert.Equal(expected, EntryGiftCapacity.Preparation(snapshot) is not null);
         Assert.True(Check(Route("Beach"), snapshot).Ready);
+    }
+
+    [Theory]
+    [InlineData("gift", 1, true)]
+    [InlineData("gift", 0, false)]
+    [InlineData("unknown-bag", 1, false)]
+    [InlineData("no-mail", 1, false)]
+    [InlineData("done", 1, false)]
+    [InlineData("in-event", 1, false)]
+    [InlineData("stale-quests", 1, false)]
+    public void EntryIntroductionNeedsLiveQuestAndRealRewardRoom(string state, int empty, bool eligible)
+    {
+        var route = EntryGiftCapacity.AvailableIntroduction(Frame(1420, state, empty));
+        Assert.Equal(eligible ? "Willy" : null, route?.IntroducesNpc);
+    }
+
+    [Theory]
+    [InlineData(99, 139, true)]
+    [InlineData(170, 155, true)] // exactly 17:10 and the same trip plus return cost
+    [InlineData(171, 139, false)]
+    [InlineData(99, 227, false)]
+    [InlineData(99, 0, false)]
+    [InlineData(0, 100, false)]
+    [InlineData(99, 139, false, true)]
+    public void EntryComparesItsOwnDeadlineAndBothReturnTrips(int duration, int home, bool allowed, bool extra = false)
+    {
+        var route = EntryGiftCapacity.AvailableIntroduction(Frame(1420, empty: 1))!;
+        static SmallModelPlanStep Exit(int minutes, int reserve) => new()
+        {
+            Kind = "traverse_connector", EstimatedMinutes = minutes,
+            Parameters = [new() { Name = PlannedDayClose.ReserveParameter, Value = reserve.ToString() }]
+        };
+        var before = new SmallModelPlanEnvelope { Steps = [Exit(212, 113)] };
+        var next = new SmallModelPlanEnvelope { Steps = [Exit(duration, home)] };
+        if (extra) next.Steps = [.. next.Steps, Exit(10, 10)];
+        Assert.Equal(allowed, DailyPlanCompiler.FitsEntryWindow(before, next, route, 1420));
     }
 
     private static ActionQueueDispatchReadiness Check(ActionQueueItem item, SnapshotEnvelope snapshot) =>
