@@ -15,9 +15,11 @@ public sealed class NativeSaveIngressRecovery
     private bool legReviewed;
     private ((string Map, int X, int Y) Tile, string Save, string Player)? placedChest;
     private string? storageReturnMap;
-    private readonly HashSet<(string Id, string? PickupState)> offered = new();
+    private readonly HashSet<(string Id, string? Evidence)> offered = new();
     private (string Hash, string Id, string Terminal)? outstanding;
-    private QueueReplanFilter.Deposit? approach;
+    private readonly Dictionary<(string Owner, int Index), string> emptiedSlots = new();
+    private ((string Owner, int Index) Slot, string After)? justEmptied;
+    private (QueueReplanFilter.Deposit Stack, bool Walking)? deposit;
     private QueueReplanFilter.Deposit? reprice;
     private string? nextFrame;
     private string? workEvidence;
@@ -35,7 +37,10 @@ public sealed class NativeSaveIngressRecovery
             arrivalOffered = false;
             legReviewed = false;
             offered.Clear();
-            approach = reprice = null;
+            emptiedSlots.Clear();
+            justEmptied = null;
+            deposit = null;
+            reprice = null;
             outstanding = null;
             nextFrame = null;
             placement = null;
@@ -113,7 +118,7 @@ public sealed class NativeSaveIngressRecovery
         legReviewed = true;
         nextFrame = null;
         outstanding = null;
-        approach = null;
+        deposit = null;
         if (!fresh) reprice = null;
         return fresh;
     }
@@ -125,22 +130,25 @@ public sealed class NativeSaveIngressRecovery
         // full inventory and return cost. Never allow a second approach or another job.
         var previous = reprice;
         reprice = null;
-        if (previous is not null && (actions is not [JsonObject put] ||
-            !previous.GrewTo(QueueReplanFilter.ReadDeposit(put, id, hash)))) return false;
-        if (!BindWork(hash, id, terminal, chest)) return false;
-        approach = actions is [JsonObject walk, JsonObject deposit] &&
-            QueueReplanFilter.IsBoundApproach(walk, deposit, id, "inventory.transfer_item")
-            ? QueueReplanFilter.ReadDeposit(deposit, id, hash) : null;
-        return true;
-    }
+        var put = actions switch
+        {
+            [JsonObject single] => single,
+            [JsonObject walk, JsonObject last] when
+                QueueReplanFilter.IsBoundApproach(walk, last, id, "inventory.transfer_item") => last,
+            _ => null
+        };
+        var current = terminal == "executor.transfer_material" && put is not null
+            ? QueueReplanFilter.ReadDeposit(put, id, hash) : null;
+        if (previous is not null && (actions.Count != 1 || !previous.GrewTo(current))) return false;
 
-    internal bool BindWork(string hash, string id, string terminal, (string Map, int X, int Y)? chest = null)
-    {
-        // A partial pickup may shrink a group without changing its index or tile.
-        // Only a new verified snapshot can price that pickup again. Other jobs
-        // remain single-use throughout this return.
-        if (string.IsNullOrWhiteSpace(id) ||
-            !offered.Add((id, terminal == "executor.pickup_debris" ? hash : null))) return false;
+        // A partial pickup can retain its index. A deposit ID can recur only after
+        // a proven empty slot and further work. All other jobs stay single-use.
+        var evidence = terminal == "executor.pickup_debris" ? hash :
+            current is null ? null : emptiedSlots.GetValueOrDefault(current.Slot);
+        if (string.IsNullOrWhiteSpace(id) || current is not null && offered.Contains((id, hash)) ||
+            !offered.Add((id, evidence))) return false;
+        if (current is not null) offered.Add((id, hash));
+        deposit = current is null ? null : (current, actions.Count == 2);
         placement = chest;
         workEvidence = null;
         outstanding = (hash, id, terminal);
@@ -151,8 +159,9 @@ public sealed class NativeSaveIngressRecovery
     {
         if (outstanding is not { } pending) return;
         outstanding = null;
-        var walked = approach;
-        approach = null;
+        var bound = deposit;
+        var walked = bound is { Walking: true } walk ? walk.Stack : null;
+        deposit = null;
         if ((string?)receipt["source_state_hash"] != pending.Hash || (string?)receipt["selected_candidate_id"] != pending.Id ||
             (bool?)receipt["queue_progress_verified"] != true || (bool?)receipt["after_snapshot_fresh"] != true ||
             receipt["objective_continuation"] is not null || !QueueReplanFilter.IsTrainingVerifiedExecution(receipt) ||
@@ -175,6 +184,15 @@ public sealed class NativeSaveIngressRecovery
             state = next;
         }
         if (state != after) return;
+        if (completed)
+        {
+            // An approach, a hash change or the deposit itself cannot prove a refill.
+            // Retire every earlier amount for this slot together, including a walk
+            // repriced at the chest. Keep the original frame IDs blocked.
+            if (justEmptied is { } prior) emptiedSlots[prior.Slot] = prior.After;
+            justEmptied = bound is { } put && put.Stack.VerifiedEmpty(steps[^1]!.AsObject())
+                ? (put.Stack.Slot, after) : null;
+        }
         reprice = completed ? null : walked;
         nextFrame = after;
         workEvidence = recordedAfterPath;

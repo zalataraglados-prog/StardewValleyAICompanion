@@ -184,8 +184,8 @@ public sealed partial class JointDailyCalendarIntegrationTests
         Assert.True(Invoke("TakeLastLegReview", before.StateHash, "FarmHouse", source));
         var id = fieldWork ? "tree" : "box";
         var terminal = fieldWork ? "executor.clear_obstacle" : "executor.place_storage";
-        Assert.True(Invoke("BindWork", before.StateHash, id, terminal,
-            fieldWork ? null : ("Farm", 58, 17)));
+        Assert.True(Invoke("BindReviewedWork", before.StateHash, id, terminal,
+            fieldWork ? null! : ("Farm", 58, 17), new JsonArray()));
         var next = Arrival(scenario == "late" ? 2500 : 1520, false, scenario == "different_day" ? 5 : 4);
         var player = next.State["player"].Deserialize<JsonObject>()!;
         var free = scenario == "same_bag" ? 0 : 1;

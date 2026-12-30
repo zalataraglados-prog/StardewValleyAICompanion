@@ -1,4 +1,6 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using StardewAI.Contracts.Execution;
 using StardewAI.Core.Execution;
 
 namespace StardewAI.LiveTrainingLoop;
@@ -29,9 +31,20 @@ public static partial class QueueReplanFilter
 
     // A new decision after a failed rebind may only reprice the same whole
     // stack at the same stand. Retain its identity, never a dispatch command.
-    internal sealed record Deposit(string[] Identity, int Stack)
+    internal sealed record Deposit(string[] Identity, MaterialTransferIntent Intent)
     {
-        public bool GrewTo(Deposit? next) => next is not null && next.Stack > Stack &&
+        public (string Owner, int Index) Slot => (Intent.SourceNodeId, Intent.SourceSlotIndex);
+
+        public bool VerifiedEmpty(JsonObject step) =>
+            ReadString(step, "status") == "applied" &&
+            JsonNode.DeepEquals(step["material_transfer_intent"], JsonSerializer.SerializeToNode(Intent)) &&
+            (int?)step["material_transfer_source_stack_before"] == Intent.Quantity &&
+            (int?)step["material_transfer_source_stack_after"] == 0 &&
+            (int?)step["material_transfer_destination_quantity_before"] is int before && before >= 0 &&
+            (int?)step["material_transfer_destination_quantity_after"] is int after &&
+            after - before == Intent.Quantity;
+
+        public bool GrewTo(Deposit? next) => next is not null && next.Intent.Quantity > Intent.Quantity &&
             Identity.SequenceEqual(next.Identity);
     }
 
@@ -39,13 +52,15 @@ public static partial class QueueReplanFilter
     {
         if (!IsBoundInteraction(item, id, "inventory.transfer_item") ||
             ReadString(item["normalized_command"] as JsonObject, "state_hash") != hash ||
-            !int.TryParse(ReadParameter(item, "quantity"), out var count) || count <= 0 ||
-            ReadParameter(item, "quantity") != ReadParameter(item, "expected_source_stack") ||
-            !ReadParameter(item, "source_node_id").StartsWith("player:", StringComparison.Ordinal) ||
-            !ReadParameter(item, "destination_node_id").StartsWith("chest:", StringComparison.Ordinal)) return null;
+            !MaterialTransferIntentBinder.TryBuildIntent(MaterialTransferIntentBinder.RequiredParameterNames
+                .Select(key => new SmallModelActionParameter { Name = key, Value = ReadParameter(item, key) }),
+                out var intent) || intent is null || intent.SourceSlotIndex < 0 || intent.Quantity <= 0 ||
+            intent.Quantity != intent.ExpectedSourceStack ||
+            !intent.SourceNodeId.StartsWith("player:", StringComparison.Ordinal) ||
+            !intent.DestinationNodeId.StartsWith("chest:", StringComparison.Ordinal)) return null;
         return new Deposit(TransferLockFields
             .Where(key => key is not ("quantity" or "expected_source_stack" or "material_transfer_intent_json"))
-            .Select(key => ReadParameter(item, key)).ToArray(), count);
+            .Select(key => ReadParameter(item, key)).ToArray(), intent);
     }
 
     private static readonly string[] TransferLockFields = MaterialTransferIntentBinder.RequiredParameterNames
