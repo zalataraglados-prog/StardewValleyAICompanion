@@ -3672,3 +3672,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **同档结果。** 版本 `6ad904bf` 取上次相同四文件。隔离运行的原生请求时限从 90 秒恢复到执行器默认值。8:30 剧情动作约 108.48 秒后核验通过，8:40 读纸条并退出，8:50 同一队列跨图回镇。版本 `526802a8` 另校正计划预期，在原始七帧重放十条命令。六帧一致，第 26 轮仅更新纸条预期与对应约束。两版各自通过核心 7,972 项、无游戏环境 5,527 项和后端 5,882 项。此处验到回镇，未将待投递计作收到信，未据此授权训练。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/first-note-control-return.json) 的 Git 原文（LF）SHA-256 为 `27ccc7c865363b11f76bf21631c4f8e2ee4eebbb11e7ca0e80cceb78a50df937`。
+
+<a id="managed-nearby-remainder-20261230"></a>
+### 4.197 2026-12-30T10:07:04+08:00 返家途中提前捡到物品后再看附近余量（合入后生效）
+
+**为什么漏了一笔。** 首日第 194、195 轮两次拾取均验收。吸附让人物在目标前停下，第二次结束时位于农场 (55,14)。此处直接到门口是 14 格，经 (58,14) 的木材是 5 加 11 格。只准零绕路会漏掉这堆木材。第 196 轮原生进屋期间背包从 46 木材、30 树液变为 49 木材、31 树液，跨图核验拒绝这笔变化。该增量不归给某一指定掉落。
+
+<!-- audit_invalidation: scope=managed-homeward-zero-detour-as-only-choice; invalidated_at=2026-12-30T10:07:04+08:00; superseded_by=managed-nearby-remainder-20261230; reason=early attraction leaves verified local work drops outside the shortest route; historical_only=true -->
+
+**选择条件。** [托管返家余量](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardWorkDrop.cs) 仍然先查最短路。无候选时只在连续作业可核对的余量中复用原有近距拾取，要求本次预算不超过十分钟、仍朝同一门口前进，并能核对返家预算。未放松跨图核验。
+
+**证据。** 原局 209 份原生回执、188 条已接受账本和 23,777 条连续录制事件已复核。版本 `a2abd1e2` 与原补丁的两个文件逐一比对。原局 175 至 195 轮连续重放，前两项选择与修前一致，第 195 轮末从无目标变成选择 (58,14) 木材。28 项回归加原局重放，修前 3 项失败，修后 29 项通过。完整托管重放只产生一笔预计 8 分钟的待执行请求，原拒绝保持，未把请求计作拾取、过夜或次晨验收。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/managed-nearby-remainder.json) 的 Git 原文（LF）SHA-256 为 `7f38aaf3acd40a8dbe44845989c53c367b28674a6b03635a444e7f1ddc288641`。
