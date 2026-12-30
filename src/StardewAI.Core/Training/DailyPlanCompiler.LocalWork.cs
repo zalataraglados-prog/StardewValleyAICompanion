@@ -196,7 +196,7 @@ public sealed partial class DailyPlanCompiler
     {
         var map = ReadStateFieldString(snapshot, "player", "location_id");
         if (!CanQuoteHomeboundWork(row, map) || !SingleReservedJob(snapshot, plan, row, map)) return false;
-        if (row.Kind == "transfer_inventory_item") return IsHomeboundDeposit(snapshot, plan, row);
+        if (row.Kind == "transfer_inventory_item") return IsFullBagDeposit(snapshot, plan, row);
         return plan.CandidateAudit.Single(a => a.Decision == "accepted").Reasons.Any(r =>
                 r is LocalGap or LocalPair or LocalPickup or LocalDetour);
     }
@@ -211,7 +211,7 @@ public sealed partial class DailyPlanCompiler
                 step.Parameters.Any(p => p.Name == PlannedDayClose.DispatchParameter && int.TryParse(p.Value, out _)));
 
     public static bool CanQuoteHomeboundWork(PolicyEventCandidatePrediction row, string map) =>
-        row.LocationId == map && (Discretionary(row) || HomeboundSlotRelease(row));
+        row.LocationId == map && (Discretionary(row) || FullBagSlotRelease(row));
 
     public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row, EventCandidate? beforeDeposit = null)
     {
@@ -222,7 +222,7 @@ public sealed partial class DailyPlanCompiler
             bool Matches(string name, int value) =>
                 drop.Parameters.Where(p => p.Name == name).Take(2).ToArray() is [var arg] &&
                 int.TryParse(arg.Value, out var actual) && actual == value;
-            return HomeboundSlotRelease(row) && drop.Kind == "pickup_debris_item" &&
+            return FullBagSlotRelease(row) && drop.Kind == "pickup_debris_item" &&
                 drop.LocationId == row.LocationId && drop.QualifiedItemId == row.QualifiedItemId &&
                 CandidateInt(row, "quality") is int quality && Matches("item_quality", quality) &&
                 row.Quantity is int count && Matches("inventory_item_total_before", count);
