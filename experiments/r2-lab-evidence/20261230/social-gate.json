@@ -1,0 +1,160 @@
+{
+  "recorded_at": "2026-12-30T17:23:26+08:00",
+  "proof": {
+    "revision": "0a9d832366b390b0764dd518e618ba115d7dfa61",
+    "base": "f35abc2e446f03e3a3a06ecb0b6134f024f85712",
+    "tests": {
+      "baseline": {
+        "total": 4,
+        "failed": 2,
+        "passed": 2,
+        "executed": 4
+      },
+      "integrated": {
+        "total": 4,
+        "failed": 0,
+        "passed": 4,
+        "executed": 4
+      },
+      "related": {
+        "total": 395,
+        "failed": 0,
+        "passed": 395,
+        "executed": 395
+      },
+      "portable": {
+        "total": 5793,
+        "failed": 0,
+        "passed": 5793,
+        "executed": 5793
+      }
+    },
+    "prior_comparisons_passed_failed": {
+      "backendFinal": [
+        475,
+        0
+      ],
+      "bare": [
+        18,
+        0
+      ],
+      "coreGreen": [
+        1454,
+        0
+      ],
+      "gateFinal": [
+        412,
+        0
+      ],
+      "red": [
+        1,
+        2
+      ]
+    },
+    "decisions": [
+      {
+        "source": 1,
+        "context": "daily",
+        "old": [
+          "executor.traverse_connector"
+        ],
+        "new": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "minutes": 30,
+        "changed": true
+      },
+      {
+        "source": 1,
+        "context": "excluded",
+        "old": [
+          "executor.traverse_connector"
+        ],
+        "new": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "minutes": 30,
+        "changed": true
+      },
+      {
+        "source": 2,
+        "context": "daily",
+        "old": [
+          "executor.traverse_connector"
+        ],
+        "new": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "minutes": 30,
+        "changed": true
+      },
+      {
+        "source": 2,
+        "context": "excluded",
+        "old": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "new": [
+          "executor.move_to_tile",
+          "executor.clear_obstacle"
+        ],
+        "minutes": 30,
+        "changed": false
+      }
+    ],
+    "refresh": [
+      {
+        "frame": 13,
+        "mode": "recorded",
+        "status": "pending"
+      },
+      {
+        "frame": 13,
+        "mode": "social.talk_npc",
+        "status": "pending"
+      },
+      {
+        "frame": 13,
+        "mode": "social.gift_npc",
+        "status": "pending"
+      },
+      {
+        "frame": 14,
+        "mode": "recorded",
+        "status": "blocked"
+      },
+      {
+        "frame": 14,
+        "mode": "social.talk_npc",
+        "status": "blocked"
+      },
+      {
+        "frame": 14,
+        "mode": "social.gift_npc",
+        "status": "blocked"
+      },
+      {
+        "frame": 15,
+        "mode": "recorded",
+        "status": "blocked"
+      },
+      {
+        "frame": 15,
+        "mode": "social.talk_npc",
+        "status": "blocked"
+      },
+      {
+        "frame": 15,
+        "mode": "social.gift_npc",
+        "status": "blocked"
+      }
+    ],
+    "scope": "Single local action before a social trip with a known gate and return schedule. Offline replay only.",
+    "formal_training_authorized": false
+  },
+  "index_digest": "fcf9268ab4f15f89a4671d8ef4bc20aa80cdf2d0aef552a18e03f8e1f0de8af1"
+}

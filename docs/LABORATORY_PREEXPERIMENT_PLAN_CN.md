@@ -4004,3 +4004,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=suppress-entire-income-direction-after-last-trade-exclusion; invalidated_at=2026-12-30T16:55:46+08:00; superseded_by=income-replan-20261230; reason=the-suppressed-transaction-is-not-the-crop-review; historical_only=true -->
 
 **验证。** 6ec0a1fd 用两次独立记录重建当日历史。基线 9/11，两次第 6 轮均漏掉布局申请。修订后 11/11，含去掉历史与返家复核共 15 组。同一时刻的两份第 6 轮，以及第二份第 7、8 轮的原帧共四组转为请求布局，均无播种指令。后两帧是独立重放，不能计作接手后连续申请。另 11 组未改变。去掉历史仍可出花椰菜，公交站的回家计划保留。原有首出回放结果不变。[重排入口](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ShipmentComparison.cs)专项 5 项、相关 382 项、免游戏 5,775 项通过，免游戏含[农务条件](../tests/StardewAI.Core.Tests/GrandpaDailySubgoalResolverTests.SuppressedIncome.cs) 23 项。此前独立验证还覆盖 466 项核心、351 项后端，范围有重叠。本节只验收到申请布局，实际种植、维护和跨日收入另核。[验收摘要](../experiments/r2-lab-evidence/20261230/income-replan.json) 的 Git 原文（LF）SHA-256 为 `9d959f90131125199fc608b773cddb8c811bdc1d1b9461950e6ec919fa73db22`。
+
+<a id="social-gate-20261230"></a>
+### 4.219 2026-12-30T17:23:26+08:00 社交出发前利用已知的等候时间（合入后生效）
+
+**现场。** 春十三 06:40，威利仍在镇上，日程显示他将离开再回来。原计划直接出发，但后段最早 14:10 通行。另一次到达 07:30 的记录里，他已在森林，按原身份继续行程被拒。现场数据只说明有可利用的空档，不能保证他在预计时间到场。
+
+**调整。** [日程编译](../src/StardewAI.Core/Training/DailyPlanCompiler.SocialGateWork.cs)同时核算本地工作、从新位置重算的出行时间、剩余路程、背包、体力和返家余量。原帧的本地工作预计 30 分钟，重新出发首段 86 分钟，余程 70 分钟，预计仍早于通行时间。只派发本地工作，限制最迟开始时间，后续重新读取现场。[主循环](../tools/StardewAI.LiveTrainingLoop/Program.cs)在同一进程内每天至多采用一次，即使执行失败也不会反复往后推。重启后的跨进程记忆不在本次范围。已锁定行程、约定、紧急事件、托管农务、预算或证据不足时不据此改派。
+
+<!-- audit_invalidation: scope=always-depart-on-first-feasible-social-leg-during-a-known-wait; invalidated_at=2026-12-30T17:23:26+08:00; superseded_by=social-gate-20261230; reason=reprice-useful-local-work-before-a-known-later-gate; historical_only=true -->
+
+**验证。** 0a9d8323 在两份原帧重放中均由直接出发改为先做本地工作，关闭比较仍走原路线。较早记录按原排除项重算时本来就选本地工作，结果不变。两份在途记录都是 07:30，原选择、谈话、赠礼共六组仍因日程冲突被拒。基线 2/4，修订后 4/4。后端相关 395 项通过，含连续改选后仍保留农务复核的对照。免游戏 5,793 项通过，含[专项](../tests/StardewAI.Core.Tests/TeacherProductionTradeTests.SocialGate.cs) 18 项。未实跑本次调整后的行程，未将工作、会面或收益计作完成。[验收摘要](../experiments/r2-lab-evidence/20261230/social-gate.json) 的 Git 原文（LF）SHA-256 为 `a04d657a8a31585f852766efb421d3456bd1cb565974507bf0cf98bd93b5b46e`。
