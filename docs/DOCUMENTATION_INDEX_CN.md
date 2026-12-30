@@ -23,6 +23,7 @@
 ## 关键时间关系
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
+- **2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）。** [第 4.194 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-restocked-deposit-20261230) 接续第 4.193 节，核对沿途拾取、同格补货、提前回屋的原因与新旧指令。
 - **2026-12-30T08:43:19+08:00 满包时比较常用配料和同堆掉落（合入后生效）。** [第 4.193 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-craft-input-deposit-20261230) 接续第 4.191 节，记录春四存箱实测、第二次满包的原因和保留拾取顺序的对照。
 - **2026-12-30T08:10:20+08:00 托管回家前复核沿途未拾取的旧掉落（合入后生效）。** [第 4.192 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-return-earlier-drops-20261230) 接续第 4.190 节。托管过门与第 4.191 节普通存箱分开验收，均不改旧账。
 - **2026-12-30T08:08:47+08:00 回程存箱遇到整堆增加时重算一次（合入后生效）。** [第 4.191 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#homebound-deposit-growth-20261230) 接续第 4.178、4.190 节。区分同一笔转移的重新编译与旧指令失效后的新决策。

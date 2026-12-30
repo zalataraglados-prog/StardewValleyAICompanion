@@ -3635,3 +3635,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **原因和调整。** 第 69 轮背包已满，箱内尚余 32 格。复查原帧，72 项可选作业均因无空位跳过。明确指定存入整堆树液可以排出移动和存放，但自动存物只认建筑材料。沿用[配方用途表](../src/StardewAI.Core/Infrastructure/RecurringCraftInputs.cs)的版本、物品和分类核对。只有满包时，[自动存箱](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TeacherDeposit.cs)才在建筑材料之后考虑至少两种消耗品配方使用的普通堆叠物。要求食用值明确且不为正，排除任务物品、特殊物品、受保护库存和已预留的节点。出门前尚有空位的准备、出售与取物规则不变。
 
 **对照。** 第一版会在第 67 轮直接带 48 份树液离开，已弃用。[返程复核](../tools/StardewAI.LiveTrainingLoop/Program.LastLeg.cs)沿用作业回执、背包可堆叠性和往返预算。只有地面物品可并入准备整堆存放的同种、同品质、唯一一堆时才让拾取先行。先派发拾取，下一轮重新计算库存和路线。修正前的两个版本 a0b2b973 和 4632baa6 在第 61 至 69 轮生成相同指令。a7c7e3d8 保留原有 14 条暂不重复的安排，去掉生成的步骤编号后，第 61 至 68 轮指令与对照一致。第 69 轮才改成走到 (52,12)，向 (53,12) 的箱子存入 54 份树液。移动和存放预计分别花 40 和 9 个游戏分钟，另留 52 分钟回家。这是重放生成的指令，尚待原生回执。新增[23 项测试](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.CraftInputs.cs)，含同类材料、品质、预留、堆叠数量和出门准备。定向 68 项、核心 7,946 项、无游戏核心 5,478 项、后端 5,869 项通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-craft-input-deposit.json) 的 Git 原文（LF）SHA-256 为 `2c4bba4db3208ec022699a509c6e6666a6451d69ee1080772043bc234fe2d562`。尚未验证全天安排最优，未授权正式训练。
+
+<a id="homebound-restocked-deposit-20261230"></a>
+### 4.194 2026-12-30T09:12:57+08:00 返程时区分同一格里的前后两批物资（合入后生效）
+
+**春四实跑。** 同一晨档用 a7c7e3d8 再跑一局。73 份执行汇总共 131 个核验动作，最后一轮编号为 78。6 格浇水、20 次社交、4 棵树和 4 次存箱均有回执。木材分 96、5、17、4 四次入箱，共 122。与 4632baa6 在这局原帧上对照，第 61 至 67 轮命令一致。第 68 轮旧版准备存 10 木材，这局先捡到 13，走到箱前变成 17，再按 17 整堆入箱。这验证了拾取顺序，上一局的 54 树液仍只有重放结果。四个存档文件、春五作物进度、21,040 个录制事件与 86 份快照已核对。
+
+<!-- audit_invalidation: scope=one-off-homebound-deposit-id-even-after-verified-empty-and-restock; invalidated_at=2026-12-30T09:12:57+08:00; superseded_by=homebound-restocked-deposit-20261230; reason=two-different-stacks-in-the-same-slot-produced-the-same-transfer-id; historical_only=true -->
+
+**为何还会早睡。** 第 65 轮背包第 9 号槽中的 5 木材已存入 (53,12)，箱中从 96 增至 101。第 77 轮又有 5 木材占用同一格，目的箱相同，转移编号也相同。单独复核本轮会选存放，保留历史却被去重。原局 15:10 进入农舍，剩余 144 体力，随后睡到春五。
+
+**修正与验证。** [返程复核](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)只有在[整堆转移](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)与原指令一致、源格清空、箱中足额增加，随后又完成其他工作时，才允许重新安排同格同量的存放。每次都按当前库存、预留和回程时间重新计算。旧帧与只走到箱前的动作不能解除限制。去掉生成的步骤编号后，原版复现第 61 至 77 轮全部指令。5aea5d5f 保留前 16 轮，第 77 轮改为走到 (52,12) 再存 5 木材，与单独复核一致。尚未派发新指令，不能据此认定已经延长工作时长。[新增 13 项测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundRestock.cs)。定向 275 项、核心 7,946 项、无游戏核心 5,478 项、后端 5,882 项通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-restocked-deposit.json) 的 Git 原文（LF）SHA-256 为 `ed6472b8c5c585d784482dee747648782619af606ba385b02aa64abbf446694b`。正式训练仍未授权。

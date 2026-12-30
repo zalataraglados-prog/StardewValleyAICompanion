@@ -1,0 +1,74 @@
+{
+  "recorded_at": "2026-12-30T09:12:57+08:00",
+  "proof": {
+    "revision": "5aea5d5f6a6d4bcb1ab23165a12829a6ae7d7a3f",
+    "base": "0b04eccca2c806f6fee301972eb49c91c6c7a9e1",
+    "tests": {
+      "final": 1,
+      "target": 275,
+      "core": 7946,
+      "portable": 5478,
+      "backend": 5882
+    },
+    "native": {
+      "revision": "a7c7e3d8a5a1a7d0abe1113ab173be84e5122e92",
+      "spring_day": 4,
+      "events": 21040,
+      "snapshots": 86,
+      "verified": 131,
+      "failed": 0,
+      "talks": 20,
+      "watered": 6,
+      "aggregate_receipts": 73,
+      "last_iteration": 78,
+      "trees": 4,
+      "wood_deposits": [
+        96,
+        5,
+        17,
+        4
+      ],
+      "chest_wood": 122,
+      "entering_house": 1510,
+      "energy": 144,
+      "next_day": 5,
+      "save_files": 4
+    },
+    "prior": {
+      "baseline": "4632baa638cdf1f31dc2a91136711657832cc9c8",
+      "first_change": 68,
+      "old_wood": 10,
+      "new_choice": "pickup_debris",
+      "before_walk": 13,
+      "verified_deposit": 17
+    },
+    "replay": {
+      "start": 61,
+      "through": 77,
+      "baseline_same_as_native": 17,
+      "unchanged": 16,
+      "first_change": 77,
+      "prior_matching_deposit": 65,
+      "source_slot": 9,
+      "quantity": 5,
+      "item": "(O)388",
+      "chest": [
+        53,
+        12
+      ],
+      "stand": [
+        52,
+        12
+      ],
+      "old": "executor.traverse_connector",
+      "new": [
+        "executor.move_to_tile",
+        "executor.transfer_material"
+      ],
+      "agrees_with_independent_review": true,
+      "game_dispatched": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "c92cd1c81346aadf7167130662e4ad134764a701cd7bffd62c5de5081968b352"
+}
