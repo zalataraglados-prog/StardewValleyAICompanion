@@ -1,0 +1,111 @@
+{
+  "recorded_at": "2026-12-29T22:28:57+08:00",
+  "proof": {
+    "revision": "591c713a8377f815d89a563e96c98f239e7d76ac",
+    "base": "06f8518bf937a593bb2b556aae768fb084d386a4",
+    "tests": {
+      "probe-green": 8,
+      "arrive-after": 4,
+      "fish-focus": 554,
+      "fish-core": 7892,
+      "fish-portable": 5451,
+      "fish-target": 285,
+      "fish-backend": 5794,
+      "cast-target": 508,
+      "cast-backend": 5807
+    },
+    "experience_revision": "0815800f05d2ce8dea76324f5ed270cc4549df54",
+    "prior_spring_2": {
+      "revision": "3dfecb08132b26e029703999557ff1dd30a11066",
+      "executions": 99,
+      "empty_plan_iteration": 4,
+      "verified_steps": 187,
+      "steps": 191,
+      "immediate_contact_recovery": [
+        34,
+        61
+      ],
+      "guarded_before_cast": [
+        70,
+        81
+      ],
+      "npc_count": 27,
+      "native_fish": {
+        "iteration": 82,
+        "qualified_id": "(O)145",
+        "experience_delta": 19,
+        "energy_spent": 8
+      },
+      "wake_day": 3,
+      "weather": "rain",
+      "crops_progressed": 6,
+      "events": 31876,
+      "snapshots": 127
+    },
+    "replay": {
+      "only_tutorial_evidence_changed": true,
+      "beach_before": "goal.social.raise_friendships",
+      "beach_after": "goal.skills.raise_skill_levels",
+      "on_success_experience_bounds": [
+        19,
+        132
+      ],
+      "fallthrough_probability_unknown": true,
+      "prior_probe": {
+        "total": 8,
+        "failed": 1,
+        "passed": 7,
+        "executed": 8
+      },
+      "prior_approach": {
+        "total": 4,
+        "failed": 4,
+        "passed": 0,
+        "executed": 4
+      },
+      "arrivals": [
+        {
+          "iteration": 70,
+          "location": "Forest",
+          "stand": [
+            47,
+            28
+          ],
+          "bobber": [
+            43,
+            28
+          ],
+          "same_rod_dispatched": true,
+          "changed_slot_released": true
+        },
+        {
+          "iteration": 81,
+          "location": "Town",
+          "stand": [
+            74,
+            100
+          ],
+          "bobber": [
+            78,
+            100
+          ],
+          "same_rod_dispatched": true,
+          "changed_slot_released": true
+        }
+      ],
+      "replay_stops_at_request": true,
+      "invalid_clock_runs_excluded": true
+    },
+    "formal_product_training_authorized": false,
+    "new_run_cut": {
+      "revision": "591c713a8377f815d89a563e96c98f239e7d76ac",
+      "confirmed_through": 19,
+      "wood_before_crafting": 51,
+      "wood_after_crafting": 1,
+      "slots_before_leaving": 2,
+      "different_route": true
+    },
+    "new_run_cast_verified_at_cut": false
+  },
+  "index_digest": "43721cd1ac5b402f508b113b736678bd2ef4b0975b55170b1d697235ad056fb8"
+}

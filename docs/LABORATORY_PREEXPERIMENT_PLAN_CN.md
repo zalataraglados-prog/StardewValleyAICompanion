@@ -3537,3 +3537,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **结果。** 第 13 轮到镇上，等待开门前重新比较机会。第 14 轮实际进入海滩时仍有两格，6:50 剧情赠送一根竹鱼竿，之后完成威利问候，剩一格。相同晨档的 `010a360a` 第 10 轮进海滩只余一格，领完满包。实跑的位置、拾取数量和路线有变化，无法把两局的所有差异归于单项改动。
 
 **核验范围。** 第 6–14 轮 16 份不同的执行回执均已核对请求前帧与实际后帧。其中六步的请求和原生执行前状态指纹不同，分别为两次砍树、一次过图、两次步行、一次交谈。实际前帧变化标记与执行检查仍在，制箱、摆放、存入和赠竿四步未出现该差异。后端全量 5,794 项通过。此处只确认本次领竿后的作业空间，未验证钓获、全天最优或 21/21。[验收摘要](../experiments/r2-lab-evidence/20261229/first-storage-tool-native.json) 的 Git 原文（LF）SHA-256 为 `0cbb7ae8015e3067198d1d5e28cdf55f163aa16097322e009c2ea49908e5c2d5`。正式训练未开放。
+
+<a id="tutorial-fish-experience-20261229"></a>
+### 4.186 2026-12-29T22:28:57+08:00 首钓经验与抵达钓位后的抛竿（合入后生效）
+
+**原局。** 延续第 4.185 节的春 2 原局 3dfecb08。完成首箱与领竿后，全天共 99 份执行回执。第 4 轮是空计划，不计作执行。191 步中 187 步有执行和验证回执。潘妮和玛妮的两次接触中断都在下一轮补上，共与 27 位居民交谈。第 70、81 轮走到钓位后抛竿被拒。第 82 轮留在镇上原位，重新选了相同落点，钓到一条太阳鱼，体力 198 降到 190，钓鱼经验从 0 到 19。已核对春 3 雨天、六株生长、四份存档文件、31,876 条事件和 127 份快照。
+
+<!-- audit_invalidation: scope=ordinary-tutorial-fallback-always-unbounded-and-reuse-departure-cast-at-arrival; invalidated_at=2026-12-29T22:28:57+08:00; superseded_by=tutorial-fish-experience-20261229; reason=tutorial-fish-has-known-difficulty-and-walking-changes-the-dispatch-frame; historical_only=true -->
+
+**选线。** 第 16 轮海滩首选钓鱼，日程却改去镇上等刘易斯。前三种可能的鱼有难度，首钓兜底缺项使整次经验无法估算。1.6.15 的 GameLocation 在普通规则落空时对首钓返回太阳鱼，Data/Fish 的基础难度为 30，BobberBar 对首钓最低取 50。[透明桥](../src/StardewAI.TransparentBridge/Adapters/FishingReadAdapter.SpawnProjection.cs)读鱼表后复用难度计算。[候选生成](../src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.cs)只接纳首钓、物品一致且完整的证据。本次竹竿成功时估算 19 至 132 点。落空概率仍未知，实际经验只认回执。常规垃圾、旧帧或任一鱼缺资料仍不补值。只改首钓投影，日程从社交变为技能，重编仍选海滩同一落点。8 项对照修前 1 项不符，修后全过。未改旅行时间、等待成本或收工安排。
+
+**抛竿。** [执行循环](../tools/StardewAI.LiveTrainingLoop/Program.RuntimeExecution.cs)沿用[抵达箱边的核对](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)。同一日程候选走到指定站位后，取真实新帧，只重编所选动作。站位、鱼竿、槽位、附魔、落点和抛竿参数须一致，变化时交回重选，保留派发前检查。两处原始帧加两处换槽对照，修前 4 项不符，修后全部通过。重放只取到请求，未给模拟器写成功回执。最初工具把抵达时刻覆盖成第 2 帧，前后两次均作废。有效对照采用 41,951 到 42,463、50,025 到 50,295 的游戏更新序号。
+
+**新版原局。** 以 591c713a 重开相同春 2 晨档。截至第 19 轮，实际木材 51，制箱余 1，存放后余两格。到公交站时为 6:20，上一局为 6:30。此次先见艾芙琳和乔治，尚未实证新版抛竿。
+
+**测试。** 首钓改动核心 7,892、无游戏核心 5,451、后端 5,794 项。整合到达重编后 591c713a 后端定向 508、全量 5,807 项。[验收摘要](../experiments/r2-lab-evidence/20261229/tutorial-fish-experience.json) 的 Git 原文（LF）SHA-256 为 `3c159ec1ad05053ba31a05c071ee71dc6745be5e07589c21567c8e243dd3aa34`。正式训练未开放。

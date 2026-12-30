@@ -317,6 +317,16 @@ namespace StardewAI.Core.OptionRegistry
                 return;
             }
 
+            // A known tutorial fish bounds XP on success without resolving the fallthrough probability.
+            int? difficulty = tutorial &&
+                evaluationContext.TryGetProperty("tutorial_fallback", out var fish) &&
+                fish.ValueKind == JsonValueKind.Object &&
+                Bool(fish, "fishing_experience_inputs_complete") == true &&
+                String(fish, "qualified_item_id") == qualifiedItemId &&
+                IntNullable(fish, "effective_fish_difficulty") is int value && value >= 50
+                    ? value
+                    : null;
+
             candidates.Add(OutcomeCandidate(
                 locationId,
                 rodSlot,
@@ -329,7 +339,9 @@ namespace StardewAI.Core.OptionRegistry
                 qualifiedItemId,
                 cast,
                 null,
-                "unresolved_composed_fallthrough"));
+                "unresolved_composed_fallthrough",
+                effectiveFishDifficulty: difficulty,
+                maximumRawFishQuality: difficulty.HasValue ? MaximumRawFishQuality(rodContext) : null));
         }
 
         private static bool AddMineShaftCandidates(
