@@ -53,7 +53,7 @@ static partial class Program
             CandidateOptionAvailabilityEvaluator.RequiresExclusiveRecovery(snapshot, planDayClose: true)) return null;
 
         var work = await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, hash, [],
-            [option], [], candidateKindOverride: "claim_starter_gift", maxCandidatesOverride: 1, homeArrivalReview: true);
+            [option], [], candidateKindOverride: "claim_starter_gift", maxCandidatesOverride: 1, homeWorkReview: true);
         if (!SingleArrivalAction(work.Queue, hash, option, out var item) ||
             ReadQueueParameterString(item, "projection_fingerprint") != fingerprint ||
             ReadQueueParameterString(item, "target_location") != map ||

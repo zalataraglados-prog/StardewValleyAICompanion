@@ -3903,3 +3903,20 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **对照。** 版本 `05353513`。使用春十二农场第 74、75 轮状态，只把农场和当前地图同一批六株的作物字段替换成春十三成熟记录。满包时，默认策略没有加入装不下的徒手收获，显式请求仍被拒绝。有一格空位时，默认和排除社交方向两种决策均从零株变为六株，并按每次成功预计 23 点耕种经验关联到技能方向。首批四个不同目标，保留回家时间。[专项](../tests/StardewAI.Core.Tests/TeacherLocalHarvestTests.cs) 24 项包含在免游戏 5,688 项中，后端相关 592 项通过。两组农场状态分别验证三种请求。此处没有执行收获，也不证明不同品质全部入包、库存去向或到账。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/ripe-harvest.json) 的 Git 原文（LF）SHA-256 为 `d115fc953cf6e8336d3ccae59b84a8811a95f34cd12ba4deafac6ba51d7dd412`。
+
+<a id="field-exit-20261230"></a>
+### 4.212 2026-12-30T15:15:49+08:00 睡前核对屋外成熟作物并到场重排（合入后生效）
+
+**问题。** [上一节](#ripe-harvest-20261230)修订到场后的候选。此前春十三首帧在农舍，农场六株已熟，背包有一格空位。旧日程未找到当前可执行方向，直接睡眠，春十四六株仍在，金币仍为 20。
+
+**修订。** 只在自主 Teacher 尚未接受收工、准备因无事可做而睡眠时，[核对农场的成熟作物](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.FarmDeparture.cs)及[出门路线](../tools/StardewAI.LiveTrainingLoop/Program.FarmDeparture.cs)。保留现有任务、剧情、恢复和托管优先级。农场状态仅供估算，室内只生成一个出门动作，当天至多一次。出门后重新读取站位、作物和库存。未放宽背包限制。
+
+<!-- audit_invalidation: scope=idle-home-sleep-with-observed-ripe-outdoor-crops; invalidated_at=2026-12-30T15:15:49+08:00; superseded_by=field-exit-20261230; reason=indoor-no-work-did-not-check-observed-farm-harvest; historical_only=true -->
+
+**对照。** 版本 `19b7c0c1`。春十二原始晨间社交队列不变。春十三首帧从睡眠改为出门，估算出门 35 分钟、田间工作 25 分钟，另留 35 分钟返程。[出门专项](../tests/StardewAI.Backend.Tests/JointDailyCalendarIntegrationTests.FarmDeparture.cs) 20 项包含在后端 261 项中，免游戏 5,688 项通过。
+
+**实机。** 从相同四文件晨档的隔离副本启动。逐项核对六个不同地块，背包每次增加一株，耕种每次增加 23 经验。先收四株，出货一株，再收两株。过夜前背包有五株，箱内一株普通品质花椰菜计 175 金。春十四四文件备份和原生存档读回通过，背包仍有五株，出货箱已空，金币从 20 增到 195，耕种 138 经验、一级。共 21 项动作效果通过，连续记录 582 条事件、13 帧。独立验证过夜，测试进程未正常自行结束，存档和记录封存后结束隔离进程。
+
+**保留问题。** 读完三封信后，九个砍树候选因背包无空间跳过，回家时仍是 06:00。另查收纳和后续日程。本节只验收出门、收获和这一次结算，未验全日规划、不同品质混装或三年总目标。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/field-exit.json) 的 Git 原文（LF）SHA-256 为 `2821b4c611fe62b950cd9b85280bf1f69ecf5509fb51bce52395b315b412b59d`。
