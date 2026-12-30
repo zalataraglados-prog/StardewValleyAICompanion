@@ -50,7 +50,8 @@ static partial class Program
 
         var excluded = FreshManagedSuppressions(snapshot, exhausted?.SuppressedForeignContinuations ?? []);
         EventCandidate? Drop(bool lastLeg) => owner.LastWorkDrop(snapshot) ??
-            (lastLeg ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) : null);
+            (lastLeg ? owner.LastHomewardRemainder(snapshot, next.HomeLocationId) ??
+                owner.EarlierHomewardDrop(snapshot, next.HomeLocationId) : null);
         var built = await BuildManagedClosePlanAsync(http, options, snapshot, next,
             suppressed.Concat(excluded).ToArray(), owner.ReturningToSleep, Drop).ConfigureAwait(false);
         inputs.Validate();

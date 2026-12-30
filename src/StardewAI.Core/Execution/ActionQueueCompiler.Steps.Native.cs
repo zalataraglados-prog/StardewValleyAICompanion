@@ -238,7 +238,8 @@ namespace StardewAI.Core.Execution
             {
                 if (source != snapshot.StateHash || debrisIndex is not >= 0 ||
                     CandidateOptionAvailabilityEvaluator.ReviewedDropTicks(
-                        snapshot, debrisIndex.Value, x.Value, y.Value, qualifiedItemId) is not int measured)
+                        snapshot, debrisIndex.Value, x.Value, y.Value, qualifiedItemId,
+                        ReadParameter(action, CandidateOptionAvailabilityEvaluator.DropReviewHome)) is not int measured)
                     return Array.Empty<CompiledActionStep>();
                 ticks = measured;
             }

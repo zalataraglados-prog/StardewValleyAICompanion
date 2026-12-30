@@ -40,13 +40,20 @@ public sealed partial class ActionQueueCompiler
         BuildRecoveryRoutePlan(snapshot).Step is { RemainingConnectorCount: 1 } leg &&
         leg.Edge.TargetLocation == home ? leg : null;
 
-    internal static Func<int, int, bool>? AdvancesDirectHomeLeg(SnapshotEnvelope snapshot, string home)
+    internal static Func<int, int, bool>? AdvancesDirectHomeLeg(SnapshotEnvelope snapshot, string home,
+        Func<int, int, int>? requireDirectWalk = null)
     {
         if (DirectHomeLeg(snapshot, home) is not { PathTiles: > 0 } current) return null;
+        if (requireDirectWalk is not null &&
+            (PlanTileProjection.PlayerTile(snapshot) is not { } start ||
+             HomewardMinutes(snapshot, current.Edge.FromLocation, start.X, start.Y, out _) is null))
+            return null;
         return (x, y) => BuildReachableRoutePlan(snapshot, current.Edge.FromLocation, home, (x, y)).Step is
             { RemainingConnectorCount: 1 } next && next.Edge.Kind == current.Edge.Kind &&
             next.Edge.FromX == current.Edge.FromX && next.Edge.FromY == current.Edge.FromY &&
-            next.PathTiles < current.PathTiles;
+            next.PathTiles < current.PathTiles &&
+            (requireDirectWalk is null || next.Edge.TargetX == current.Edge.TargetX &&
+                next.Edge.TargetY == current.Edge.TargetY && requireDirectWalk(x, y) == current.PathTiles - next.PathTiles);
     }
 
     // Estimate from the end of work, not the original player tile. Never use the
