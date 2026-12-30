@@ -3830,3 +3830,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **验证。** 版本 `a3b77880` 在独立反例中只允许预留两包的一组继续，相关复验 53 项通过。[同种种子对照](../tests/StardewAI.Backend.Tests/CropTeacherSeedPurchaseSettlementTests.JointAdmission.cs)中，预留不足的两例在原实现上复现。补齐预算临界值及重开对照后 6 项全部通过，扩大回归 1,876 项通过。未把此结果计作联合种植实跑或训练许可。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/joint-entry.json) 的 Git 原文（LF）SHA-256 为 `dbb8b569d389040dd25f3564b9979f8c6c97e2d2796a10dab3f5fd7e599a932c`。
+
+<a id="return-slot-20261230"></a>
+### 4.207 2026-12-30T13:52:36+08:00 按返程可做的工作判断满包存货顺序（合入后生效）
+
+**现场。** 春十 14:50，角色回到农场，剩余 258 体力，背包 12 格全满。全局第一项是查信，第二项是将 203 个树液存入现有箱子。返程只允许本地工作，查信先被排除，存货仍因全局排名第二被拒绝。此时砍树所需的新物品格也不足。原局进屋后睡觉。
+
+**修订。** [返程队列](../tools/StardewAI.LiveTrainingLoop/Program.QueueBuilding.cs)与收获腾格复用[整组存货筛选](../tools/StardewAI.LiveTrainingLoop/Program.HarvestDeposit.cs)。仅当同一地图只有一条符合条件的转移、前面没有已入选的返程工作时，才允许它作为本轮第一项参与报价。保留未经筛选的原排名及后面的本地工作。收获仍只比较存货。锁箱、保护、容量、时限、回家路程和到达后重新核对继续生效。未提升制作或放置箱子的权限。
+
+<!-- audit_invalidation: scope=return-only-full-bag-deposit-requires-global-first; invalidated_at=2026-12-30T13:52:36+08:00; superseded_by=return-slot-20261230; reason=excluded-global-candidate-consumed-local-rank; historical_only=true -->
+
+**验证。** 原帧及[交谈在前的两组对照](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundLocalRank.cs)在修订前复现。版本 `c67972a3` 的两轮定向复验各 8 项通过。原始 13 项的身份和排名一致，返程保留存货和 7 项本地作业，生成走到箱边和转移树液两条指令。只把角色位置改到预定站位并重新计算状态后，同一选择只生成一次转移。扩大回归 796 项、可移植测试 5,641 项通过。未执行实际转移，未据此认定后续工作或当日收益。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/return-slot.json) 的 Git 原文（LF）SHA-256 为 `48efc15c35eb4229fcd5714ef92f417ad260ddbc1b6f4b1aff507d5e505ca170`。
