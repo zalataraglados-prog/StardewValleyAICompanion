@@ -1,0 +1,104 @@
+{
+  "recorded_at": "2026-12-30T13:21:47+08:00",
+  "proof": {
+    "revision": "b0c2f7a1673a7953b652054a0bf8e91fd1c207ab",
+    "base": "f3a6233d96b38d9a667966bdc2403bdaa340c96f",
+    "tests": {
+      "before": {
+        "total": 47,
+        "failed": 3,
+        "passed": 44,
+        "executed": 47
+      },
+      "after": {
+        "total": 47,
+        "failed": 0,
+        "passed": 47,
+        "executed": 47
+      },
+      "expanded": {
+        "total": 588,
+        "failed": 0,
+        "passed": 588,
+        "executed": 588
+      },
+      "portable": {
+        "total": 5641,
+        "failed": 0,
+        "passed": 5641,
+        "executed": 5641
+      }
+    },
+    "prior_live_revision": "e83725a6f931e7020d35ab93cdbeab0f3520c5a7",
+    "day": 9,
+    "replay": [
+      {
+        "iteration": 74,
+        "move_to_chest_minutes": 139,
+        "tree_steps": 6,
+        "tree_job_minutes": 36,
+        "guaranteed": [
+          {
+            "qualifiedItemId": "(O)388",
+            "quality": 0,
+            "quantityMin": 17
+          },
+          {
+            "qualifiedItemId": "(O)92",
+            "quality": 0,
+            "quantityMin": 6
+          }
+        ],
+        "selected": "chop-wild-tree:Farm:46,50",
+        "queued_only": true,
+        "original_later_deposit": 9
+      },
+      {
+        "iteration": 78,
+        "move_to_chest_minutes": 136,
+        "tree_steps": 3,
+        "tree_job_minutes": 32,
+        "guaranteed": [
+          {
+            "qualifiedItemId": "(O)388",
+            "quality": 0,
+            "quantityMin": 17
+          },
+          {
+            "qualifiedItemId": "(O)92",
+            "quality": 0,
+            "quantityMin": 6
+          }
+        ],
+        "selected": "chop-wild-tree:Farm:64,45",
+        "queued_only": true,
+        "original_later_deposit": 6
+      },
+      {
+        "iteration": 82,
+        "move_to_chest_minutes": 139,
+        "tree_steps": 5,
+        "tree_job_minutes": 35,
+        "guaranteed": [
+          {
+            "qualifiedItemId": "(O)388",
+            "quality": 0,
+            "quantityMin": 19
+          },
+          {
+            "qualifiedItemId": "(O)92",
+            "quality": 0,
+            "quantityMin": 6
+          }
+        ],
+        "selected": "chop-wild-tree:Farm:62,49",
+        "queued_only": true,
+        "original_later_deposit": 6
+      }
+    ],
+    "at_chest_control_count": 3,
+    "day10_detour_control": "projected_social_schedule_conflict",
+    "formal_training_authorized": false
+  },
+  "index_digest": "1b93bdf8ebec5a429c4369f4eaa857db6e1fb701510ecc3544ce68ed6b626d43"
+}

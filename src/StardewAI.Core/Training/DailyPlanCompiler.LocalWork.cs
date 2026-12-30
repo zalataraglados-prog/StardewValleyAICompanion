@@ -46,6 +46,14 @@ public sealed partial class DailyPlanCompiler
         internal readonly HashSet<PolicyEventCandidatePrediction> SuppliesStorage = new();
 
         private PolicyEventCandidatePrediction? storageFirst;
+        internal readonly List<LocalQuote> StackableWork = new();
+
+        // Prefer nearby work only when it replenishes the very stack we
+        // would put away. The next snapshot must account for loose drops.
+        internal PolicyEventCandidatePrediction? BeforeDeposit(PolicyEventCandidatePrediction deposit, int walk) =>
+            StackableWork.Where(q => q.Minutes < walk && q.Drops.Keys.Any(k => k.Item == deposit.QualifiedItemId))
+                .OrderBy(q => q.Minutes + q.Home).ThenBy(q => q.Row.Rank)
+                .Select(q => q.Row).FirstOrDefault();
 
         // Keep the original quote. The preference explains ordering only, and
         // cannot by itself authorize a detour on the last leg home.
@@ -162,6 +170,8 @@ public sealed partial class DailyPlanCompiler
                 else
                 {
                     options.Add((first, cost, count));
+                    if (first.Row.Kind == "clear_obstacle_tile" && yields.FitsExistingStacks(first.Drops))
+                        result.StackableWork.Add(first);
                     if (first.Needed)
                     {
                         result.Useful.Add(first.Row);

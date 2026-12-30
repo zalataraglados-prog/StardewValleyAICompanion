@@ -1,6 +1,7 @@
 # StardewAI 当前工作
 
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
+> **2026-12-30T13:21:47+08:00 满包返程时先比较可叠放的就近工作（合入后生效）。** [第 4.205 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#stack-return-20261230) 单项返程比较同时核对全部保底产物能否叠放、去箱子的路程及回家预算。
 > **2026-12-30T13:17:15+08:00 出发前按原定拜访核算沿路采集（合入后生效）。** [第 4.204 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#visit-forage-20261230) 比较同一出发点、同一拜访对象的行程，材料确有缺口且装得下时，先采一件再观察。
 > **2026-12-30T12:40:25+08:00 满包出门前先核对存货与原定拜访（合入后生效）。** [第 4.203 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#full-bag-before-visit-20261230) 用同一趟拜访比较绕路存货的代价，保留可捐材料、任务物品与预留，存完重新观察。
 > [2026-12-30T12:56:10+08:00 补正](LABORATORY_PREEXPERIMENT_PLAN_CN.md#special-order-deposit-20261230) 按物品标签保留特别订单所需的随身材料，补记春九改访实跑。

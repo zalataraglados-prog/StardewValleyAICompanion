@@ -3806,3 +3806,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **实跑边界。** 春九使用 `e83725a6`，未含本次修订。151 个动作通过，失败 0 个，交谈 25 人，浇水 6 格，录制 34,915 个事件、98 份快照。原生过夜后四个存档文件核对一致，春十已读回。未授权正式训练。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/visit-forage.json) 的 Git 原文（LF）SHA-256 为 `e8bbebe3b5274b3910269a760939f15eeb1d1c5ef7711ba8c97d32de4cb4a660`。
+
+<a id="stack-return-20261230"></a>
+### 4.205 2026-12-30T13:21:47+08:00 满包返程时先比较可叠放的就近工作（合入后生效）
+
+**复现。** 春九下午砍一棵树就往箱子跑，三次实际分别存入 9、6、6 份木材。存货有回执。原因在于满包时整叠存货排在可选工作前面，即使下一棵树的木材和树液都能叠放，原有比较也只调整工作之间的顺序。
+
+**修订。** 仅在独立比较一个返程动作、原计划确实要走到箱边腾格时，复用[本地工作报价](../src/StardewAI.Core/Training/DailyPlanCompiler.LocalWork.cs)。要求该工作补充原要存放的材料，全部保底产物按品质能放入已有堆叠，含移动的工时低于走去箱子的时间，体力和返家预算仍满足。用原日程重新检查并只选一次工作，继续按实物读回。随机额外掉落不保证入包。站在箱边、明确转移、多项计划以及为特定收获单独准备的存货不受这项比较影响。
+
+<!-- audit_invalidation: scope=always-deposit-before-stack-compatible-local-return-work; invalidated_at=2026-12-30T13:21:47+08:00; superseded_by=stack-return-20261230; reason=remote-slot-release-preempted-work-that-fits-existing-stacks; historical_only=true -->
+
+**结果。** 版本 `b0c2f7a1` 重放春九第 74、78、82 轮，原先走到箱边估计 139、136、139 分钟，改选 6、3、5 格外的树，含移动估计 36、32、35 分钟。第 75、79、83 轮已在箱边，仍存货。返程回归从 44 过 3 失败变为 47 项全过。[堆叠边界测试](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.Stacks.cs)纳入扩大定向 588 项和无游戏环境 5,641 项，全部通过。上述时间用于比较排程，没有计作实跑节省。
+
+**独立对照。** 春十出发时满包，罗宾的厨房介绍信排在存树液之前。仅改变存货排名、只保留原定拜访对象或移除信件都仍选乔迪。单独试排先存树液再走会与她的预计行程冲突，保留原限制。未授权正式训练。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/stack-return.json) 的 Git 原文（LF）SHA-256 为 `a2b33ce111506f8840c02318b04df6d7418413f3d4a19f97ca52d026018d34ef`。
