@@ -16,7 +16,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 {
     internal const string EntryWorkSlot = "reserve_entry_work_slot";
 
-    private bool TryOfferStorageDeposit(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
+    internal bool TryOfferStorageDeposit(SnapshotEnvelope snapshot, StrategyCommitmentLedger ledger,
         OptionAvailabilityEnvelope availability)
     {
         if (ledger.PreparedMaterialTransfer is not null || DailyPlanResourceBudget.KnownEmptySlots(snapshot) is not int empty)
@@ -39,11 +39,26 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         if (bound.Contains(player.NodeId)) return false;
         // Preserve the original building-material order. A recurring ingredient
         // is a fallback only when the bag is already full.
-        var materials = player.Slots
-            .Select(s => (Slot: s, Kind: DepositKind(snapshot, s, inventory, prepare ? null : snapshot.GameVersion)))
+        var ordinary = player.Slots
+            .Select(s => (Slot: s, Kind: DepositKind(snapshot, s, inventory, prepare ? null : snapshot.GameVersion, allowSeed: false)))
             .Where(x => x.Kind.HasValue).OrderBy(x => x.Kind)
             .ThenBy(x => x.Slot.Stack).ThenBy(x => x.Slot.SlotIndex).Select(x => x.Slot).ToArray();
-        if (materials.Length == 0) return false;
+        if (ordinary.Length == 0) return false;
+        // Preserve the ordinary order unless it would strand a proven minimum
+        // yield. Consider sale-protected tree seeds only for that comparison.
+        var materials = ordinary;
+        if (!prepare)
+        {
+            var keep = DailyPlanCompiler.StacksNeededAfterDeposit(snapshot, availability);
+            if (keep.Contains(ordinary[0].SlotIndex))
+            {
+                var spare = player.Slots.Where(s => !keep.Contains(s.SlotIndex) &&
+                    DepositKind(snapshot, s, inventory, snapshot.GameVersion) == DepositMaterial.StoredTreeSeed)
+                    .OrderBy(s => s.Stack).ThenBy(s => s.SlotIndex);
+                materials = ordinary.Where(s => !keep.Contains(s.SlotIndex)).Concat(spare)
+                    .Concat(ordinary.Where(s => keep.Contains(s.SlotIndex))).ToArray();
+            }
+        }
         var x = ReadStateFieldInt(snapshot, "player", "tile_x");
         var y = ReadStateFieldInt(snapshot, "player", "tile_y");
         var projector = new MaterialTransferProjector();
@@ -82,7 +97,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return false;
     }
 
-    private enum DepositMaterial { Building, RecurringIngredient }
+    private enum DepositMaterial { Building, RecurringIngredient, StoredTreeSeed }
 
     internal static bool CanDepositResource(SnapshotEnvelope snapshot, MaterialInventorySlot slot, JsonElement inventory,
         string? fullBagVersion = null) => DepositKind(snapshot, slot, inventory, fullBagVersion).HasValue;
@@ -127,7 +142,7 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
     }
 
     private static DepositMaterial? DepositKind(SnapshotEnvelope snapshot, MaterialInventorySlot slot, JsonElement inventory,
-        string? fullBagVersion)
+        string? fullBagVersion, bool allowSeed = true)
     {
         if (slot.RuntimeType != "StardewValley.Object" || slot.Stack <= 0 || slot.MaximumStackSize <= 1 ||
             slot.EdibilityProjectionStatus != "exact_object_edibility" || slot.Edibility is not <= 0)
@@ -136,10 +151,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
                 ReadNullableInt(item, "slot_index") == slot.SlotIndex).Take(2).ToArray() is not [var item] ||
             ReadString(item, "qualified_item_id") != slot.QualifiedItemId ||
             ReadNullableInt(item, "quality") != slot.Quality || ReadNullableInt(item, "stack") != slot.Stack ||
-            ReadNullableBool(item, "protected_from_auto_sell") != false ||
             !item.TryGetProperty("context_tags", out var tags) || tags.ValueKind != JsonValueKind.Array ||
             OrderNeedsStack(snapshot, item))
             return null;
+        if (ReadNullableBool(item, "protected_from_auto_sell") != false)
+            return allowSeed && fullBagVersion is not null && CanStowTreeSeed(snapshot, slot, item, tags)
+                ? DepositMaterial.StoredTreeSeed : null;
         if (tags.EnumerateArray().Any(tag => tag.ValueKind == JsonValueKind.String &&
             tag.ValueEquals("category_building_resources"))) return DepositMaterial.Building;
 
@@ -153,5 +170,33 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
             RecurringCraftInputs.OutputCount(fullBagVersion, slot.QualifiedItemId, ReadNullableInt(item, "category")) <= 1)
             return null;
         return DepositMaterial.RecurringIngredient;
+    }
+
+    // A sale restriction alone does not consume a tree seed. No crop stock,
+    // mixed protection reason, delivery, donation or unverified seed is eligible.
+    private static bool CanStowTreeSeed(SnapshotEnvelope snapshot, MaterialInventorySlot slot,
+        JsonElement item, JsonElement tags)
+    {
+        const string seedTag = "tree_seed_item";
+        if (ReadNullableBool(item, "protected_from_auto_sell") != true ||
+            !item.TryGetProperty("auto_sell_protection_reasons", out var reasons) ||
+            reasons.ValueKind != JsonValueKind.Array || reasons.GetArrayLength() != 1 ||
+            reasons[0].ValueKind != JsonValueKind.String ||
+            !reasons[0].ValueEquals("plantable_seed_requires_explicit_surplus_authorization") ||
+            ReadNullableBool(item, "object_quest_item") != false || ReadNullableBool(item, "special_item") != false ||
+            ReadNullableBool(item, "object_big_craftable") != false || ReadNullableInt(item, "category") != -74 ||
+            slot.ContextTagsProjectionStatus != "exact_item_get_context_tags" ||
+            slot.ContextTags is not { Length: > 0 } || !slot.ContextTags.Contains(seedTag) ||
+            !tags.EnumerateArray().Any(t => t.ValueKind == JsonValueKind.String && t.ValueEquals(seedTag)) ||
+            !TryReadStrictStateFieldValue(snapshot, "player", "seed_inventory", out var seeds) ||
+            seeds.ValueKind != JsonValueKind.Array ||
+            seeds.EnumerateArray().Where(s => s.ValueKind == JsonValueKind.Object &&
+                ReadNullableInt(s, "slot_index") == slot.SlotIndex).Take(2).ToArray() is not [var seed] ||
+            ReadNullableBool(seed, "crop_catalog_match") != false ||
+            ReadString(seed, "qualified_item_id") != slot.QualifiedItemId ||
+            ReadNullableInt(seed, "stack") != slot.Stack || ReadNullableInt(seed, "quality") != slot.Quality)
+            return false;
+        return DailyPlanCompiler.FreeOfCarriedDemand(snapshot, slot.QualifiedItemId,
+            slot.SlotIndex, slot.Quality, slot.Stack);
     }
 }

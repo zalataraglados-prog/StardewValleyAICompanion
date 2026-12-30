@@ -240,8 +240,14 @@ public sealed partial class DailyPlanCompiler
                 node == CandidateParameter(deposit, "source_node_id") ||
                 node == CandidateParameter(deposit, "destination_node_id")) ||
             DailyGreeting.Target(visit.OptionId, visit.Kind, visit.CandidateId,
-                visit.Parameters.Select(p => (p.Name, p.Value))) is null ||
-            !TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var active) ||
+                visit.Parameters.Select(p => (p.Name, p.Value))) is null) return false;
+        return FreeOfCarriedDemand(snapshot, deposit.QualifiedItemId, deposit.SlotIndex,
+            CandidateInt(deposit, "quality"), deposit.Quantity);
+    }
+
+    internal static bool FreeOfCarriedDemand(SnapshotEnvelope snapshot, string itemId, int? slot, int? quality, int quantity)
+    {
+        if (!TryReadStrictStateFieldValue(snapshot, "quests", "active_quests", out var active) ||
             active.ValueKind != JsonValueKind.Array ||
             !TryReadStrictStateFieldValue(snapshot, "quests", "special_orders", out var orders) ||
             orders.ValueKind != JsonValueKind.Array ||
@@ -257,19 +263,19 @@ public sealed partial class DailyPlanCompiler
             if (!quest.TryGetProperty("per_type_fields", out var fields) || fields.ValueKind != JsonValueKind.Object ||
                 !ReadBool(fields, "available")) return false;
             var item = ReadString(fields, "item_id");
-            if (item == deposit.QualifiedItemId || "(O)" + item == deposit.QualifiedItemId) return false;
+            if (item == itemId || "(O)" + item == itemId) return false;
         }
 
         if (TeacherBundleDemand.Read(snapshot, new TeacherBundleChoices()).Any(need =>
-                need.Item == deposit.QualifiedItemId && need.MinimumQuality <= CandidateInt(deposit, "quality") &&
-                need.Quantity <= deposit.Quantity)) return false;
+                need.Item == itemId && need.MinimumQuality <= quality &&
+                need.Quantity <= quantity)) return false;
         // Optional bundle columns have no unconditional demand. Keep a stack
         // offered by the bridge for any such column until the next observation.
         return !bundles.EnumerateArray().Any(row => row.ValueKind == JsonValueKind.Object &&
             row.TryGetProperty("donation_candidates", out var offers) && offers.ValueKind == JsonValueKind.Array &&
             offers.EnumerateArray().Any(offer => offer.ValueKind == JsonValueKind.Object &&
-                ReadNullableInt(offer, "inventory_slot_index") == deposit.SlotIndex &&
-                ReadString(offer, "qualified_item_id") == deposit.QualifiedItemId));
+                ReadNullableInt(offer, "inventory_slot_index") == slot &&
+                ReadString(offer, "qualified_item_id") == itemId));
     }
 
     // At the map edge the warp coordinate is outside the walkable grid.
