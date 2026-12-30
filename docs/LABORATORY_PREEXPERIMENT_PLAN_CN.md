@@ -3732,3 +3732,18 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **春六至春七。** 原局 206 次动作通过，保留 1 次受阻。封存 40,134 条事件、152 份录制快照和四份存档文件。使用同一套存档在 `6e5ee6a6` 读入春七首帧，识读仍可用，收集包 13 的 1 份野山葵和 17 的 99 份木材都已登记，两包各完成一项，整包仍未完成。本次读档只验证存档持续性，不计为新版进塔路线或三年目标通过。
 
 [验收摘要](../experiments/r2-lab-evidence/20261230/event-exit-warp.json) 的 Git 原文（LF）SHA-256 为 `112973943527dcd700845a2195b86888bb39becd6e9b453729764a8ad8e3f664`。
+
+<a id="storage-pickup-continuity-20261230"></a>
+### 4.201 2026-12-30T12:05:04+08:00 做箱子和放箱子时自动拾取后继续核对剩余掉落（合入后生效）
+
+**为什么会漏捡。** 首日 `40bf1827` 第 192 轮末还能选到木材。第 193 轮用 50 木材做箱子，背包从 62 木材降至 12，地上的树液从 32 减到 31，背包树液从 16 增至 17。第 194 轮放箱子，地上木材从 78 减到 77，背包木材从 12 增至 13。原先要求制作和放置期间物品数量与落点集合不变，两次都抹掉了尚在原处的候选。
+
+**修订。** [数量核对](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.DropBalance.cs)按物品、品质、位置统计。对[连续作业中的存储步骤](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.HomewardWorkDrop.cs)，背包和地面合计先扣配方用量，每个原落点只能持平或减少。允许部分吸入和分组编号变化。新位置、旧格数量增长、品质错配和异常增减均拒绝。照旧按原动作、原地图、返家时间和当前可达性筛选。
+
+<!-- audit_invalidation: scope=managed-return-storage-requires-identical-piles-and-zero-attraction; invalidated_at=2026-12-30T12:05:04+08:00; superseded_by=storage-pickup-continuity-20261230; reason=native-storage-attracted-conserved-units-and-unchanged-tile-set-could-mask-redistribution; historical_only=true -->
+
+**两份原局。** 重放 `40bf1827`，第 192 轮保持原选择，193、194 轮恢复木材 (55,14) 候选。恢复账本第 215 版后，第 188 笔只生成一个待执行拾取请求。原第 195 轮进入农舍的动作已执行，最后一次库存增加在刻 69857，换图在 70049。共 27 笔变动增加 22 木材、12 树液。录制中 20 次地面移除均缺数量，保留原拒收。另在 `64fdbf17` 重放，第 194、195 轮两笔目标沿用原选择，末帧仍能生成去 (58,14) 补捡的八分钟计划，原第 196 轮仍拒收。
+
+**验证边界。** [回归用例](../tests/StardewAI.Backend.Tests/BackendEndpointTests.ManagedReturnTrailStorage.cs)与原帧重放在修前 39 项中有 5 项失败，同一改动修后 40 项通过，核心和后端定向分别通过 678、1,163 项，另有两项跨版本重放通过。集成 `ce4e70f7` 逐文件比对三项变更，核心 8,032、无游戏环境 5,587 项通过。原件只用于核验，未派发重放请求，未据此认定拾取、进屋、过夜或训练验收通过。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/storage-pickup-continuity.json) 的 Git 原文（LF）SHA-256 为 `766dd8f6e2d579f2d1bd8de23425ae2022dd08b8bc64a72ffdfb3570703619a7`。
