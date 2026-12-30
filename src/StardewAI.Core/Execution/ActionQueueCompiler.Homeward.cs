@@ -44,12 +44,30 @@ public sealed partial class ActionQueueCompiler
         Func<int, int, int>? requireDirectWalk = null)
     {
         if (DirectHomeLeg(snapshot, home) is not { PathTiles: > 0 } current) return null;
+        return AdvancesSameLeg(snapshot, home, current, requireDirectWalk);
+    }
+
+    // A departure can have more than one hop. Price only the current walk;
+    // the original home quote still has to cover the entire remaining trip.
+    internal static Func<int, int, bool>? AdvancesHomeDeparture(SnapshotEnvelope snapshot, string home,
+        Func<int, int, int>? requireDirectWalk)
+    {
+        if (ReadStateFieldValue(snapshot, "current_location", "home_context") is not { ValueKind: JsonValueKind.Object } context ||
+            ReadString(context, "home_location_id") != home ||
+            BuildRecoveryRoutePlan(snapshot).Step is not { PathTiles: > 0 } current) return null;
+        return AdvancesSameLeg(snapshot, home, current, requireDirectWalk);
+    }
+
+    private static Func<int, int, bool>? AdvancesSameLeg(SnapshotEnvelope snapshot, string home,
+        RecoveryRouteStep current, Func<int, int, int>? requireDirectWalk)
+    {
         if (requireDirectWalk is not null &&
             (PlanTileProjection.PlayerTile(snapshot) is not { } start ||
              HomewardMinutes(snapshot, current.Edge.FromLocation, start.X, start.Y, out _) is null))
             return null;
         return (x, y) => BuildReachableRoutePlan(snapshot, current.Edge.FromLocation, home, (x, y)).Step is
-            { RemainingConnectorCount: 1 } next && next.Edge.Kind == current.Edge.Kind &&
+            { } next && next.RemainingConnectorCount == current.RemainingConnectorCount &&
+            next.Edge.TargetLocation == current.Edge.TargetLocation && next.Edge.Kind == current.Edge.Kind &&
             next.Edge.FromX == current.Edge.FromX && next.Edge.FromY == current.Edge.FromY &&
             next.PathTiles < current.PathTiles &&
             (requireDirectWalk is null || next.Edge.TargetX == current.Edge.TargetX &&
