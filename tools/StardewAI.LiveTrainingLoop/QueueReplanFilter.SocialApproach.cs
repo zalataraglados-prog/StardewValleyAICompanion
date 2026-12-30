@@ -22,7 +22,8 @@ public static partial class QueueReplanFilter
     }
 
     private static bool MatchesSuppression(JsonObject row, JsonObject stop) =>
-        DailyObjectiveFilter.MatchesSuppression(row, stop);
+        ReadString(stop, "kind") == ManagedTransfer ? MatchesContinuation(row, stop) :
+            DailyObjectiveFilter.MatchesSuppression(row, stop);
 
     internal static bool IsGreetingApproach(SelectedQueueCandidateLock candidate)
     {

@@ -179,7 +179,9 @@ public static partial class QueueReplanFilter
     }
 
     private static bool MatchesContinuation(JsonObject candidate, JsonObject continuation) =>
-        StardewAI.Core.Training.DailyObjectiveFilter.MatchesContinuation(candidate, continuation);
+        ReadString(continuation, "kind") == ManagedTransfer
+            ? JsonNode.DeepEquals(continuation, ManagedTransferObjective(candidate))
+            : StardewAI.Core.Training.DailyObjectiveFilter.MatchesContinuation(candidate, continuation);
 
     private static string ReadCandidateParameter(JsonObject candidate, string name)
     {
