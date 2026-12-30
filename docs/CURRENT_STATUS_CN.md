@@ -1,5 +1,18 @@
 # StardewAI 当前状态与施工顺序（Canonical）
 
+> **2026-12-31T04:01:55+08:00｜共用套件尚未整体验收（合入后生效）。** [现有记录](TEACHER_REPAIR_REVIEW_20261231_CN.md#repairs)分属不同版本，模拟、队列与实机结果分开计算。当前继续暂停。[套件通过后](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)，Teacher 验自主决策与 21/21，[千问小模型](LABORATORY_PREEXPERIMENT_PLAN_CN.md#qwen-self-study-20261231)可独立验证自强化。两条路线都未因本次修订取得正式训练资格。
+
+<!-- audit_invalidation: scope=旧进度中先评 Teacher 后验证实机的优先级; invalidated_at=2026-12-31T04:01:55+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231; reason=先验证公共规则、执行与结果，两条路线分别考核; historical_only=true -->
+> **2026-12-31T04:01:55+08:00 局部更新。** 保留下方各版技术结论，施工顺序由本条接替。
+
+> **2026-12-31T01:40:43+08:00｜纠错工作流补记（合入后生效）。** [来源复核](skill-experience-source-audit.md#xp-review-20261231)修正“没有遗漏机制”的旧结论。21 个练级入口中 18 个在现有专项表里有可比的单项样本，不能当作 18 个已验收。新流程已用旧记录核对范围，尚未执行生产修复、同版连续验证或训练。[近期交付与二月风险](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)沿用原目标。
+
+<a id="teacher-status-20261231"></a>
+
+> **2026-12-31T01:04:50+08:00｜Teacher 现状（文档合入后生效）。** [报告](TEACHER_REPAIR_REVIEW_20261231_CN.md)核至主线 `13c0fca5`（#767），#768–#773 单列。春十三有版本实现收菜结算，后四次均补种浇水八格，但没通过跨日。尚未取得同版整日改进和第三年春一 21/21 的完整结果。
+>
+> **先修漏选，再评选择。** 109 个有练级工作的时点中，原筛选只有 11 个能列出至少一项。离线副本补核本地时间、传回已有砍树条件后分别为 42、109。公共排除规则继续保留。[16 项待核销](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings)含一项能力缺口，未据此宣告生产修复。见[接续顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)和[恢复点](CURRENT_WORK_CN.md#teacher-restart-20261231)。未恢复实验，未改变训练准入。
+
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 14 次长途问候重放只调整春 5 第 75 轮，先走 33 格复查。
 > **2026-12-30T17:52:54+08:00 到箱旁重新核对物品再转移（合入后生效）。** [第 4.220 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-transfer-20261230) 在原始到达记录上，行走和转移分别下发，旧指令仍被拒绝。实机是否入箱须看两端数量和执行回执。
 > **2026-12-30T17:23:26+08:00 社交出发前利用已知的等候时间（合入后生效）。** [第 4.219 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#social-gate-20261230) 两份 06:40 记录均先安排农场工作，两份 07:30 在途记录仍拒绝日程冲突。没有认定见面成功。

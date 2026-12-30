@@ -7,6 +7,9 @@
 | 要查什么 | 先看这里 |
 | --- | --- |
 | 今天的状态、当前在制项和接手位置 | [当前状态](CURRENT_STATUS_CN.md) · [当前工作](CURRENT_WORK_CN.md)，以有时间戳且有效的接续条目为准 |
+| 两种引擎共用什么，何时各自开始 | [套件验收与执行顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231) · [千问小模型自强化](LABORATORY_PREEXPERIMENT_PLAN_CN.md#qwen-self-study-20261231) |
+| Teacher 到底修了什么、还差什么 | [八次同档实跑与修复复盘](TEACHER_REPAIR_REVIEW_20261231_CN.md) · [16 项清单](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings) · [修复与验证顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231) |
+| 接手玩法纠错、复核同类、写 PR | [玩法纠错与交接](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review) · [下一次交付与风险](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231) · [练级示例](skill-experience-source-audit.md#xp-review-20261231) · [任务入口](../AGENTS.md) · [PR 模板](../.github/pull_request_template.md) |
 | 近期开发怎样走到第一批正式数据 | [R2 开训前执行顺序](FORMAL_FULL_TRAINING_READINESS_CN.md#r2-开训前执行顺序) · [R2 四层验收](PRETRAINING_ACCEPTANCE_SCOPE_CORRECTION_CN.md#3-修正后的四层验收合同) |
 | 二月工程静稳态、本体和可选增强范围 | [本体与拟人增强附属 Mod 的交付边界](COMPANION_PRODUCT_ROADMAP_CN.md#core-addon-20261212) · [语言接入须先试验](COMPANION_PRODUCT_ROADMAP_CN.md#language-experiments-20261213) |
 | 远期产品阶段、架构边界与系统建设 | [产品路线图](COMPANION_PRODUCT_ROADMAP_CN.md) · [陪玩架构约束](FUTURE_COMPANION_ARCHITECTURE_CN.md) · [系统完成路线](FULL_SYSTEM_COMPLETION_PLAN_CN.md) |
@@ -21,6 +24,12 @@
 事实和流程分别按来源查。代码、同版本机器报告和原生工件用于核实实现与结果。当前状态和当前工作用于找运行事实和施工接续。R2、正式准入及产品路线合同用于确定各自范围内的规则。旧 `SHORT_HANDOFF`、审计、根目录证据账本及实验室初始说明用于历史追溯。总目录中的日期只用于导航。遇到冲突时，先核对原文件的适用范围和失效注释。
 
 ## 关键时间关系
+
+- **2026-12-31T04:01:55+08:00 共用套件优先（合入后生效）。** [现行计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)取代原五步排期。跨图、录制和恢复提前独立验收，Teacher 与千问分别考核。原案例、暂停及正式训练条件保留。
+
+- **2026-12-31T01:40:43+08:00 玩法纠错接入任务与交付（合入后生效）。** [交接规范](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)落实原研究方法。[练级来源审计](skill-experience-source-audit.md#xp-review-20261231)撤回未遗漏机制的结论，保留已核实的单项结果。[实验室计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)细化已有五步的交付和重估时机，不改变产品目标或训练准入。
+
+- **2026-12-31T01:04:50+08:00 Teacher 修复复盘与工作顺序（文档合入后生效）。** [修复报告](TEACHER_REPAIR_REVIEW_20261231_CN.md)区分主线、分支、历史实跑和离线对照。[计划顶部](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)接替旧短讯中的即时接续顺序，保留第 4.12 节方法、训练条件和所有旧结论的原适用范围。
 
 - **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 补充途经当前地图的复核范围和返家预算对照。
 - **2026-12-30T17:52:54+08:00 到箱旁重新核对物品再转移（合入后生效）。** [第 4.220 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-transfer-20261230) 补录普通物品转移的出发、到达核对以及拒绝后的处理。
@@ -376,12 +385,15 @@
 
 覆盖 Git 中 `docs/` 下的全部文件和仓库其余位置的 Markdown／纯文本文档。日期依次取首个一级标题中明确写出的日期、文件名日期、该路径在 Git 历史中的首次入库日期。Git 日期换算为北京时间。索引和编辑规范用本次编制日期。按月分组，由近到远，同日按路径排序。日期只用于定位，后续正文编辑不会改变该文档的目录时点。
 
-编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，2026-12-25T22:18:36+08:00 登记 Core 仅默认入口清单，本版共 325 项。保留各文档首次入库日期。
+编制于 2026-11-11T01:06:05+08:00（Asia/Shanghai），2026-11-24T21:54:37+08:00 补齐后续新增文档；2026-12-05T22:16:59+08:00新增实验计划条目，2026-12-25T22:18:36+08:00 登记 Core 仅默认入口清单，2026-12-31T01:04:50+08:00 登记 Teacher 修复复盘，2026-12-31T01:40:43+08:00 登记纠错任务与 PR 入口，本版共 328 项。保留各文档首次入库日期。
 
 ### 2026-12
 
 | 日期 | 文档 | 日期依据 |
 | --- | --- | --- |
+| 2026-12-31 | [.github/pull_request_template.md](../.github/pull_request_template.md) | 北京时间登记 |
+| 2026-12-31 | [AGENTS.md](../AGENTS.md) | 北京时间登记 |
+| 2026-12-31 | [docs/TEACHER_REPAIR_REVIEW_20261231_CN.md](TEACHER_REPAIR_REVIEW_20261231_CN.md) | 正文日期 |
 | 2026-12-25 | [tests/StardewAI.Core.Tests/GameFreeDefaultOnly.txt](../tests/StardewAI.Core.Tests/GameFreeDefaultOnly.txt) | Git 首录 |
 | 2026-12-05 | [docs/LABORATORY_PREEXPERIMENT_PLAN_CN.md](LABORATORY_PREEXPERIMENT_PLAN_CN.md) | 标题日期 |
 

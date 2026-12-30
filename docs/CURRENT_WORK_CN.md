@@ -1,5 +1,18 @@
 # StardewAI 当前工作
 
+> **2026-12-31T04:01:55+08:00｜先核对套件，继续暂停（合入后生效）。** 恢复后先对照[完整问题清单](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings)核实已有交付和独立复核范围，优先接验 C01–C04 钓鱼与采矿、D01 动物照料，复用 A、B 组已有对照。接着查 478 份计划的决策输入，再验执行、跨图拾取、录制和次晨读档。按[现行计划](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)验完再分两路。
+
+<!-- audit_invalidation: scope=下方旧接手顺序和先做 Teacher 排名的安排; invalidated_at=2026-12-31T04:01:55+08:00; superseded_by=LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231; reason=两种引擎都需要可信的选择和结果; historical_only=true -->
+> **2026-12-31T04:01:55+08:00 顺序更新。** 旧进度与复现方法保留，后续排期以上述计划为准。
+
+> **2026-12-31T01:40:43+08:00｜接手先核对一个游戏结果（合入后生效）。** 仍暂停。接 [#774 初版](TEACHER_REPAIR_REVIEW_20261231_CN.md)的原晨档和代码版本，先按[首批交付](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-first-review-20261231)查春二第 5 轮。第 6、8 轮是另两次有实际经验读数的对照，不能换作第 5 轮的结果。按[分工与验收](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)记录同一机制的遗漏、误放及修复后的第一个差异。任务结束由统筹者说明游戏实际改善，局部测试不能代替整日验收。
+
+<a id="teacher-restart-20261231"></a>
+
+> **2026-12-31T01:04:50+08:00｜Teacher 纠错交接（文档合入后生效）。** 实跑与训练保持暂停。主线 `13c0fca5` 截至 #767。恢复后按[实验室唯一执行顺序](LABORATORY_PREEXPERIMENT_PLAN_CN.md#teacher-recovery-20261231)先查春二 06:00 的树和采集。取原计划第 5 轮，用相同位置、体力和时间核对两个问题。砍树成功条件有没有送到练级检查，路线时间有没有按当天余量核过。先查已有改动再补缺口，保留做不到的反例。
+>
+> **实机恢复点。** [同一晨档八次尝试](TEACHER_REPAIR_REVIEW_20261231_CN.md#morning)中，`42dd389a` 有独立次晨存档。最后一次 `6a096aee` 从春十三 06:00 晨档开始，第 43 轮巴士站返农场时只确认到第 36 笔，第 37 笔未收，录制隔离，没有可承接的次晨。恢复时用原晨档副本，不拼接另一版的余额或进度。平台、版本、晨档与材料指纹见[技术摘要](../experiments/r2-lab-evidence/20261231/teacher-review.json)。
+
 > **2026-12-29T21:21:03+08:00 途经当前地图的问候（合入后生效）。** [第 4.182 节补记](LABORATORY_PREEXPERIMENT_PLAN_CN.md#outbound-talk-transit-20261229) 区分居民途经本图时的复查和在目的地等待，后者继续按原条件判断。
 > **2026-12-30T17:52:54+08:00 到箱旁重新核对物品再转移（合入后生效）。** [第 4.220 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#managed-transfer-20261230) 普通存取先走到选定位置，再依据到达时的背包和箱子状态编译同一笔转移。
 > **2026-12-30T17:23:26+08:00 社交出发前利用已知的等候时间（合入后生效）。** [第 4.219 节](LABORATORY_PREEXPERIMENT_PLAN_CN.md#social-gate-20261230) 在目标人物离开后预计会返回、途中还要等开门时，比较先做一项有用的本地工作能否赶上原路线。

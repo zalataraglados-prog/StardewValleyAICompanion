@@ -2,6 +2,24 @@
 
 Scope: vanilla runtime `gainExperience` call sites from the local Stardew Valley decompile. This is an implementation inventory, not a claim that every source is already a candidate or runtime-verified.
 
+<a id="xp-review-20261231"></a>
+
+## 练级首批验收示例
+
+**2026-12-31T01:40:43+08:00（北京时间，合入后生效）** · 对照主线 `13c0fca5`、[复盘 A01–D01](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings)与[样本范围及来源指纹](../experiments/r2-lab-evidence/20261231/teacher-workflow-review.json)。后者的 Git 原文 SHA-256 为 `2e3099b724a44896ffe329cf333c6008e674ca630c1d32aa304958efb59b5a73`。本节整理既有记录，不表示已改生产代码。
+
+| 从哪里查 | 这次能确认什么 | 恢复工作后要补什么 |
+| --- | --- | --- |
+| 从游戏找会给经验的行为 | 原版 1.6.15 的 57 处调用中，45 处游戏机制分布在 25 个方法，另有 11 处调试、1 处通信转发。传给技能函数的数值要继续查到接收端实际生效为止 | 从每种收益回查产生它的动作、条件、默认日程和执行结果。检查动物手动抚摸等根本没被单列的行为。区分调试、转发、实际零增量和玩家授权，不把所有调用都开放成自主动作 |
+| 从日程反查输入 | 练级目录列 21 个选项。专项表中 123 行有 97 行可单独对比，覆盖 18 个选项。26 行依赖原任务参数，单列保留。可比记录里 48 行符合本次同地图时限拒绝的判据，含校准动作，不能计成 48 个独立缺陷 | `mining.reach_depth` 须带回原任务核查。`farm.load_supported_machine_input`、`executor.break_current_location_resource_clump` 在本表无单项样本。先查它们实际用途及授权，不能用其他选项的通过结果代替 |
+| 用实物核对结果 | 春二第 5 轮只验证过单项资格。第 6、8 轮的两次实际砍树分别让采集经验增加 16 点。两轮单独对照均为原样拒绝、只补时间拒绝、只传成功条件拒绝、两者齐全才可选 | 由真实候选生成器传递条件，不在验收输入中手填答案。核对正常日程、重排、专项比较、执行结果。树干、树桩、中断分别计，不能把 16 固定给所有树 |
+| 查反例和以后会不会再漏 | 现有正例能说明缺了哪项输入，还没证明正式日程已经修好 | 拿够时间与不够时间、可达与不可达、能装下与满包的相邻状态作对照。带入至少一种其他采集动作。保留校准隔离、资源预留和现有[退出条件](#exit-conditions)。用实际测试发现及执行记录确认新的回归会被运行 |
+
+统计时每一种来源、每一个选项、每条样本分别计数。三者有多对多关系，不能相除得到完成率。这里仅列已核对的范围，后续新增选项、遗漏来源以及同类复发按[交接规范](DOCUMENTATION_MAINTENANCE_CN.md#gameplay-review)接续。
+
+<!-- audit_invalidation: scope=下表将钓鱼宝箱、普通矿石及巨型作物的幸运调用视为生效经验，以及将候选字段齐全视作练级已接通的解读; invalidated_at=2026-12-31T01:40:43+08:00; superseded_by=skill-experience-source-audit.md#xp-review-20261231; reason=原版接收端忽略技能5且专项证据不覆盖每日入口; historical_only=true -->
+> **2026-12-31T01:40:43+08:00 局部修正。** 下表保留原版动作、早期专项结果和仍待实机验证的范围。幸运调用不会增加实际幸运经验。真实采矿、钓鱼、掉落及幸运对概率的作用分别核对。树、地上采集等行的已覆盖说明限于当时所测，不能据此断定每日练级方向可选。
+
 ## Covered Candidate Families
 
 | native source | skills | current coverage |
@@ -27,6 +45,9 @@ Scope: vanilla runtime `gainExperience` call sites from the local Stardew Valley
 | `Object.readBook` through `Object.performUseAction` | one skill, skills 0-4, or no skill depending on current item branch | every inventory category `-102/-103` object exposes the exact native branch: skill book `250`, repeated tagged power book `100`, repeated untagged power book `20` to skills 0-4, Purple Book `250` to skills 0-4, first power-book stat/mail/Well Read consequences, or first Queen of Sauce recipe set. Native tag enumeration order, sequential Mastery XP, permanent skill-level transitions, ordered `newLevels` additions, one-item consumption, Well Read achievement/hatter-mail/dialogue side effects, and custom override blocks are preserved through candidate/compiler/runtime. A bounded wait follows the native one-second reading animation before another action may run. Hidden/silent isolated vanilla matrix `runtime-book-reading-smoke-20260729-220458` passed all six branches plus Well Read; custom override and blocked-gate runtime negatives remain pending. |
 
 ## Remaining Runtime Validation
+
+<!-- audit_invalidation: scope=Remaining Runtime Validation 首句关于没有遗漏机制的结论; invalidated_at=2026-12-31T01:40:43+08:00; superseded_by=skill-experience-source-audit.md#xp-review-20261231; reason=FarmAnimal.pet 首次有效手动抚摸的耕种经验未作为独立日常工作覆盖，既有动物产物和管理操作不能替代; historical_only=true -->
+> **2026-12-31T01:40:43+08:00 部分失效（合入后生效）。** 以下“没有遗漏机制”的旧结论撤回。手动日常抚摸与挤奶、剪毛、改名、出售是不同的事。详见[本次复核](#xp-review-20261231)与 [D01](TEACHER_REPAIR_REVIEW_20261231_CN.md#findings)。旧测试和原生验收要求保留。
 
 The local-decompile non-debug `gainExperience` call-site enumeration has no remaining mechanical candidate family. Static coverage is not runtime completion: focused/full regression and isolated native smokes for the runtime-pending rows above are still required.
 
