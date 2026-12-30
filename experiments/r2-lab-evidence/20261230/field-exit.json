@@ -1,0 +1,106 @@
+{
+  "recorded_at": "2026-12-30T15:15:49+08:00",
+  "proof": {
+    "revision": "19b7c0c11592ef01df3905e80022bfe22769d197",
+    "base": "7b53302419b8ddcb785c41921f4b1755bfc1bfc3",
+    "tests": {
+      "first": {
+        "total": 2,
+        "failed": 0,
+        "passed": 2,
+        "executed": 2
+      },
+      "portable": {
+        "total": 5688,
+        "failed": 0,
+        "passed": 5688,
+        "executed": 5688
+      },
+      "related": {
+        "total": 261,
+        "failed": 0,
+        "passed": 261,
+        "executed": 261
+      }
+    },
+    "specific_cases_in_related": 20,
+    "comparisons": [
+      {
+        "day": 12,
+        "original": "executor.traverse_connector",
+        "after": "executor.traverse_connector",
+        "destination": "Farm",
+        "minutes": 35,
+        "reserve": 312,
+        "unchanged": true
+      },
+      {
+        "day": 13,
+        "original": "executor.sleep",
+        "after": "executor.traverse_connector",
+        "destination": "Farm",
+        "minutes": 35,
+        "reserve": 35,
+        "unchanged": false
+      }
+    ],
+    "design": "original day 12 and 13 dawn snapshots before and after no-work sleep review",
+    "field_replan_required": true,
+    "remote_harvest": false,
+    "formal_training_authorized": false,
+    "live_through_last_harvest": {
+      "spring_day": 13,
+      "initial_empty_slots": 1,
+      "first_nine": [
+        "executor.traverse_connector",
+        "executor.harvest_crop",
+        "executor.harvest_crop",
+        "executor.harvest_crop",
+        "executor.harvest_crop",
+        "executor.move_to_tile",
+        "executor.ship_inventory_item_to_bin",
+        "executor.harvest_crop",
+        "executor.harvest_crop"
+      ],
+      "ready_before": 6,
+      "ready_after": 0,
+      "inventory_gain": 5,
+      "shipping_gain": 1,
+      "farming_xp_gain": 138,
+      "gold_before": 20,
+      "gold_after": 20,
+      "overnight_in_scope": false
+    },
+    "independent_overnight_readback": {
+      "verified": {
+        "executor.traverse_connector": 2,
+        "executor.harvest_crop": 6,
+        "executor.move_to_tile": 2,
+        "executor.ship_inventory_item_to_bin": 1,
+        "executor.interact": 3,
+        "executor.wait_ticks": 3,
+        "executor.close_menu": 3,
+        "executor.sleep": 1
+      },
+      "day": 14,
+      "remaining_ready": 0,
+      "carried": 5,
+      "gold": 195,
+      "shipment_value": 175,
+      "level": 1,
+      "files_verified": 4,
+      "prior_same_opening_on_wake": {
+        "remaining_ready": 6,
+        "gold": 20
+      },
+      "end_time_spring13": 600,
+      "exit": "independent_sleep_recorded",
+      "demo_events": 582,
+      "demo_snapshots": 13,
+      "controller_exited_normally": false,
+      "full_schedule_accepted": false,
+      "declined_no_space": 9
+    }
+  },
+  "index_digest": "1de78faa93ee2bab436d20d0d17fb9ebc12298881557638fcfdf5a0738e5f786"
+}
