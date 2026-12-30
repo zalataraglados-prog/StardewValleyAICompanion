@@ -226,6 +226,25 @@ public sealed partial class MaterialTransferProjector
         return changes.ToArray();
     }
 
+    // Independent quotes may spend the same empty slot or merge room twice.
+    // Only the first transfer is dispatched. Reprice the next one after readback.
+    internal static bool FitTogether(MaterialInventoryNode chest, MaterialInventorySlot first,
+        MaterialTransferProjection left, MaterialInventorySlot second, MaterialTransferProjection right)
+    {
+        if (left.Status != "projected" || right.Status != "projected" ||
+            left.SourceStackAfter != 0 || right.SourceStackAfter != 0) return false;
+        if (!SameStackIdentity(first, second))
+            return left.DestinationSlotChanges.Count(c => c.StackBefore == 0) +
+                right.DestinationSlotChanges.Count(c => c.StackBefore == 0) <= chest.Capacity - chest.Slots.Length;
+
+        // Compatible stacks share the same insertion order and stack limit.
+        if (first.MaximumStackSize != second.MaximumStackSize || first.Stack > int.MaxValue - second.Stack)
+            return false;
+        var reasons = new List<string>();
+        ProjectNativeInsertion(chest, first, first.Stack + second.Stack, reasons);
+        return reasons.Count == 0;
+    }
+
     private static bool SameStackIdentity(
         MaterialInventorySlot left,
         MaterialInventorySlot right) =>
