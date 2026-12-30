@@ -1,0 +1,120 @@
+{
+  "recorded_at": "2026-12-30T16:10:03+08:00",
+  "proof": {
+    "revision": "84408990d14734c7658b7696e8b03cbae7bc0d01",
+    "base": "32e444b518c59dde2eda042bde65f146e00392f3",
+    "tests": {
+      "core-window": {
+        "total": 419,
+        "failed": 0,
+        "passed": 419,
+        "executed": 419
+      },
+      "integrated": {
+        "total": 8,
+        "failed": 0,
+        "passed": 8,
+        "executed": 8
+      },
+      "related": {
+        "total": 351,
+        "failed": 0,
+        "passed": 351,
+        "executed": 351
+      },
+      "portable": {
+        "total": 5740,
+        "failed": 0,
+        "passed": 5740,
+        "executed": 5740
+      }
+    },
+    "portable_registration": "ee18d0ed92b0e8973dad550c05a2f1876f723fdf34f0546dffe36796d19e4990",
+    "portable_window_cases": 19,
+    "original_frames_reproduced": 8,
+    "daily_scope_checks": 2,
+    "pairs": 14,
+    "results": [
+      {
+        "frame": 25,
+        "clock": 820,
+        "original": [
+          "executor.traverse_connector"
+        ],
+        "replay": [
+          "executor.move_to_tile",
+          "executor.transfer_material"
+        ],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 26,
+        "clock": 910,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 27,
+        "clock": 950,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 28,
+        "clock": 1030,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 29,
+        "clock": 1110,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 30,
+        "clock": 1150,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 31,
+        "clock": 1230,
+        "original": [
+          "executor.wait_ticks"
+        ],
+        "replay": [],
+        "schedule_conflict": true
+      },
+      {
+        "frame": 32,
+        "clock": 1310,
+        "original": [],
+        "replay": [],
+        "schedule_conflict": false
+      }
+    ],
+    "focused_regression": {
+      "before": 4,
+      "after": 0
+    },
+    "formal_training_authorized": false,
+    "native_replay_dispatched": false
+  },
+  "index_digest": "96e8ee8950b641e41e4aa94fc05695e4d4a7262236f132ba9c9fd7de54155802"
+}

@@ -255,6 +255,7 @@
     <Compile Include="SocialTransparentPlanningTests.MarriageHouseIntake.cs" />
     <Compile Include="CurrentFriendshipTeacherComparisonTests.cs" />
     <Compile Include="SocialTransparentPlanningTests.RemoteContinuation.cs" />
+    <Compile Include="SocialTransparentPlanningTests.TravelWindow.cs" />
     <Compile Include="SocialTransparentPlanningTests.RemoteDoor.cs" />
     <Compile Include="SocialTransparentPlanningTests.ReturnWindow.cs" />
     <Compile Include="SocialTransparentPlanningTests.RouteCost.cs" />

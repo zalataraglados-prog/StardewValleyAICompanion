@@ -3962,3 +3962,14 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 <!-- audit_invalidation: scope=one-job-inferred-from-candidate-limit-and-unfiltered-rank; invalidated_at=2026-12-30T16:02:02+08:00; superseded_by=stack-work-20261230; reason=one-accepted-transfer-after-daily-suppression; historical_only=true -->
 
 **验证。** 版本 5cb00f19。用原始帧及此前已完成的动作重建当日过滤，原版五帧的动作、目标格与预计时长均复现。第 15、19 轮改为先砍树，第 12 轮保留 51 分钟的存货，第 10、11 轮的出货不变，其动机另核。这些是队列估时，不能计作游戏中已经节约的时间。[定向对照](../tests/StardewAI.Core.Tests/TeacherStorageDepositTests.Stacks.cs)修订前失败 3 项，现 21 项通过。相关核心 340 项、后端 382 项、免游戏 5,721 项通过，组间有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/stack-work.json) 的 Git 原文（LF）SHA-256 为 `95af3f442b147c51972b25be57a5522baa6076b30bd23d929ee9291ce4e243bd`。
+
+<a id="contact-window-20261230"></a>
+### 4.216 2026-12-30T16:10:03+08:00 用沿途节日通行时间检查人物日程（合入后生效）
+
+**现场。** 春十三 08:20 计划去镇上给亚历克斯送花椰菜。选定路线后段的普通入口当天 14:10 才重新开放。出发时已经读到他 13:00 离开镇上回家、16:00 计划再回镇上。原队列仍走向公交站，之后六轮安排等候，13:10 读到他在家，未送礼。13:10 的位置只用于事后核实。
+
+**修订。** 只核对当前一段通行时间，或只看本轮能否等待的判断，在已知后段节日门禁与人物离场冲突时失效。[路线投影](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.ResolvedRouting.cs)对照确切起点、出口、落点和当日门禁，计算最早到达时间。[人物日程](../src/StardewAI.Core/Training/PlannedDayClose.Social.cs)在出发或续等前检查该时刻。保留正常回程、开放时刻恰好再次回到同图和证据不全等对照。等待不等于已移动，预期返回不等于确认接触。未改变节日通行权限。
+
+<!-- audit_invalidation: scope=check-contact-only-on-current-route-leg; invalidated_at=2026-12-30T16:10:03+08:00; superseded_by=contact-window-20261230; reason=later-native-warp-reopening-can-outlast-contact; historical_only=true -->
+
+**验证。** 原队列八帧重放一致。84408990 使用同一批帧，带当天已完成动作分别从日常入口、原有方向排除处计算，第 25 轮均改为农场存货。沿用旧目标时第 26 至 31 轮均判定日程冲突，第 32 轮仍无有效目标。第 25 至 31 轮谈话、赠礼 14 组对照均由可排变为明确拒绝。[通用日程测试](../tests/StardewAI.Core.Tests/SocialTransparentPlanningTests.TravelWindow.cs)共 19 项，已纳入免游戏集合。核心相关 419 项、后端相关 351 项、独立重放 8 项、免游戏 5,740 项通过，组间有重叠。没有把未派发的替代动作登记为实机收益。[验收摘要](../experiments/r2-lab-evidence/20261230/contact-window.json) 的 Git 原文（LF）SHA-256 为 `a35ce5f12649999f9bad561313374f58c55e0031fafe8ae902dd16f009db7547`。
