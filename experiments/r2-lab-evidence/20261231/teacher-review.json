@@ -1,0 +1,483 @@
+{
+  "recorded_at": "2026-12-31T01:04:50+08:00",
+  "purpose": "Teacher 纠错复盘。历史实机、离线资格对照和目标重放分开统计。未经训练准入。",
+  "main": "13c0fca51136bca22f7dda6be598ddfe9f6c4bbf",
+  "replay": "d112c2834d0da64d10a5af4d10224ac9dbf87cf5",
+  "same_cs_as": "e778fed20abb2c4df4569832f54d670d05922974",
+  "audited_paths_unchanged": 37,
+  "merged": {
+    "prs": [
+      617,
+      767
+    ],
+    "count": 151,
+    "non_merge_commits": 599,
+    "grouped_changes": {
+      "修复": 221,
+      "保障": 5,
+      "新增": 2,
+      "核验": 5
+    },
+    "repair_groups_to_pr_764": 218,
+    "repair_groups_in_pr_617": 52
+  },
+  "open_at_review": [
+    768,
+    769,
+    770,
+    771,
+    772,
+    773
+  ],
+  "runs": {
+    "trials": 42,
+    "distinct_mornings": 18,
+    "crossed_day": 38,
+    "verified_actions": 5825,
+    "spring2_to_12": {
+      "versions": 10,
+      "verified_actions": 1698,
+      "social_plans": 331,
+      "plans": 440,
+      "social_times_first_plan": 152,
+      "distinct_times": 196,
+      "social_actions": 265,
+      "watering": 60,
+      "fishing": 1,
+      "cumulative_income_g": 0,
+      "action_counts": {
+        "executor.traverse_connector": 367,
+        "executor.water_crop": 60,
+        "executor.move_to_tile": 498,
+        "executor.interact": 6,
+        "executor.wait_ticks": 91,
+        "executor.close_menu": 270,
+        "executor.clear_obstacle": 45,
+        "executor.pickup_debris": 52,
+        "executor.craft_storage_item": 1,
+        "executor.place_storage": 1,
+        "executor.transfer_material": 18,
+        "executor.social_interact": 265,
+        "executor.collect_spawned_object": 1,
+        "executor.advance_story_event": 4,
+        "executor.sleep": 11,
+        "executor.catch_fish": 1,
+        "executor.choose_dialogue_response": 3,
+        "executor.accept_daily_quest": 2,
+        "executor.donate_community_center_item": 2
+      }
+    }
+  },
+  "spring13": {
+    "runs": [
+      {
+        "revision": "8bb069f7",
+        "harvest": 0,
+        "ship_actions": 0,
+        "plant": 0,
+        "water": 0,
+        "end": "day14_readback"
+      },
+      {
+        "revision": "19b7c0c1",
+        "harvest": 6,
+        "ship_actions": 1,
+        "plant": 0,
+        "water": 0,
+        "end": "day14_readback"
+      },
+      {
+        "revision": "06f56640",
+        "harvest": 6,
+        "ship_actions": 3,
+        "plant": 0,
+        "water": 0,
+        "end": "day14_readback"
+      },
+      {
+        "revision": "42dd389a",
+        "harvest": 6,
+        "ship_actions": 3,
+        "plant": 0,
+        "water": 0,
+        "end": "day14_readback"
+      },
+      {
+        "revision": "6ec0a1fd",
+        "harvest": 6,
+        "ship_actions": 1,
+        "plant": 8,
+        "water": 8,
+        "end": "transfer_rejected"
+      },
+      {
+        "revision": "d4b1d0ca",
+        "harvest": 6,
+        "ship_actions": 1,
+        "plant": 8,
+        "water": 8,
+        "end": "transition_rejected"
+      },
+      {
+        "revision": "01ca13de",
+        "harvest": 6,
+        "ship_actions": 1,
+        "plant": 8,
+        "water": 8,
+        "end": "transition_rejected"
+      },
+      {
+        "revision": "6a096aee",
+        "harvest": 6,
+        "ship_actions": 1,
+        "plant": 8,
+        "water": 8,
+        "end": "transition_rejected"
+      }
+    ],
+    "morning_main_file_sha256": "367209b418cf6f537c25c512910096c0cab1118ed297c21acbcf303b11d49980",
+    "game": "1.6.15",
+    "smapi": "4.5.2",
+    "host": "Windows",
+    "role": "isolated_teacher",
+    "gold_on_day14_by_build": {
+      "8bb069f7": 20,
+      "19b7c0c1": 195,
+      "06f56640": 199,
+      "42dd389a": 199
+    },
+    "settled_items_id_quantity_gold": [
+      [
+        "190",
+        1,
+        175
+      ],
+      [
+        "388",
+        1,
+        2
+      ],
+      [
+        "92",
+        1,
+        2
+      ]
+    ],
+    "settled_build": "42dd389a",
+    "late_builds_no_day14": [
+      "6ec0a1fd",
+      "d4b1d0ca",
+      "01ca13de",
+      "6a096aee"
+    ],
+    "each_late": {
+      "harvest": 6,
+      "plant": 8,
+      "water": 8,
+      "shipping_actions": 1
+    },
+    "last_attempt": {
+      "revision": "6a096aee93bba3e8ab710cf5b44dafc176b3b561",
+      "transition": 43,
+      "accepted": 36,
+      "pending": 37,
+      "quarantined": true
+    }
+  },
+  "offline": {
+    "first_case": {
+      "revision": "1a197186",
+      "spring_day": 2,
+      "round": 5,
+      "clock": 600,
+      "stamina": 258,
+      "case": "chop-wild-tree:Farm:70,23",
+      "minutes": 50,
+      "stamina_cost": 30,
+      "goal": "raise_friendships",
+      "snapshot_sha256": "190be3110145ad2d9f2ce7607cec8039c46779574e264f74e721b576a729755b",
+      "rank_sha256": "ed003083eb96737ca08a9a97fd433d69fcb727375c71cb8ba08b019afe61f2b9",
+      "skill_eligibility": [
+        false,
+        false,
+        true
+      ]
+    },
+    "columns": [
+      "sampled_plans",
+      "eligible_type_present",
+      "passes_original",
+      "passes_after_local_time_check",
+      "passes_with_tree_condition_too"
+    ],
+    "by_spring2_to_12": [
+      440,
+      81,
+      1,
+      32,
+      81
+    ],
+    "by_spring13": [
+      38,
+      28,
+      10,
+      10,
+      28
+    ],
+    "all": [
+      478,
+      109,
+      11,
+      42,
+      109
+    ],
+    "subset_social_spring2_to_12": [
+      331,
+      64,
+      0,
+      27,
+      64
+    ],
+    "action_columns": [
+      "sampled_representatives",
+      "原通过",
+      "仅时间通过",
+      "时间和条件通过"
+    ],
+    "action_outcomes": {
+      "farm.maintain_crops": [
+        10,
+        10,
+        10,
+        10
+      ],
+      "fishing.catch_fish": [
+        36,
+        1,
+        1,
+        1
+      ],
+      "foraging.chop_wild_tree": [
+        92,
+        0,
+        0,
+        92
+      ],
+      "foraging.collect_spawned_objects": [
+        31,
+        0,
+        31,
+        31
+      ],
+      "foraging.harvest_spring_onions": [
+        5,
+        0,
+        5,
+        5
+      ]
+    },
+    "fishing_cases": {
+      "首钓，已给范围": 1,
+      "鱼与直接收取物混合": 20,
+      "有家具，不能保证正经验": 15
+    },
+    "separate_simplified_direction_replay": {
+      "count": 64,
+      "reproduced_social": 61,
+      "community_center": 3,
+      "changed_social_to_skill_with_time": 25,
+      "complete_ledger": false
+    }
+  },
+  "audit_entries": {
+    "A01": {
+      "evidence": "实录重放",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Foraging.cs#L121",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Farming.cs#L674",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L336",
+        "experiments/StardewAI.GoalConditionedBootstrap/CurrentSkillLocalTimeAdmission.cs#L39"
+      ]
+    },
+    "A02": {
+      "evidence": "实录重放",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.WildTreeChop.cs#L134",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L681",
+        "experiments/StardewAI.GoalConditionedBootstrap/CurrentSkillLocalTimeAdmission.cs#L39"
+      ]
+    },
+    "A03": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TreeMoss.cs#L124",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.TreeMoss.cs#L143",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.ClearQuest.cs#L155",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.ClearQuest.cs#L293",
+        "src/StardewAI.TransparentBridge/Adapters/CurrentLocationReadAdapter.ObjectClearance.cs#L89",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L681"
+      ]
+    },
+    "A04": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Animals.cs#L159",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.CrabPots.cs#L211",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.FishPonds.cs#L249",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.FishPonds.cs#L273",
+        "experiments/StardewAI.GoalConditionedBootstrap/CurrentSkillTeacherPreferenceBuilder.Candidates.cs#L16",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L675"
+      ]
+    },
+    "A05": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Bushes.cs#L172",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Panning.cs#L96",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Panning.cs#L99",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L687"
+      ]
+    },
+    "A06": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Foraging.cs#L239",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.GreenRainResourceClumps.cs#L68",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Books.cs#L169",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Machines.cs#L509",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L336",
+        "experiments/StardewAI.GoalConditionedBootstrap/CurrentSkillTeacherPreferenceBuilder.cs#L71"
+      ]
+    },
+    "B01": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Museum.cs#L109",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L342",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.Preparation.cs#L30",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.RustyKey.cs#L22"
+      ]
+    },
+    "B02": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.MarriageHouse.cs#L213",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L342",
+        "src/StardewAI.Core/OptionRegistry/OptionGovernanceCatalog.cs#L429"
+      ]
+    },
+    "B03": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Pets.cs#L78",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Pets.cs#L160",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Pets.cs#L204",
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.Pets.cs#L237",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L601"
+      ]
+    },
+    "B04": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/MiningSkullKeyCandidateBuilder.cs#L54",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L336",
+        "experiments/StardewAI.GoalConditionedBootstrap/CurrentSkillLocalTimeAdmission.cs#L23"
+      ]
+    },
+    "B05": {
+      "evidence": "队列对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/MiningSkullKeyCandidateBuilder.cs#L63",
+        "src/StardewAI.Core/Execution/MiningFloorStepCompiler.cs#L196",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L885",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L897"
+      ]
+    },
+    "C01": {
+      "evidence": "实录重放",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L45",
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L49",
+        "src/StardewAI.Core/Training/GrandpaDirectionDailyCandidateBinding.cs#L675",
+        "tests/StardewAI.Core.Tests/FishingMainlineTests.cs#L747"
+      ]
+    },
+    "C02": {
+      "evidence": "原版对照",
+      "lines_on_main": [
+        "src/StardewAI.TransparentBridge/Adapters/FishingReadAdapter.SpawnProjection.cs#L154",
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L53",
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L76"
+      ]
+    },
+    "C03": {
+      "evidence": "原版对照",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L37",
+        "src/StardewAI.Core/OptionRegistry/FishingEventCandidateBuilder.Experience.cs#L72",
+        "src/StardewAI.Core/Training/CurrentSkillExperienceDeficitBuilder.cs#L48"
+      ]
+    },
+    "C04": {
+      "evidence": "原版对照",
+      "lines_on_main": [
+        "src/StardewAI.TransparentBridge/Adapters/MiningStoneDropResolver.cs#L66",
+        "src/StardewAI.Core/Execution/MiningFloorStepPlanner.SkillExperience.cs#L17",
+        "src/StardewAI.TransparentBridge/Adapters/MiningReadAdapter.RewardChests.cs#L109"
+      ]
+    },
+    "D01": {
+      "evidence": "覆盖缺口",
+      "lines_on_main": [
+        "src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.AnimalManagement.cs#L23",
+        "tools/StardewAI.RuntimeTestHarness/ModEntry.AnimalManagement.cs#L187",
+        "src/StardewAI.Core/Training/GrandpaDirectionCatalog.cs#L188",
+        "src/StardewAI.TransparentBridge/Adapters/FarmReadAdapter.Entities.cs#L178"
+      ]
+    }
+  },
+  "private_source_sha256": {
+    "merged_groups": "551f41dd006fcedd36f71b30d39b6d3584c94e71d6b5e01577bcf9247b86d9fb",
+    "merged_commits": "f06e32897f7cb084602bd4dd31b10d55ce9463186957aa5f7f485bcc8d6164cd",
+    "save_chain": "24ab52a4eb63949de9fc1a95cf7d3c0bf865eae1523d1994b04cc0eec9b2359c",
+    "spring_2_12": "c9a183ca7e699537326203378848722623c2584b454e7ec8e7c4ee933faa5fbf",
+    "social_sources": "34167ddeec52948f966a1ae8181d4e0acae30e6029d85e7a9219e6a7c88655c4",
+    "social_replay": "980279e2da91b0c79a4afbc4eeb956fad7fbf32314d9acdb0697d72de48e556b",
+    "spring_13_five": "9ed378cae38834decb2bc9d4b6bd222f9eca22b8c1b41d923783a0e4df26a54c",
+    "run_register": "04ea510b455456a0f11977fb0573b3d56998d90b35993045f02a79a3ea6bbeae",
+    "spring3_check": "dc1126fb8f9618cd77f6d433c77caa0ae14fbc28c0f2ced82cd15b89fdecceef",
+    "eligibility": "2c59d96cbaeefb4eac552d2786364d01e9c4f9ad70a92ccba26c9076ce66ff5f",
+    "queue": "3ca02d8901c2b602116d480b1baeca8fe853a512aa34204a27f7810c6dab99cd",
+    "fishing": "e4956a15d853b61e96b79460ef02cc582885364f6681b34341e728e2902be69c",
+    "findings": "68f35ae77d1b9004f1f307e468dfec5a8102fc3d8972544778245a89e92dedb3",
+    "references": "82b92733b81b99deba3db54e7cd24fa1be46e3990264d34aaaf7e54e582ec0d8",
+    "audit_summary": "2fdb35722d18ae7c1c1024f418a6f100e222306c6516cfceead77f8d705e22a6",
+    "readback": "8f6a32fe59e461a5ab05a937b20d1f4908225b645492e1788f73313aa3e1b1ab",
+    "evaluation": "35c6c229e43c5534f25d0d2636527d0e66165201d8d8b6c5411d5d8073193fd8",
+    "pickup": "5d2abedab7c1ed863267d8a7d8c82e9a5bfa683e17af9a0bcc6dfa775f4fb83b",
+    "rejection": "416f0573f8483d95acfada4c642f0c2dee760b906df75b853832b68de999a8c8",
+    "session_end": "2b95c3b4ddf6efa5cf43f25a86687fe95d3b0dde50bf5bcc69c75f0cf1171f54",
+    "spring_day_2": "9df936dc6f8b3616e8a3aa8102e7619201f036c475c9cfac0ce18b6af942d86e",
+    "spring_day_3": "675498693393fda3677aea7ca8e284944e75672874f223154faa612bb64d8f10",
+    "spring_day_4": "de8ec821dcb6caca94970bf9120305a473518142ebed09875098ca2843fc2898",
+    "spring_day_5": "a44cac9dd4533f542fe37962dbf1d2cd19248c8225627601c1b87baed34d0bfd",
+    "spring_day_6": "f898c719f44498eea50c36bcd2f51b17bfe2e9883e31b3786c4b36f09ffeab93",
+    "spring_day_7": "bf899f46e47f8ce0a9204e75f9f5f29f5d83a7016c6739b991b690ed7c5e3094",
+    "spring_day_8": "4c441e2edefccdf1d28ec162e0703c848f4358a439eb8a057878304da017c718",
+    "spring_day_9": "49ea14c0478952f9595397ed0085ff06a4704f375bcd2a99639f2c843a348e20",
+    "spring_day_10": "cef333bf970bc6e1ee05e0c9a8611576a3f293764a913b74048752f3f60d166a",
+    "spring_day_11": "5fc3ddc30e8575e2f99c1fd6072e68525e859211dc929ffc2905abbc5ec58a01",
+    "spring_day_12": "e5fb53bd5c820d5eb4ba43945dcac6cebaee00c818e80d46c8bd630c60b8a378",
+    "spring13_8bb069f7": "4f4d231b6d4361fb180a744522c9d2fb6a4e92c55eee8f03990c7c9d143cb800",
+    "spring13_19b7c0c1": "affef5b9326f7c921a7631ce3409c20f2cae8b34a1bf62fbbec2e3d1f198b0e0",
+    "spring13_06f56640": "dc96b16137e6a06732452e098ca072ca1401eb7f7d609b1e105d7b0f2093855f",
+    "spring13_42dd389a": "dc68c1389c4281df1f340928957ce4ea8288037ab589947879f64339b8ade232",
+    "spring13_6ec0a1fd": "3ab6b8c39a9069a1d5997ab246361f8834e42dcf2133c89d006263e5063f9594",
+    "spring13_d4b1d0ca": "d217cd0879c92bfc1802f795320aa46d179cddff10001f43c18c04c85d546930",
+    "spring13_01ca13de": "9280f1c53a11757024d845da18e4e56b7aa411ed7a7ca4008512cbd6285d2b8e",
+    "spring13_6a096aee": "416f0573f8483d95acfada4c642f0c2dee760b906df75b853832b68de999a8c8"
+  },
+  "production_fixed_by_this_review": false,
+  "new_native_run": false,
+  "training": false
+}
