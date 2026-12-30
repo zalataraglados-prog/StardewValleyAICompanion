@@ -23,6 +23,12 @@ public sealed partial class DailyPlanRouteOriginTests
     public void ReadImmediateEventQuestBeforeAnAffordableFlexibleVisit(string scenario, bool expected)
     {
         var (world, mail) = QuestMailFixture(scenario);
+        CheckMailBeforeVisit(world, mail, expected, scenario == "time_window", scenario != "explicit_goal");
+    }
+
+    private static void CheckMailBeforeVisit(SnapshotEnvelope world, PolicyEventCandidatePrediction mail,
+        bool expected, bool timeWindow = false, bool automatic = true)
+    {
         var open = mail.Kind == "open_mailbox_letter";
         var visit = DailyPlanPrimaryGoalTests.Connector("social:talk:Alex:route:Farm:23,1", "social.talk_npc", 2);
         visit.LocationId = "Farm";
@@ -31,13 +37,13 @@ public sealed partial class DailyPlanRouteOriginTests
         visit.Parameters.Single(p => p.Name == "expected_target_location").Value = "Town";
         visit.Parameters = [..visit.Parameters, new() { Name = "npc_name", Value = "Alex" },
             new() { Name = "continuation.npc_name", Value = "Alex" }, new() { Name = "target_location", Value = "Town" }];
-        if (scenario == "time_window")
+        if (timeWindow)
             visit.Parameters = [..visit.Parameters, new() { Name = "route.latest_first_finish_minute", Value = "395" }];
         var request = new DailyPlanCompileRequest
         {
             GoalId = "goal.social.raise_friendships", StateHash = world.StateHash,
             ExecutionMode = "training_singleplayer", UseJointCalendar = true, PlanDayClose = true,
-            CompareOptionalLocalWork = scenario != "explicit_goal",
+            CompareOptionalLocalWork = automatic,
             RankedEventCandidates = [mail, visit], PrimaryCandidateIds = [visit.CandidateId]
         };
         var result = new DailyPlanCompiler().CompileJointRequest(request, world, 600, 820, 100);

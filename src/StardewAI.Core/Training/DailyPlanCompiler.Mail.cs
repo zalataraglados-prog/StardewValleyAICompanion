@@ -15,10 +15,10 @@ public sealed partial class DailyPlanCompiler
 {
     private const int MailboxOpenMinutes = 1;
 
-    // Look only at the owned, local head of the queue. Opening must unlock a
-    // known location event without an inventory attachment or a player choice.
+    // Only the current local head can be operated. A flexible visit can also
+    // afford a plain notice that stands in front of a verified unlock.
     internal static PolicyEventCandidatePrediction? LocalQuestLetter(SnapshotEnvelope snapshot,
-        PolicyEventCandidatePrediction[] rows, int clock)
+        PolicyEventCandidatePrediction[] rows, int clock, bool beforeVisit = false)
     {
         if (rows.Where(r => r.Rank == 1).Take(2).ToArray() is not
             [{ OptionId: "mail.process_letter", Available: true, TimelineStatus: "ready_now",
@@ -30,7 +30,9 @@ public sealed partial class DailyPlanCompiler
             ReadNullableInt(box, "attachment_slot_upper_bound") != 0 ||
             ReadString(box, "mail_data_sha256") is not { Length: 64 } digest ||
             digest != CandidateParameter(mail, "mail_data_sha256") ||
-            !EventQuestLetter(box, clock, CandidateParameter(mail, "target_runtime_identity")) ||
+            ReadString(box, "pending_mail_id") is not { Length: > 0 } head ||
+            head != CandidateParameter(mail, "target_runtime_identity") ||
+            !AdvancesQuestMail(snapshot, box, head, clock, beforeVisit) ||
             rows.Count(r => r.CandidateId == mail.CandidateId) != 1 ||
             ReadNullableInt(box, "stand_tile_x") is not int x || ReadNullableInt(box, "stand_tile_y") is not int y)
             return null;
@@ -44,7 +46,69 @@ public sealed partial class DailyPlanCompiler
             mail.TileY == ReadNullableInt(box, "mailbox_action_tile_y") ? mail : null;
     }
 
-    private static bool EventQuestLetter(JsonElement box, int clock, string? mailId)
+    private static bool AdvancesQuestMail(SnapshotEnvelope snapshot, JsonElement box, string head,
+        int clock, bool beforeVisit)
+    {
+        var quest = ImmediateQuestId(box);
+        if (quest is not null && VanillaBasicQuestEventRouteCatalog.TryGet(quest, "Quest", out var route))
+            return route.RequiredMailId == head && clock <= route.EndTimeInclusive;
+
+        if (!beforeVisit || !ReadBool(box, "mail_data_found") || !ReadBool(box, "mail_received_on_open") ||
+            !TryReadDeliveredQueue(snapshot, box, head, out var ids))
+            return false;
+
+        // Data/Quests 1 is a Location quest. Leave the trip to the existing
+        // GoSomewhereQuest route. Only the head exposes authoritative directives.
+        const string invitation = "wizardJunimoNote";
+        if (head == invitation) return quest == "1" && NeedsTowerInvitation(snapshot);
+        return EmptyArray(box, "directives") && EmptyArray(box, "constructor_effect_classes") &&
+            ids.Skip(1).Any(id => id == invitation ? NeedsTowerInvitation(snapshot)
+                : VanillaBasicQuestEventRouteCatalog.CanStartFromMail(id, clock));
+    }
+
+    // Only mailbox_processing preserves delivery order. The bridge sorts quests.mailbox
+    // for display, so use it to cross-check identities, never to choose the head.
+    private static bool TryReadDeliveredQueue(SnapshotEnvelope snapshot, JsonElement box, string head,
+        out List<string> ids)
+    {
+        ids = new();
+        if (!box.TryGetProperty("queue_mail_ids_native_order", out var queue) || queue.ValueKind != JsonValueKind.Array ||
+            queue.GetArrayLength() == 0 || ReadNullableInt(box, "queue_count") != queue.GetArrayLength() ||
+            !TryReadStrictStateFieldValue(snapshot, "quests", "mailbox", out var mailbox) ||
+            mailbox.ValueKind != JsonValueKind.Array || mailbox.GetArrayLength() != queue.GetArrayLength())
+            return false;
+        var remaining = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var item in mailbox.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { } id ||
+                string.IsNullOrWhiteSpace(id) || !remaining.Add(id)) return false;
+        }
+        foreach (var item in queue.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.String || item.GetString() is not { } id ||
+                !remaining.Remove(id)) return false;
+            ids.Add(id);
+        }
+        return ids[0] == head;
+    }
+
+    private static bool EmptyArray(JsonElement row, string name) =>
+        row.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0;
+
+    private static bool NeedsTowerInvitation(SnapshotEnvelope snapshot) =>
+        TryReadStrictStateFieldValue(snapshot, "world_progress", "community_center", out var center) &&
+        center.ValueKind == JsonValueKind.Object && ReadNullableBool(center, "joja_membership_received") == false &&
+        center.TryGetProperty("lifecycle", out var life) && life.ValueKind == JsonValueKind.Object &&
+        ReadString(life, "projection_status") == "complete_locked_base_1.6.15" &&
+        ReadBool(life, "door_unlock_received") && ReadBool(life, "first_junimo_note_seen") &&
+        ReadNullableBool(life, "wizard_letter_received") == false &&
+        ReadNullableBool(life, "all_area_completion_mails_received") == false &&
+        ReadNullableBool(life, "can_read_junimo_text_received") == false &&
+        life.TryGetProperty("junimo_text_event", out var entry) && entry.ValueKind == JsonValueKind.Object &&
+        ReadString(entry, "event_id") == "112" && ReadBool(entry, "asset_locked") &&
+        ReadNullableBool(entry, "event_seen") == false && ReadNullableBool(entry, "event_active") == false;
+
+    private static string? ImmediateQuestId(JsonElement box)
     {
         if (!box.TryGetProperty("constructor_effect_classes", out var effects) || effects.ValueKind != JsonValueKind.Array ||
             effects.GetArrayLength() != 1 || effects[0].ValueKind != JsonValueKind.String || !effects[0].ValueEquals("quest_immediate") ||
@@ -52,10 +116,9 @@ public sealed partial class DailyPlanCompiler
             script.GetArrayLength() != 1 || script[0].ValueKind != JsonValueKind.Object || ReadString(script[0], "command") != "quest" ||
             !script[0].TryGetProperty("arguments", out var args) || args.ValueKind != JsonValueKind.Array ||
             args.GetArrayLength() != 2 || args[0].ValueKind != JsonValueKind.String || args[1].ValueKind != JsonValueKind.String ||
-            !args[1].ValueEquals("true") || !VanillaBasicQuestEventRouteCatalog.TryGet(args[0].GetString()!, "Quest", out var route))
-            return false;
-        return route.RequiredMailId == ReadString(box, "pending_mail_id") && mailId == route.RequiredMailId &&
-            clock <= route.EndTimeInclusive;
+            !args[1].ValueEquals("true"))
+            return null;
+        return args[0].GetString();
     }
 
     private static IEnumerable<SmallModelPlanStep> MailboxApproachSteps(PolicyEventCandidatePrediction candidate)

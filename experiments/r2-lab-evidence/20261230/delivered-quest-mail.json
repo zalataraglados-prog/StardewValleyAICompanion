@@ -1,0 +1,99 @@
+{
+  "recorded_at": "2026-12-30T10:32:23+08:00",
+  "proof": {
+    "revision": "bd55d1d4e4623b42d7cbb3c2be718589bf5d4070",
+    "base": "2b3816391237e0ef9ce56773a5f7627b96c39e62",
+    "tests": {
+      "red": {
+        "total": 342,
+        "failed": 5,
+        "passed": 337,
+        "executed": 342
+      },
+      "green": {
+        "total": 342,
+        "failed": 0,
+        "passed": 342,
+        "executed": 342
+      },
+      "scopeRed": {
+        "total": 345,
+        "failed": 2,
+        "passed": 343,
+        "executed": 345
+      },
+      "scopeGreen": {
+        "total": 345,
+        "failed": 0,
+        "passed": 345,
+        "executed": 345
+      },
+      "baseline": {
+        "total": 1,
+        "failed": 1,
+        "passed": 0,
+        "executed": 1
+      },
+      "finalReplay": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "core": {
+        "total": 7998,
+        "failed": 0,
+        "passed": 7998,
+        "executed": 7998
+      },
+      "portable": {
+        "total": 5527,
+        "failed": 0,
+        "passed": 5527,
+        "executed": 5527
+      }
+    },
+    "spring5": {
+      "revision": "6ad904bf5e49039c61c68964980d60171b57ecb1",
+      "verified": 166,
+      "blocked": [
+        [
+          33,
+          "executor.move_to_tile",
+          "blocked"
+        ]
+      ],
+      "talks": 24,
+      "watered": 6,
+      "sleep": 1,
+      "dawn": 6,
+      "events": 29271,
+      "snapshots": 139,
+      "four_files_reloaded": true
+    },
+    "spring6": {
+      "clock": 600,
+      "iteration": 5,
+      "ordered_mail": [
+        "landslideDone",
+        "wizardJunimoNote"
+      ],
+      "tower_locked": true,
+      "quest_location": "WizardHouse",
+      "native_event": "112",
+      "state": "460bceacc3f3fc5322c2778caeacb324a3abca2f738f43543da8476360fd35eb",
+      "before": "social:talk:Jodi:route:Farm:80,15",
+      "after": "mail.process_letter:approach:landslideDone",
+      "only_step": "move_to_tile",
+      "estimated_minutes": 8,
+      "original_visit_preserved": true,
+      "watering_batches_unchanged": [
+        4,
+        2
+      ],
+      "dispatched": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "5d548df25763931852a0eab867847634b5949613e314c70522830ab71f08cbca"
+}
