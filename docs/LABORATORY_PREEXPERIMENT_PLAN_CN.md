@@ -3646,3 +3646,16 @@ ResNet 的采集经验从 28 增至 35，下一等级需要 100。TabM 保持 28
 **为何还会早睡。** 第 65 轮背包第 9 号槽中的 5 木材已存入 (53,12)，箱中从 96 增至 101。第 77 轮又有 5 木材占用同一格，目的箱相同，转移编号也相同。单独复核本轮会选存放，保留历史却被去重。原局 15:10 进入农舍，剩余 144 体力，随后睡到春五。
 
 **修正与验证。** [返程复核](../tools/StardewAI.LiveTrainingLoop/NativeSaveIngressRecovery.cs)只有在[整堆转移](../tools/StardewAI.LiveTrainingLoop/QueueReplanFilter.TransferArrival.cs)与原指令一致、源格清空、箱中足额增加，随后又完成其他工作时，才允许重新安排同格同量的存放。每次都按当前库存、预留和回程时间重新计算。旧帧与只走到箱前的动作不能解除限制。去掉生成的步骤编号后，原版复现第 61 至 77 轮全部指令。5aea5d5f 保留前 16 轮，第 77 轮改为走到 (52,12) 再存 5 木材，与单独复核一致。尚未派发新指令，不能据此认定已经延长工作时长。[新增 13 项测试](../tests/StardewAI.Backend.Tests/BackendEndpointTests.HomeboundRestock.cs)。定向 275 项、核心 7,946 项、无游戏核心 5,478 项、后端 5,882 项通过，各组有重叠。[验收摘要](../experiments/r2-lab-evidence/20261230/homebound-restocked-deposit.json) 的 Git 原文（LF）SHA-256 为 `ed6472b8c5c585d784482dee747648782619af606ba385b02aa64abbf446694b`。正式训练仍未授权。
+
+<a id="community-center-opening-window-20261230"></a>
+### 4.195 2026-12-30T09:42:48+08:00 春五社区中心开门时段与入口（合入后生效）
+
+**旧局为什么错过。** 春五晴天，原局从早晨到 13:20 的 103 个子动作里共十次进镇。只有 6:00 一次落在镇西口，其余都从其他入口进镇。26 次排序中没有可执行的开门选项。游戏事件 `611439` 要求已玩天数超过四天，主机玩家在晴天 8:00 至 13:00 进入镇上 (0,54)。从镇里的房子出门不能替代这次进镇。
+
+<!-- audit_invalidation: scope=community-center-opening-by-town-presence; invalidated_at=2026-12-30T09:42:48+08:00; superseded_by=community-center-opening-window-20261230; reason=Town presence alone does not prove the timed entry event; historical_only=true -->
+
+**选线与复核。** [开门候选](../src/StardewAI.Core/OptionRegistry/CandidateOptionAvailabilityEvaluator.CommunityCenterOpening.cs) 核对原版事件、天气和落点，按剩余路程与时间判断还能否顺便打招呼。每次只执行一段连接，跨图后重读。旧版在七处存档快照上重现原命令。试改曾挤掉与乔治的交谈，修订版保留第 12 轮交谈，更新其目标归属。第 14、22 轮换方向，另外四处命令保持一致。代码 `643d4519` 至登记版本 `3ec08b7a` 仅变化无游戏测试清单。核心 7,971 项和无游戏环境 5,526 项各含 25 项开门测试，后端 5,882 项通过。
+
+**实跑到哪一步。** 同一早晨存档下，实跑第 22 轮从公交站抵达镇西口，8:30 确认事件触发。剧情动作在约 90 秒后返回结果不明，后一次推进返回事件已结束。新快照确认已看过事件且已解锁门。两笔受阻回执照原样保留。8:40 交互已核实首次阅读与巫师来信待投递，第 27 轮仍被纸条菜单挡住。未验证收到信、读懂文字或次日存档，未把这次记录纳入训练。
+
+[验收摘要](../experiments/r2-lab-evidence/20261230/community-center-opening-window.json) 的 Git 原文（LF）SHA-256 为 `70c56ffd11f7c7e9d72775d702871775e564fdd6f1e0f95662da228dc3756726`。

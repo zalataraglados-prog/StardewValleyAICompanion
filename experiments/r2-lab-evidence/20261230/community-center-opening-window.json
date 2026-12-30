@@ -1,0 +1,205 @@
+{
+  "recorded_at": "2026-12-30T09:42:48+08:00",
+  "proof": {
+    "revision": "3ec08b7a42b6e3f6a1dfe3dfa4de85bf5679d2be",
+    "base": "40d8bcbee1b1823e064e83217ab4903b3adf42a5",
+    "tests": {
+      "final": {
+        "total": 1,
+        "failed": 0,
+        "passed": 1,
+        "executed": 1
+      },
+      "core": {
+        "total": 7971,
+        "failed": 0,
+        "passed": 7971,
+        "executed": 7971
+      },
+      "portable": {
+        "total": 5526,
+        "failed": 0,
+        "passed": 5526,
+        "executed": 5526
+      },
+      "backend": {
+        "total": 5882,
+        "failed": 0,
+        "passed": 5882,
+        "executed": 5882
+      },
+      "craft-tests": {
+        "total": 5501,
+        "failed": 0,
+        "passed": 5501,
+        "executed": 5501
+      }
+    },
+    "opening_cases_in_each_core_run": 25,
+    "craft_tests_scope": "base branch game-free registration only",
+    "previous": {
+      "revision": "a7c7e3d8a5a1a7d0abe1113ab173be84e5122e92",
+      "native_event_key": "611439/j 4/t 800 1300/w sunny/a 0 54/H",
+      "steps": 103,
+      "arrival_time_and_tile": [
+        [
+          600,
+          0,
+          54
+        ],
+        [
+          800,
+          57,
+          64
+        ],
+        [
+          900,
+          72,
+          69
+        ],
+        [
+          910,
+          43,
+          57
+        ],
+        [
+          910,
+          36,
+          56
+        ],
+        [
+          920,
+          95,
+          51
+        ],
+        [
+          930,
+          94,
+          82
+        ],
+        [
+          930,
+          101,
+          90
+        ],
+        [
+          1220,
+          45,
+          71
+        ],
+        [
+          1300,
+          20,
+          89
+        ]
+      ],
+      "ranks": 26,
+      "ready_opening": 0,
+      "first_time_beyond": 1320
+    },
+    "paired_replay": {
+      "baseline_command_matches": 7,
+      "initial_revision_failed_route_expectation": true,
+      "rows": [
+        {
+          "round": 8,
+          "choices": {
+            "baseline": "social:talk:Evelyn:route:BusStop:44,22",
+            "trial": "social:talk:Evelyn:route:BusStop:44,22",
+            "final": "social:talk:Evelyn:route:BusStop:44,22"
+          },
+          "identical_commands": true
+        },
+        {
+          "round": 12,
+          "choices": {
+            "baseline": "social:talk:George",
+            "trial": "community-center-opening-route:JoshHouse",
+            "final": "social:talk:George"
+          },
+          "identical_commands": false
+        },
+        {
+          "round": 14,
+          "choices": {
+            "baseline": "social:talk:Pam:route:JoshHouse:9,25",
+            "trial": "community-center-opening-route:JoshHouse",
+            "final": "community-center-opening-route:JoshHouse"
+          },
+          "identical_commands": false
+        },
+        {
+          "round": 22,
+          "choices": {
+            "baseline": "social:talk:Abigail:route:Town:43,56",
+            "trial": "community-center-opening-route:Town",
+            "final": "community-center-opening-route:Town"
+          },
+          "identical_commands": false
+        },
+        {
+          "round": 38,
+          "choices": {
+            "baseline": "social:talk:Gus:route:ArchaeologyHouse:3,15",
+            "trial": "social:talk:Gus:route:ArchaeologyHouse:3,15",
+            "final": "social:talk:Gus:route:ArchaeologyHouse:3,15"
+          },
+          "identical_commands": true
+        },
+        {
+          "round": 46,
+          "choices": {
+            "baseline": "social:talk:Lewis",
+            "trial": "social:talk:Lewis",
+            "final": "social:talk:Lewis"
+          },
+          "identical_commands": true
+        },
+        {
+          "round": 50,
+          "choices": {
+            "baseline": "social:talk:Emily:route:Town:20,88",
+            "trial": "social:talk:Emily:route:Town:20,88",
+            "final": "social:talk:Emily:route:Town:20,88"
+          },
+          "identical_commands": true
+        }
+      ]
+    },
+    "native": {
+      "revision": "643d45199157fd2d6b9e7e4b9011f6849934a98c",
+      "same_morning": true,
+      "george_verified": true,
+      "at_0830": {
+        "from_map": "BusStop",
+        "arrival": [
+          "Town",
+          0,
+          54
+        ],
+        "event": "611439",
+        "active": true,
+        "connector_verified": true,
+        "story_receipt": "native_dispatch_indeterminate_no_replay",
+        "dispatch_seconds": 90.016086,
+        "following_receipt": "story_event_not_active",
+        "event_seen": true,
+        "door_unlock_received": true
+      },
+      "at_0840": {
+        "note_verified": true,
+        "wizard_letter_pending": true,
+        "wizard_letter_received": false,
+        "open_menu": "JunimoNoteMenu",
+        "stopped_at_attempt": 27,
+        "stop": "blocked_mandatory_menu_recovery_unavailable"
+      },
+      "events": 4892,
+      "snapshots": 49,
+      "unchanged_save_files": 4,
+      "day_complete": false
+    },
+    "formal_training_authorized": false
+  },
+  "index_digest": "480374b97e1c47a28f12adc261d1739762ded2a0378e9885af7d98338d26da4c"
+}
