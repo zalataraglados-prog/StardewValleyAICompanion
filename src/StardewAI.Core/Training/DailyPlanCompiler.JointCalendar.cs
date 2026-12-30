@@ -150,6 +150,27 @@ namespace StardewAI.Core.Training
                     if (SingleReservedJob(snapshot, single, pickup, departure.LocationId)) return single;
                 }
             }
+            if (request.CompareWorkBeforeSocialGate && refreshExtras && required.Count == 0 &&
+                primary is { Count: > 0 } && plannedLedger is not null && empty is >= 0 &&
+                availableMinutes is int minutes && energyBudget is int energy &&
+                original.GoalId == "goal.social.raise_friendships" &&
+                original.Steps is [{ Kind: "traverse_connector" } directTrip] &&
+                original.CandidateAudit.Where(a => a.Decision == "accepted").ToArray() is [var chosen] &&
+                primary.Contains(chosen.CandidateId) &&
+                rows.Where(r => r.CandidateId == chosen.CandidateId).Take(2).ToArray() is [var visitRow] &&
+                WorkBeforeSocialGate(snapshot, rows, primary, visitRow, directTrip, currentTime,
+                    minutes, energy, empty.Value, close!, plannedLedger, currentRead,
+                    row => Schedule(null, row, probePair: true, quoteVisit: visitRow)) is { } review)
+            {
+                var single = Schedule(null, review.Job);
+                if (SingleReservedJob(snapshot, single, review.Job, visitRow.LocationId) &&
+                    BoundSocialGateWork(single, review.FinishBy, currentTime))
+                {
+                    single.CandidateAudit.Single(a => a.Decision == "accepted").Reasons =
+                        ["fits_aggregate_budget", SocialGateWork];
+                    return single;
+                }
+            }
             if (required.Count != 0 || primary is not { Count: > 0 } ||
                 original.ExecutionMode != ExecutionTargetProfiles.TrainingSingleplayer ||
                 original.GoalId != "goal.economy.earn_money")

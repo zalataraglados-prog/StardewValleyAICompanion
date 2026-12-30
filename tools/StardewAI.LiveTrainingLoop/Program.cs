@@ -221,6 +221,7 @@ ManagedCropGlobalContinuation? pendingManagedGlobalSave = null;
 var nativeSaveBoundaryInitialDayKey = string.Empty;
 var nativeSaveBoundaryCurrentDayKey = string.Empty;
 var globalNativeSaveRecoveryDayKey = string.Empty;
+var socialGateWorkDayKey = string.Empty;
 var nativeSaveIngress = new NativeSaveIngressRecovery();
 var goldenWalnutSourceMilestone =
     new GoldenWalnutFreshSaveMilestoneAssessment(
@@ -1489,7 +1490,17 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                         " next=shared_daily_plan");
                 }
 
-                var dailyPlan = boardPlan ?? await BuildQueueFromDailyPlanAsync(
+                var compareGateWork = useDailyPlanDecisionLease && previousBoard is null && mandatoryMenuRecovery is null &&
+                    !dailyMaintenancePreemption.ShouldPreempt && activeObjectiveContinuation is null &&
+                    deferredObjectiveContinuationForDailyMaintenance is null &&
+                    deferredObjectiveContinuationForCapacityRecovery is null && !inventoryCapacityRecoveryControlActive &&
+                    !HasPriorityStoryEventInterrupt(beforeSnapshot) && cropTeacherManagedOwner.Current is null &&
+                    !string.IsNullOrWhiteSpace(currentDayKey) && currentDayKey != socialGateWorkDayKey &&
+                    currentDayKey != globalNativeSaveRecoveryDayKey && QueueReplanFilter.IsGlobalBaselineTeacher(options);
+                var dailyPlan = boardPlan ?? (compareGateWork
+                    ? await BuildQueueFromDailyPlanExcludingDirectionsAsync(http, options, lastStateHash,
+                        suppressedObjectiveContinuations, allowSocialGateWork: true)
+                    : await BuildQueueFromDailyPlanAsync(
                     http,
                     options,
                     lastStateHash,
@@ -1508,7 +1519,7 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                     activeObjectiveContinuation:
                         dailyMaintenancePreemption.ShouldPreempt
                             ? null
-                            : activeObjectiveContinuation);
+                            : activeObjectiveContinuation));
                 if (previousWorkDrop is not null && boardPlan is null && !dailyMaintenancePreemption.ShouldPreempt &&
                     mandatoryMenuRecovery is null && activeObjectiveContinuation is null && !inventoryCapacityRecoveryControlActive &&
                     useDailyPlanDecisionLease && !HasPriorityStoryEventInterrupt(beforeSnapshot) &&
@@ -1556,6 +1567,12 @@ for (var attemptOrdinal = 1; ; attemptOrdinal++)
                 await File.WriteAllTextAsync(rankingPath, dailyPlan.Ranking.ToJsonString(JsonOptions), Encoding.UTF8);
                 dailyPlanRanking = dailyPlan.Ranking;
                 queue = dailyPlan.Queue;
+                // Spend the comparison once, not the social objective. Even a
+                // failed local attempt must not postpone the trip again today.
+                if (dailyPlan.Plan["candidate_audit"] is JsonArray candidates &&
+                    candidates.OfType<JsonObject>().Any(row => ReadString(row, "decision") == "accepted" &&
+                        row["reasons"] is JsonArray reasons && reasons.Any(r => r?.ToString() == DailyPlanCompiler.SocialGateWork)))
+                    socialGateWorkDayKey = currentDayKey;
                 decisionModelPlanPath = modelPlanPath;
                 decisionRankingPath = rankingPath;
                 if (PlanningHandoffCapture

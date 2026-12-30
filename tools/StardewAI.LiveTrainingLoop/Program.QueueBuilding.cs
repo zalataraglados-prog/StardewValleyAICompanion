@@ -85,7 +85,7 @@ static partial class Program
         string[]? excludedDirectionIds = null, bool homeWorkReview = false, bool introductionReview = false,
         bool managedCloseReview = false, string? homeboundMap = null, bool doorWaitReview = false,
         bool allowHomeboundStorageCraft = false, bool harvestDepositOnly = false,
-        bool reviewSuppressedIncome = false)
+        bool reviewSuppressedIncome = false, bool allowSocialGateWork = false)
     {
         var requestedGoalId = string.IsNullOrWhiteSpace(goalIdOverride)
             ? options.Goal
@@ -434,6 +434,9 @@ static partial class Program
             execution_mode = options.TargetExecutionMode,
             max_candidates = maxCandidates,
             compile_action_queue = !managedCloseReview,
+            compare_work_before_social_gate = allowSocialGateWork && globalTeacher && !exclusiveRecovery &&
+                !managedCloseReview && !introductionReview && !homeWorkReview && homeboundMap is null && !doorWaitReview &&
+                primaryCandidateIds is { Length: > 0 } && effectiveGoalId == "goal.social.raise_friendships",
             priority_story_event_interrupt = nativeStoryInterrupt,
             ranked_event_candidates = JsonNode.Parse(selectedCandidates.ToJsonString(JsonOptions))
         }, JsonOptions);
@@ -479,7 +482,8 @@ static partial class Program
                 // Keep an exhausted sale pending across unsuccessful directions on this same snapshot.
                 reviewSuppressedIncome: globalTeacher && !managedCloseReview && !homeWorkReview &&
                     (reviewSuppressedIncome ||
-                     allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money"));
+                     allBoundPrimarySuppressed && ReadString(goalResolution, "direction_id") == "earn_money"),
+                allowSocialGateWork: allowSocialGateWork);
             var audit = alternative.Ranking["direction_reselection_audit"] as JsonArray;
             if (audit is null)
             {
