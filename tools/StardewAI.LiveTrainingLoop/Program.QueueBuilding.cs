@@ -313,16 +313,8 @@ static partial class Program
             if (!globalWork || !globalTeacher || ReadString(goalResolution, "source_state_hash") != stateHash ||
                 ReadString(goalResolution, "status") is not ("resolved" or "no_actionable_direction"))
                 return (new(), new(), new(), ranking);
-            selectedCandidates = harvestDepositOnly
-                ? HarvestSlotRelease(selectedCandidates, ranking, homeboundMap)
-                : new JsonArray(selectedCandidates.OfType<JsonObject>()
-                    .Where(row =>
-                    {
-                        var candidate = row.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!;
-                        return DailyPlanCompiler.CanQuoteHomeboundWork(candidate, homeboundMap) ||
-                            DailyPlanCompiler.CarriedStorageCandidate(candidate, homeboundMap) ||
-                            allowHomeboundStorageCraft && DailyPlanCompiler.HomeboundStorageCraftCandidate(candidate, homeboundMap);
-                    }).Select(row => row.DeepClone()).ToArray());
+            selectedCandidates = LocalWorkQuotes(selectedCandidates, ranking, homeboundMap,
+                harvestDepositOnly, allowHomeboundStorageCraft);
             if (selectedCandidates.Count == 0)
             {
                 // Distinguish a completed, empty comparison from an ineligible
