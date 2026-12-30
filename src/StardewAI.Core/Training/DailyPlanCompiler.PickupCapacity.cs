@@ -33,6 +33,12 @@ public sealed partial class DailyPlanCompiler
             return uses;
         }
 
+        // Unknown room does not prove overflow, but cannot justify deferring
+        // a real slot release. Fits has already read the matching stacks.
+        internal bool FitsExistingStacks(Dictionary<Product, int> drops) =>
+            empty == 0 && drops.Count > 0 && drops.All(p =>
+                rooms.GetValueOrDefault(p.Key) is { } space && space.Room >= p.Value);
+
         public bool Fits(Dictionary<Product, int> drops, Dictionary<Product, int>? next = null)
         {
             if (empty is not int free) return true;

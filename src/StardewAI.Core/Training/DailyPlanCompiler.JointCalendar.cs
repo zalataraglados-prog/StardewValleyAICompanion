@@ -57,6 +57,19 @@ namespace StardewAI.Core.Training
                 bundleChoices: choices, plannedLedger: plannedLedger);
 
             var original = Schedule(null);
+            // Only the independent one-job comparison can defer a distant
+            // deposit. A scoped harvest, explicit transfer or nearby chest
+            // retains its original schedule.
+            if (comparison is not null && request.MaxCandidates == 1 && empty == 0 &&
+                original.Steps is [{ Kind: "move_to_tile", EstimatedMinutes: int walk }, { Kind: "transfer_material" }] &&
+                walk > 0 && rows.Where(FullBagSlotRelease).Take(2).ToArray() is [var deposit] &&
+                IsHomeboundWork(snapshot, original, deposit) &&
+                comparison.BeforeDeposit(deposit, walk) is { } work)
+            {
+                var alternative = Schedule(null, work);
+                if (IsHomeboundWork(snapshot, alternative, work)) return alternative;
+            }
+
             // An opening can displace a visit, but need not strand a person
             // already in the room. Reprice both from the new stand and keep
             // the detour only if the very same timed route is still admitted.
