@@ -8,7 +8,7 @@ using StardewAI.LiveTrainingLoop;
 
 namespace StardewAI.LiveTrainingLoop
 {
-    // A verified job can precede another job with one pickup. Only an empty
+    // A verified job can precede another job with one pickup. An empty or same-stack
     // homeward leg may reprice its remainder. Retain evidence, never a queue.
     public sealed class FieldWorkDrop
     {
@@ -78,7 +78,7 @@ static partial class Program
 {
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)?>
         ReviewFieldWorkDropAsync(HttpClient http, LiveTrainingOptions options, FieldWorkDrop work,
-            JsonObject current, JsonObject plan, JsonObject queue, JsonObject ranking)
+            JsonObject current, JsonObject plan, JsonObject queue, JsonObject ranking, string? depositHome = null)
     {
         if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) || !options.UseDailyPlan ||
             options.UseTeacherPreferenceQueue || options.UsePrecompiledQueue || options.UseOwnedSupportingQueueBoundary ||
@@ -91,9 +91,9 @@ static partial class Program
             hash != ReadString(queue, "state_hash") || hash != ReadString(resolution, "source_state_hash") ||
             (bool?)ranking["objective_continuation_filter"]?["active"] == true ||
             (bool?)ranking["objective_continuation_filter"]?["exclusive_recovery_override"] == true ||
-            current.Deserialize<SnapshotEnvelope>(JsonOptions) is not { } snapshot || work.Match(snapshot) is not { } drop)
+            current.Deserialize<SnapshotEnvelope>(JsonOptions) is not { } snapshot || work.Match(snapshot, depositHome) is not { } drop)
             return null;
         var lease = SelectedQueueDecisionLease.Create(queue, ranking);
-        return await CompileLocalDropAsync(http, options, snapshot, drop, plan, lease).ConfigureAwait(false);
+        return await CompileLocalDropAsync(http, options, snapshot, drop, plan, lease, beforeDeposit: depositHome is not null).ConfigureAwait(false);
     }
 }

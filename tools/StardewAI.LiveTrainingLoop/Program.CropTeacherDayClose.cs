@@ -206,13 +206,14 @@ static partial class Program
 
     private static async Task<(JsonObject Response, JsonObject Plan, JsonObject Queue, JsonObject Ranking)?>
         CompileLocalDropAsync(HttpClient http, LiveTrainingOptions options, SnapshotEnvelope snapshot,
-            EventCandidate drop, JsonObject? plan, SelectedQueueDecisionLease? lease)
+            EventCandidate drop, JsonObject? plan, SelectedQueueDecisionLease? lease, bool beforeDeposit = false)
     {
         // Compare only against new discretionary travel, never a retained objective,
         // maintenance, a timed appointment or the homeward leg itself.
         var first = lease?.CandidateAt(0);
         if (!QueueReplanFilter.IsGlobalBaselineTeacher(options) || (first is null) != (plan is null) ||
-            first is not null && !DailyPlanCompiler.CanPrecedeWithLocalDrop(first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!) ||
+            first is not null && !DailyPlanCompiler.CanPrecedeWithLocalDrop(
+                first.RankedCandidate.Deserialize<PolicyEventCandidatePrediction>(JsonOptions)!, beforeDeposit ? drop : null) ||
             SnapshotGameClockBudgetReader.CurrentTime(snapshot) is not int now || GameClockBudgetPolicy.RecoveryWindowStarted(now))
             return null;
         // Allow the full quoted trip back to the original origin. Never carry that

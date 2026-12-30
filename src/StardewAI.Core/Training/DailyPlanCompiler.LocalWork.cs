@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using StardewAI.Contracts.Execution;
+using StardewAI.Contracts.Options;
 using StardewAI.Contracts.State;
 using StardewAI.Contracts.Strategy;
 using StardewAI.Contracts.Training;
@@ -212,8 +213,20 @@ public sealed partial class DailyPlanCompiler
     public static bool CanQuoteHomeboundWork(PolicyEventCandidatePrediction row, string map) =>
         row.LocationId == map && (Discretionary(row) || HomeboundSlotRelease(row));
 
-    public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row)
+    public static bool CanPrecedeWithLocalDrop(PolicyEventCandidatePrediction row, EventCandidate? beforeDeposit = null)
     {
+        // Only the reviewed homeward job may collect into its own sole stack.
+        // Match already proved room. Dispatch just the pickup and reprice storage.
+        if (beforeDeposit is { } drop)
+        {
+            bool Matches(string name, int value) =>
+                drop.Parameters.Where(p => p.Name == name).Take(2).ToArray() is [var arg] &&
+                int.TryParse(arg.Value, out var actual) && actual == value;
+            return HomeboundSlotRelease(row) && drop.Kind == "pickup_debris_item" &&
+                drop.LocationId == row.LocationId && drop.QualifiedItemId == row.QualifiedItemId &&
+                CandidateInt(row, "quality") is int quality && Matches("item_quality", quality) &&
+                row.Quantity is int count && Matches("inventory_item_total_before", count);
+        }
         if (row.OptionId != "social.talk_npc") return Discretionary(row);
         if (Untimed(row)) return true;
 

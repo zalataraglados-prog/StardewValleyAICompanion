@@ -37,8 +37,12 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
 
         var bound = MaterialTransferIntentBinder.NodesRequiringPreparation(ledger).ToHashSet(StringComparer.Ordinal);
         if (bound.Contains(player.NodeId)) return false;
-        var materials = player.Slots.Where(s => CanDepositResource(s, inventory))
-            .OrderBy(s => s.Stack).ThenBy(s => s.SlotIndex).ToArray();
+        // Preserve the original building-material order. A recurring ingredient
+        // is a fallback only when the bag is already full.
+        var materials = player.Slots
+            .Select(s => (Slot: s, Kind: DepositKind(s, inventory, prepare ? null : snapshot.GameVersion)))
+            .Where(x => x.Kind.HasValue).OrderBy(x => x.Kind)
+            .ThenBy(x => x.Slot.Stack).ThenBy(x => x.Slot.SlotIndex).Select(x => x.Slot).ToArray();
         if (materials.Length == 0) return false;
         var x = ReadStateFieldInt(snapshot, "player", "tile_x");
         var y = ReadStateFieldInt(snapshot, "player", "tile_y");
@@ -78,14 +82,36 @@ public sealed partial class CandidateOptionAvailabilityEvaluator
         return false;
     }
 
-    internal static bool CanDepositResource(MaterialInventorySlot slot, JsonElement inventory) =>
-        slot.RuntimeType == "StardewValley.Object" && slot.Stack > 0 && slot.MaximumStackSize > 1 &&
-        slot.EdibilityProjectionStatus == "exact_object_edibility" && slot.Edibility is <= 0 &&
-        inventory.EnumerateArray().Any(item => item.ValueKind == JsonValueKind.Object &&
-            ReadNullableInt(item, "slot_index") == slot.SlotIndex &&
-            ReadString(item, "qualified_item_id") == slot.QualifiedItemId &&
-            ReadNullableInt(item, "quality") == slot.Quality && ReadNullableInt(item, "stack") == slot.Stack &&
-            item.TryGetProperty("protected_from_auto_sell", out var flag) && flag.ValueKind == JsonValueKind.False &&
-            item.TryGetProperty("context_tags", out var tags) && tags.ValueKind == JsonValueKind.Array &&
-            tags.EnumerateArray().Any(tag => tag.ValueKind == JsonValueKind.String && tag.ValueEquals("category_building_resources")));
+    private enum DepositMaterial { Building, RecurringIngredient }
+
+    internal static bool CanDepositResource(MaterialInventorySlot slot, JsonElement inventory,
+        string? fullBagVersion = null) => DepositKind(slot, inventory, fullBagVersion).HasValue;
+
+    private static DepositMaterial? DepositKind(MaterialInventorySlot slot, JsonElement inventory,
+        string? fullBagVersion)
+    {
+        if (slot.RuntimeType != "StardewValley.Object" || slot.Stack <= 0 || slot.MaximumStackSize <= 1 ||
+            slot.EdibilityProjectionStatus != "exact_object_edibility" || slot.Edibility is not <= 0)
+            return null;
+        if (inventory.EnumerateArray().Where(item => item.ValueKind == JsonValueKind.Object &&
+                ReadNullableInt(item, "slot_index") == slot.SlotIndex).Take(2).ToArray() is not [var item] ||
+            ReadString(item, "qualified_item_id") != slot.QualifiedItemId ||
+            ReadNullableInt(item, "quality") != slot.Quality || ReadNullableInt(item, "stack") != slot.Stack ||
+            ReadNullableBool(item, "protected_from_auto_sell") != false ||
+            !item.TryGetProperty("context_tags", out var tags) || tags.ValueKind != JsonValueKind.Array)
+            return null;
+        if (tags.EnumerateArray().Any(tag => tag.ValueKind == JsonValueKind.String &&
+            tag.ValueEquals("category_building_resources"))) return DepositMaterial.Building;
+
+        // A forage category alone cannot identify an ingredient. Reuse the
+        // versioned item + category evidence that also informs production stock.
+        if (fullBagVersion is null || ReadNullableBool(item, "object_quest_item") != false ||
+            ReadNullableBool(item, "special_item") != false || ReadNullableBool(item, "object_big_craftable") != false ||
+            slot.ContextTagsProjectionStatus != "exact_item_get_context_tags" || slot.ContextTags is not { Length: > 0 } ||
+            !tags.EnumerateArray().Any(t => t.ValueKind == JsonValueKind.String &&
+                t.GetString() is { } tag && tag.StartsWith("category_", StringComparison.Ordinal) && slot.ContextTags.Contains(tag)) ||
+            RecurringCraftInputs.OutputCount(fullBagVersion, slot.QualifiedItemId, ReadNullableInt(item, "category")) <= 1)
+            return null;
+        return DepositMaterial.RecurringIngredient;
+    }
 }
